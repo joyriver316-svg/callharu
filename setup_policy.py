@@ -1,0 +1,100 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.request import urlopen, urlretrieve
+from zipfile import ZipFile
+import hashlib
+import json
+import os
+import secrets
+import socket
+import subprocess
+import time
+
+from setup_models import ROOT
+
+EMBED_PATH = ROOT / "policy-embed"
+SERVER = ROOT / "llama" / "llama-server.exe"
+LARGE_MODEL = ROOT / "qwen3-4b" / "Qwen3-4B-Q4_K_M.gguf"
+SMALL_MODEL = ROOT / "qwen3-1.7b" / "Qwen3-1.7B-Q4_K_M.gguf"
+LLAMA_URL = "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-win-cpu-x64.zip"
+LLAMA_SHA = "8664888616ebdfbccf2c0bc0f41506631c36eaff766e220deaf40a5d8a28cdc8"
+
+
+def install():
+    from huggingface_hub import snapshot_download
+
+    if not SERVER.is_file():
+        print("Preparing llama.cpp for Windows x64...", flush=True)
+        ROOT.mkdir(exist_ok=True)
+        with TemporaryDirectory(dir=ROOT) as directory:
+            archive = Path(directory) / "llama.zip"
+            urlretrieve(LLAMA_URL, archive)
+            with archive.open("rb") as file:
+                if hashlib.file_digest(file, "sha256").hexdigest() != LLAMA_SHA:
+                    raise ValueError("llama.cpp download checksum mismatch")
+            with ZipFile(archive) as package:
+                package.extractall(SERVER.parent)
+    if os.environ.get("CALLBOT_POLICY_MODEL") == "large":
+        if not LARGE_MODEL.is_file():
+            snapshot_download(
+                repo_id="Qwen/Qwen3-4B-GGUF", revision="bc640142c66e1fdd12af0bd68f40445458f3869b",
+                allow_patterns=[LARGE_MODEL.name], local_dir=LARGE_MODEL.parent,
+            )
+    elif not SMALL_MODEL.is_file():
+        print("Downloading the compact Qwen3 policy model (about 1.1 GB)...", flush=True)
+        snapshot_download(
+            repo_id="unsloth/Qwen3-1.7B-GGUF", revision="d7f544eead698dbd1f15126ef60b45a1e1933222",
+            allow_patterns=[SMALL_MODEL.name], local_dir=SMALL_MODEL.parent,
+        )
+    if not (EMBED_PATH / "onnx" / "model_quint8_avx2.onnx").is_file():
+        print("Downloading the local multilingual search model...", flush=True)
+        snapshot_download(
+            repo_id="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+            revision="e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+            allow_patterns=["tokenizer.json", "onnx/model_quint8_avx2.onnx"], local_dir=EMBED_PATH,
+        )
+
+
+class LocalModel:
+    def __init__(self, startup_timeout=75, *, compact=False):
+        selected = LARGE_MODEL if not compact and os.environ.get("CALLBOT_POLICY_MODEL") == "large" else SMALL_MODEL
+        if not SERVER.is_file() or not selected.is_file():
+            raise FileNotFoundError("Run setup_policy.py to install the local policy model.")
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        self.url = f"http://127.0.0.1:{port}"
+        self.token = secrets.token_urlsafe(24)
+        with (SERVER.parent / f"policy-{os.getpid()}.log").open("wb") as log:
+            self.process = subprocess.Popen(
+                [str(SERVER), "--model", str(selected), "--host", "127.0.0.1", "--port", str(port),
+                 "--ctx-size", "1024" if compact else "4096", "--parallel", "1", "--threads", "5", "--n-gpu-layers", "0",
+                 "--no-webui", "--jinja", "--reasoning", "off", "--api-key", self.token],
+                stdout=log, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        try:
+            deadline = time.monotonic() + startup_timeout
+            while time.monotonic() < deadline and self.process.poll() is None:
+                try:
+                    with urlopen(self.url + "/health", timeout=1) as response:
+                        if json.load(response).get("status") == "ok":
+                            return
+                except OSError:
+                    time.sleep(.25)
+            raise RuntimeError("Local language model failed to start. See .models/llama/policy-*.log.")
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self):
+        if self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=4)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait()
+
+
+if __name__ == "__main__":
+    install()

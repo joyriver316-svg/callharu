@@ -1,0 +1,1785 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>상담 AI 관리 · CallGuard AI Lab</title>
+<style>
+@font-face{font-family:Pretendard;src:url(/PretendardVariable.woff2) format("woff2");font-weight:100 900}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#142c4b;font:15px/1.55 Pretendard,sans-serif}main{width:min(94%,1220px);margin:32px auto}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-1px}h2{font-size:18px}p,small{color:#516985}small{font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;margin:22px 0;align-items:start}
+.card,dialog{background:white;border:1px solid #d8e2ef;border-radius:16px;padding:21px;overflow-wrap:anywhere;min-width:0}
+.card+.card{margin-top:16px}dialog{width:min(94vw,540px);color:inherit}dialog::backdrop{background:#122d4c77}
+main :is(button,a,input,select,textarea),dialog :is(button,input,select,textarea){font:inherit;color:inherit;padding:9px 12px;border:1px solid #cbd9ec;border-radius:9px;background:white;min-width:0}
+main button,dialog button,main a{font-weight:650;cursor:pointer;text-decoration:none;font-size:14px}button:hover,main a:hover{border-color:#2460d8;color:#1651bc}
+main .primary,dialog .primary{color:white;background:#215dcc;border-color:#215dcc}main .primary:hover,dialog .primary:hover{background:#174aa7;color:white}
+button:disabled{opacity:.5;cursor:default}input:not([type=checkbox]),textarea,select{width:100%}input[type=checkbox]{accent-color:#205ace}
+label,.space{display:block;margin-top:14px}label{font-size:14px;font-weight:600}label :is(select,textarea,input){margin-top:5px}
+.flex{flex:1 1 140px}.tag{font-size:13px;color:#0c726a;background:#e1f7f2;border-radius:6px;padding:3px 8px;font-weight:650}
+#list{max-height:55vh;overflow:auto}#list button,.doc{display:block;width:100%;text-align:left;margin:6px 0;padding:12px;overflow-wrap:anywhere}
+#list [aria-pressed=true],.quote{background:#eff5ff;color:#144fba;border-color:#8aafea}
+.quote{padding:14px;border-radius:10px;margin-top:14px}.quote p{color:#143968;margin-top:5px}
+.empty{text-align:center;padding:45px 10px}.empty p{margin:12px auto 20px;max-width:380px;word-break:keep-all}
+#clauses{max-height:45vh;overflow:auto}#clauses label{border-top:1px solid #dee7f3;padding:9px 0;margin:0;overflow-wrap:anywhere}
+#notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#132e4e;color:white;border-radius:12px;padding:12px 20px;z-index:120;max-width:94%}
+@container(max-width:840px){.layout{grid-template-columns:minmax(0,1fr)}#list{max-height:190px}.card{padding:16px}h1{font-size:22px}}
+#settings{width:min(95vw,620px);max-height:94dvh}#settings fieldset{margin:17px 0 0;border:1px solid #d8e2ef;border-radius:12px;padding:10px 14px}legend{font-weight:700}#perms,.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#perms label{margin:0}#settings input[type=range]{padding:10px 0;accent-color:#215dcc}#speedLabel{color:#215dcc}#error{color:#af2b34}#settings .actions{position:sticky;bottom:-21px;background:white;padding:14px 0;border-top:1px solid #dee6ee}#settings small{font-weight:400}
+@media(max-width:500px){.controls{grid-template-columns:1fr}#perms{grid-template-columns:1fr 1fr}}
+/* Compact project workspace */
+[hidden]{display:none!important}
+main{margin:18px auto;font-size:14px}
+h1{font-size:23px}h2{font-size:16px}
+.layout{grid-template-columns:minmax(214px,24%) minmax(0,1fr);gap:12px;margin:12px 0}
+.card{padding:14px 16px;border-radius:12px}.card+.card{margin-top:10px}
+.row.space{display:flex}.row{gap:8px}
+label,.space,.quote{margin-top:8px}
+.quote{padding:9px 12px}.quote p{margin:0}
+main :is(button,a,input,select,textarea),dialog :is(button,input,select,textarea){padding:6px 10px;font-size:14px;border-radius:7px;line-height:1.4}
+main button,main a,dialog button{white-space:nowrap;font-size:13px}
+input.flex,select.flex{width:auto;min-width:0}
+#list button,.doc{padding:8px 10px;margin:4px 0}
+#docs .doc{display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:normal;flex-wrap:wrap}
+#docs br{display:none}
+#files{padding:4px 6px;flex:2 1 160px;font-size:13px}
+#files::file-selector-button{border:0;padding:4px 8px;border-radius:5px;color:#215dcc;background:#edf3ff;font:inherit;cursor:pointer}
+#kind{flex:0 1 124px}#question,#industry{flex:1 1 100px}
+#settings{width:min(96vw,680px);padding:14px 18px;font-size:14px;max-height:96dvh}
+#settings label{margin-top:6px;font-size:13px}
+#settings label :is(select,input,textarea){margin-top:3px}
+#settings fieldset{padding:4px 10px 7px;margin-top:8px}
+#perms{grid-template-columns:repeat(6,auto);gap:4px}
+#settings #perms label{margin:0;white-space:nowrap}
+#settings input[type=range]{padding:6px 0}
+#greeting{margin-bottom:5px;display:block;resize:vertical;height:48px}
+#settings .actions{bottom:-14px;padding:9px 0 4px;justify-content:flex-end;gap:10px;margin-top:8px}
+#settings .actions button{min-width:72px}
+#settings #error{margin-right:auto;flex:1}
+#settings small{font-size:12px}
+#settings .row>label.flex{flex:1 1 128px}
+#detail .links{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+#detail .links small{margin-right:auto}
+@container(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}#list{max-height:140px;display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:6px}#list button{margin:0}#filter{width:35%;margin-right:2%}#keyword{width:62%}#keyword,#filter{display:inline-block;vertical-align:middle}.card{padding:12px}}
+@media(max-width:545px){#perms{grid-template-columns:repeat(3,1fr)}.controls{grid-template-columns:1fr 1fr}#settings{padding:12px}.controls label:last-child{grid-column:span 2}}
+
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+#stats>div{display:grid;grid-template-columns:1fr auto;align-items:center;background:white;border:1px solid #d8e2ef;border-radius:12px;padding:12px 17px;--ink:#2465ce;--bg:#edf4ff}
+#stats>div:nth-child(2){--ink:#087668;--bg:#e0f7ee}
+#stats>div:nth-child(3){--ink:#6752bd;--bg:#f1eeff}
+#stats>div:nth-child(4){--ink:#ac5c12;--bg:#fff1db}
+#stats span{font-size:13px;color:#516985;font-weight:600}
+#stats b{font-size:25px;line-height:1.25}
+#stats i{grid-area:1/2/3/3;display:grid;place-items:center;font:22px/1 sans-serif;color:var(--ink);background:var(--bg);border-radius:11px;width:38px;height:38px}
+main .layout{display:block}#directory{margin-bottom:12px}
+#directory :is(select,input),#detail #kind{width:auto;margin:0;max-width:100%;flex:none}
+#directory #keyword{width:230px}
+#directory table{width:100%;border-collapse:collapse;margin:10px 0;text-align:left;font-size:14px}
+#directory :is(th,td){padding:8px 10px;border-bottom:1px solid #e4ebf5}
+#directory th{background:#f4f7fc;color:#526883;font-weight:600;font-size:13px}
+#directory td:nth-child(2){max-width:25em;overflow-wrap:anywhere}
+#rows tr[data-id]{cursor:pointer}#rows tr[data-id]:hover,#rows tr.selected{background:#f0f6ff}
+#rows tr.selected{box-shadow:inset 3px 0 #215dcc}
+#rows :is(th,td):last-child,#directory th:last-child{text-align:right;white-space:nowrap}
+#rows button,#pages button{padding:4px 9px;margin:0 2px}
+#rows .name{color:#174fae;border:0;white-space:normal;text-align:left;background:transparent;padding:0;font-size:14px}
+#rows .danger,#deleteConfirm{color:#b43745}
+#rows .off{color:#677484;background:#eff2f6}
+#pages [aria-current]{background:#215dcc;color:white}
+#pages button{min-width:30px}#pages{display:flex;align-items:center}
+#detail{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:12px;align-items:start}
+#detail .card{margin:0}#detail .card:nth-child(2){grid-area:1/2/3/3}
+#title{margin-top:6px}.switches{gap:3px}.switches [aria-pressed=true],#dictate[aria-pressed=true]{color:#1d56be;border-color:#97b8ec;background:#edf4ff}
+#blocked{color:#9a5612;font-size:13px;margin-top:4px}
+#perms{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}#settings #perms label{white-space:normal;overflow-wrap:anywhere}
+#settings .actions{gap:8px}#settings .actions #error:empty{flex:1}
+@container(max-width:940px){#detail{display:block}#detail .card+.card{margin-top:10px}#stats{gap:7px}#stats>div{padding:10px}#stats i{display:none}}
+@container(max-width:735px){
+#directory table,#directory tbody{display:block}#directory thead{display:none}
+#directory #rows tr{display:grid;grid-template-columns:1fr auto auto;gap:3px 7px;padding:7px 9px;border-top:1px solid #e4ebf5}
+#directory #rows td{border:0;padding:0;align-self:center;font-size:12px;max-width:none}
+#directory td:nth-child(2){grid-area:1/1/2/3}#directory td:nth-child(6){grid-area:1/3/3/4}
+#directory td:nth-child(5){grid-area:3/1/4/3}#directory td:nth-child(5):before{content:"적용 / 미적용  "}
+#directory .tools{width:100%}#directory #keyword{width:90px;flex:1}
+#directory #filter{max-width:36%}#stats span{font-size:12px}#stats b{font-size:20px}
+#pages{order:3;width:100%;justify-content:center}}
+@container(max-width:420px){#stats{grid-template-columns:repeat(2,1fr)}#rows button{margin:2px}#directory #rows td:last-child{white-space:normal}}
+#policyLibrary{grid-column:1/-1}
+#policyLibrary select{width:auto;max-width:45%}
+#docs article{border-top:1px solid #e0e8f2;padding:9px 0}
+#docs article p{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#docs button{padding:4px 9px}
+#docs .policyName{padding:0;color:#174fae;background:none;border:0;white-space:normal;overflow-wrap:anywhere;text-align:left;min-width:0;flex:1}
+#docs .danger,#confirmPolicyDelete,#editError,#warning{color:#ac3041}
+#docPages{justify-content:center}
+#review,#editor{width:min(95vw,710px);max-height:94dvh}
+.issueButton{background:#fff7e7;color:#854807;border-color:#e9c68f;font-weight:700}
+#checkStatus{gap:6px;flex-wrap:wrap}
+#analysis{max-height:26vh;overflow:auto;padding:10px 12px;border-radius:9px;background:#edf4ff;margin-top:10px;font-size:13px;white-space:normal}
+#analysis div{background:#fff8ed;border-left:3px solid #d69b42;padding:8px;margin:6px 0}
+#analysis div b{color:#88450a}
+#clauses{max-height:31vh}
+#ackRow{color:#914b15}
+#editor textarea{font-size:14px;line-height:1.6}
+#resolution{width:min(96vw,760px);max-height:94dvh;font-size:14px}
+#sources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#sources section,#options label{background:#f3f6fb;border:1px solid #dee6f2;padding:10px;border-radius:10px}
+#sources small{display:block;margin:4px 0}
+#sources p,#options p{color:#172f4a}
+#options label{cursor:pointer;margin-top:6px;background:white}
+#options label:has(:checked){border-color:#2d6bd2;background:#eff5ff}
+#options small{margin-left:10px}
+#rightsHint,#resolveError{color:#a4481a}
+#analysis button{display:block;margin:6px 0 0;white-space:normal;color:#154fac}
+#approvalHistory{font-size:13px;color:#28517a;margin-top:8px}
+#analysis{max-height:34vh}
+@media(max-width:520px){#sources{grid-template-columns:1fr}}
+#loginBox{max-width:410px;margin:9vh auto;padding:26px}#loginBox button{width:100%}
+#loginBox h2{font-size:22px;margin:6px 0}#loginError{color:#ab3246}
+#sessionBar{margin-bottom:14px;border-bottom:1px solid #dbe4f0;padding-bottom:10px}
+#projectWindow{width:min(96vw,1160px);max-height:94dvh;padding:16px;background:#f3f6fb}
+#projectWindow .projectTop{position:sticky;top:-16px;z-index:5;background:#f3f6fb;padding:12px 0}
+#projectWindow [aria-pressed=true]{background:#205ac9;color:white}
+#projectWindow .item,#userList .item{padding:10px 0;border-bottom:1px solid #e0e8f1}
+#extra select{width:auto}#extra span{flex:1}
+#extra{max-height:68vh;overflow:auto}
+#projectWindow #detail{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+#projectWindow #detail .card{grid-area:auto}
+#projectWindow #policyLibrary{grid-column:1/-1}
+#projectWindow #detail .card+.card{margin:0}
+#projectWindow #detail .card:nth-child(2):not([hidden]){grid-row:span 2}
+#projectWindow a{display:inline-block}
+#projectWindow #extra:not([hidden])~#detail{display:none}
+#notice{position:fixed}
+@media(max-width:890px){#projectWindow #detail{display:block}#projectWindow #detail .card+.card{margin-top:10px}}
+#inbox,#returnDialog{width:min(94vw,570px);max-height:82dvh;overflow:auto}
+#notifications article,#requestInfo:not(:empty),#fixInfo:not(:empty){padding:12px 14px;background:#f0f6ff;border-radius:10px;margin:10px 0;overflow-wrap:anywhere;line-height:1.55;font-size:14px;color:#19437b}
+#notifications p,#returnError,#fixInfo:not(:empty){color:#a33929;white-space:pre-wrap}
+#notifications .row{gap:8px;justify-content:space-between}
+#notifications strong{flex:1}
+#returnReason{width:100%;min-height:110px}
+#review .space{flex-wrap:wrap;gap:8px}
+#deliveryBox{width:min(94vw,540px);max-height:90dvh;overflow:auto}
+#deliveryBox table{width:100%;min-width:0;margin:16px 0;table-layout:auto}
+#deliveryBox td,#deliveryBox th{padding:9px 4px;text-align:center;font-size:13px}
+#deliveryBox th:first-child{text-align:left;width:50%}
+#deliveryBox input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#215dcc;cursor:pointer}
+#deliveryBox .row{margin:12px 0;justify-content:space-between;flex-wrap:wrap}
+#deliveryBox summary{cursor:pointer;font-weight:600}
+#deliverySetup{background:#eef5ff;color:#19437b;padding:10px;border-radius:8px}
+#deliveryHistory p,#deliveryBox small{font-size:13px;line-height:1.5}
+#deliveryMessage{color:#19437b}
+#sessionBar,#sessionBar .row{flex-wrap:wrap}
+#providerBox{width:min(94vw,560px);max-height:92dvh;overflow:auto}
+#providerBox .row{justify-content:space-between;gap:8px;margin:10px 0;flex-wrap:wrap}
+#providerBox label,#providerBox h2,#providerBox h3{margin:0}
+#providerBox section{border-top:1px solid #dbe4f0;margin-top:16px}
+#providerTabs,#providerFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#providerTabs button[aria-pressed=true]{background:#eaf2ff;border-color:#3063c4;color:#1249ad}
+#providerBox input[type=checkbox]{width:16px;height:16px;margin:0 4px 0 0;vertical-align:middle}
+#providerBox p,#providerBox small{line-height:1.55;font-size:13px;overflow-wrap:anywhere}
+#providerResult:not(:empty),#providerFeedback:not(:empty){padding:9px 12px;border-radius:8px;background:#eef5ff;color:#19437b}
+#providerFeedback[data-error=true]{background:#fff1ed;color:#aa382a}
+#providerVerify:not([hidden]){display:flex;align-items:end;gap:10px}
+#providerVerify label{flex:1}
+@media(max-width:480px){#providerFields{grid-template-columns:1fr}}
+#signIn #revealLogin{background:none;color:#215dcc;border:0;font-size:13px;min-height:28px;padding:3px 0;width:auto;margin:0}
+#signIn #loginSubmit:disabled{opacity:.65;cursor:wait}
+#forgotBox{width:min(92vw,430px);max-height:92dvh;overflow:auto}
+#forgotBox .row{justify-content:space-between}
+#forgotBox .primary{width:100%;margin-top:12px}
+#forgotBox p{line-height:1.6;font-size:13px}
+#resetMessage{color:#2057af}
+#resetMessage[data-error=true]{color:#a02730}
+#loginBox #forgotBtn{color:#215dcc;border:0;background:none;padding:4px;margin:4px auto;display:block;font-size:13px}
+.row.dictionaryTabs{display:inline-flex;justify-content:flex-start;flex-wrap:nowrap;gap:3px;max-width:100%;margin:0 0 9px;padding:3px;background:#f0f4fa;border:1px solid #dce6f3;border-radius:10px}
+.dictionaryTabs button{flex:1 1 82px;min-width:0;white-space:nowrap;font-size:13px;line-height:18px;padding:6px 11px;border:0;border-radius:7px;color:#425876;background:transparent}
+.dictionaryTabs button:hover{background:#e1eafa}
+.dictionaryTabs button[aria-pressed=true]{color:white;background:#215dcc;box-shadow:0 1px 3px #153d8426}
+.dictionaryTabs button:focus-visible{outline:2px solid #174eaa;outline-offset:2px}
+.dictionaryTools{flex-wrap:wrap;gap:8px;margin:10px 0}
+@media(max-width:480px){.row.dictionaryTabs{display:flex;width:100%}.dictionaryTabs button{padding:6px 3px}}
+.dictionaryTools input{flex:1;min-width:165px}
+.dictionaryTools select{width:128px}
+.dictionaryEntry{border-bottom:1px solid #e3ebf6;padding:12px 0;overflow-wrap:anywhere}
+.dictionaryEntry summary{cursor:pointer;line-height:1.7}
+.dictionaryEntry summary span{margin:0 10px;font-size:12px;color:#2056a4;background:#edf4ff;border-radius:6px;padding:3px 7px}
+#dictBox{width:min(94vw,570px);max-height:90dvh;overflow:auto}
+#dictBox .row{justify-content:space-between;gap:10px;flex-wrap:wrap}
+#dictQuote,.dictQueue{background:#f1f6ff;border-radius:10px;padding:12px;line-height:1.6;overflow-wrap:anywhere}
+#dictBox p,.dictQueue p{font-size:13px}
+#dictBox>.row{padding-bottom:11px;border-bottom:1px solid #e4ebf5;margin-bottom:12px}
+#dictForm,#dictInputs{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#dictForm label:not([hidden]){display:grid;gap:6px;min-width:0;margin:0;font-size:13px}
+#dictForm :is(input,select,textarea){display:block;margin:0;width:100%;min-width:0;padding:7px 10px;line-height:1.4;font-size:14px;font-weight:400;border-radius:8px}
+#dictForm :is(input,select){height:36px}
+#dictForm p{margin:0;line-height:1.5}
+#dictForm #dictQuote{padding:10px 12px;border-radius:8px;color:#38567a;max-height:140px;overflow:auto}
+#dictForm>.row{border-top:1px solid #e4ebf5;padding-top:10px}
+#dictForm #dictSave{margin-left:auto;padding-inline:15px}
+#dictForm :is(input,select,textarea):focus-visible{outline:2px solid #accaff;outline-offset:1px}
+#dictInputs textarea{min-height:70px}
+#dictError{color:#9d332b;font-size:13px;flex:1}
+.dictQueue summary{font-weight:700;cursor:pointer;color:#174b9e}
+.dictQueue article{background:white;border-radius:8px;margin-top:8px;padding:12px}
+.dictQueue .row,.dictionaryEntry .row{flex-wrap:wrap;gap:8px}
+.dictQueue small,.dictionaryEntry small{white-space:normal}
+.designGrid{display:grid;grid-template-columns:1.45fr 1fr;gap:22px;margin-top:8px}
+#extra .designOptions select{display:block;width:100%}
+.designOptions,.designGrid fieldset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.designGrid fieldset{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #d9e4f2;border-radius:10px;margin:10px 0 5px;padding:9px 12px}
+.designGrid .designCheck{display:flex;align-items:center;gap:6px;margin:0;font-size:13px}
+.designGrid .designCheck small{margin-left:auto;font-size:11px}
+.designGrid .designCheck input{width:15px;height:15px;margin:0;accent-color:#215dcc}
+.designOptions+label.designCheck,.designGrid .quote,.designGrid a{margin:12px 0}
+.designGrid section+section{background:#f6f9fe;border-radius:12px;padding:15px;align-self:start;overflow-wrap:anywhere}
+.designGrid textarea{min-height:68px;margin-bottom:6px}
+.designGrid a,.designGrid small{display:block}
+.designGrid .quote:empty{display:none}
+@media(max-width:850px){.designGrid{grid-template-columns:1fr}.designOptions,.designGrid fieldset{grid-template-columns:1fr}}
+.speechGroup{padding:10px 0;border:0;border-top:1px solid #e2eaf5;border-radius:0;margin:0}
+.speechGroup strong{display:block;margin:0 0 6px;font-size:13px}
+.speechGroup span{display:inline-block;background:#eff5ff;color:#214e89;border-radius:6px;padding:4px 9px;margin:0 5px 5px 0;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:420px){.row.dictionaryTabs{display:grid;grid-template-columns:1fr 1fr}}
+#desk.accountMode>:not(#system):not(#accountPanel):not(dialog){display:none!important}
+#accountPanel{margin-top:8px;padding:10px 12px}
+#accountPanel>.row:first-child{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+#accountPanel>.row:first-child>.row{display:grid;grid-template-columns:minmax(100px,290px) auto auto;justify-self:end;align-items:center;width:auto;max-width:100%;gap:6px}
+#accountPanel .row button{white-space:nowrap;min-height:30px;padding:4px 9px}
+#accountPanel #userSearch{width:100%;min-width:0;height:31px}
+@media(max-width:600px){#accountPanel>.row:first-child{grid-template-columns:1fr}#accountPanel>.row:first-child>.row{justify-self:stretch;grid-template-columns:minmax(0,1fr) auto auto}}
+#accountPanel .row{flex-wrap:wrap;gap:7px}
+#userSearch{width:min(310px,100%)}
+#accountPanel table{width:100%;min-width:920px;border-collapse:collapse;white-space:nowrap}
+#accountPanel th,#accountPanel td{padding:6px 9px;text-align:left;font-size:13px;border-bottom:1px solid #e2e8f0}
+#accountPanel th{background:#f1f4f9;color:#42556e}
+#accountPanel td:last-child,#accountPanel th:last-child{text-align:right}
+#accountPanel td button{min-height:27px;padding:3px 8px;margin-left:4px}
+#accountPanel .okState{color:#007663}
+#accountPanel .offState,#userError{color:#b43434}
+#perms .removeKind{min-height:22px;padding:1px 5px;margin-left:4px;color:#b43434;font-size:11px}
+#perms>div{display:flex;align-items:center}
+#settings #closing{height:40px;resize:vertical}
+
+#desk.systemMode>:not(#system):not(#sysPanel):not(dialog){display:none!important}
+#desk.systemMode #systemTitle{font-size:22px;letter-spacing:-.6px}
+#sysPanel{margin:12px 0;container-type:inline-size;font-size:14px}
+#sysPanel :is(button,select,input){font-size:13px;min-height:32px;padding:5px 10px;border-radius:7px}
+#sysPanel button{white-space:nowrap}
+#sysCards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+#sysCards>div,#sysForm{background:white;border:1px solid #d7e3f0;border-radius:12px;padding:12px 16px}
+#sysCards strong{display:block;font-size:17px;line-height:1.6}
+#sysCards strong:before{display:inline-block;vertical-align:3px;content:"";margin-right:7px;width:8px;height:8px;border-radius:50%;background:#0a967c}
+#sysProviders{margin:14px 0 4px;padding-top:10px;border-top:1px solid #dfebf8}
+#sysProviders .providerLine{display:grid;grid-template-columns:115px minmax(120px,1fr) minmax(145px,1fr) auto;align-items:center;gap:8px;margin:7px 0}
+#sysProviders .providerLine:has(.sysRates){grid-template-columns:95px minmax(105px,1fr) minmax(110px,1fr) 162px auto}
+#sysProviders .sysRates{display:flex;gap:5px}
+@container(max-width:850px){#sysProviders .providerLine:has(.sysRates){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:500px){#sysProviders .providerLine:has(.sysRates){grid-template-columns:1fr}}
+#sysProviders .providerLine small{font-size:12px;margin:0}
+#sysProviders>small{margin:4px 0}
+#sysProviders .providerLine div:last-child{display:flex;gap:5px}
+#sysProviders input[readonly]{background:#f4f7fc}
+#sysProviders button:last-child{color:#ac3844}
+#sysSpend,#apiResult:not(:empty){padding:9px 12px;margin-top:8px;border-radius:8px;background:#e9f6f3;color:#136250;font-size:13px;font-weight:600}
+#sysSpend.warn{background:#fff1df;color:#984111}
+@container(max-width:790px){#sysProviders .providerLine{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:6px 0;border-bottom:1px solid #e0e9f5}}
+@container(max-width:500px){#sysProviders .providerLine{grid-template-columns:1fr}}
+#sysCards .warn strong:before{background:#e7912e}
+#sysBusy{padding:0;border:none;min-width:0;margin:0}
+#sysTabs,.sysTestLine{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#sysTabs{border-bottom:1px solid #e3ebf5;padding-bottom:10px}
+#sysTabs button{border-color:transparent;color:#48627e}
+#sysTabs button[aria-pressed=true]{background:#eaf1ff;color:#1451bd;border-color:#cbdeff}
+#sysSections p{margin:12px 0;font-size:13px}
+#sysSections section{border:0;padding:0;margin:0}
+#sysPanel .sysGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#sysPanel label{margin:0;font-size:13px;min-width:0}
+@container(min-width:821px){#sysGroup-voice .sysGrid label:nth-child(2){grid-column:span 2}}
+#sysPanel label.sysToggle{display:flex;align-items:center;justify-content:space-between;align-self:end;min-height:34px;background:#f4f7fc;border-radius:7px;gap:6px;padding:6px 10px}
+#sysPanel .sysToggle input{min-height:0;width:16px;height:16px;margin:0;flex:none}
+#sysSections small,#sysPanel .sysUsd{display:block;margin-top:12px}
+#sysPanel .sysUsd input{width:105px;margin:0 5px}
+.sysTestLine{background:#f4f8ff;padding:9px 10px;border-radius:9px;margin:14px 0}
+#sysResult{color:#126551;font-size:13px;flex:1 1 220px}
+#sysResult.bad{color:#ae2d32}
+#sysPanel .sysActions{padding-top:10px;border-top:1px solid #e3ebf5}
+@container(max-width:820px){#sysCards,#sysPanel .sysGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:480px){#sysPanel .sysGrid{grid-template-columns:1fr}#sysCards>div,#sysForm{padding:10px}#sysCards strong{font-size:14px}#sysPanel button{padding:5px 7px}}
+</style>
+<main><script src="/sidebar.js"></script>
+<section id="loginBox" class="card" hidden>
+<small>CallGuard AI Lab</small><h2 id="loginTitle">정책 관리센터 로그인</h2><p id="loginHint"></p>
+<form id="signIn"><label id="nameField">관리자 이름<input id="realName" autocomplete="name" maxlength="50"></label>
+<label>아이디<input id="loginName" autocomplete="username" required placeholder="영문·숫자 등 3~48자"></label>
+<label>비밀번호<input id="loginPass" type="password" required minlength="4" maxlength="128" autocomplete="current-password" placeholder="4자 이상"></label>
+<button type="button" id="revealLogin" aria-pressed="false">비밀번호 보기</button>
+<button class="primary space" id="loginSubmit">계속</button><p id="loginError" role="alert"></p></form><button hidden id="forgotBtn">비밀번호 찾기</button></section>
+<div hidden id="desk">
+<div id="system"><h2 id="systemTitle" hidden>시스템 설정</h2><div class="row" id="sessionBar"><small id="who"></small><div class="row"><button id="deliveryBtn">알림 설정</button><button hidden id="providerBtn">발송 서버 설정</button><button id="accounts">계정 관리</button><button id="passwordBtn">비밀번호 변경</button><button id="logout">로그아웃</button></div></div></div>
+<section id="sysPanel" hidden>
+<p id="sysMsg" role="status"></p>
+<div id="sysContent" hidden>
+<div class="row"><strong>서비스 현황</strong><div class="row"><small id="sysTime"></small><button id="sysRefresh">↻ 새로고침</button></div></div>
+<div id="sysCards"></div>
+<form class="card" id="sysForm" novalidate>
+<fieldset id="sysBusy"><div id="sysTabs" role="group" aria-label="시스템 설정 항목"></div>
+<div id="sysSections"></div>
+<div class="sysTestLine"><button type="button" id="sysTest"></button><button type="button" id="sysCloud">OpenAI 연결 테스트</button><span role="status" id="sysResult"></span></div>
+<div class="row sysActions"><small id="sysStamp"></small><div class="row"><button type="button" id="sysReset">이 탭 기본값</button><button type="button" id="sysUndo">변경 취소</button><button class="primary" id="sysSave">설정 저장</button></div></div>
+</fieldset></form></div></section>
+<section id="accountPanel" class="card" hidden>
+<div class="row"><strong id="userCount"></strong><div class="row"><input id="userSearch" type="search" aria-label="계정 검색" placeholder="아이디, 이름, 권한, 상태 검색"><button id="userReset">초기화</button><button id="addAccount" class="primary">＋ 계정 추가</button></div></div>
+<div style="overflow:auto;margin:8px 0"><table><thead><tr><th>ID</th><th>아이디</th><th>이름</th><th>권한</th><th>상태</th><th>실패</th><th>잠금 해제 예정</th><th>최근 로그인</th><th>등록일</th><th>관리</th></tr></thead><tbody id="userList"></tbody></table></div>
+<p hidden id="userEmpty">검색 결과가 없습니다.</p>
+<div class="row"><small>프로젝트별 역할은 상담 AI 관리 → 담당자 권한에서 변경합니다. 로그인 실패는 최근 5분 집계 기준입니다.</small><div class="row"><button id="prevUser">이전</button><span id="userPage"></span><button id="nextUser">다음</button></div></div>
+</section>
+<header class="row"><h1>상담 AI 관리</h1><button class="primary" id="create">＋ 프로젝트 등록</button></header>
+<p>프로젝트별로 첫 안내, 상담 방식과 정책을 관리합니다.</p>
+<div id="stats" aria-label="전체 프로젝트 통계">
+<div><span>전체 프로젝트</span><b id="total">—</b><i>▦</i></div>
+<div><span>사용 중</span><b id="running">—</b><i>✓</i></div>
+<div><span>적용 중인 정책</span><b id="applied">—</b><i>▤</i></div>
+<div><span>미적용 정책</span><b id="pending">—</b><i>◷</i></div></div>
+<div class="layout"><section class="card" id="directory">
+<div class="row"><div class="row"><h2 id="listTitle">프로젝트 목록</h2><span class="tag" id="count"></span></div>
+<div class="row tools"><select id="filter" aria-label="업종 필터"><option value="">전체 업종</option></select>
+<input type="search" id="keyword" placeholder="기업명, 프로젝트명, 코드 검색" aria-label="프로젝트 검색" maxlength="120">
+<button id="trash">휴지통</button></div></div>
+<table><thead><tr><th>프로젝트 코드</th><th>기업 · 프로젝트</th><th>업종</th><th>상태</th><th>적용 / 미적용</th><th>관리</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="row"><small id="range"></small><nav id="pages" aria-label="목록 페이지"></nav>
+<select id="size" aria-label="페이지당 표시 개수"><option value="5">5개씩</option><option value="10" selected>10개씩</option><option value="20">20개씩</option><option value="50">50개씩</option></select></div></section>
+<div><section id="empty" class="card empty"><h2>첫 상담 프로젝트를 등록하세요</h2><p>업종과 기업명을 입력하고 상담 AI의 목소리와 안내 권한을 설정하세요.</p><button id="first">프로젝트 만들기</button></section>
+</div></div></div>
+<dialog id="projectWindow" aria-labelledby="windowName"><div class="projectTop">
+<div class="row"><h2 id="windowName"></h2><button data-close>닫기 ×</button></div>
+<nav class="row space" style="justify-content:flex-start"><button data-panel="detail">정책 관리</button><button data-panel="design">답변 설계</button><button data-panel="dictionary">개념·관계·동의어·음성 사전</button><button data-panel="history">변경 이력</button><button id="members" data-panel="members">담당자 권한</button></nav></div>
+<section class="card" id="extra" hidden></section><div hidden id="detail">
+<section class="card"><div class="row"><span id="category" class="tag"></span><button id="edit">상담 AI 설정</button></div>
+<h2 id="title"></h2><div class="quote"><b>첫 안내 발화</b><p id="greet"></p></div>
+<div class="row space"><h2>상담 AI 설정</h2><button id="listen">▷ 첫 안내 듣기</button></div>
+<p id="persona"></p><small id="rights"></small>
+<div class="links space"><small id="status"></small><a id="call">로컬 통화 ↗</a><a id="liveLink">실시간 통화 ↗</a><a class="primary" id="compareLink">네 엔진 비교 ↗</a></div></section>
+<section class="card"><div class="row"><h2>정책 등록</h2><small>PDF · XLSX · DOCX / 파일당 12MB</small></div>
+<p>등록한 모든 문구가 새 통화에 바로 반영됩니다. 개인정보와 내부용 내용은 제외하세요.</p>
+<div class="row space"><div class="row"><select id="kind" aria-label="정책 분류"></select><button id="newKind">＋ 분류</button></div>
+<div class="row switches"><button id="fileMode" aria-pressed="true">파일</button><button id="noteMode" aria-pressed="false">텍스트 · 마이크</button></div></div>
+<div id="addKind" hidden><div class="row space"><input class="flex" id="kindName" placeholder="예) 정기권, 시술 변경" aria-label="추가 분류명" maxlength="24"><button id="saveKind">분류 추가</button></div><small>이 프로젝트에만 추가됩니다. 상담 AI 설정에서 안내 권한을 켜 주세요.</small></div>
+<p id="blocked"></p>
+<div id="fileBox"><div class="row space"><input class="flex" id="files" type="file" multiple accept=".pdf,.docx,.xlsx" aria-label="정책 파일 선택"><button class="primary" id="upload">등록하고 바로 적용</button></div>
+<small>스캔 이미지는 지원하지 않습니다. 같은 분류와 파일명은 새 버전으로 등록됩니다.</small></div>
+<div id="noteBox" hidden><div class="row space"><input class="flex" id="noteTitle" maxlength="80" placeholder="정책 제목 (선택)" aria-label="정책 제목"><button id="dictate">마이크 시작</button></div>
+<textarea id="noteText" class="space" rows="3" maxlength="6000" aria-label="정책 내용" placeholder="예) 기본 요금은 최초 30분에 1,000원입니다."></textarea>
+<small id="micStatus" role="status">최대 30초 · 이 PC에서 음성을 텍스트로 변환합니다. 금액과 시간을 확인하세요.</small>
+<div class="row space"><small>한 줄에 정책 하나씩, 최대 180자 · 같은 분류와 제목은 새 버전</small><button class="primary" id="registerNote">등록하고 바로 적용</button></div></div>
+<div class="links"><small id="uploadInfo" role="status"></small><a class="primary" id="tryCall" hidden target="_blank" rel="noopener">콜봇 통화 테스트 ↗</a></div></section>
+<section class="card"><h2>상담 답변 미리보기</h2><form class="row space" id="search"><input class="flex" id="question" maxlength="120" required placeholder="고객 질문 입력" aria-label="고객 질문"><button>근거 검색</button></form><div id="answer" aria-live="polite"></div></section><section class="card" id="policyLibrary"><div class="row"><div class="row"><h2>정책 목록</h2><span id="policyCount" class="tag"></span></div><div class="row" id="checkStatus" role="status"></div></div>
+<div class="row space"><select id="policyKind" aria-label="정책 분류 검색"></select>
+<select id="policyState" aria-label="정책 상태"><option value="">전체 상태</option><option>적용 중</option><option value="검토 중">미적용</option><option>보관</option><option>삭제됨</option></select>
+<input type="search" id="policyQuery" class="flex" placeholder="정책명 또는 본문 검색" aria-label="정책 검색"><button id="resetDocs">초기화</button></div>
+<div id="docs" class="space"></div><div class="row" id="docPages"></div></section>
+</div></dialog>
+<div hidden id="notice" role="alert"></div></main>
+<dialog id="users"><div class="row"><h2 id="userTitle">계정 추가</h2><button data-close>닫기</button></div>
+<p>계정을 생성하고 프로젝트 상세의 ‘담당자 권한’에서 역할을 지정하세요.</p>
+<form id="addUser"><div class="row"><label class="flex">이름<input id="addName" autocomplete="off" required maxlength="50"></label><label class="flex">아이디<input id="addLogin" autocomplete="off" required placeholder="영문·숫자 등 3~48자"></label></div>
+<label>비밀번호<input id="addPass" type="password" required autocomplete="new-password" minlength="12" maxlength="128"></label>
+<button class="primary space">저장</button><p role="alert" id="userError"></p></form></dialog>
+<dialog id="pwd"><h2>비밀번호 변경</h2><form id="updatePwd">
+<label>현재 비밀번호<input type="password" id="oldPass" required autocomplete="current-password"></label>
+<label>새 비밀번호<input type="password" id="newPass" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+<div class="row space"><button type="button" data-close>취소</button><button class="primary">변경 후 다시 로그인</button></div></form></dialog><dialog id="remove"><h2>프로젝트 삭제</h2><p id="deleteText" class="space"></p><div class="row space"><button data-close>취소</button><button id="deleteConfirm">휴지통으로 이동</button></div></dialog>
+<dialog id="settings"><form id="form"><h2 id="heading"></h2>
+<div class="row"><label class="flex">기업명<input id="company" required maxlength="60" placeholder="예) 한빛파킹"></label>
+<label class="flex">프로젝트명 <small>선택</small><input id="projectName" maxlength="60" placeholder="예) 주차 문의"></label></div>
+<div class="row" style="align-items:end"><label class="flex">업종<select id="type"></select></label><button type="button" id="addType">＋ 업종 추가</button></div>
+<div id="newType" hidden><div class="row space"><input class="flex" id="industry" placeholder="새 업종명" aria-label="새 업종명" maxlength="30"><button type="button" id="registerType">업종 등록</button></div><small>추가한 업종은 모든 프로젝트에서 선택할 수 있습니다.</small></div>
+<label>첫 안내 발화<textarea required id="greeting" rows="2" maxlength="120"></textarea></label>
+<div class="row"><button id="sample" type="button">기업명으로 작성</button><small>입력한 인사말을 그대로 읽습니다.</small></div>
+<label>종료 인사 <small>선택 · 모의 상담 마지막 답변 뒤에 읽습니다.</small><textarea id="closing" rows="2" maxlength="120" placeholder="예) 가을여행사를 이용해 주셔서 감사합니다. 좋은 하루 보내세요."></textarea></label>
+<fieldset><legend>상담 AI 안내 권한</legend><div id="perms"></div>
+<small>선택하지 않은 분류는 직원 확인을 안내합니다. 환불 승인이나 예약 변경은 실행하지 않습니다.</small></fieldset>
+<div class="controls">
+<label>친절도<select id="warmth"><option>간결</option><option>보통</option><option>친절</option></select></label>
+<label>말투<select id="tone"><option>격식체</option><option>해요체</option></select></label>
+<label>협상 강도<select id="strength"><option value="유연">유연 · 3회</option><option value="표준">표준 · 2회</option><option value="단호">단호 · 1회</option></select></label></div>
+<small>통화 중 예외 요청이 설정 횟수에 도달하면 직원 확인을 안내하고 종료합니다. 정책 원문은 유지합니다.</small>
+<div class="row"><label class="flex">상담 목소리<select id="voice"><option value="F1">여성 F1</option><option value="F2">여성 F2</option><option value="M1">남성 M1</option></select></label>
+<label class="flex">발화 속도 <output id="speedLabel"></output><input type="range" id="speed" min="0.8" max="1.4" step="0.01" value="1.08"></label></div>
+<label><input type="checkbox" id="active"> 프로젝트 사용</label>
+<div class="row space actions"><p id="error" role="alert"></p><button type="button" data-close>취소</button><button class="primary">저장</button></div></form></dialog>
+<dialog id="deletePolicy"><h2>정책 삭제</h2><p class="space" id="deletePolicyText"></p><div class="row space"><button data-close>취소</button><button id="confirmPolicyDelete">삭제</button></div></dialog>
+<dialog id="dictBox" aria-labelledby="dictTitle">
+<div class="row"><h2 id="dictTitle"></h2><button data-close>닫기</button></div>
+<form id="dictForm">
+<label>정책 문구 검색<input id="dictFind" type="search" placeholder="문서명이나 원문으로 찾기"></label>
+<label>연결할 정책 문구<select id="dictSource" aria-describedby="dictQuote" required></select></label>
+<p id="dictQuote"></p>
+<div id="dictInputs"></div>
+<p>저장 즉시 적용 중인 문구와 연결되어 새 통화에 반영됩니다. 정책 원문은 변경되지 않습니다.</p>
+<div class="row"><span role="alert" id="dictError"></span><button class="primary" id="dictSave">저장하고 적용</button></div>
+</form></dialog>
+<dialog id="forgotBox" aria-labelledby="forgotTitle">
+<div class="row"><h2 id="forgotTitle">비밀번호 찾기</h2><button data-close>닫기</button></div>
+<p>내 알림 설정에 등록한 연락처로 인증번호를 받습니다. 정책 알림 수신 여부와 관계없이 사용할 수 있습니다.</p>
+<form id="requestReset">
+<label>아이디<input id="resetLogin" required autocomplete="username" pattern="[a-zA-Z0-9_.\-]{3,48}" maxlength="48"></label>
+<label>인증 방법<select id="resetChannel"><option value="email">이메일</option><option value="kakao">카카오톡</option></select></label>
+<button id="getCode" class="primary">인증번호 받기</button>
+</form>
+<p id="resetMessage" role="status"></p>
+<form id="finishReset" hidden>
+<label>인증번호<input id="resetCode" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6자리 숫자"></label>
+<label>새 비밀번호<input id="resetPassword" required type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="12~128자"></label>
+<label>새 비밀번호 확인<input id="resetAgain" required type="password" autocomplete="new-password" minlength="12" maxlength="128"></label>
+<button id="resetSave" class="primary">비밀번호 재설정</button>
+</form></dialog>
+<dialog id="providerBox" aria-labelledby="providerTitle">
+<div class="row"><h2 id="providerTitle">발송 서버 설정</h2><button data-close>닫기</button></div>
+<div id="providerTabs"><button data-channel="email">이메일 SMTP</button><button data-channel="kakao">카카오 알림톡</button></div>
+<form id="providerForm" autocomplete="off">
+<div class="row"><small id="providerSource"></small><label><input id="providerEnabled" type="checkbox"> 발송 사용</label></div>
+<div id="providerFields"></div>
+<p id="providerHint"></p>
+<div class="row"><button type="button" id="providerReset">등록 정보 삭제</button><button class="primary">설정 저장</button></div>
+</form>
+<section>
+<div class="row"><h3>테스트 발송</h3><button id="providerSend">내게 보내기</button></div>
+<p id="providerTo"></p>
+<small>본인 알림 설정에 등록한 연락처로 한 건을 보냅니다. 알림톡 발송은 비용이 발생할 수 있습니다.</small>
+<p id="providerResult"></p>
+<form id="providerVerify" hidden><label>받은 관리번호의 TEST- 뒤 6자리 · 10분 이내
+<input id="providerCode" inputmode="numeric" autocomplete="one-time-code" required maxlength="6" pattern="[0-9]{6}" placeholder="확인 번호"></label><button class="primary">수신 확인</button></form>
+</section>
+<p role="status" id="providerFeedback"></p>
+</dialog>
+<dialog id="deliveryBox" aria-labelledby="deliveryTitle">
+<div class="row"><h2 id="deliveryTitle">알림 수신 설정</h2><button data-close>닫기</button></div>
+<p id="deliveryUser"></p>
+<form id="deliveryForm">
+<label>이메일 주소<input id="deliveryEmail" type="email" maxlength="254" autocomplete="email" placeholder="name@company.com"></label>
+<label>카카오톡 휴대폰 번호<input id="deliveryPhone" type="tel" autocomplete="tel" maxlength="13" placeholder="010-0000-0000"></label>
+<table hidden aria-label="알림별 수신 방법"><thead><tr><th>받을 알림</th><th>이메일</th><th>카카오톡</th></tr></thead><tbody id="deliveryRows"></tbody></table>
+<p id="deliverySetup"></p>
+<small>등록한 연락처는 비밀번호 찾기와 발송 테스트에 사용합니다.</small>
+<div class="row"><span role="status" id="deliveryMessage"></span><button class="primary" id="deliverySave">설정 저장</button></div>
+</form>
+<details><summary>최근 외부 발송 내역 · 최대 10건</summary><p>접수 완료는 발송 서비스가 요청을 받은 상태입니다. 실제 도착 여부는 수신함에서 확인하세요.</p><div id="deliveryHistory"></div></details>
+</dialog>
+<dialog id="editor"><h2>정책 수정</h2><div id="fixInfo"></div><p>저장하면 수정본 전체가 즉시 적용되고 이전 버전은 보관됩니다.</p>
+<div class="row"><label class="flex">정책명<input id="editName" maxlength="180"></label><label class="flex">분류<select id="editKind"></select></label></div>
+<label>상담 문구 · 한 줄에 한 항목<textarea id="editLines" rows="9"></textarea></label><p id="editError" role="status"></p>
+<div class="row space"><button data-close>취소</button><button class="primary" id="savePolicy">저장하고 적용</button></div></dialog>
+<dialog id="resolution" aria-labelledby="resolveTitle">
+<h2 id="resolveTitle">정책 통합·수정 제안</h2>
+<div id="sources"></div>
+<p id="proposalHint"></p>
+<div id="options"></div>
+<div class="row space"><label for="proposalKind">적용 분류</label><select id="proposalKind" class="flex"></select><small id="letters"></small></div>
+<p id="rightsHint"></p>
+<label>최종 상담 문구<textarea id="finalLine" rows="3" maxlength="180" placeholder="제안을 선택하거나 직접 입력하세요."></textarea></label>
+<small>적용하면 위 두 항목만 새 문구 한 건으로 교체합니다. 나머지 적용 항목은 유지됩니다. 다른 경고는 별도로 확인하세요.</small>
+<label><input id="confirmLine" type="checkbox"> 원문과 적용 분류, 금액 및 조건을 확인했습니다.</label>
+<p id="resolveError" role="alert"></p>
+<div class="row space"><button data-close>검토로 돌아가기</button><button class="primary" disabled id="approveLine">통합 적용</button></div></dialog>
+<dialog id="review"><h2 id="docName"></h2><div id="requestInfo"></div><p id="reviewHelp"></p>
+<details hidden id="approvalHistory"></details><div id="analysis" role="status"></div><label id="ackRow" hidden><input type="checkbox" id="ack"> 제안과 별개로 아래에서 선택한 원문을 적용할 조건을 확인했습니다.</label>
+<label><input id="all" type="checkbox"> 전체 선택</label><div id="clauses"></div><p id="warning" role="alert"></p>
+<div class="row space"><button data-close>닫기</button><button id="archive">보관</button><button class="primary" id="publish">선택 항목 적용</button></div></dialog>
+<script src="/system-panel.js"></script>
+<script>
+const $=id=>document.getElementById(id), base='/project-options'
+const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
+let items=[],current,editing,doc,timer,serial=0
+$('api').textContent='정책 즉시 적용 · 로컬 전용'
+function notice(msg){
+ const dialog=[...document.querySelectorAll('dialog[open]')].at(-1)
+ ;(dialog||document.querySelector('main')).append($('notice'))
+ $('notice').textContent=msg;$('notice').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('notice').hidden=true,5500)}
+async function api(path='',body){
+ const raw=body instanceof File
+ const r=await fetch(base+path,body?{method:'POST',headers:{'X-CG-Policy':'1','Content-Type':raw?'application/octet-stream':'application/json'},body:raw?body:JSON.stringify(body)}:{})
+ const data=await r.json()
+ if(r.status===401){location.reload();throw Error('다시 로그인하세요.')}
+ if(!r.ok)throw Error(data.detail||'저장하지 못했습니다.')
+ return data
+}
+let page=1,deleted=false,requestId=0,searchTimer,target
+function action(text,fn,cls=''){
+ const b=node('button',text);b.className=cls
+ b.onclick=e=>{e.stopPropagation();fn()}
+ return b
+}
+function render(){
+ $('rows').replaceChildren()
+ if(!items.length){
+  const tr=node('tr',''),td=node('td','검색 결과가 없습니다.')
+  td.colSpan=6;tr.append(td);$('rows').append(tr)
+ }
+ for(const p of items){
+  const tr=node('tr',''),buttons=node('td',''),name=node('td',''),state=node('td','')
+  const badge=node('span',deleted?'삭제됨':p.active?'사용 중':'중지')
+  badge.className='tag'+(deleted||!p.active?' off':'');state.append(badge)
+  if(deleted){
+   name.textContent=p.label;buttons.append(action('복원',()=>move(p,true)))
+  }else{
+   const open=()=>openDetail(p)
+   tr.dataset.id=p.id;tr.onclick=open
+   tr.classList.toggle('selected',current?.id===p.id)
+   const b=action(p.label,open,'name');b.setAttribute('aria-pressed',current?.id===p.id)
+   name.append(b)
+   if(!me.admin)buttons.append(action('상세',open))
+   else buttons.append(action('수정',()=>setup(p)),action('삭제',()=>{target=p;$('deleteText').textContent=p.code+' · '+p.label+' 프로젝트를 휴지통으로 이동할까요? 새 통화에서 제외되며 정책과 설정은 복원할 수 있습니다.';$('remove').showModal()},'danger'))
+  }
+  tr.append(node('td',p.code),name,node('td',p.category),state,node('td',p.published+' / '+p.pending),buttons)
+  $('rows').append(tr)
+ }
+}
+async function move(p,restore){
+ try{
+  await api('/'+p.id+'/trash',{revision:p.revision,restore})
+  $('remove').close();await refresh();notice(restore?'프로젝트를 복원했습니다.':'휴지통으로 이동했습니다.')
+ }catch(e){$('remove').close();notice(e.message)}
+}
+$('deleteConfirm').onclick=()=>move(target,false)
+function resetPage(){page=1;refresh()}
+$('size').onchange=$('filter').onchange=resetPage
+$('keyword').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(resetPage,180)}
+$('trash').onclick=()=>{deleted=!deleted;$('keyword').value=$('filter').value='';resetPage()}
+function go(n){page=n;refresh()}
+async function refresh(id=current?.id){
+ const seq=++requestId,size=+$('size').value
+ try{
+  const d=await api('/directory?'+new URLSearchParams({page,size,q:$('keyword').value,category:$('filter').value,deleted}))
+  if(seq!==requestId)return
+  items=d.items;page=d.page
+  const a=d.stats
+  $('total').textContent=a.total;$('running').textContent=a.active;$('applied').textContent=a.published;$('pending').textContent=a.pending
+  $('trash').textContent=deleted?'목록으로':'휴지통 '+a.deleted
+  $('listTitle').textContent=deleted?'휴지통':'프로젝트 목록'
+  $('count').textContent=d.count+'개'
+  $('range').textContent=d.count?((page-1)*size+1)+'–'+Math.min(page*size,d.count)+' / '+d.count+'개':'0개'
+  const last=Math.max(1,Math.ceil(d.count/size)),first=Math.max(1,Math.min(page-2,last-4))
+  const nav=$('pages');nav.replaceChildren()
+  function entry(label,n,disabled=false){
+   const b=action(label,()=>go(n));b.disabled=disabled;nav.append(b);return b
+  }
+  entry('이전',page-1,page===1)
+  for(let n=first;n<=Math.min(last,first+4);n++){
+   const b=entry(n,n)
+   if(n===page)b.setAttribute('aria-current','page')
+  }
+  entry('다음',page+1,page===last)
+  const match=items.find(p=>p.id===id)
+  if($('projectWindow').open&&match)await select(match)
+  else{if($('projectWindow').open)$('projectWindow').close();render()}
+  $('empty').hidden=deleted||!!a.total
+  if(!me.admin&&!a.total)$('empty').querySelector('h2').textContent='배정된 프로젝트가 없습니다'
+  if(!me.admin&&!a.total)$('empty').querySelector('p').textContent='시스템 관리자에게 프로젝트 권한을 요청하세요.'
+ }catch(e){notice(e.message)}
+}
+async function select(p){
+ resetPreview()
+ const n=++serial
+ stash();current=p;resetEntry(p);render();$('empty').hidden=!!p;$('detail').hidden=!p
+ if(!p)return
+ $('windowName').textContent=p.label+' · '+roles[p.role]
+ $('members').hidden=$('edit').hidden=!me.admin
+ $('upload').closest('section').hidden=!editor()
+ $('category').textContent=p.category+' · '+(p.active?'사용 중':'중지')
+ $('title').textContent=p.label+' · '+p.code
+ $('greet').textContent=p.greeting
+ const a=p.profile
+ $('listen').disabled=!p.active
+ $('persona').textContent=[a.warmth,a.tone,'협상 '+a.strength,a.voice,Number(a.speed).toFixed(2)+'배'].join(' · ')
+ $('rights').textContent='안내 권한 · '+(a.permissions.join(', ')||'전체 직원 확인')
+ $('status').textContent=!p.active?'설정에서 사용을 켜 주세요.':!p.published?'정책을 등록하면 바로 통화할 수 있습니다.':'적용 중인 문서 '+p.published+'건 · 정책 v'+p.revision
+ $('call').hidden=!p.active||!p.published;$('call').href='http://127.0.0.1:8016/?project='+p.id
+ $('liveLink').hidden=$('compareLink').hidden=$('call').hidden
+ $('liveLink').href='/stream?project='+p.id
+ $('compareLink').href='/?project='+p.id
+ $('question').placeholder=({여행사:'여행 잔금은 언제 내야 하나요?',주차장:'기본 요금이 얼마인가요?',미용실:'커트 가격은 얼마인가요?',병원:'예약 변경이 가능한가요?'})[p.category]||'고객 질문 입력'
+ $('tryCall').hidden=true
+ $('files').value=$('question').value=$('uploadInfo').textContent=''
+ clearTimeout(checkTimer);checks={};onlyIssues=false;$('checkStatus').replaceChildren()
+ policies=[];renderPolicies();$('answer').replaceChildren()
+ try{
+  const docs=await api('/'+p.id+'/docs')
+  if(n!==serial)return
+  loadPolicies(p,docs)
+  updateChecks(p.id,n)
+ }catch(e){notice(e.message)}
+}
+
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close()
+const fields=['voice','tone','warmth','strength','speed']
+const defaults={voice:'F1',tone:'격식체',strength:'표준',warmth:'보통',speed:1.08}
+const standard=['요금','할인','환불','민원 대응','예약','운영 안내']
+const removedKinds=new Set()
+function permissions(kinds){
+ removedKinds.clear()
+ $('perms').replaceChildren()
+ for(const name of kinds){
+  const label=node('label',''),box=document.createElement('input')
+  box.type='checkbox';box.value=name;label.append(box,document.createTextNode(name));const wrap=node('div','');wrap.append(label);$('perms').append(wrap)
+  if(!standard.includes(name)&&me.admin){
+   const remove=action('삭제',()=>{
+    if(!removedKinds.has(name)){
+     if(!confirm('‘'+name+'’ 분류를 삭제할까요? 저장 시 반영되며 문서에 연결된 분류는 삭제할 수 없습니다.'))return
+     removedKinds.add(name)
+    }else removedKinds.delete(name)
+    box.disabled=removedKinds.has(name)
+    remove.textContent=box.disabled?'취소':'삭제'
+    label.style.textDecoration=box.disabled?'line-through':''
+   },'removeKind')
+   remove.type='button';remove.title=name+' 분류 삭제';wrap.append(remove)
+  }
+ }
+}
+function checkKind(){
+ $('blocked').textContent=current.profile.permissions.includes($('kind').value)?'':'상담 AI 설정에서 이 분류의 안내 권한을 켜야 통화에 사용됩니다.'
+}
+$('kind').onchange=checkKind
+$('newKind').onclick=()=>{$('addKind').hidden=!$('addKind').hidden;if(!$('addKind').hidden)$('kindName').focus()}
+$('saveKind').onclick=async()=>{
+ const p=current
+ try{
+  const kinds=await api('/'+p.id+'/kinds',{name:$('kindName').value,revision:p.revision})
+  const name=kinds.find(k=>!p.kinds.includes(k))
+  if(current!==p)return
+  await refresh(p.id)
+  if(current?.id===p.id){$('kind').value=name;checkKind()}
+ }catch(e){notice(e.message)}
+}
+function mode(text){
+ $('fileBox').hidden=text;$('noteBox').hidden=!text
+ $('fileMode').setAttribute('aria-pressed',!text);$('noteMode').setAttribute('aria-pressed',text)
+ if(!text)stopRecording()
+}
+$('fileMode').onclick=()=>mode(false);$('noteMode').onclick=()=>mode(true)
+const drafts=new Map()
+function stash(){
+ if(current)drafts.set(current.id,{title:$('noteTitle').value,text:$('noteText').value,kind:$('kind').value,note:!$('noteBox').hidden})
+}
+function resetEntry(p){
+ stopRecording()
+ $('kindName').value='';$('addKind').hidden=true
+ const d=drafts.get(p?.id)
+ $('noteTitle').value=d?.title||'';$('noteText').value=d?.text||''
+ $('micStatus').textContent='최대 30초 · 이 PC에서 인식합니다. 등록 전에 금액과 시간을 확인하세요.'
+ mode(!!d?.note)
+ if(!p)return
+ $('kind').replaceChildren(...p.kinds.map(k=>new Option(k,k)))
+ if(d?.kind)$('kind').value=d.kind
+ checkKind()
+}
+$('registerNote').onclick=async()=>{
+ const p=current
+ try{
+  $('registerNote').disabled=true;$('uploadInfo').textContent='등록 및 적용 중…'
+  const d=await api('/'+p.id+'/notes',{title:$('noteTitle').value,text:$('noteText').value,kind:$('kind').value})
+  if(p!==current)return
+  $('noteText').value=$('noteTitle').value=''
+  await afterRegistration(p.id,[d],$('kind').value)
+ }catch(e){notice(e.message)}
+ finally{$('registerNote').disabled=false;if(current===p)$('uploadInfo').textContent=''}
+}
+let recording=null
+function stopRecording(){
+ const r=recording;recording=null
+ if(r){
+  clearTimeout(r.timer);r.stream?.getTracks().forEach(track=>track.stop())
+  r.work?.disconnect();r.ctx?.close()
+ }
+ $('dictate').textContent='마이크 시작';$('dictate').disabled=false
+ $('dictate').setAttribute('aria-pressed',false);$('registerNote').disabled=false
+}
+async function finishRecording(r){
+ if(recording!==r)return
+ stopRecording()
+ const n=serial
+ $('dictate').disabled=$('registerNote').disabled=true
+ $('micStatus').textContent='음성 인식 중…'
+ try{
+  const file=new File(r.parts,'voice.pcm',{type:'application/octet-stream'})
+  const result=await api('/'+r.id+'/dictate',file)
+  if(n!==serial)return
+  const t=$('noteText')
+  t.value+=(t.value.trim()?'\n':'')+result.text;t.focus()
+  $('micStatus').textContent='인식한 내용을 수정한 뒤 등록하세요. 숫자와 단위를 확인해 주세요.'
+ }catch(e){if(n===serial)$('micStatus').textContent=e.message}
+ finally{if(n===serial)$('dictate').disabled=$('registerNote').disabled=false}
+}
+$('dictate').onclick=async()=>{
+ if(recording)return finishRecording(recording)
+ const r=recording={id:current.id,parts:[]}
+ $('dictate').disabled=$('registerNote').disabled=true
+ $('micStatus').textContent='마이크 사용 권한을 확인하고 있습니다.'
+ try{
+  r.ctx=new AudioContext({sampleRate:24000});await r.ctx.resume()
+  await r.ctx.audioWorklet.addModule('/policy-mic.js')
+  if(recording!==r)return
+  r.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,noiseSuppression:true}})
+  if(recording!==r){r.stream.getTracks().forEach(t=>t.stop());return}
+  r.work=new AudioWorkletNode(r.ctx,'policy-recorder')
+  r.work.port.onmessage=e=>{if(recording===r)r.parts.push(e.data)}
+  r.ctx.createMediaStreamSource(r.stream).connect(r.work).connect(r.ctx.destination)
+  $('dictate').disabled=false;$('dictate').textContent='녹음 종료';$('dictate').setAttribute('aria-pressed',true)
+  $('micStatus').textContent='녹음 중 · 말씀을 마치고 녹음 종료를 누르세요. 30초 후 자동 종료됩니다.'
+  r.timer=setTimeout(()=>finishRecording(r),30000)
+ }catch(e){
+  if(recording===r){stopRecording();$('micStatus').textContent='마이크 권한과 입력 장치를 확인하거나 텍스트로 입력해 주세요.'}
+ }
+}
+window.addEventListener('pagehide',stopRecording)
+function readProfile(){
+ const profile=Object.fromEntries(fields.map(k=>[k,$(k).value]))
+ profile.speed=Number(profile.speed)
+ profile.closing=$('closing').value.trim()
+ profile.permissions=Array.from($('perms').querySelectorAll(':checked:enabled'),b=>b.value)
+ return profile
+}
+$('speed').oninput=()=>{$('speedLabel').textContent=Number($('speed').value).toFixed(2)+'배'}
+async function industries(name){
+ const res=await fetch('/project-industries',name?{method:'POST',headers:{'X-CG-Policy':'1','Content-Type':'application/json'},body:JSON.stringify({name})}:{})
+ const data=await res.json()
+ if(!res.ok)throw Error(data.detail)
+ const filter=$('filter').value,category=$('type').value
+ $('type').replaceChildren();$('filter').replaceChildren(new Option('전체 업종',''))
+ for(const v of data){$('type').add(new Option(v,v));$('filter').add(new Option(v,v))}
+ $('filter').value=filter;$('type').value=name||category||'주차장'
+}
+$('addType').onclick=()=>{$('newType').hidden=!$('newType').hidden;if(!$('newType').hidden)$('industry').focus()}
+$('industry').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('registerType').click()}}
+$('registerType').onclick=async()=>{
+ const name=$('industry').value.trim().replace(/\s+/g,' ')
+ if(!name)return $('error').textContent='업종명을 입력하세요.'
+ try{
+  $('registerType').disabled=true
+  await industries(name)
+  $('newType').hidden=true;$('error').textContent='';$('industry').value=''
+ }catch(e){$('error').textContent=e.message}
+ finally{$('registerType').disabled=false}
+}
+const preview=new Audio()
+function resetPreview(){preview.pause();$('listen').textContent='▷ 첫 안내 듣기'}
+preview.onended=resetPreview
+$('listen').onclick=async()=>{
+ if(!preview.paused){resetPreview();return}
+ const p=current
+ preview.src='http://127.0.0.1:8016/project-greeting/'+p.id+'?revision='+p.revision
+ $('listen').textContent='재생 중지'
+ try{await preview.play()}catch(e){if(e.name!=='AbortError'&&current===p){resetPreview();notice('설정과 로컬 음성 서버를 확인해 주세요.')}}
+}
+
+function setup(p){
+ permissions(p?.kinds||standard)
+ resetPreview()
+ $('industry').value='';$('newType').hidden=true
+ const a=p?.profile||defaults
+ for(const key of fields)$(key).value=a[key]
+ $('speed').oninput()
+ for(const box of $('perms').querySelectorAll('input'))box.checked=a.permissions?.includes(box.value)??true
+ $('closing').value=a.closing||''
+ editing=p;$('heading').textContent=p?'프로젝트 설정 · '+p.code:'프로젝트 등록'
+ $('type').value=p?.category||$('filter').value||'주차장'
+ for(const k of ['company','projectName','greeting'])$(k).value=p?.[k]||''
+ $('active').checked=p?!!p.active:true;$('error').textContent=''
+ $('settings').showModal()
+}
+$('first').onclick=$('create').onclick=()=>setup(null)
+$('edit').onclick=()=>setup(current)
+function sample(){return '안녕하세요. '+$('company').value.trim()+'입니다. '+({병원:'예약과 접수를 안내해 드립니다.',미용실:'시술과 예약을 안내해 드립니다.',여행사:'국내여행 문의를 도와드리겠습니다.',주차장:'주차 안내를 도와드리겠습니다.'}[$('type').value]||'무엇을 도와드릴까요?')}
+$('greeting').onfocus=()=>{if(!$('greeting').value&&$('company').value)$('greeting').value=sample().slice(0,120)}
+$('sample').onclick=()=>{$('greeting').value=sample().slice(0,120)}
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ try{
+  const p=await api('',{id:editing?.id,revision:editing?.revision,category:$('type').value,company:$('company').value,projectName:$('projectName').value,profile:readProfile(),removeKinds:[...removedKinds],greeting:$('greeting').value,active:$('active').checked})
+  $('settings').close();if(!editing){deleted=false;page=1;$('filter').value=$('keyword').value=''}else if(editing.category!==p.category&&$('filter').value){$('filter').value=p.category;page=1}await refresh(p.id)
+ }catch(e){$('error').textContent=e.message}
+}
+$('upload').onclick=async()=>{
+ const files=[...$('files').files],p=current,kind=$('kind').value
+ if(!files.length)return notice('등록할 파일을 선택하세요.')
+ $('upload').disabled=true
+ const errors=[],registered=[]
+ $('uploadInfo').textContent='파일 등록 및 적용 중…'
+ try{
+  for(const f of files){
+   try{registered.push(await api('/'+p.id+'/docs?'+new URLSearchParams({kind,name:f.name}),f))}
+   catch(e){errors.push(f.name+' · '+e.message)}
+  }
+  if(current===p){
+   await afterRegistration(p.id,registered,kind)
+   $('uploadInfo').textContent=(registered.length?$('uploadInfo').textContent+' ':'')+errors.join(' / ')
+  }else notice(p.label+' 등록 '+(files.length-errors.length)+'건 '+errors.join(' / '))
+ }finally{$('upload').disabled=false}
+}
+let policies=[],docPage=1,listedProject=0,editingPolicy,removing,reviewSeq=0
+let checks={},onlyIssues=false,checkTimer
+async function updateChecks(id,n,retry=false){
+ clearTimeout(checkTimer)
+ if(n!==serial||current?.id!==id||!approver())return
+ const bar=$('checkStatus')
+ try{
+  if(retry){await api('/'+id+'/checks',{});await new Promise(resolve=>setTimeout(resolve,1500))}
+  const data=await api('/'+id+'/checks')
+  if(n!==serial||current?.id!==id)return
+  checks=data
+  const list=Object.values(data),count=list.filter(r=>r.total).length
+  const busy=list.some(r=>r.pending)
+  const failed=list.some(r=>r.failed),fallback=list.some(r=>r.unavailable)
+  bar.replaceChildren()
+  if(count){
+   const filter=action(onlyIssues?'전체 목록 보기':'확인 필요 '+count+'개 문서',()=>{
+    onlyIssues=!onlyIssues;clearDocFilter();renderPolicies()
+    filter.textContent=onlyIssues?'전체 목록 보기':'확인 필요 '+count+'개 문서'
+    filter.setAttribute('aria-pressed',onlyIssues)
+   },'issueButton')
+   filter.setAttribute('aria-pressed',onlyIssues)
+   bar.append(filter)
+  }else onlyIssues=false
+  if(busy)bar.append(node('small','자동 점검 중'))
+  if(failed||fallback){
+   bar.append(node('small',failed?'점검 실패':'일부 문서는 규칙으로만 점검'))
+   bar.append(action('다시 점검',async()=>{
+    bar.replaceChildren(node('small','다시 점검 중'))
+    await updateChecks(id,n,true)
+   }))
+  }else if(list.some(r=>r.limited))bar.append(node('small','유사 문구 일부만 비교'))
+  renderPolicies()
+  if(busy||retry)checkTimer=setTimeout(()=>updateChecks(id,n),2200)
+ }catch(e){
+  if(n===serial)bar.replaceChildren(node('small','점검 상태를 가져오지 못했습니다.'),action('다시 조회',()=>updateChecks(id,n)))
+ }
+}
+function clearDocFilter(){
+ $('policyQuery').value=$('policyState').value=$('policyKind').value=''
+ docPage=1
+}
+function loadPolicies(p,docs){
+ policies=docs
+ const kind=$('policyKind').value
+ $('policyKind').replaceChildren(new Option('전체 분류',''),...p.kinds.map(k=>new Option(k,k)))
+ if(listedProject!==p.id)clearDocFilter()
+ else if(p.kinds.includes(kind))$('policyKind').value=kind
+ listedProject=p.id
+ renderPolicies()
+}
+function renderPolicies(){
+ const q=$('policyQuery').value.toLowerCase().replace(/\s/g,''),kind=$('policyKind').value,state=$('policyState').value
+ const filtered=policies.filter(d=>(!onlyIssues||checks[d.id]?.total)&&(!kind||kind===d.kind)&&(state?(state===d.state||d.state==='검토 중'&&state===d.request?.status):d.state!=='삭제됨')&&(d.name+' '+d.content).toLowerCase().replace(/\s/g,'').includes(q))
+ const max=Math.max(1,Math.ceil(filtered.length/5))
+ docPage=Math.min(max,Math.max(1,docPage))
+ $('policyCount').textContent=filtered.length+'건'
+ $('docs').replaceChildren()
+ if(!filtered.length)$('docs').append(node('small','표시할 정책이 없습니다.'))
+ for(const d of filtered.slice((docPage-1)*5,docPage*5)){
+  const card=node('article',''),top=node('div',''),ops=node('div','')
+  top.className=ops.className='row'
+  const restore=d.state==='삭제됨'
+  const label=d.name+' · v'+d.version
+  const show=()=>review(current.id,d.id,serial)
+  top.append(restore?node('b',label):action(label,show,'policyName'))
+  if(restore&&approver())ops.append(action('복원',()=>movePolicy(d,true)))
+  const issue=checks[d.id]?.total
+  if(issue&&approver()&&!restore)ops.append(action('중복·충돌 '+issue+'건',()=>review(current.id,d.id,serial,true),'issueButton'))
+  if(!restore)ops.append(action(d.state==='검토 중'&&(editor()||approver())?'항목 선택 · 적용':'원문 보기',show))
+  if(!restore&&editor())ops.append(action('수정',()=>editPolicy(d)))
+  if(!restore&&approver())ops.append(action('삭제',()=>{
+   removing=d;$('deletePolicyText').textContent=label+' 정책을 삭제할까요? 새 상담과 검색에서 제외됩니다. 삭제됨 목록에서 미적용 상태로 복원할 수 있습니다.';$('deletePolicy').showModal()
+  },'danger'))
+  top.append(ops)
+  card.append(top,node('small',[d.kind,d.state==='검토 중'?'미적용':d.state,d.created].join(' · ')))
+  const preview=node('p',d.content.split('\n').find(t=>t.toLowerCase().replace(/\s/g,'').includes(q))||d.content)
+  card.append(preview)
+  $('docs').append(card)
+ }
+ $('docPages').replaceChildren()
+ if(max>1){
+  const prev=action('이전',()=>{docPage--;renderPolicies()}),next=action('다음',()=>{docPage++;renderPolicies()})
+  prev.disabled=docPage===1;next.disabled=docPage===max
+  $('docPages').append(prev,node('small',docPage+' / '+max),next)
+ }
+}
+for(const id of ['policyQuery','policyKind','policyState'])$(id).oninput=()=>{docPage=1;renderPolicies()}
+$('resetDocs').onclick=()=>{if(onlyIssues)$('checkStatus').querySelector('.issueButton')?.click();clearDocFilter();renderPolicies()}
+async function movePolicy(d,restore){
+ const id=current.id
+ try{
+  await api('/'+id+'/docs/'+d.id+'/trash',{restore,state:d.state})
+  $('deletePolicy').close()
+   if(current?.id===id)await refresh(id)
+  notice(restore?'미적용 상태로 복원했습니다.':'정책을 삭제했습니다.')
+ }catch(e){$('deletePolicy').close();notice(e.message)}
+}
+function editPolicy(d){
+ editingPolicy=d
+ $('fixInfo').textContent=d.request?.reason?'이전 반려 사유 · '+d.request.reason:''
+ $('editName').value=d.name
+ $('editKind').replaceChildren(...current.kinds.map(k=>new Option(k,k)))
+ $('editKind').value=d.kind
+ $('editLines').value=d.content
+ $('editError').textContent=''
+ $('editor').showModal()
+}
+$('savePolicy').onclick=async()=>{
+ const id=current.id
+ $('savePolicy').disabled=true
+ $('editError').textContent='새 버전 등록 및 적용 중…'
+ try{
+  const d=await api('/'+id+'/docs/'+editingPolicy.id+'/edit',{name:$('editName').value,kind:$('editKind').value,lines:$('editLines').value.split('\n').map(x=>x.trim()).filter(Boolean)})
+  $('editor').close()
+  if(current?.id===id)await afterRegistration(id,[d],$('editKind').value)
+ }catch(e){$('editError').textContent=e.message}
+ finally{$('savePolicy').disabled=false}
+}
+function summaryOf(a){
+ return (a.unavailable?'AI 연결 실패 · 규칙 분석':a.checked?'로컬 AI '+a.checked+'쌍 비교':'문구·숫자 비교')+' · '+(a.total?'주의 '+a.total+'건':'검출 없음')+(a.limited?' · 부분 분석':'')
+}
+async function afterRegistration(id,docs,kind){
+ if(!docs.length)return
+ clearDocFilter()
+ await refresh(id)
+ if(current?.id!==id)return
+ const allowed=current.profile.permissions.includes(kind)
+ const ready=current.active&&current.published&&allowed
+ $('tryCall').hidden=!ready
+ $('tryCall').href=$('call').href
+ const message=!current.active?'프로젝트 사용 설정을 켜면 통화할 수 있습니다.':!allowed?'상담 AI 설정에서 '+kind+' 안내 권한을 켜 주세요.':ready?'새 통화에 바로 적용됩니다.':'정책 목록을 새로고침해 주세요.'
+ $('uploadInfo').textContent=docs.length+'건 등록 · 사전 자동 생성 · '+message
+ notice(message)
+}
+let proposalRun=0,activeDraft
+function proposalPath(item){
+ return '/'+current.id+'/docs/'+doc.id+'/proposal/'+item.proposal
+}
+function sourcePanel(ref,title){
+ const box=node('section','')
+ box.append(node('strong',title+' · '+ref.state),node('small',ref.kind+' · '+ref.name+' v'+ref.version+' · '+ref.place),node('p',ref.text))
+ return box
+}
+async function fillProposals(jobs){
+ const run=++proposalRun
+ for(const {button,item} of jobs){
+  if(run!==proposalRun)return
+  button.textContent='문구 제안 중…'
+  try{
+   const data=await api(proposalPath(item))
+   if(run!==proposalRun)return
+   button.textContent=(data.options.some(o=>o.method==='로컬 AI')?'AI 제안':'원문 대안')+' 검토'
+   button.onclick=()=>openProposal(item,data)
+   button.disabled=false
+  }catch(e){button.textContent=e.message+' · 검토 창을 다시 여세요.'}
+ }
+}
+function openProposal(item,data){
+ const path=proposalPath(item)
+ activeDraft={path,item,data}
+ $('sources').replaceChildren(sourcePanel(item.old,'기존'),sourcePanel(item.new,'신규'))
+ $('proposalHint').textContent=data.choice?'기준을 하나 선택하거나 관리자가 최종 문구를 작성하세요.':'중복된 내용을 하나로 정리한 초안입니다. 조건과 예외가 누락되지 않았는지 확인하세요.'
+ const kinds=[...new Set([item.old.kind,item.new.kind])]
+ $('proposalKind').replaceChildren(...kinds.map(k=>new Option(k,k)))
+ if(kinds.length>1)$('proposalKind').prepend(new Option('분류 선택','',true,true))
+ $('options').replaceChildren()
+ $('finalLine').value=''
+ $('resolveError').textContent=''
+ $('resolution').showModal()
+ for(const o of [...data.options,{label:'직접 수정',method:'',text:''}]){
+  const box=node('label',''),input=document.createElement('input')
+  input.type='radio';input.name='resolutionChoice';input.value=o.label
+  box.append(input,node('strong',o.label),node('small',o.method),node('p',o.text))
+  input.onchange=()=>{
+   if(o.text)$('finalLine').value=o.text
+   $('confirmLine').checked=false
+   refreshDecision()
+  }
+  $('options').append(box)
+  if(!data.choice&&o.text){input.checked=true;$('finalLine').value=o.text}
+ }
+ $('confirmLine').checked=false
+ refreshDecision()
+}
+function refreshDecision(){
+ const value=$('finalLine').value.trim(),kind=$('proposalKind').value
+ $('letters').textContent=value.length+' / 180자'
+ $('rightsHint').textContent=kind&&!current.profile.permissions.includes(kind)?'이 분류는 상담 AI 안내 권한을 켜야 통화에 사용됩니다.':''
+ $('approveLine').disabled=!$('confirmLine').checked||!kind||!value||value.length>180||/[\r\n]/.test(value)||!$('options').querySelector(':checked')
+}
+$('proposalKind').onchange=()=>{$('confirmLine').checked=false;refreshDecision()}
+$('finalLine').oninput=()=>{
+ $('confirmLine').checked=false
+ $('options').querySelector('input[value="직접 수정"]').checked=true
+ refreshDecision()
+}
+$('confirmLine').onchange=refreshDecision
+$('approveLine').onclick=async()=>{
+ if($('approveLine').disabled)return
+ const id=current.id
+ $('approveLine').disabled=true
+ try{
+  const result=await api(activeDraft.path,{approved:$('confirmLine').checked,choice:$('options').querySelector(':checked').value,
+   text:$('finalLine').value.trim(),kind:$('proposalKind').value})
+  $('resolution').close();$('review').close();clearDocFilter()
+  await refresh(id)
+  notice('통합 문구를 적용했습니다.')
+  if(current?.id===id)$('policyLibrary').scrollIntoView({block:'nearest'})
+ }catch(e){$('resolveError').textContent=e.message;refreshDecision()}
+}
+
+function showAnalysis(a){
+ const jobs=[]
+ const box=$('analysis')
+ box.replaceChildren(node('b','중복·충돌 점검 · '+summaryOf(a)))
+ box.append(node('p','이 점검은 정책 정리용이며 통화 응답 속도에는 영향을 주지 않습니다. 앞서 적용된 문구 '+a.existing+'개와 문서 내부를 대조했습니다. 유사 후보 중 최대 8쌍을 AI가 비교합니다.'))
+ if(a.limited)box.append(node('p','전체 의미 비교를 마치지 못했습니다. 결과는 최대 30건까지 표시합니다.'))
+ for(const item of a.alerts){
+  const block=node('div',''),o=item.old
+  block.append(node('b',item.status+' · '+item.reason),node('p','등록 문구 · '+item.new.place+' — '+item.new.text),
+   node('p',(o.id===doc.id?'같은 문서':o.kind+' · '+o.name+' v'+o.version+' · '+o.state)+' · '+o.place+' — '+o.text))
+  if(item.proposal&&!$('publish').hidden&&o.state==='적용 중'&&doc.state==='적용 중'){
+   const button=node('button','제안 대기')
+   button.disabled=true
+   block.append(button)
+   jobs.push({button,item})
+  }
+  box.append(block)
+ }
+ fillProposals(jobs)
+ $('ackRow').hidden=true
+ $('ack').checked=false
+ $('publish').disabled=!$('ackRow').hidden
+}
+$('ack').onchange=()=>{$('publish').disabled=!$('ack').checked}
+$('review').onclose=()=>{reviewSeq++;proposalRun++}
+
+$('confirmPolicyDelete').onclick=()=>movePolicy(removing,false)
+async function review(id,did,n,report){
+ const token=++reviewSeq
+ try{
+  const d=await api('/'+id+'/docs/'+did)
+  if(n!==serial||token!==reviewSeq)return
+  doc=d;$('docName').textContent=d.name+' · v'+d.version
+  $('approvalHistory').hidden=!d.approval
+  if(d.approval){
+   const h=d.approval
+   $('approvalHistory').replaceChildren(node('summary','통합 이력 · '+h.decision+' · '+h.approved_at),sourcePanel(h.pair.old,'기존'),sourcePanel(h.pair.new,'신규'))
+  }
+  $('clauses').replaceChildren();$('warning').textContent=''
+  configureReview(d)
+  $('all').checked=d.selected.length===d.clauses.length
+  d.clauses.forEach((r,i)=>{
+    const l=document.createElement('label'),c=document.createElement('input')
+    c.type='checkbox';c.checked=d.selected.includes(i);c.value=i;c.disabled=$('publish').hidden;c.hidden=c.disabled&&!d.selected.length
+    l.append(c,node('small',r.place),node('br',''),document.createTextNode(r.text));$('clauses').append(l)
+  })
+  $('analysis').hidden=!report
+  $('analysis').textContent=report?'저장된 점검 결과를 불러오는 중입니다.':''
+  $('ackRow').hidden=true;$('publish').disabled=false
+  $('review').showModal();$('review').scrollTop=0
+  try{
+   if(!report)return
+   const a=await api('/'+id+'/docs/'+did+'/analysis')
+   if(token!==reviewSeq||n!==serial)return
+   showAnalysis(a)
+  }catch(e){if(token===reviewSeq)$('analysis').textContent='분석 실패 · '+e.message+' 다시 열어 주세요.'}
+ }catch(e){notice(e.message)}
+}
+$('all').onchange=()=>{for(const c of $('clauses').querySelectorAll('input'))c.checked=$('all').checked}
+$('clauses').onchange=()=>{$('all').checked=!$('clauses').querySelector('input:not(:checked)')}
+async function publish(active){
+ const selected=[...$('clauses').querySelectorAll(':checked')].map(c=>+c.value)
+ try{
+  await api('/'+current.id+'/docs/'+doc.id,{active,selected})
+  $('review').close();await refresh(current.id);notice(active?'새 통화부터 적용됩니다.':'문서를 보관했습니다.')
+ }catch(e){$('warning').textContent=e.message}
+}
+$('publish').onclick=()=>publish(true);$('archive').onclick=()=>publish(false)
+$('search').onsubmit=async e=>{
+ e.preventDefault()
+ const n=serial,q=$('question').value
+ try{
+  const r=await api('/'+current.id+'/search',{question:q})
+  if(n!==serial||q!==$('question').value)return
+  const box=node('div',r.reason);box.className='quote';box.append(node('p',r.text))
+  for(const ref of r.evidence){
+   if(ref.dictionaryMatch)box.append(node('small','사전 매칭 · '+ref.dictionaryMatch.join(' → ')))
+   box.append(node('p',ref.name+' v'+ref.version+' · '+ref.place+' · '+ref.text))
+  }
+  $('answer').replaceChildren(box)
+ }catch(e){notice(e.message)}
+}
+$('question').oninput=()=>$('answer').replaceChildren()
+let me,setupMode=false
+const roles={owner:'시스템 관리자',editor:'등록 담당자',approver:'정책 관리자',viewer:'조회자'}
+const editor=()=>['editor','owner'].includes(current?.role)
+const approver=()=>['approver','owner'].includes(current?.role)
+async function account(path,body){
+ const r=await fetch('/policy-auth/'+path,body?{method:'POST',headers:{'Content-Type':'application/json','X-CG-Policy':'1'},body:JSON.stringify(body)}:{cache:'no-store'})
+ const d=await r.json()
+ if(!r.ok)throw Object.assign(Error(d.detail),{retryAfter:d.retryAfter})
+ return d
+}
+let recoveryChannels=[],recoveryTimer,recoveryUntil=0,recoveryBusy=false
+function recoveryInfo(text,error=false){
+ $('resetMessage').textContent=text
+ $('resetMessage').dataset.error=String(error)
+}
+function recoveryClock(){
+ clearTimeout(recoveryTimer)
+ const left=Math.ceil((recoveryUntil-Date.now())/1000)
+ $('getCode').disabled=recoveryBusy||left>0||!recoveryChannels.length
+ $('getCode').textContent=left>0?left+'초 후 재요청 가능':$('finishReset').hidden?'인증번호 받기':'인증번호 다시 받기'
+ if(left>0&&$('forgotBox').open)recoveryTimer=setTimeout(recoveryClock,1000)
+}
+function clearReset(){
+ $('finishReset').reset();$('finishReset').hidden=true
+ recoveryInfo(recoveryChannels.length?'':'발송 채널이 설정되지 않았습니다. 시스템 관리자에게 발송 서버 설정을 요청하세요.')
+ recoveryClock()
+}
+$('forgotBtn').onclick=()=>{
+ $('resetLogin').value=loginId()
+ for(const o of $('resetChannel').options){
+  o.disabled=!recoveryChannels.includes(o.value)
+  o.textContent=(o.value==='email'?'이메일':'카카오톡')+(o.disabled?' · 미설정':'')
+ }
+ $('resetChannel').value=recoveryChannels[0]||'email'
+ $('forgotBox').showModal();clearReset()
+}
+$('forgotBox').onclose=()=>{clearTimeout(recoveryTimer);$('finishReset').reset()}
+$('resetLogin').oninput=$('resetChannel').onchange=clearReset
+function resetId(){return {login:$('resetLogin').value.trim().toLowerCase(),channel:$('resetChannel').value}}
+function resetBusy(b){
+ recoveryBusy=b
+ for(const id of ['resetLogin','resetChannel','resetSave','getCode','forgotBtn'])$(id).disabled=b
+ recoveryClock()
+}
+$('requestReset').onsubmit=async e=>{
+ e.preventDefault()
+ if(recoveryBusy||$('getCode').disabled)return
+ resetBusy(true)
+ try{
+  await account('recovery/request',resetId())
+  recoveryUntil=Date.now()+60000
+  $('finishReset').hidden=false;$('resetCode').value=''
+  recoveryInfo('등록된 수신처가 있으면 인증번호를 보냅니다. 10분 이내에 입력하세요. 오지 않으면 스팸함 또는 등록한 연락처를 확인하세요.')
+  $('resetCode').focus()
+ }catch(err){recoveryInfo(err.message,true)}
+ finally{resetBusy(false)}
+}
+$('finishReset').onsubmit=async e=>{
+ e.preventDefault()
+ if(recoveryBusy)return
+ const password=$('resetPassword').value
+ if(password!==$('resetAgain').value)return recoveryInfo('새 비밀번호가 일치하지 않습니다.',true)
+ const info=resetId()
+ resetBusy(true)
+ try{
+  await account('recovery/reset',{...info,code:$('resetCode').value,password})
+  $('forgotBox').close()
+  $('loginName').value=info.login;$('loginPass').value='';toggleLoginPass(false)
+  loginWaits.delete(info.login);loginWait()
+  $('loginError').textContent='비밀번호를 변경했습니다. 새 비밀번호로 로그인하세요.'
+  localStorage.setItem('cg-session-event',String(Date.now()))
+  $('loginPass').focus()
+ }catch(err){recoveryInfo(err.message,true)}
+ finally{resetBusy(false)}
+}
+function systemView(){
+ const on=location.hash==='#system'||location.hash==='#accounts'
+ $('systemTitle').textContent=location.hash==='#accounts'?'계정 및 권한':'시스템 설정'
+ const systemOnly=location.hash==='#system'
+ $('desk').classList.toggle('systemMode',systemOnly)
+ if(typeof SystemPanel!=='undefined')SystemPanel.show(systemOnly,me?.admin)
+ else{
+  $('sysPanel').hidden=!systemOnly
+  $('sysMsg').textContent='시스템 설정을 불러오지 못했습니다. 새 버전의 관리 서버가 실행 중인지 확인하세요.'
+ }
+ const isAccounts=location.hash==='#accounts'&&!!me?.admin
+ $('desk').classList.toggle('accountMode',isAccounts)
+ $('accounts').hidden=!me?.admin||isAccounts
+ $('accountPanel').hidden=!isAccounts
+ if(isAccounts)users().catch(e=>notice(e.message))
+ $('systemTitle').hidden=!on
+ if(on)$('system').scrollIntoView()
+}
+window.addEventListener('hashchange',systemView)
+async function init(){
+ const s=await account('status')
+ me=s.user;setupMode=s.setup
+ recoveryChannels=s.recovery||[]
+ $('forgotBtn').hidden=s.setup
+ $('desk').hidden=!me;$('loginBox').hidden=!!me
+ if(!me){
+  $('loginTitle').textContent=s.setup?'최초 시스템 관리자 등록':'정책 관리센터 로그인'
+  $('loginHint').textContent=s.setup?'처음 한 번만 설정합니다. 기존 프로젝트는 그대로 유지됩니다.':'발급받은 계정으로 로그인하세요.'
+  $('loginPass').autocomplete=s.setup?'new-password':'current-password'
+  $('nameField').hidden=!s.setup;$('realName').required=s.setup
+  return
+ }
+ $('who').textContent=me.name+' · '+me.login+(me.admin?' · 시스템 관리자':'')
+ for(const id of ['accounts','create','trash','first','providerBtn'])$(id).hidden=!me.admin
+ await industries();await refresh();systemView()
+
+}
+const loginWaits=new Map()
+let loginTicker,signingIn=false
+function loginId(){return $('loginName').value.trim().toLowerCase()}
+function toggleLoginPass(show){
+ $('loginPass').type=show?'text':'password'
+ $('revealLogin').textContent=show?'비밀번호 숨기기':'비밀번호 보기'
+ $('revealLogin').setAttribute('aria-pressed',String(show))
+}
+$('revealLogin').onclick=()=>toggleLoginPass($('loginPass').type==='password')
+function loginWait(){
+ clearTimeout(loginTicker)
+ const id=loginId(),until=loginWaits.get(id)||0
+ const remaining=Math.ceil((until-Date.now())/1000)
+ $('loginSubmit').disabled=signingIn||remaining>0
+ $('loginSubmit').textContent=signingIn?'확인 중…':'계속'
+ if(remaining>0){
+  $('loginError').textContent='로그인 시도 횟수를 초과했습니다. 잠시 후 다시 시도하세요.'
+  $('loginSubmit').textContent=Math.floor(remaining/60)+'분 '+remaining%60+'초 후 다시 시도'
+  loginTicker=setTimeout(loginWait,1000)
+ }else if(until){
+  loginWaits.delete(id)
+  $('loginError').textContent='이제 다시 로그인할 수 있습니다.'
+ }
+}
+$('loginName').oninput=()=>{$('loginError').textContent='';loginWait()}
+$('signIn').onsubmit=async e=>{
+ e.preventDefault()
+ const id=loginId()
+ if(signingIn||loginWaits.get(id)>Date.now())return
+ signingIn=true
+ $('loginError').textContent=''
+ toggleLoginPass(false)
+ loginWait()
+ try{
+  await account(setupMode?'setup':'login',{login:id,password:$('loginPass').value,name:$('realName').value})
+  $('signIn').reset();localStorage.setItem('cg-session-event',String(Date.now()));await init()
+ }catch(err){
+  if(err.retryAfter)loginWaits.set(id,Date.now()+err.retryAfter*1000)
+  if(id===loginId())$('loginError').textContent=err.message
+ }finally{signingIn=false;loginWait()}
+}
+$('logout').onclick=async()=>{try{await account('logout',{})}finally{localStorage.setItem('cg-session-event',String(Date.now()));location.reload()}}
+$('passwordBtn').onclick=()=>{$('updatePwd').reset();$('pwd').showModal()}
+$('updatePwd').onsubmit=async e=>{
+ e.preventDefault()
+ try{await account('password',{old:$('oldPass').value,password:$('newPass').value});location.reload()}catch(e){notice(e.message)}
+}
+let accountRows=[],accountPage=1,editUser=null
+async function users(){
+ accountRows=await account('accounts')
+ renderAccounts()
+}
+function renderAccounts(){
+ const q=$('userSearch').value.trim().toLowerCase()
+ const rows=accountRows.map(u=>{
+  const role=u.admin?'시스템 관리자':(u.roles||'').split(',').map(x=>({editor:'등록 담당자',approver:'승인 관리자',viewer:'조회 담당자'})[x]||'미배정').join(', ')
+  const state=!u.enabled?'중지':u.unlock?'잠금':'사용 중'
+  return {...u,role,state}
+ }).filter(u=>[u.login,u.name,u.role,u.state].join(' ').toLowerCase().includes(q))
+ const last=Math.max(1,Math.ceil(rows.length/10))
+ accountPage=Math.min(last,accountPage)
+ $('userCount').textContent='총 '+rows.length+'건'
+ $('userList').replaceChildren()
+ for(const u of rows.slice(accountPage*10-10,accountPage*10)){
+  const row=node('tr','')
+  for(const v of [u.id,u.login,u.name,u.role,u.state,u.failures,u.unlock,u.last_login,u.joined])row.append(node('td',v??'—'))
+  row.children[4].className=u.state==='사용 중'?'okState':'offState'
+  const tools=node('td','')
+  if(u.admin)tools.textContent='관리자'
+  else tools.append(action('수정',()=>openUser(u)),action(u.enabled?'중지':'재개',async()=>{
+    if(!confirm(u.login+' 계정 사용을 '+(u.enabled?'중지':'재개')+'하시겠습니까?'))return
+    try{await account('accounts',{id:u.id,enabled:!u.enabled});await users()}catch(e){notice(e.message)}
+  }))
+  row.append(tools);$('userList').append(row)
+ }
+ $('userEmpty').hidden=!!rows.length
+ $('userPage').textContent=accountPage+' / '+last
+ $('prevUser').disabled=accountPage<=1;$('nextUser').disabled=accountPage>=last
+}
+$('prevUser').onclick=()=>{accountPage--;renderAccounts()}
+$('nextUser').onclick=()=>{accountPage++;renderAccounts()}
+$('userSearch').oninput=()=>{accountPage=1;renderAccounts()}
+$('userReset').onclick=()=>{$('userSearch').value='';$('userSearch').oninput();users().catch(e=>notice(e.message))}
+$('accounts').onclick=()=>{location.hash='accounts'}
+$('addAccount').onclick=()=>openUser(null)
+function openUser(u){
+ editUser=u;$('addUser').reset()
+ $('userTitle').textContent=u?'계정 수정':'계정 추가'
+ $('addName').value=u?.name||'';$('addLogin').value=u?.login||'';$('addLogin').readOnly=!!u
+ $('addPass').required=!u;$('addPass').placeholder=u?'변경할 때만 입력':'12자 이상'
+ $('userError').textContent='';$('users').showModal()
+}
+$('addUser').onsubmit=async e=>{
+ e.preventDefault()
+ try{
+  const body={name:$('addName').value,password:$('addPass').value}
+  if(editUser)Object.assign(body,{id:editUser.id,enabled:!!editUser.enabled})
+  else body.login=$('addLogin').value
+  await account('accounts',body)
+  $('users').close();$('addUser').reset();$('userSearch').value='';await users()
+  if(!editUser){accountPage=Math.max(1,Math.ceil(accountRows.length/10));renderAccounts()}
+ }catch(e){$('userError').textContent=e.message}
+}
+async function openDetail(p){
+ $('projectWindow').showModal();$('projectWindow').scrollTop=0
+ const ready=select(p);showPanel('detail');await ready
+}
+$('projectWindow').onclose=()=>{stopRecording();resetPreview();serial++;stash();current=null;render()}
+const dictionaryLabels=['개념사전','관계사전','동의어']
+const dictionaryFields=[['개념명'],['주어 · 대상 개념','술어 · 관계','목적어 · 대상 또는 값'],['대표 용어','동의어']]
+let dictionaryMode=0
+function openDictionaryEdit(data,mode,source,entry='',remove=false){
+ const prior=source?.items[entry]?.value
+ const values=prior||[]
+ const pid=current.id
+ $('dictTitle').textContent=dictionaryLabels[mode]+(remove?' 삭제':entry?' 수정':' 추가')
+ $('dictSave').textContent=remove?'삭제하기':'저장하고 적용'
+ $('dictError').textContent=''
+ const select=$('dictSource'),find=$('dictFind')
+ find.value='';find.parentElement.hidden=select.disabled=!!entry
+ const choices=entry?[source]:data
+ function quote(){
+  const r=choices[+select.value]
+  $('dictQuote').textContent=select.value===''?'먼저 정책 문구를 선택하세요.':r.quote
+ }
+ function populate(){
+  select.replaceChildren(new Option('근거 문구를 선택하세요',''))
+  for(const [i,r] of choices.entries()){
+   if(![r.name,r.quote,r.kind,r.place].join(' ').toLowerCase().includes(find.value.toLowerCase()))continue
+   select.add(new Option([r.state,r.name+' v'+r.version,r.place,r.quote.slice(0,45)].join(' · '),i))
+  }
+  if(source)select.value=String(choices.indexOf(source))
+  else if(select.options.length===2)select.selectedIndex=1
+  quote()
+ }
+ find.oninput=populate;select.onchange=quote;populate()
+ $('dictInputs').replaceChildren()
+ dictionaryFields[mode].forEach((label,i)=>{
+  const group=node('label',label),field=document.createElement(mode===1&&i===2?'textarea':'input')
+  field.required=true;field.maxLength=mode===1&&i===2?500:80
+  field.value=values[i]||'';field.readOnly=remove
+  group.append(field);$('dictInputs').append(group)
+ })
+ $('dictForm').onsubmit=async e=>{
+  e.preventDefault()
+  const r=choices[+select.value]
+  if(!r||select.value==='')return
+  $('dictSave').disabled=true
+  try{
+   const value=remove?null:Array.from($('dictInputs').querySelectorAll('input,textarea'),el=>el.value.trim())
+   await api('/'+pid+'/dictionary/propose',{document:r.document,line:r.line,entry,mode,value,delete:remove})
+   $('dictBox').close()
+   await refresh(pid);await showPanel('dictionary');notice('사전 변경을 저장했습니다.')
+  }catch(err){$('dictError').textContent=err.message}
+  finally{$('dictSave').disabled=false}
+ }
+ $('dictBox').showModal()
+}
+function renderDictionary(box,payload){
+ const data=payload.sources
+
+ const tabs=node('div',''),search=node('input',''),state=node('select',''),tools=node('div','')
+ const hint=node('p',''),results=node('div',''),pager=node('div','')
+ const labels=['개념사전','관계사전','동의어','음성 인식']
+ const help=['정책 문구에서 찾은 개념과 출처입니다. 적용 중인 문구만 상담 검색에 사용합니다.','문서에 명시된 내용과 함께 등장한 개념을 구분합니다. 함께 등장한 것만으로 정책 조건이 성립하지는 않습니다.','대표 용어와 검색할 때 함께 찾는 표현입니다. 각 항목을 열면 해당 정책을 확인할 수 있습니다.']
+ let mode=dictionaryMode,page=0
+ tabs.setAttribute('role','group');tabs.setAttribute('aria-label','사전 종류');tabs.className='row dictionaryTabs';tools.className='row dictionaryTools';pager.className='row'
+ state.setAttribute('aria-label','정책 상태')
+ for(const s of ['전체 상태','적용 중','검토 중'])state.add(new Option(s,s==='전체 상태'?'':s))
+ search.type='search';search.placeholder='개념, 동의어, 정책 문구 검색';search.setAttribute('aria-label',search.placeholder)
+ const facts=node('section','')
+ tools.append(search,state);box.append(tabs,hint,tools,facts,results,pager)
+ const norm=s=>s.toLowerCase().replace(/\s/g,'')
+ function draw(){
+  const q=norm(search.value),groups=new Map()
+  facts.replaceChildren()
+  const voiceMode=mode===3
+  state.hidden=voiceMode
+  for(const button of tools.querySelectorAll('button'))button.hidden=voiceMode
+  search.placeholder=voiceMode?'인식 용어 또는 출처 검색':'개념, 동의어, 정책 문구 검색'
+  search.setAttribute('aria-label',search.placeholder)
+  Array.from(tabs.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===mode))
+  if(voiceMode){
+   const words=Object.entries(payload.speech||{})
+   hint.textContent=payload.category+' · 정책 v'+payload.revision+' · 음성 인식 용어 '+words.length+'개'
+   results.replaceChildren()
+   pager.replaceChildren()
+   const matched=words.filter(([term,label])=>norm(term+label).includes(q))
+   const learning=node('section','')
+   learning.className='speechGroup'
+   learning.append(node('strong','통화에서 자동 학습'),node('small','최근 90일 동안 서로 다른 마이크 통화 '+payload.threshold+'건에서 재인식 결과가 일치하거나 고객이 다시 말해 확인된 교정 용어는 다음 통화부터 인식 가중치를 높입니다. 모의 음성은 제외합니다.'))
+   for(const [term,count] of Object.entries(payload.learning||{})){
+    if(norm(term).includes(q))learning.append(node('span',term+' · '+count+'건 · '+(count>=payload.threshold?'가중치 적용':'관찰 중')))
+   }
+   results.append(learning)
+   for(const label of ['정책 문서','직접 등록','업종 기본']){
+    const part=matched.filter(x=>x[1]===label)
+    if(!part.length)continue
+    const group=node('section','')
+    group.className='speechGroup'
+    group.append(node('strong',label+' · '+part.length))
+    for(const [term] of part)group.append(node('span',term))
+    results.append(group)
+   }
+   if(!matched.length)results.append(node('p',words.length?'검색 결과가 없습니다.':'사용 중인 프로젝트에 정책을 적용하면 용어가 자동으로 생성됩니다.'))
+   results.append(node('small','적용 중인 문서와 개념·동의어에서 추출한 한국어 용어를 업종 기본 용어와 합쳐 최대 80개까지 다음 통화부터 사용합니다. 숫자와 금액은 별도로 확인합니다.'))
+   return
+  }
+  const activeFacts=(payload.facts||[]).filter(f=>norm([f.subject,f.predicate,f.object,f.condition,f.source.name,f.source.text].join(' ')).includes(q))
+  if(mode!==2&&activeFacts.length&&state.value!=='검토 중'){
+   facts.append(node('strong',mode?'상담에 쓰는 관계 · 주어 → 술어 → 목적어':'상담에 쓰는 개념과 연결된 조건'))
+   for(const f of activeFacts){
+    const card=node('details',''),caption=node('summary','')
+    card.className='dictionaryEntry'
+    caption.append(node('strong',f.subject),node('span',f.predicate),document.createTextNode(f.object))
+    card.append(caption,node('p','적용 조건 · '+f.condition),node('small',f.source.name+' · '+f.source.place),node('p',f.source.text))
+    facts.append(card)
+   }
+   facts.append(node('small','적용된 약관에서 확인한 관계입니다. 근거 문구를 수정하면 다음 통화부터 다시 계산합니다.'))
+  }
+  for(const r of data){
+   if(state.value&&state.value!==r.state)continue
+   for(const [entryId,item] of Object.entries(r.items)){
+    if(item.mode!==mode)continue
+    const entry=mode===2?[item.value[0],'↔',item.value[1]]:item.value
+    const text=entry.join(' ')
+    if(q&&!norm([text,r.kind,r.name,r.quote].join(' ')).includes(q))continue
+    if(!groups.has(text))groups.set(text,{entry,sources:[]})
+    groups.get(text).sources.push({r,entryId,item})
+   }
+  }
+  const rows=[...groups.values()].sort((a,b)=>a.entry[0].localeCompare(b.entry[0],'ko'))
+  hint.textContent='등록 시 자동 생성 · '+help[mode]
+  results.replaceChildren(node('small','문구별 검색 사전 · '+rows.length+'개 항목'))
+  if(!rows.length&&!facts.childElementCount)results.append(node('p','해당하는 항목이 없습니다.'))
+  for(const {entry,sources} of rows.slice(page*12,page*12+12)){
+   const card=node('details',''),title=node('summary','')
+   card.className='dictionaryEntry'
+   title.append(node('strong',entry[0]))
+   if(mode)title.append(node('span',entry[1]),document.createTextNode(entry[2]))
+   title.append(node('small',' · 근거 '+sources.length+'건'))
+   card.append(title)
+   for(const {r,entryId,item} of sources){
+    const source=node('div','');source.className='item'
+    source.append(node('small',[r.kind,r.state,r.name+' v'+r.version,r.place].join(' · ')),node('p',r.quote))
+    const ops=node('div','');ops.className='row'
+    ops.append(node('small',item.custom?'직접 편집':'자동 추출'))
+    if(editor())ops.append(action('수정',()=>openDictionaryEdit(data,mode,r,entryId)),action('삭제',()=>openDictionaryEdit(data,mode,r,entryId,true),'danger'))
+    source.append(ops)
+    card.append(source)
+   }
+   results.append(card)
+  }
+  pager.replaceChildren()
+  if(rows.length>12){
+   const prev=action('이전',()=>{page--;draw()}),next=action('다음',()=>{page++;draw()})
+   prev.disabled=!page;next.disabled=(page+1)*12>=rows.length
+   pager.append(prev,node('small',(page+1)+' / '+Math.ceil(rows.length/12)),next)
+  }
+ }
+ labels.forEach((label,i)=>tabs.append(action(label,()=>{dictionaryMode=mode=i;page=0;draw()})))
+ search.oninput=state.onchange=()=>{page=0;draw()}
+ if(editor()){
+  const add=action('+ 항목 추가',()=>openDictionaryEdit(data,mode),'primary')
+  if(!data.length){add.disabled=true;box.append(node('p','먼저 정책 문서를 등록해 주세요.'))}
+  tools.append(add)
+ }
+ draw()
+}
+function renderDesign(box,p,data){
+ const editable=approver()
+ const form=node('div','')
+ form.className='designGrid'
+ const left=node('section',''),right=node('section','')
+ const title=node('div','');title.className='row'
+ title.append(node('h2','답변 설계'),node('small',editable?'저장 후 새 통화부터 적용':'읽기 전용 · 관리자만 저장 가능'))
+ box.append(title,form);form.append(left,right)
+ const d=data.design
+ function selectOption(key,label){
+  const holder=node('label',label),s=node('select','')
+  s.disabled=!editable
+  for(const name of data.options[key])s.add(new Option(name,name))
+  s.value=d[key];holder.append(s);options.append(holder)
+  return s
+ }
+ const options=node('div','');options.className='designOptions';left.append(options)
+ const style=selectOption('style','답변 방식'),length=selectOption('length','답변 길이'),follow=selectOption('follow','추가 질문 방식')
+ function check(label,value,parent){
+  const l=node('label',''),el=node('input','')
+  el.type='checkbox';el.disabled=!editable;el.checked=value
+  l.className='designCheck';l.append(el,document.createTextNode(label));parent.append(l)
+  return el
+ }
+ const empathy=check('공감 표현 사용',d.empathy,left)
+ style.onchange=()=>{if(style.value==='공감 우선')empathy.checked=true}
+ empathy.onchange=()=>{if(!empathy.checked&&style.value==='공감 우선')style.value='결론 우선'}
+ left.append(node('small','길이를 줄여도 정책의 금액, 조건과 예외는 유지합니다.'))
+ const fields=node('fieldset','');fields.append(node('legend','필수 확인 항목'))
+ left.append(fields)
+ const entries=[]
+ for(const [name,scope] of Object.entries(data.checks)){
+  if(scope==='여행 취소'&&p.category!=='여행사')continue
+  const el=check(name,d.required.includes(name),fields)
+  el.parentNode.append(node('small',scope));entries.push([name,el])
+ }
+ left.append(node('small','해당 문의에서 빠진 정보만 묻습니다. 약관상 꼭 필요한 조건은 해제해도 확인합니다.'))
+ const label=node('label','금지 표현'),bans=node('textarea','')
+ bans.rows=3;bans.disabled=!editable;bans.placeholder='예) 무조건 환불\n전액 보장';bans.value=d.banned.join('\n')
+ label.append(bans);left.append(label,node('small','한 줄에 하나씩 최대 30개 · 금지 문구가 포함된 답변은 직원 확인으로 전환합니다.'))
+ const actions=node('div','');actions.className='row space'
+ const msg=node('p','');msg.setAttribute('role','status')
+ left.append(actions,msg)
+ function values(){
+  return {style:style.value,length:length.value,follow:follow.value,empathy:empathy.checked,
+    required:entries.filter(x=>x[1].checked).map(x=>x[0]),banned:bans.value.split('\n').map(t=>t.trim()).filter(Boolean)}
+ }
+ const preview=node('div','');preview.className='quote';preview.setAttribute('aria-live','polite')
+ const q=node('textarea','');q.rows=3
+ q.value=({여행사:'폭설로 여행이 어렵다는 연락을 받았어요.',주차장:'기본 주차요금은 얼마인가요?',미용실:'커트 가격은 얼마인가요?',병원:'예약하고 싶어요.'})[p.category]||'영업시간이 어떻게 되나요?'
+ const question=node('label','고객 질문');question.append(q)
+ const button=action('답변 미리보기',async()=>{
+  button.disabled=true;preview.textContent='적용된 정책을 확인하고 있습니다.'
+  try{
+   const r=await api('/'+p.id+'/search',{question:q.value,design:values()})
+   preview.replaceChildren(node('b',r.reason),node('p',r.text))
+   for(const ref of r.evidence)preview.append(node('small',ref.name+' · '+ref.place))
+  }catch(e){preview.textContent=e.message}finally{button.disabled=false}
+ })
+ right.append(node('h2','저장 전 테스트'),question,button,preview,node('small','등록된 정책과 현재 입력한 설정으로 첫 답변을 확인합니다. 음성 인식과 숫자 재확인은 실제 통화에서 동작합니다.'))
+ for(const event of ['change','input'])form.addEventListener(event,()=>{preview.textContent='입력한 설정으로 다시 미리보기 하세요.'})
+ if(editable){
+  async function submit(reset){
+   if(reset&&!confirm('이 프로젝트의 답변 설계를 해제하고 기존 상담 AI 설정으로 돌아갈까요?'))return
+   save.disabled=clear.disabled=true
+   try{
+    await api('/'+p.id+'/design',{design:values(),revision:data.revision,reset})
+    if(current!==p)return
+    await refresh(p.id)
+    if(current?.id!==p.id)return
+    await showPanel('design')
+    notice(reset?'기존 상담 방식으로 돌아갔습니다.':'답변 설계를 저장했습니다. 새 통화부터 적용됩니다.')
+   }catch(e){msg.textContent=e.message}finally{save.disabled=clear.disabled=false}
+  }
+  const save=action('저장하고 적용',()=>submit(false),'primary')
+  const clear=action('기존 방식으로 초기화',()=>submit(true))
+  clear.disabled=!data.configured;actions.append(clear,save)
+ }
+ msg.textContent=data.configured?'답변 설계 적용 중 · 정책 v'+data.revision:'현재 기존 상담 방식 사용 중 · 저장하면 답변 설계를 적용합니다.'
+ if(data.configured&&p.published&&p.active){
+  const link=node('a','저장된 설정으로 음성 통화 ↗')
+  link.href=$('call').href;link.target='_blank';link.rel='noopener'
+  right.append(link)
+ }
+}
+async function showPanel(id){
+ const box=$('extra')
+ $('detail').hidden=id!=='detail';box.hidden=id==='detail'
+ for(const b of document.querySelectorAll('[data-panel]'))b.setAttribute('aria-pressed',b.dataset.panel===id)
+ if(id==='detail')return
+ const p=current
+ box.textContent='불러오는 중…'
+ try{
+  const data=await api('/'+p.id+'/'+id)
+  if(current!==p||!document.querySelector('[data-panel="'+id+'"][aria-pressed=true]'))return
+  box.replaceChildren()
+  if(id==='design'){renderDesign(box,p,data);return}
+  if(id==='members'){
+   box.append(node('p','등록 담당자가 문서와 사전을 저장하면 바로 적용됩니다. 정책 관리자는 문서를 보관·복원·삭제할 수 있습니다.'))
+   if(!data.length)box.append(node('p','계정 관리에서 담당자 계정을 먼저 등록하세요.'))
+   for(const u of data){
+    const row=node('div','');row.className='row item'
+    const sel=document.createElement('select');sel.setAttribute('aria-label',u.name+' 역할')
+    sel.add(new Option('접근 불가',''))
+    for(const k of ['editor','approver','viewer'])sel.add(new Option(roles[k],k))
+    sel.value=u.role||''
+    row.append(node('span',u.name+' · '+u.login+(u.enabled?'':' (계정 중지)')),sel,action('저장',async()=>{
+     try{await api('/'+p.id+'/members',{user:u.id,role:sel.value});notice('권한을 변경했습니다.')}catch(e){notice(e.message)}
+    }))
+    box.append(row)
+   }
+  }else if(id==='history'){
+   box.append(node('p','한국 시간 기준 · 계정 기능 도입 이후의 변경 사항입니다.'))
+   if(!data.length)box.append(node('p','기록된 변경 사항이 없습니다.'))
+   for(const r of data){
+    const d=r.detail,row=node('div','');row.className='item'
+    if(d.design)row.append(node('p',[d.design.style,d.design.length,d.design.follow,d.design.empathy?'공감 사용':'공감 끔','필수 '+(d.design.required.join(', ')||'없음'),'금지 표현 '+d.design.banned.length+'개'].join(' · ')))
+    if(d.previousCategory&&d.category!==d.previousCategory)row.append(node('p','업종 변경 · '+d.previousCategory+' → '+d.category))
+    if(d.before)row.append(node('p','변경 전 · '+d.before.join(' → ')))
+    if(d.after)row.append(node('p','변경 후 · '+d.after.join(' → ')))
+    if(d.reason)row.append(node('p','반려 사유 · '+d.reason))
+    row.append(node('small',r.created+' · '+r.actor),node('div',r.action+'  '+(d.name?d.kind+' · '+d.name+' v'+d.version:d.account?d.account+' · '+(roles[d.role]||'접근 해제'):d.category||d.company||'')))
+    if(r.document){
+     const more=node('details','');more.append(node('summary','문구 확인'))
+     more.ontoggle=async()=>{
+      if(!more.open||more.dataset.loaded)return
+      try{
+       const change=await api('/'+p.id+'/history/'+r.id)
+       if(change.before.length)more.append(node('strong','변경 전'),node('p',change.before.join(' · ')))
+       more.append(node('strong',change.before.length?'변경 후':'기록 문구'),node('p',change.after.join(' · ')))
+       more.dataset.loaded='yes'
+      }catch(e){notice(e.message)}
+     }
+     row.append(more)
+    }
+    if(d.sourceName)row.append(node('small','이전 문서 · '+d.sourceName+' v'+d.sourceVersion))
+    if(d.text)row.append(node('p',d.text))
+    if(d.documents)row.append(node('small','통합 원본 번호 · '+d.documents.join(', ')))
+    if(d.selected?.length)row.append(node('small','적용 항목 · '+d.selected.map(x=>x+1).join(', ')))
+    box.append(row)
+   }
+  }else{
+   renderDictionary(box,data)
+  }
+ }catch(e){box.textContent=e.message}
+}
+for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>showPanel(b.dataset.panel)
+window.addEventListener('storage',e=>{if(e.key==='cg-session-event')location.reload()})
+const providerFields={
+ email:[['SMTP_HOST','SMTP 호스트','smtp.example.com'],['SMTP_PORT','포트','587','number'],['SMTP_FROM','발신 이메일','notify@example.com','email'],['SMTP_USER','로그인 계정','인증이 없으면 비워 두세요'],['SMTP_PASSWORD','비밀번호 또는 앱 비밀번호','','password']],
+ kakao:[['SOLAPI_KEY','SOLAPI API Key','','password'],['SOLAPI_SECRET','API Secret','','password'],['SOLAPI_PF_ID','발신 프로필 ID','KA01PF…'],['SOLAPI_TEMPLATE_ID','정책 알림 템플릿 ID','KA01TP…'],['SOLAPI_RESET_ID','비밀번호 인증 템플릿 ID','선택 · KA01TP…']]
+}
+let providerData,providerChannel='email',providerDirty=false,providerBusy=false
+function providerFeedback(text,error=false){
+ $('providerFeedback').dataset.error=String(error)
+ $('providerFeedback').textContent=text
+}
+function providerControls(){
+ const d=providerData[providerChannel]
+ $('providerSend').disabled=providerBusy||providerDirty||!d.address||!d.ready
+ $('providerVerify').hidden=providerDirty||d.latest?.state!=='접수 완료'
+ $('providerReset').disabled=providerBusy||d.source==='환경 변수'
+}
+function renderProvider(ch){
+ providerChannel=ch;providerDirty=false;providerFeedback('')
+ const d=providerData[ch]
+ for(const b of $('providerTabs').children)b.setAttribute('aria-pressed',b.dataset.channel===ch)
+ $('providerSource').textContent=d.source+' · '+(!d.enabled?'발송 중지':ch==='email'?(d.ready?'설정됨':'미설정'):[d.ready?'정책 알림 설정됨':'정책 알림 미설정',d.values.SOLAPI_RESET_ID?'인증 설정됨':'인증 미설정'].join(' · '))
+ $('providerEnabled').checked=d.enabled
+ $('providerFields').replaceChildren()
+ for(const [k,title,hint,type] of providerFields[ch]){
+  const label=node('label',title),input=document.createElement('input')
+  input.name=k;input.type=type||'text';input.value=d.values[k]||''
+  input.placeholder=d.stored.includes(k)?'등록됨 · 변경 시에만 입력':hint
+  if(type==='password')input.autocomplete='new-password'
+  if(type==='number'){input.min=1;input.max=65535}
+  input.required=!['SMTP_USER','SMTP_PASSWORD','SOLAPI_TEMPLATE_ID','SOLAPI_RESET_ID'].includes(k)&&!d.stored.includes(k)
+  label.append(input);$('providerFields').append(label)
+ }
+ $('providerHint').textContent=ch==='email'?'465는 TLS, 그 외 포트는 STARTTLS를 사용합니다. 호스트·포트·계정 변경 시 비밀번호를 다시 입력하세요.':'정책 알림은 #{상태}, #{관리번호}를 사용합니다. 비밀번호 찾기는 #{인증번호}가 있는 별도 템플릿을 등록하세요. 아래 테스트는 정책 알림용입니다. SMS 대체 발송은 꺼져 있습니다.'
+ $('providerTo').textContent=d.address?'수신처 · '+d.address:'상단 알림 설정에서 본인 '+(ch==='email'?'이메일 주소':'휴대폰 번호')+'를 먼저 등록하세요.'
+ $('providerCode').value=''
+ $('providerResult').textContent=d.latest?new Date(d.latest.sent*1000).toLocaleString('ko-KR')+' · '+d.latest.state:''
+ providerControls()
+}
+async function providerAction(fn){
+ if(providerBusy)return
+ providerBusy=true
+ const box=$('providerBox')
+ box.inert=true
+ providerFeedback('처리 중…')
+ try{await fn()}catch(e){if(box.open)providerFeedback(e.message,true);else notice(e.message)}
+ finally{box.inert=false;providerBusy=false;if(providerData)providerControls()}
+}
+async function reloadProviders(){
+ providerData=await account('providers')
+ renderProvider(providerChannel)
+}
+$('providerBtn').onclick=()=>providerAction(async()=>{
+ await reloadProviders()
+ $('providerBox').showModal()
+})
+$('providerBox').onclose=()=>{$('providerFields').replaceChildren();$('providerCode').value='';providerData=null}
+$('providerBox').oncancel=e=>{if(providerBusy)e.preventDefault()}
+$('providerTabs').onclick=e=>{
+ const ch=e.target.dataset.channel
+ if(ch&&ch!==providerChannel&&(!providerDirty||confirm('저장하지 않은 내용을 취소하고 이동할까요?')))renderProvider(ch)
+}
+$('providerForm').oninput=()=>{providerDirty=true;providerControls();providerFeedback('저장 후 테스트할 수 있습니다.')}
+$('providerForm').onsubmit=e=>{
+ e.preventDefault()
+ const values=Object.fromEntries(new FormData(e.currentTarget))
+ providerAction(async()=>{
+  await account('providers',{channel:providerChannel,values,enabled:$('providerEnabled').checked})
+  await reloadProviders()
+  providerFeedback('발송 설정을 저장했습니다. 새 발송부터 적용됩니다.')
+ })
+}
+$('providerReset').onclick=()=>{
+ if(confirm('관리센터에 저장한 이 채널의 정보를 삭제할까요? 서버 환경 변수가 있으면 해당 설정으로 발송이 재개됩니다.'))providerAction(async()=>{
+  await account('providers',{channel:providerChannel,reset:true})
+  await reloadProviders();providerFeedback('등록 정보를 삭제했습니다.')
+ })
+}
+$('providerSend').onclick=()=>{
+ const address=providerData[providerChannel].address
+ if(confirm(address+'로 테스트 메시지를 한 건 보낼까요?'+(providerChannel==='kakao'?' 알림톡 요금이 발생할 수 있습니다.':'')))providerAction(async()=>{
+  await account('providers/send',{channel:providerChannel,address})
+  await reloadProviders()
+  if(providerData[providerChannel].latest?.state==='접수 완료')providerFeedback('발송 서비스가 접수했습니다. 수신한 메시지의 확인 번호를 입력하세요.')
+ })
+}
+$('providerVerify').onsubmit=e=>{
+ e.preventDefault()
+ providerAction(async()=>{
+  try{await account('providers/confirm',{channel:providerChannel,code:$('providerCode').value})}
+  finally{await reloadProviders()}
+  providerFeedback('테스트 메시지 수신을 확인했습니다.')
+ })
+}
+const channels={email:'이메일',kakao:'카카오톡'}
+const eventLabels={'승인 대기':'승인 요청 · 승인자용','승인 완료':'승인 완료 · 요청자용','반려':'반려 · 요청자용'}
+async function deliverySettings(){
+ const data=await account('notifications')
+ $('deliveryUser').textContent=me.name+' ('+me.login+') · 본인 연락처를 등록하세요.'
+ $('deliveryEmail').value=data.email
+ $('deliveryPhone').value=data.kakao
+ $('deliveryRows').replaceChildren()
+ for(const [event,label] of Object.entries(eventLabels)){
+  const row=node('tr','')
+  row.append(node('th',label))
+  for(const [ch,title] of Object.entries(channels)){
+   const cell=node('td',''),box=node('input','')
+   box.type='checkbox';box.name=ch;box.value=event
+   box.setAttribute('aria-label',label+' '+title)
+   box.checked=data.choices[ch].includes(event)
+   cell.append(box);row.append(cell)
+  }
+  $('deliveryRows').append(row)
+ }
+ const missing=Object.keys(channels).filter(k=>!data.configured[k]).map(k=>channels[k])
+ $('deliverySetup').textContent=missing.length?missing.join(' · ')+' 서버 설정 필요. 설정 전 발생한 알림은 외부로 발송되지 않습니다.':'두 채널의 서버 설정값이 등록되어 있습니다.'
+ $('deliveryHistory').replaceChildren(...data.history.map(r=>node('p',[r.created,'D-'+r.document,channels[r.channel],eventLabels[r.event].split(' · ')[0],r.state].join(' · '))))
+ if(!data.history.length)$('deliveryHistory').append(node('p','발송 내역이 없습니다.'))
+}
+$('deliveryBtn').onclick=async()=>{
+ try{
+  $('deliveryMessage').textContent=''
+  await deliverySettings()
+  $('deliveryBox').showModal()
+ }catch(e){notice(e.message)}
+}
+$('deliveryForm').onsubmit=async e=>{
+ e.preventDefault()
+ const form=new FormData(e.currentTarget)
+ $('deliverySave').disabled=true
+ try{
+  await account('notifications',{email:$('deliveryEmail').value,kakao:$('deliveryPhone').value,
+    choices:{email:form.getAll('email'),kakao:form.getAll('kakao')}})
+  $('deliveryMessage').textContent='수신 설정을 저장했습니다.'
+  await deliverySettings()
+ }catch(err){$('deliveryMessage').textContent=err.message}
+ finally{$('deliverySave').disabled=false}
+}
+function configureReview(d){
+ const editable=editor()||approver()
+ $('requestInfo').textContent=d.state==='적용 중'?'상담에 적용 중':'현재 미적용'
+ $('reviewHelp').textContent=editable?'상담할 항목을 선택해 저장하세요. 180자를 넘는 항목은 직원 확인으로 안내됩니다.':'정책 원문과 상담 적용 상태를 확인하세요.'
+ $('all').parentElement.hidden=!editable
+ $('publish').hidden=!editable
+ $('archive').hidden=!editable||d.state!=='적용 중'
+ $('warning').textContent=''
+}
+init().catch(e=>notice(e.message))
+
+</script><script src="/feature-help.js"></script></html>

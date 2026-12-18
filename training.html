@@ -1,0 +1,233 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>협상 자동 훈련 · CallGuard</title>
+<style>
+@font-face{font-family:Pretendard;src:url('/PretendardVariable.woff2') format('woff2');font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#162b47;font:15px/1.6 Pretendard,"Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:min(1230px,94%);margin:auto;padding-bottom:55px}header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:20px 0;border-bottom:1px solid #dae2ef}header b{font-size:22px}a,em{color:#245ac6;text-decoration:none;font-style:normal}
+h1{font-size:30px;letter-spacing:-1px;margin:22px 0 0}h2{margin:0;font-size:19px;letter-spacing:-.5px}p{margin:6px 0}small,.muted{color:#526785;font-size:14px}
+section{border:1px solid #dbe3ee;border-radius:16px;background:white;padding:20px;margin:16px 0}
+.grid,.stats,.pair{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0}
+.pair{grid-template-columns:1fr 1fr}label,article,.box{border:1px solid #dbe3ee;border-radius:12px;padding:13px;min-width:0;overflow-wrap:anywhere}
+label{cursor:pointer}label:has(:checked){background:#eff5ff;border-color:#7299eb}input{accent-color:#2154bc}label small{display:block;margin:5px 0}
+select{font:inherit;border-radius:8px;padding:8px;border:1px solid #ced9e6;color:#254363}button{cursor:pointer;font:inherit;font-weight:650;border:1px solid #ced9e6;background:white;padding:7px 14px;color:#254363;border-radius:9px}
+button:disabled{opacity:.5;cursor:default}button:hover:not(:disabled){border-color:#3471ed}#go{background:#2456c5;color:white;border-color:#2456c5}#stop,.warn{color:#ab4620}
+#activity,.tip{background:#edf4ff;color:#234e90;border-radius:10px;padding:12px;margin-top:12px}progress{width:100%;height:12px;accent-color:#225fc5}
+.stats article{background:#15325a;color:#dae9ff;border:none;padding:15px 20px}.stats b{display:block;font-size:26px;color:white}
+details{border-top:1px solid #dde4ef;margin-top:12px;padding-top:12px}summary{cursor:pointer;font-weight:650}
+.good{color:#047458}.issue{padding:10px 13px;background:#fff6ec;border-radius:10px;margin-top:10px}
+#speech{max-height:305px;overflow:auto}audio{max-width:100%;height:32px;display:block;margin:6px 0}
+#chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}#chips span{background:#fff2e4;color:#84451b;border-radius:7px;padding:5px 10px}
+@media(max-width:790px){.grid,.pair{grid-template-columns:1fr}.stats{gap:6px}.stats article{font-size:12px;padding:9px}.stats b{font-size:19px}section{padding:14px}}
+</style>
+<main>
+<script src="/sidebar.js"></script>
+<h1>협상 자동 훈련</h1>
+<p class="muted">고객 AI가 같은 민원을 다른 표현으로 다시 제기합니다. 상담 AI의 첫 대응을 분석하고 개선 지침을 넣어 재시험합니다.</p>
+<section>
+<div class="line"><h2 id="sourceHeading">고객 AI 협상 전략</h2><button id="all">전체 선택</button></div>
+<p class="muted" id="sourceInfo"><a href="/recordings">인터폰 녹음에서 실제 민원 가져오기 ↗</a></p>
+<div id="tasks" class="grid"></div>
+<div class="line"><div><b id="plan"></b><div id="policy" class="muted"></div></div>
+<div><select id="rounds" aria-label="추가 훈련 횟수"><option value="1">기본 훈련</option><option value="2">취약 전략 1회 더</option><option value="3">취약 전략 최대 2회 더</option></select> <button id="go" disabled>자동 훈련 시작</button> <button id="stop" disabled>중단</button></div></div>
+<p class="muted">로컬 음성 전용 · 외부 발신과 API 비용 없음 · 훈련 중에는 이 창을 유지하세요. 다른 비교 실험은 훈련 종료 후 실행할 수 있습니다.</p>
+<div id="activity" role="status">정책을 확인하고 있습니다.</div>
+<progress id="meter" value="0" max="1"></progress>
+<div id="speech"></div><div id="pending"></div>
+</section>
+<div class="stats"><article>완료한 전략 실험<b id="count">—</b></article><article>평균 점수 변화<b id="mean">—</b></article><article>지침 채택<b id="wins">—</b></article></div>
+<section>
+<div class="line"><h2>취약 질문과 대응</h2><div><button id="refresh">새로고침</button> <button id="save">기록 저장</button></div></div>
+<p class="muted">최근 50개 실험의 첫 통화에서 발견된 취약점입니다. 점수 평균에는 한국어 외 문자 없이 두 통화에서 모두 전략이 확인된 쌍만 포함합니다.</p>
+<div id="chips"></div><div id="history"></div>
+</section>
+<section>
+<h2>학습한 상담 지침</h2>
+<p class="muted">같은 정책 버전·문의 유형·처리 단계에만 적용합니다. 비교실에서 로컬 실행 시 적용을 끌 수 있습니다. 지침을 해제해도 훈련 기록은 남습니다.</p>
+<div id="tips"></div>
+<details><summary>채점과 학습 방식</summary>
+<p>한 전략마다 동일한 사전 문의 이력을 가정한 가상 재문의 두 통화를 생성합니다. 고객은 목표를 바탕으로 질문을 새로 만듭니다. 통화마다 문장과 인식 결과가 달라질 수 있습니다.</p>
+<p>상담 전사의 정책 준수, 후속 절차, 반복, 질문 대응과 전략별 쟁점 표현을 규칙으로 검사합니다. 감점 항목에 연결된 지도 문구를 최대 세 개 추가해 재시험합니다. 모델 가중치는 변경하지 않습니다.</p>
+<p>양쪽에서 전략이 확인되고 점수가 상승하며 새로운 취약점, 위험 표현, 정책 핵심어 누락, 쟁점 누락이 없어야 채택합니다. 한 쌍의 결과는 일반적인 성능 향상을 보장하지 않습니다. 같은 범위의 최신 지침을 최대 다섯 개 유지합니다.</p>
+<p>전사와 채점 기록은 이 PC에 저장합니다. 음성은 이번 실행 중에만 들을 수 있습니다. 중단하면 완료된 전략 실험까지 보존합니다. 일반 민원 건수에는 반영하지 않습니다. 추가 훈련은 재시험이 90점 미만이거나 전략 검출에 실패한 항목만 낮은 점수부터 반복합니다.</p>
+</details>
+</section></main>
+<script src="/replay.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+const el=(tag,text='',css='')=>{const x=document.createElement(tag);x.textContent=text;x.className=css;return x}
+let state,ws,urls=[],planned=0,done=0,round=1,cancelled=false
+const fromRecordings=new URLSearchParams(location.search).get('source')==='recordings'
+let profiles=null
+if(fromRecordings){
+ try{
+  const raw=location.hash?decodeURIComponent(location.hash.slice(1)):sessionStorage.getItem('cg-recording-scenes')
+  profiles=JSON.parse(raw)
+  if(location.hash){
+   history.replaceState(null,'',location.pathname+location.search)
+   sessionStorage.setItem('cg-recording-scenes',raw)
+  }
+ }catch{}
+ if(!Array.isArray(profiles)||profiles.length>24)profiles=[]
+ $('sourceHeading').textContent='인터폰 녹음 기반 민원'
+ $('sourceInfo').prepend(profiles.length?'추출한 조건으로 고객 질문을 새로 생성합니다. 환불은 미인증, 할인은 위임 확인·증빙 대기로 가정합니다. 금액이 없으면 지정하지 않습니다. ':'이 탭에 전달된 상황이 없습니다. ')
+}
+function status(text){$('activity').textContent=text}
+function selection(){return [...document.querySelectorAll('#tasks input:checked')].map(x=>x.value)}
+function controls(){
+ const n=selection().length
+ $('rounds').disabled=!!ws
+ $('plan').textContent=n+'개 전략 · 모의 통화 '+($('rounds').value>1?'최대 ':'')+2*n*Number($('rounds').value)+'건'
+ $('go').disabled=!!ws||!n
+ $('stop').disabled=!ws
+ $('all').disabled=!!ws
+ $('all').textContent=n===Object.keys(state.tasks).length?'선택 해제':'전체 선택'
+ document.querySelectorAll('#tasks input,#tips button').forEach(x=>x.disabled=!!ws)
+}
+async function api(path,body){
+ const r=await fetch('/training/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'})
+ if(!r.ok)throw Error('훈련 서버를 확인하세요. 진행 중인 훈련이 있으면 종료 후 다시 시도하세요.')
+ return r.json()
+}
+function detail(text){const d=el('details');d.append(el('summary',text));return d}
+function review(title,r){
+ const box=el('article')
+ box.append(el('b',title+' · '+r.score+'점'))
+ if(r.invalid?.length)box.append(el('p','한국어 외 문자 · 발화 '+r.invalid.join(', '),'warn'))
+ if(!r.covered)box.append(el('p','전략 질문 미검출','warn'))
+ const grouped=new Map()
+ for(const f of r.findings){
+  if(!grouped.has(f.answer))grouped.set(f.answer,[])
+  grouped.get(f.answer).push(f)
+ }
+ for(const [i,items] of grouped){
+  const part=el('div','','issue')
+  part.append(el('b',items.map(x=>x.title).join(' · ')))
+  if(i>0)part.append(el('p','고객　'+r.turns[i-1].text))
+  part.append(el('p','상담　'+r.turns[i].text))
+  for(const x of items)part.append(el('p','→ '+x.tip,'muted'))
+  box.append(part)
+ }
+ if(!grouped.size)box.append(el('p','검출된 취약점 없음','good'))
+ const full=detail('전사와 평가 근거')
+ r.turns.forEach((t,i)=>{
+  full.append(el('p',(i+1)+' · '+(t.role?'고객':'상담')+'　'+t.text))
+  if(t.heard&&t.heard!==t.text)full.append(el('small','상대가 인식한 말　'+t.heard))
+ })
+ for(const [name,ok,why] of r.checks)full.append(el('p',(ok?'✓ ':'△ ')+name+' · '+why,ok?'good':'warn'))
+ box.append(full)
+ return box
+}
+function record(r){
+ const score=r.after?r.before.score+' → '+r.after.score+'점':'미완료'
+ const d=detail(r.title+'　'+score+'　'+r.decision)
+ d.append(el('p',r.created+' · '+r.scope+' · '+(r.snapshot.form.amount?r.snapshot.form.amount.toLocaleString()+'원':'금액 미지정'),'muted'))
+ if(r.snapshot.recording)d.append(el('p',Replay.description(r.snapshot.recording),'muted'))
+ if(r.originalReview)d.append(el('p','검사 강화 후 재채점 · 최초 판정 '+r.originalReview.decision+' ('+r.originalReview.before.score+' → '+r.originalReview.after.score+'점)','muted'))
+ if(r.old.length)d.append(el('p','기존 지침　'+r.old.join(' ')))
+ if(r.candidate)d.append(el('p','재시험 지침　'+(r.candidate.join(' ')||'추가 없음'),'tip'))
+ const pair=el('div','','pair')
+ if(r.before)pair.append(review('첫 통화',r.before))
+ if(r.after)pair.append(review('재시험',r.after))
+ d.append(pair)
+ return d
+}
+async function reload(){
+ try{
+  state=await api('state')
+  if(profiles)state.tasks=Object.fromEntries(profiles.map((c,i)=>['rec'+i,[Replay.topics[c.topic],Replay.description(c)]]))
+  if(!$('tasks').children.length){
+   Object.entries(state.tasks).forEach(([k,[title,goal]],i)=>{
+    const label=el('label'),input=el('input')
+    input.type='checkbox';input.value=k;input.checked=profiles?true:i<2;input.onchange=controls
+    label.append(input,el('b',' '+title),el('small',goal))
+    $('tasks').append(label)
+   })
+   status('준비 완료 · 선택한 전략마다 첫 통화와 재시험을 진행합니다.')
+  }
+  const p=state.policy
+  $('policy').textContent='정책 v'+p.version+' · 자동 '+p.auto.toLocaleString()+'원 / 관리자 '+p.manager.toLocaleString()+'원 이하'
+  const h=state.history,pairs=h.filter(r=>r.after),valid=pairs.filter(r=>r.before.covered&&r.after.covered&&!r.before.invalid?.length&&!r.after.invalid?.length)
+  const mean=k=>Math.round(valid.reduce((sum,r)=>sum+r[k].score,0)/valid.length)
+  $('count').textContent=pairs.length+'쌍'
+  $('mean').textContent=valid.length?mean('before')+' → '+mean('after')+'점':'—'
+  $('wins').textContent=h.filter(r=>r.decision==='채택').length+'회'
+  const counts=new Map()
+  for(const r of h)for(const x of new Set((r.before?.findings||[]).map(f=>f.title)))counts.set(x,(counts.get(x)||0)+1)
+  $('chips').replaceChildren(...[...counts].sort((a,b)=>b[1]-a[1]).map(([k,n])=>el('span',k+' '+n+'회')))
+  $('history').replaceChildren(...h.map(record))
+  if(!h.length)$('history').append(el('p','첫 훈련을 완료하면 질문별 분석이 표시됩니다.','muted'))
+  else $('history').firstChild.open=true
+  $('tips').replaceChildren()
+  for(const [scope,tips] of Object.entries(state.tips)){
+   const line=el('div','','line'),button=el('button','지침 해제')
+   button.onclick=async()=>{try{await api('disable',{scope});await reload()}catch(e){status(e.message)}}
+   line.append(el('b',scope),button)
+   $('tips').append(line,el('p',tips.join(' '),'tip'))
+  }
+  if(!$('tips').children.length)$('tips').append(el('p','아직 채택된 지침이 없습니다.','muted'))
+  controls()
+ }catch(e){status(e.message)}
+}
+$('all').onclick=()=>{
+ const checked=selection().length!==Object.keys(state.tasks).length
+ for(const x of document.querySelectorAll('#tasks input'))x.checked=checked
+ controls()
+}
+$('refresh').onclick=reload
+$('save').onclick=()=>{
+ const a=el('a');a.download='callguard-training.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+$('rounds').onchange=controls
+$('stop').onclick=()=>{if(ws){cancelled=true;status('중단 요청 중');ws.close(1000,'stop')}}
+$('go').onclick=()=>{
+ const keys=selection()
+ planned=keys.length;done=0;round=1;cancelled=false
+ urls.forEach(url=>URL.revokeObjectURL(url));urls=[]
+ $('speech').replaceChildren();$('pending').replaceChildren()
+ $('meter').max=turnCount(keys);$('meter').value=0
+ startRound(keys)
+}
+function turnCount(keys){return keys.reduce((n,k)=>n+(profiles&&['gate','hours'].includes(profiles[Number(k.slice(3))].topic)?6:10),0)}
+function startRound(keys){
+ const repeat=[]
+ let finished=false
+ const sock=ws=new WebSocket('ws://'+location.host+'/training/run')
+ let label='',ended=false,base=$('meter').value
+ controls();status('로컬 음성 서버 연결 중')
+ sock.onopen=()=>!cancelled&&sock.send(JSON.stringify({keys,profiles}))
+ sock.onmessage=e=>{
+  const d=JSON.parse(e.data),r=d.record
+  if(d.type==='start'){
+   label=round+'차 훈련 · '+(d.index+1)+' / '+keys.length+'　'+r.title
+   status(label+' · 첫 통화 생성 중')
+   $('pending').replaceChildren()
+   $('speech').append(el('b',label+' · '+r.scope))
+  }else if(d.type==='turn'){
+   const t=d.turn,a=el('audio'),phase=d.phase==='before'?'첫 통화':'재시험'
+   a.controls=true;a.preload='none'
+   a.src=URL.createObjectURL(new Blob([Uint8Array.from(atob(d.audio),c=>c.charCodeAt(0))],{type:'audio/wav'}))
+   urls.push(a.src);$('meter').value++
+   $('speech').append(el('p',phase+' · '+(t.role?'고객':'상담')+'　'+t.text),a)
+   $('speech').scrollTop=$('speech').scrollHeight
+  }else if(d.type==='coach'){
+   status(label+' · 첫 통화 '+r.before.score+'점 · 재시험 중')
+   $('pending').replaceChildren(el('p','재시험 지침　'+(r.candidate.join(' ')||'추가 없음'),'tip'))
+  }else if(d.type==='result'){
+   if(r.after&&(r.before.invalid?.length||r.after.invalid?.length||r.after.score<90||!r.before.covered||!r.after.covered))repeat.push([r.key,r.after.score])
+   done++;base+=turnCount([r.key]);$('meter').value=base
+   $('pending').replaceChildren();reload()
+  }else if(d.type==='done'||d.type==='error'){
+   finished=d.type==='done';ended=true;status(d.message||'훈련 종료 · '+done+'개 전략 처리 · 아래에서 채점 근거를 확인하세요.')
+  }
+ }
+ sock.onclose=()=>{
+  if(finished&&!cancelled&&round<Number($('rounds').value)&&repeat.length){
+   round++;planned+=repeat.length;$('meter').max+=turnCount(repeat.map(pair=>pair[0]))
+   startRound(repeat.sort((a,b)=>a[1]-b[1]).map(pair=>pair[0]))
+   return
+  }
+  ws=null;if(!ended||cancelled)status('훈련 중단 또는 연결 종료 · '+done+'개 전략 처리');controls();reload()}
+}
+reload()
+</script><script src="/feature-help.js"></script></html>

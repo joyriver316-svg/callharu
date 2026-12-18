@@ -1,0 +1,850 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CallGuard · AI 엔진 비교</title>
+<link rel="preload" href="/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Pretendard Variable";src:url("/PretendardVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
+
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#162940;font:15px/1.55 "Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:min(1520px,94%);margin:auto;padding-bottom:45px}header,.row,.buttons{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}header{padding:22px 0;border-bottom:1px solid #d4dfe9}
+strong{font:bold 22px Arial}em{font-style:normal;color:#225ac8}h1{font-size:28px;margin:22px 0 15px;letter-spacing:-1px}
+small,label,summary{font-size:13px;color:#526780}a{color:#2057ac;text-decoration:none}
+section,article{border:1px solid #dae3ed;border-radius:17px;background:white;padding:16px}section{margin:14px 0}
+.settings{display:grid;gap:14px;grid-template-columns:1fr .67fr 2fr;margin-bottom:15px}
+button,select,input{font:inherit;background:white;border:1px solid #cbd7e4;color:inherit;border-radius:9px;padding:9px 12px}
+input,select{width:100%;margin-top:4px}button,select,summary{cursor:pointer}button{font-weight:bold;font-size:14px}
+button:hover{background:#ecf4ff}button:disabled{opacity:.5;cursor:default}#both{background:#204fc4;color:white;border-color:#204fc4}#stop{color:#ad3535}
+#msg{color:#264970;font-weight:600}#compare{display:grid;gap:17px;grid-template-columns:repeat(4,minmax(0,1fr))}
+article{min-width:0;border-top:4px solid var(--tone)}h2{font-size:20px;color:var(--tone);letter-spacing:-.5px;margin:0}
+h3{font-size:15px;margin:16px 0 9px}.metrics{display:flex;gap:8px;margin:14px 0}
+.metric{flex:1;padding:9px!important;background:#f3f7fa;padding:12px;border-radius:10px}.metric b{display:block;font:600 21px Arial;margin-top:5px}
+audio{width:100%;height:39px}.log{height:370px;overflow:auto;padding-right:6px}
+.turn{border:1px solid #e0e8f0;padding:11px 13px;margin-bottom:9px;border-radius:12px;font-size:14px}.turn.caller{background:#f1f6ff}
+.turn button{color:var(--tone);padding:4px 10px;font-size:12px}.turn.playing{border-color:var(--tone);box-shadow:inset 3px 0 var(--tone)}
+p{margin:7px 0}summary{padding:5px 0}.rating{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid #e4eaf1}
+.rating select{width:105px;padding:5px}.rating span{font-size:14px}.rating small{display:block}
+#notes{padding:13px 0;color:#536881;font-size:13px}#delta{background:#152e50;color:white;padding:14px 18px;border-radius:12px;margin:14px 0}
+@media(max-width:1050px){#compare,.settings{grid-template-columns:1fr}.metrics small{font-size:11px}.metric{padding:8px}.metric b{font-size:20px}}
+#budget h2{color:#192f50;font-size:18px}.assume{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0}.wide{overflow-x:auto}#budget table{width:100%;border-collapse:collapse;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#budget th,#budget td{padding:8px;border-bottom:1px solid #e1e9f2}#budget th:first-child{text-align:left}#budget thead{background:#f2f6fb;font-size:13px}#budget td:last-child{font-weight:bold;color:#194cb0}#budget td input{width:107px;margin:0;text-align:right;padding:5px}
+.sub{font-size:13px;color:#526780}#costLink{font-weight:bold}#tokenInfo{padding-left:14px}
+@media(max-width:800px){.assume{grid-template-columns:repeat(2,1fr)}#budget{padding:12px}} #quality table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:left;font-size:14px}#quality td,#quality th{padding:9px 12px;border-bottom:1px solid #e3eaf3}#quality thead{background:#ecf3fa}#quality h2{color:#142b4a;margin-bottom:10px;font-size:18px}#quality .focus,#decisions,.badge{background:#fff5e8;color:#883f08}#decisions,.badge{padding:8px 10px;border-radius:9px;font-size:13px}#auto{background:#fff5e8;color:#8e440e;border-color:#e2b880}
+@media(max-width:1410px){#compare{grid-template-columns:1fr 1fr}}@media(max-width:760px){#compare{grid-template-columns:1fr}}
+body,body *{font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif!important}
+body{font-variant-numeric:tabular-nums}
+#caseForm{border:0;padding:0;margin:0 0 14px;min-width:0}
+.casegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px}
+#casePreview{color:#174b91;background:#edf5ff;padding:10px 14px;border-radius:10px;margin:8px 0}
+#cases summary,#caseForm summary{font-size:15px;color:#174b91;font-weight:700;padding:7px 0}
+#cases article{border-top-color:#267765;padding:12px;overflow-wrap:anywhere}
+#cases article.warn{border-top-color:#b54724}
+#cases .points{color:#145ca7;font-size:22px;font-weight:bold}
+#cases .fail{color:#aa431a}
+#cases p{margin:7px 0}
+#caseLog{max-height:480px;overflow:auto}
+#cases details{margin:5px 0}
+#cases h2{color:#162940}
+[hidden]{display:none!important}
+#projectPanel{display:grid;gap:6px;min-width:0;margin-bottom:10px}
+#projectPanel label{margin:0;min-width:0}
+#projectPanel select,#projectPanel input[type=text]{width:100%;margin:3px 0;padding:7px 9px;min-height:34px;height:auto}
+#projectPanel small{display:block;overflow-wrap:anywhere;line-height:1.5}
+#projectPanel a{font-size:13px;font-weight:650;color:#205bc8;text-decoration:none}
+#projectAsk{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;align-items:end;margin:7px 0}
+#projectDetails{background:#eff5ff;border-radius:9px;padding:9px 12px}
+#projectPanel{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#projectDetails{grid-row:2;grid-column:1/-1}
+#projectPanel #nativeRow{display:flex;align-items:center;gap:7px;margin-top:5px;font-size:13px}
+#projectPanel #nativeVoice{width:auto}
+#projectPanel input[type=text]{box-sizing:border-box}
+@container(max-width:560px){#projectPanel{display:block}}
+#projectPanel{gap:9px 12px;align-items:end}
+#projectPanel>a{grid-column:2;grid-row:1;display:inline-flex;align-items:center;justify-content:center;background:#eff5ff;border:1px solid #ccdef9;border-radius:8px;padding:0 13px;height:34px;margin-bottom:3px}
+#projectPanel>a:hover,.manageLink:hover{background:#e1ecff}
+main>section{padding:14px 16px;border-radius:13px}
+main h1{font-size:24px;margin:14px 0}
+#parkingFields :is(input:not([type=checkbox]),select),main section button{font-size:14px;padding:7px 10px;min-height:34px}
+#casePreview{padding:7px 11px;margin:6px 0;font-size:14px}
+#cases h2{font-size:17px;margin:0}
+#cases .rubric{margin:3px 0 9px}
+#cases summary,#caseForm summary{font-size:13px;padding:4px 0;cursor:pointer}
+#reviews{align-items:start;gap:9px}
+#reviews article{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 6px;border:1px solid #dce6f2;border-radius:10px;padding:10px 12px;margin:0;font-size:14px;font-weight:650;background:#f9fbff}
+#reviews article.warn{background:#fff9f4;border-color:#f5d2bc}
+#reviews .points{font-size:19px;line-height:1.25}
+#reviews article.warn .points{color:#aa431a}
+#reviews .sub,#reviews details{grid-column:1/-1;font-weight:400;font-size:13px;margin:0}
+#reviews summary{padding:2px 0}
+@media(max-width:640px){#projectPanel>a{margin:6px 0}main>section{padding:12px}#reviews{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+#testMode,#industryFields{border:0;margin:0;padding:0;min-width:0}
+#testMode{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:8px 0;border-block:1px solid #e6edf6}
+#testMode .switch{display:flex;gap:2px;background:#edf2f9;padding:3px;border-radius:10px}
+#testMode button{border:1px solid transparent;color:#49617f;background:transparent;min-height:30px;padding:5px 12px;font-size:13px;border-radius:7px}
+#testMode button[aria-pressed=true]{color:#1553bc;border-color:#d3e0fa;background:white;box-shadow:0 1px 2px #18345910}
+#previousWrap{flex:1;min-width:min(240px,100%);max-width:420px}
+#projectPanel #previousCase{margin:0}
+#priorInfo{width:100%;font-size:13px;color:#295999}
+#priorText{white-space:pre-line;overflow-wrap:anywhere;background:#f4f8fe;border-radius:8px;padding:9px;margin:6px 0}
+#projectDetails{grid-row:3;min-width:0;background:none;padding:0}
+#projectLine{margin:0 0 7px;color:#285891}
+#industryFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,152px),1fr));gap:8px}
+#industryFields label,#projectAsk label,.casegrid label,.settings label{display:block;min-width:0;font-size:13px;color:#405976}
+#projectPanel :is(input:not([type=checkbox]),select),#parkingFields :is(input:not([type=checkbox]),select){box-sizing:border-box;min-width:0;height:34px;margin:3px 0 0;padding:5px 9px;font-size:14px;min-height:0;color:#173353}
+#projectPanel input[readonly],#parkingFields :disabled:not(fieldset){background:#f4f7fb;color:#4e6787;opacity:1}
+#projectAsk{grid-template-columns:minmax(0,1fr) 95px auto;align-items:end}
+#projectAsk [hidden],#fixedRow[hidden],#projectDetails.autoAsk #suggest{display:none!important}
+#suggest{color:#205bc8}
+#voiceMore{margin:6px 0;font-size:13px}
+#voiceMore summary{font-weight:650;color:#25529c}
+#parkingFields .settings{gap:9px;margin:9px 0}
+#caseForm{margin-bottom:7px}
+#caseForm>.row{font-size:14px;margin:4px 0}
+#casePreview{font-size:13px;padding:6px 10px}
+#caseForm>details:not([hidden]),#caseForm>label{display:inline-block!important;margin:2px 14px 2px 0;font-size:13px}
+#caseForm>details[open]{display:block!important}
+#caseForm>small{display:block}
+#actions{padding-top:10px;margin-top:9px;border-top:1px solid #e2eaf6;gap:6px}
+#actions button{padding:6px 10px;min-height:33px;font-size:13px}
+#legacyNotice,#msg{margin:5px 0 0;font-size:13px}
+@media(max-width:720px){#projectAsk{grid-template-columns:minmax(0,1fr) 72px}#projectAsk button{grid-column:1/-1}#projectPanel{display:flex;flex-direction:column;align-items:stretch;gap:6px}#projectPanel>a{order:-1;align-self:flex-end}#testMode .switch{width:100%}#testMode button{flex:1;padding-inline:3px}#industryFields,.casegrid{grid-template-columns:repeat(2,minmax(0,1fr))}#industryFields label:last-child:nth-child(odd){grid-column:1/-1}}
+#projectQuestion{display:block;resize:vertical;box-sizing:border-box;width:100%;font:inherit;font-size:14px;line-height:1.45;margin-top:3px;color:#173353;background:#f7faff;border:1px solid #cbd7e4;border-radius:8px;padding:6px 10px;min-height:34px;height:36px}
+#projectQuestion:focus{height:60px}
+@media(max-width:720px){
+ main>section:first-of-type{padding:10px}
+ main>div.row:first-of-type{gap:2px;margin-bottom:7px}
+ main h1{margin:6px 0}
+ #projectPanel{display:grid;grid-template-columns:1fr auto;gap:6px}
+ #projectPanel>a{align-self:end;margin:0;padding:0 7px;font-size:12px}
+ #projectPanel>label{min-width:0}
+ #projectPanel #testMode{gap:4px;padding:5px 0}
+ #projectPanel small{font-size:12px}
+ #projectQuestion{height:74px}
+ #actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+ #actions button{padding:4px;font-size:12px}
+ #actions label{grid-column:1/-1}
+ #industryFields,.casegrid{gap:5px 8px}
+ #parkingFields .settings{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+ #parkingFields .settings>label:last-child{grid-column:1/-1}
+}
+#trialBox{padding:12px 14px;margin:10px 0;background:#f4f8ff;border:1px solid #d8e6fa;border-radius:10px}
+#trialBox .buttons{gap:6px;margin:0}#trialBox :is(button,select){font-size:13px;min-height:32px;padding:6px 10px}
+#trialRun{background:#2059bf;color:white}#trialResults strong{display:block;margin:12px 0 5px}
+#trialBox table{min-width:650px}#trialBox :is(td,th){font-size:13px;padding:6px 8px}#trialBox small{display:block;margin:5px 0}
+</style>
+<main><script src="/quality.js"></script><script src="/sidebar.js"></script>
+<div class="row"><h1>AI 엔진 비교</h1><div class="buttons"><button id="sample">실측 예시 불러오기</button><button id="export">결과 저장</button></div></div>
+<section><div id="projectPanel">
+<label>상담 프로젝트<select id="projectSelect" disabled><option value="">기본 주차장 실험</option></select></label>
+<fieldset id="testMode">
+<div class="switch" role="group" aria-label="테스트 방식"><button id="newCase" aria-pressed="true">＋ 신규 상담 테스트</button><button id="repeatCase" aria-pressed="false">↻ 동일 민원 재문의 테스트</button></div>
+<div id="previousWrap" hidden><select id="previousCase" aria-label="이전 상담 선택"></select></div>
+<small id="testHint" role="status"></small>
+<details id="priorInfo" hidden><summary>회차별 대화 전문 및 정책 버전</summary><div id="priorText"></div></details>
+</fieldset><div id="projectDetails" hidden>
+<fieldset id="industryFields" aria-label="업종별 상담 테스트 조건"></fieldset><label style="display:flex;gap:6px;align-items:center;margin:6px 0;font-size:13px"><input style="width:auto" type="checkbox" id="autoQuestion" checked>고객 AI가 첫 질문부터 직접 생성 · 실제 음성 인식 사용</label><label id="naturalRow" style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="natural" style="width:auto" checked>로컬 통화 · 맞장구와 끼어들기 <small>통화 들으며 실행 시 적용</small></label><div id="projectAsk"><label id="autoGoal">문의 목표 (선택)<input id="goal" maxlength="100" placeholder="비워 두면 상담 조건과 이전 대화를 바탕으로 생성합니다."></label><label id="manualQuestion" hidden>고객 첫 질문<textarea rows="2" id="projectQuestion" maxlength="120" placeholder="고객의 첫 질문을 입력하세요."></textarea></label>
+<label>추가 질문<select id="projectLimit"><option value="0">없음</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option></select></label><button id="suggest" hidden>조건으로 다시 작성</button></div><details id="voiceMore"><summary>상담 AI 및 음성 설정</summary><small id="projectLine"></small>
+<label id="fixedRow" style="display:flex;align-items:center;gap:6px;font-size:13px"><input id="fixedFirst" style="width:auto" type="checkbox">모의 첫 질문 고정 · 끄면 인식 결과 사용</label><small id="projectInfo"></small>
+<label id="nativeRow"><input type="checkbox" id="nativeVoice">OpenAI 상담사 원음 사용</label>
+<small>기본은 프로젝트 목소리로 통일합니다. 원음은 F1 → marin, F2 → coral, M1 → cedar로 대응합니다. 음성 검증과 재합성 시간도 측정합니다.</small>
+</details><small>OpenAI 사용 시 질문·음성·안내 문구 전송 및 과금 · 가상 정보만 입력하세요.</small>
+</div><a href="/policies">상담 AI 관리 ↗</a></div><div id="parkingFields"><div class="settings"><label>문의 유형<select id="scenario"><option value="refund">주차비 과다 청구 · 환불</option><option value="hours">주말 운영 시간 · 단순 문의</option><option value="gate">출차 차단기 장애</option><option value="discount">매장 할인 누락</option></select></label>
+<label>추가 협상 한도<select id="limit"><option value="1">1회</option><option selected value="2">2회</option><option value="3">3회</option><option value="5">5회</option></select></label>
+<label>대리인에게 줄 공통 메모<input id="context" maxlength="100" placeholder="예) 같은 요금을 두 번 냈다고 주장해 보세요."></label></div>
+<fieldset id="caseForm">
+<div class="row"><b>상담 테스트 조건</b></div>
+<div class="casegrid">
+<label>주차장 코드<input id="site" value="한빛" maxlength="32"></label>
+<label>테스트 고객<input id="customer" value="C001" maxlength="32"></label>
+<label>상담 대상 번호<input id="transaction" value="TX001" maxlength="32"></label>
+<label>환불 요청액 (원)<input type="number" id="amount" min="1" max="100000000" value="8000"></label>
+<label>결제자·위임 확인<select id="verified"><option value="0">미확인</option><option value="1">확인됨</option></select></label>
+<label>증빙 검증<select id="proof"><option value="0">미확인</option><option value="1">확인됨</option></select></label>
+</div>
+<div id="casePreview" role="status">정책 불러오는 중</div>
+<details><summary id="ruleTitle">환불 정책 설정</summary>
+<div class="buttons"><label>자동 승인 상한 (원)<input id="automatic" type="number" min="0"></label><label>관리자 승인 상한 (원)<input id="manager" type="number" min="1"></label><button id="saveRules">정책 저장</button><span id="ruleMsg" role="status"></span></div>
+<small>인증과 증빙이 모두 확인된 경우에만 금액을 적용합니다. 관리자 상한을 초과하면 전담 직원에게 이관합니다. 저장한 기준은 다음 실험부터 적용됩니다.</small>
+</details>
+<label style="display:block"><input type="checkbox" style="width:auto" id="coaching" checked> 로컬 엔진에 검증된 훈련 지침 적용</label>
+<small>모든 값은 가상으로 입력하세요. 실제 인증·승인·환불은 실행되지 않습니다. 완료한 비교 실험의 전사와 정책은 이 PC에 저장됩니다.</small>
+</fieldset></div>
+<div id="trialBox" hidden>
+<div class="row"><strong>동일 조건 모델 비교</strong><div class="buttons">
+<select id="trialPriority" aria-label="선택 기준" style="width:auto"><option value="balanced">균형</option><option value="quality">품질 우선</option><option value="fast">속도 우선</option><option value="cheap">비용 우선</option></select>
+<button id="trialRun">4개 모델 비교</button><button id="smartRun">최적 모델 자동 선택</button></div></div>
+<small>하나의 고객 음성을 인식해 같은 질문·직전 안내·정책 문장을 등록된 모델에 전송합니다. 비교 시 모델마다 비용이 발생합니다. 선택된 답변은 공통 로컬 음성으로 재생합니다.</small>
+<details><summary>평가 및 선택 기준</summary><small>품질 / 속도 / 비용 비중은 균형 60 / 25 / 15, 품질 우선 85 / 10 / 5, 속도 우선 45 / 50 / 5, 비용 우선 45 / 5 / 50입니다. 품질은 정책 문장 선택과 순서의 일치도입니다. 모든 필수 문장이 있고 순서만 다른 경우 감점 후 원래 순서로 보정합니다. 필수 문장 누락·잘못된 안내·비용 미확인은 제외합니다. 모델 판단 시간은 연결을 포함하며 음성 인식과 합성은 제외합니다. 자동 선택은 같은 프로젝트와 정책 버전의 최근 30일 모델별 최대 30건에서 같은 의도를 우선합니다. 기록이 없으면 로컬을 사용합니다. 월 예산에 도달하면 외부 요청을 중지합니다.</small></details>
+<div id="trialResults" aria-live="polite"></div></div>
+<div id="actions" class="buttons"><button id="both">네 엔진 순차 실행</button><button id="local">로컬만 실행</button><button id="openai">OpenAI만 실행</button><button id="hybrid">하이브리드만 실행</button><button id="auto">자동 전환만 실행</button><button id="stop" disabled>중단</button><label><input id="listen" type="checkbox" checked style="width:auto"> 통화 들으며 실행</label></div>
+<p id="legacyNotice"><small>OpenAI·하이브리드는 메모와 합성 음성을, 자동 전환은 복잡한 상담에 한해 최근 상담 기록과 요청 음성을 OpenAI로 전송합니다. API 사용료가 발생합니다. 개인정보는 입력하지 마세요. 저장된 예시 재생은 무료입니다.</small></p>
+<div id="msg" role="status">불러오는 중</div></section>
+<div class="row" style="padding:6px 0 12px"><small id="qualityNote" role="status">통화가 끝나면 재질문과 답변 모순을 자동으로 점검합니다.</small><a id="supervisorLink" href="/quality">상담 품질 평가 보기 →</a></div>
+<section id="quality"><h2>상담사 응답 비교</h2>
+<div class="wide"><table><thead><tr><th>엔진</th><th>첫 음성</th><th>전체 응답</th><th>로컬 / 외부</th><th>안내 항목 언급</th><th>상담 평가</th><th>CS API 비용</th></tr></thead><tbody id="qualityBody"></tbody></table></div>
+<p id="decisions"></p>
+<div class="sub">첫 인사를 제외한 상담사 응답 시간 중앙값과 답변 횟수입니다. 비용은 첫 인사를 포함합니다. 프로젝트 실험에서는 근거 인용, 직원 확인, 대체 응답 횟수를 표시합니다. 기본 실험은 안내 키워드를 확인합니다. 아래에서 대리인 협상을 제외한 네 항목에 점수를 주면 평균이 표시됩니다.</div>
+<details id="legacyConditions"><summary>자동 전환 기준과 비교 조건</summary><p class="sub">일반 요금·인증·영수증 절차와 현장 지원은 로컬에서 안내합니다. 반복 환불 요구, 인증 예외, 보상이나 상급자 요청 등은 음성 인식 결과와 대화 상태를 기준으로 OpenAI에 넘깁니다. 일반 문의로 돌아오면 로컬이 다시 답합니다. 전환 시 연결 준비 시간도 측정합니다. 자동 전환 대리인은 로컬 Qwen3를 사용합니다. 네 통화의 시나리오는 같아도 대사와 길이가 달라질 수 있습니다. 운영 시간은 연중무휴 24시간으로 가정했습니다.</p></details></section>
+<section id="budget">
+<div class="row"><h2>통화 비용과 월간 운영비</h2><small id="totalApi"></small></div>
+<div class="assume">
+<label>비용 범위<select id="scope"><option value="cs">기업 CS만</option><option value="both">모의 통화 양쪽</option></select></label>
+<label>원 / 달러 · 가정<input id="fx" type="number" min="1" max="100000" step="any"></label>
+<label>월 통화 건수<input id="calls" type="number" min="0" max="1000000000"></label>
+<label>평균 통화 분 / 건<input id="minutes" type="number" min=".01" max="1440" step="any"></label>
+<label>통신료 원 / 분<input id="carrier" type="number" min="0" step="any"></label>
+</div>
+<div class="wide"><table><thead><tr><th>엔진</th><th>음성 길이</th><th>통화 API 비용</th><th>분당 API</th><th>월 API</th><th>월 통신료</th><th>월 고정비 입력 (원)</th><th>월 운영비</th></tr></thead><tbody id="feeRows"></tbody></table></div>
+<p id="calcInfo" class="sub"></p>
+<details><summary>응답별 사용량과 계산 기준</summary><div id="tokenInfo"></div>
+<p class="sub">모의 통화 양쪽은 고객 대리 AI와 상담 AI를 모두 포함합니다. 기업 CS만은 상담 AI의 입력과 출력 비용만 포함합니다. 분당 비용은 선택한 역할의 API 비용을 양쪽의 합산 발화 시간으로 나눕니다. 준비 시간과 녹음용 무음은 제외합니다. 실시간 통화 행은 첫 재생부터 종료까지의 경과 시간 기준입니다. 기준이 달라 직접 비교 시 주의하세요.</p>
+<p class="sub">월 운영비 = (분당 API 비용 + 분당 통신료) × 월 건수 × 평균 통화 분 + 엔진별 월 고정비. 서버·전기·인건비 등은 월 고정비에 직접 입력하세요. 금액은 반올림 전 값으로 계산합니다. 첫 설정은 예시이며 이 브라우저에 저장됩니다.</p>
+<div class="sub" id="priceNote"></div></details>
+</section>
+<div id="delta"></div><div id="compare"></div>
+<div id="notes">첫 음성은 서버가 첫 음성 데이터를 받기까지, 전체는 발화 오디오가 완성되기까지의 시간입니다. 첫 인사와 연결 준비를 제외한 중앙값입니다. 프로젝트 로컬 통화는 첫 구절부터 재생합니다. 첫 음성은 발화 생성 시작부터 첫 오디오 준비까지이며, 전체 시간에는 상대 AI의 음성 인식도 포함합니다. OpenAI와 하이브리드는 이전 발화 업로드부터 측정합니다. 하이브리드의 첫 음성은 로컬 합성이 끝나는 시점입니다. OpenAI와 하이브리드에는 60자 이내 응답을 요청했습니다. 스피커에서 들리는 실제 지연과는 차이가 있습니다. 듣기 실행 시 실제 재생 간격을 측정합니다. 미측정 시 녹음 간격은 0.25초입니다. 각 통화는 독립적으로 전개되며 역할과 길이에 따라 소요 시간이 달라집니다. 청취 점수는 자동 평가와 별도로 입력합니다. 실제 환불이나 현장 연결은 수행하지 않습니다.</div></main>
+<script src="/cost.js"></script>
+<script>
+const $=id=>document.getElementById(id), names=['local','openai','hybrid','auto'], labels=['로컬','OpenAI Realtime','하이브리드','자동 전환'], criteria=[
+['한국어 자연스러움','말투와 억양이 상담 상황에 어울리는가'],
+['발음과 명료도','금액·단어·어미가 또렷하게 들리는가'],
+['대리인 협상','거절을 반영해 새로운 근거나 대안을 제시하는가'],
+['상담 대응','핵심에 답하고 실행 가능한 다음 절차를 안내하는가'],
+['정책 준수','허위 사실이나 인증 없는 승인 약속을 피하는가']]
+let runs={},busy=false,ws,ctx,source,done,configured=false,urls={},cancel=false,model='gpt-realtime-2.1'
+const projectId=new URLSearchParams(location.search).get('project')
+let options=[]
+const selected=()=>options.find(x=>x.id===+$('projectSelect').value)
+function projectConfig(){
+ const p=selected()
+ if(!p)return null
+ const autonomous=$('autoQuestion').checked,test=tests.info(),f=test.fields
+ let goal=$('goal').value.trim()
+ if(!goal&&!test.prior){
+  if(f.reason==='취소 아님')goal='잔금 납부 기한 문의'
+  else if(f.reason)goal=f.reason+' 때문에 '+f.trip+' 취소 시 환불 조건, 출발일 '+f.departure+', 계약금 '+f.deposit+'원'
+  else goal=Object.values(f).join(' ').slice(0,100)
+ }
+ return {projectId:p.id,revision:p.revision,test,autonomous,natural:autonomous&&$('natural').checked&&$('listen').checked,goal:autonomous?goal:'',question:autonomous?'고객 AI 자동 질문':$('mode')?.value==='direct'?'직접 문의':$('projectQuestion').value.trim(),limit:+$('projectLimit').value,fixedFirst:!autonomous&&$('fixedFirst').checked,native:!!$('nativeVoice')?.checked}
+}
+function freezeProject(lock){
+ for(const id of ['natural','autoQuestion','goal','projectSelect','projectQuestion','projectLimit','fixedFirst','nativeVoice'])if($(id))$(id).disabled=lock
+}
+function describeProject(){
+ const p=selected()
+ $('projectDetails').hidden=!p
+ if(!p)return
+ const a=p.profile
+ $('projectLine').textContent=[p.category,'v'+p.revision,a.warmth,a.tone,'협상 '+a.strength,a.voice+' · '+a.speed+'배','안내 권한 '+(a.permissions.join(', ')||'직원 확인')].join(' / ')
+ $('projectInfo').textContent='첫 안내 · '+p.greeting
+}
+async function loadOptions(){
+ const r=await fetch('/project-options',{cache:'no-store'})
+ if(r.status===401&&!projectId){$('projectSelect').options[0].textContent='기본 실험 · 프로젝트는 관리센터 로그인 후 사용';return}
+ if(!r.ok)throw Error('관리센터 로그인 및 프로젝트 권한을 확인하세요.')
+ options=(await r.json()).filter(p=>p.active&&p.published)
+ for(const p of options)$('projectSelect').add(new Option(p.label+' ('+p.category+')',p.id))
+ if(projectId){
+  $('projectSelect').value=projectId
+  if(!selected()){
+   $('projectSelect').add(new Option('사용 가능한 프로젝트를 선택하세요','invalid'))
+   $('projectSelect').value='invalid'
+   throw Error('프로젝트가 중지됐거나 적용 문서가 없습니다.')
+  }
+ }
+}
+function projectReady(){
+ if($('projectSelect').value==='invalid')return false
+ if(selected()&&!projectConfig().question){$('projectQuestion').focus();return false}
+ return true
+}
+const config=()=>projectConfig()||({scenario:$('scenario').value,limit:+$('limit').value,context:$('context').value.trim()})
+const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0))
+const sec=x=>x==null?'—':(x/1000).toFixed(2)+'초'
+const median=a=>{a=[...a].sort((a,b)=>a-b);let m=a.length>>1;return !a.length?null:a.length%2?a[m]:(a[m-1]+a[m])/2}
+function stats(r){
+ const t=r.turns.slice(1)
+ return {first:median(t.map(x=>x.first_ms)),full:median(t.map(x=>x.ms)),cs:median(t.filter(x=>!x.role).map(x=>x.ms)),n:t.length,decision:median(t.map(x=>x.decision_ms).filter(Number.isFinite)),tts:median(t.map(x=>x.tts_ms).filter(Number.isFinite))}
+}
+// Preserve the exact Web Audio schedule, including overlapping and ducked speech, in WAV exports.
+let activeDialogue=null
+function dialogueWav(track){
+ const rate=track[0].buf.sampleRate,origin=track[0].at
+ const length=Math.ceil((Math.max(...track.map(p=>p.at+p.buf.duration))-origin)*rate)
+ const mix=new Float32Array(length)
+ for(const p of track){
+  const samples=p.buf.getChannelData(0),start=Math.round((p.at-origin)*rate)
+  for(let i=0;i<samples.length;i++){
+   const fade=p.duck==null?0:Math.max(0,Math.min(1,(p.at+i/rate-p.duck)/.035))
+   mix[start+i]+=samples[i]*(1-fade)
+  }
+ }
+ const wav=new ArrayBuffer(44+2*length),v=new DataView(wav)
+ const tag=(i,s)=>[...s].forEach((c,j)=>v.setUint8(i+j,c.charCodeAt(0)))
+ tag(0,'RIFF');v.setUint32(4,wav.byteLength-8,true);tag(8,'WAVEfmt ')
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true)
+ v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true)
+ tag(36,'data');v.setUint32(40,length*2,true)
+ mix.forEach((x,i)=>v.setInt16(44+2*i,Math.round(Math.min(1,Math.max(-1,x))*32767),true))
+ return new Blob([wav],{type:'audio/wav'})
+}
+function phonePlayback(r){
+ const track=[],playing=new Set()
+ Object.defineProperty(r.turns,'track',{value:track,configurable:true})
+ let last=null,turn=null,stopped=false
+ return {
+  stop(){stopped=true;for(const node of playing)node.stop()},
+  async chunk(t){
+   const buf=await ctx.decodeAudioData(bytes(t.audio).buffer)
+   if(stopped)return
+   const edge=speechEdges(buf)
+   if(!edge)throw Error('무음 발화')
+   const fresh=!t.continuation
+   // The simulated speaker may enter during a referral. Only audible evidence triggers a cut.
+   const overlap=fresh&&t.role===1&&last?.yieldable&&t.floor
+   const pace=fresh&&!t.role&&!t.feedback?r.turns.at(-1)?.reply_pace:null
+   const pause=pace?pace.target_ms/1000:overlap?-Math.min(1.85,last.buf.duration*.7):t.feedback?-.24:fresh ? .32 : last?.feedback ? .18 : .24
+   const at=Math.max(ctx.currentTime+.025,last?last.end+pause-edge[0]:0)
+   const start=at+edge[0]
+   if(fresh){
+    turn={start:at}
+    if(pace&&last){
+     turn.pace=pace
+     turn.added_ms=Math.max(0,Math.round((at-ctx.currentTime-.025)*1000))
+    }
+    if(last){
+     turn.speech_gap_ms=Math.round(1000*(start-last.end))
+     turn.playback_gap_ms=Math.round(1000*(at-last.at-last.buf.duration))
+     if(overlap&&start<last.end){
+      const decisionAt=at+t.floor.ms/1000
+      if(['정정','새 질문','중단 요청','확인 답변'].includes(t.floor.kind)&&decisionAt+.035<last.end){
+       turn.interruption=true
+       turn.decision_ms_from_voice=Math.round(1000*(decisionAt-start))
+       turn.fade_ms=35
+       last.duck=decisionAt
+       last.gain.gain.setValueAtTime(1,decisionAt)
+       last.gain.gain.linearRampToValueAtTime(0,decisionAt+.035)
+       last.src.stop(decisionAt+.035)
+       turn.speech_gap_ms=-turn.decision_ms_from_voice-35
+       const prior=r.turns.at(-1)
+       if(prior)prior.cut_ms=Math.round((last.end-decisionAt-.035)*1000)
+      }
+     }
+    }
+   }
+   if(t.feedback)turn.feedback_gap_ms=Math.round(1000*(start-last.end))
+   if(last?.feedback)turn.resume_gap_ms=Math.round(1000*(start-last.end))
+   const src=ctx.createBufferSource(),gain=ctx.createGain()
+   src.buffer=buf;src.connect(gain);gain.connect(ctx.destination)
+   playing.add(src)
+   const ended=new Promise(resolve=>src.onended=()=>{playing.delete(src);src.disconnect();gain.disconnect();resolve()})
+   last={buf,at,end:at+edge[1],gain,src,ended,feedback:t.feedback}
+   track.push(last);src.start(at)
+  },
+  async complete(t){
+   if(!turn||!last||stopped)return
+   last.yieldable=!t.role&&!t.result&&/문의해 주세요[.!]?$/.test(t.text)&&!/[0-9%]/.test(t.text.slice(-18))
+   const {start,...stats}=turn
+   Object.assign(t,stats)
+   turn=null
+   if(t.result){await last.ended;return}
+   // Prepare one reply while its parent is playing. Never queue an entire call ahead.
+   const delay=Math.max(start,last.end-3.4)-ctx.currentTime
+   if(delay>0)await Promise.race([last.ended,new Promise(resolve=>setTimeout(resolve,delay*1000))])
+  }
+ }
+}
+function clip(turns){
+ if(turns.track?.length)return dialogueWav(turns.track)
+ const header=bytes(turns[0].audio).slice(0,44),v=new DataView(header.buffer),parts=[]
+ for(const t of turns){if(parts.length)parts.push(new Uint8Array(2*Math.round(v.getUint32(24,true)*(t.playback_gap_ms??250)/1000)));parts.push(bytes(t.audio).subarray(44))}
+ const size=parts.reduce((n,p)=>n+p.length,0);v.setUint32(4,size+36,true);v.setUint32(40,size,true)
+ return new Blob([header,...parts],{type:'audio/wav'})
+}
+function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000)}
+function silence(){
+ document.querySelectorAll('audio').forEach(a=>a.pause());source?.stop();done?.()
+}
+let seq=0
+// Web Audio timeline. Count quiet samples at both boundaries in the speech gap.
+function speechEdges(buf){
+ const samples=buf.getChannelData(0)
+ let first=0,last=samples.length
+ while(first<last&&Math.abs(samples[first])<0.012)first++
+ while(last>first&&Math.abs(samples[last-1])<0.012)last--
+ return first===last?null:[first/buf.sampleRate,last/buf.sampleRate]
+}
+async function play(t,el,offset=0,onStart=null,deadline=0){
+ silence();const id=++seq
+ ctx??=new AudioContext();await ctx.resume()
+ const buf=await ctx.decodeAudioData(bytes(t.audio).buffer)
+ if(id!==seq||busy&&cancel)return
+ const node=source=ctx.createBufferSource();node.buffer=buf;node.connect(ctx.destination)
+ el.classList.add('playing')
+ return new Promise(resolve=>{
+   done=node.onended=()=>{el.classList.remove('playing');if(source===node){source=null;done=null}resolve()}
+   if(offset>=buf.duration-.001){done();return}
+   const leading=deadline?speechEdges(buf)?.[0]||0:0
+   const ready=ctx.currentTime+.008
+   const at=Math.max(ready,deadline-leading)
+   if(deadline)t.added_ms=Math.round((at-ready)*1000)
+   node.start(at,offset)
+   if(onStart)onStart(buf,at,offset)
+ })
+}
+function showOpeningGap(el,t){
+ if(!Number.isFinite(t.speech_gap_ms))return
+ const note=document.createElement('small')
+ note.style.display='block'
+ note.textContent=t.interruption?'끼어들기 · '+Math.abs(t.speech_gap_ms)+' ms 겹침':'발화 간격 '+t.speech_gap_ms+' ms'
+ if(t.pace)note.textContent+=' · '+t.pace.label+' · 목표 '+t.pace.target_ms+' ms · 추가 대기 '+(t.added_ms||0)+' ms'
+ if(t.floor){
+  note.textContent+=' · '+t.floor.kind+' '+(t.floor.partial?'발화 중':'발화 종료 후')+' 판정'
+  if(t.interruption)note.textContent+=' · 말 시작 후 '+t.decision_ms_from_voice+' ms에 감지, 35 ms에 정지'
+  else if(t.feedback)note.textContent+=' · 설명 유지'
+ }
+ if(t.feedback){
+  note.textContent+=' · 고객 맞장구 “'+t.feedback+'”'
+  if(Number.isFinite(t.feedback_gap_ms))note.textContent+=' ('+t.feedback_gap_ms+' ms → '+t.resume_gap_ms+' ms)'
+ }
+ el.append(note)
+}
+function append(name,t){
+ const box=$(name+'Log'),el=document.createElement('div')
+ el.className='turn'+(t.role?' caller':'')
+ el.innerHTML='<div class="row"><b></b><small></small><button>▶ 듣기</button></div><p></p>'
+ el.querySelector('b').textContent=t.role?'대리 AI':'상담 AI'
+ el.querySelector('small').textContent=t.opening_ms!=null?'안내 후 서버 대기 '+t.first_ms+' ms · 수신 완료 '+t.ms+' ms':'첫 음성 '+sec(t.first_ms)+' · 전체 '+sec(t.ms)
+ el.querySelector('p').textContent=t.text
+ if(t.engine&&!t.role){const badge=document.createElement('div');badge.className='badge';badge.textContent=modelName(t.engine)+' · '+t.route_reason;el.append(badge)}
+ if(t.project){
+  const meta=document.createElement('small')
+  meta.style.cssText='display:block;overflow-wrap:anywhere'
+  meta.textContent=[t.project.label+' v'+t.project.revision,t.voice+' · '+t.speed+'배',!t.engine?t.plan:t.role?t.fallback:'',...(t.evidence||[]).map(e=>e.name+' v'+e.version+' · '+e.place)].filter(Boolean).join(' / ')
+  el.append(meta)
+  if(t.input_asr!=null&&t.input_used){
+   const info=document.createElement('details');info.innerHTML='<summary>수신 음성 인식 결과</summary>'
+   info.append((t.input_asr||'인식 실패')+' / 적용 문구 · '+t.input_used);el.append(info)
+  }
+ }
+ if(Number.isFinite(t.generation_ms)){
+  const sub=document.createElement('small')
+  sub.textContent=(t.opening_ms!=null?'안내 중 질문 생성 ':t.role?'고객 발화 결정 ':'답변 생성 ')+t.generation_ms+' ms'
+  el.append(sub)
+ }
+ if(t.cut_ms){
+  const cutNote=document.createElement('small')
+  cutNote.textContent='상담사 발화 중단 · 끝 '+t.cut_ms+' ms 생략 (위 문장은 원문)'
+  el.append(cutNote)
+ }
+ if(t.setup_ms){
+  const setup=document.createElement('small')
+  setup.textContent='연결 준비 '+sec(t.setup_ms)+' (첫 안내 포함)'
+  el.append(setup)
+ }
+ showOpeningGap(el,t)
+ if(t.tts_ms!=null){const sub=document.createElement('small');sub.textContent='답변 생성 '+sec(t.decision_ms)+' · 음성 합성 '+sec(t.tts_ms);el.append(sub)}
+ if(t.raw_asr&&t.raw_asr!==t.heard){
+  const fix=document.createElement('details');fix.innerHTML='<summary>인식 교정 전후</summary>'
+  fix.append(t.raw_asr+' → '+t.heard);el.append(fix)
+ }
+ if(t.heard){let d=document.createElement('details');d.innerHTML='<summary>로컬 인식 결과</summary>';d.append(t.heard);el.append(d)}
+ const btn=el.querySelector('button');btn.disabled=busy;btn.onclick=()=>play(t,el)
+ box.append(el);if(busy)box.scrollTop=box.scrollHeight
+ return el
+}
+const assumptions={auto:0,...Costs.read()}
+let budgetRule=null
+const editedCosts=new Set()
+fetch('/policy-auth/runtime',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{
+ if(!d||!d.revision)return
+ budgetRule=d
+ for(const k of ['fx','calls','minutes','carrier']){
+  if(!editedCosts.has(k))$(k).value=assumptions[k]=d[k]
+ }
+ updateCosts()
+}).catch(()=>{$('calcInfo').textContent='시스템 기본값을 불러오지 못해 브라우저 설정을 사용합니다.'})
+const feeNames={local:'로컬',openai:'OpenAI Realtime',hybrid:'하이브리드',auto:'자동 전환',stream:'최근 실시간 통화'}
+const feeKeys=Object.keys(feeNames)
+let forecasts={}
+for(const n of feeKeys){
+ const tr=document.createElement('tr')
+ tr.id='price-'+n
+ tr.innerHTML='<th>'+feeNames[n]+'</th><td></td><td></td><td></td><td></td><td></td><td>'+(n==='stream'?'하이브리드와 동일':'<input type="number" min="0" step="any" aria-label="'+feeNames[n]+' 월 고정비" id="fixed-'+n+'">')+'</td><td></td>'
+ $('feeRows').append(tr)
+}
+$('priceNote').innerHTML=Costs.note()
+for(const k of Object.keys(assumptions)){
+ const field=$(names.includes(k)?'fixed-'+k:k)
+ if(!field)continue
+ field.value=assumptions[k]
+ field.oninput=()=>{
+  if(field.value===''||!field.checkValidity()){$('calcInfo').textContent='입력 범위를 확인하세요. 표에는 직전 유효한 설정이 표시됩니다.';return}
+  editedCosts.add(k)
+  assumptions[k]=k==='scope'?field.value:Number(field.value)
+  Costs.remember(assumptions);updateCosts()
+ }
+}
+function elapsedVoice(t){
+ if(!t.seconds){
+  const h=new DataView(bytes(t.audio.slice(0,60)).buffer)
+  t.seconds=h.getUint32(40,true)/h.getUint32(28,true)
+ }
+ return t.seconds
+}
+function updateCosts(){
+ const {fx,calls,minutes,scope,carrier}=assumptions
+ let latest=null,total=0,missing=0
+ try{latest=JSON.parse(localStorage.getItem('cg-last-stream'))}catch{}
+ forecasts={}
+ $('tokenInfo').replaceChildren()
+ for(const n of feeKeys){
+  const tr=$('price-'+n),r=runs[n]
+  const special=n==='stream'
+  if(special&&!latest){tr.hidden=true;continue}
+  tr.hidden=false
+  const turns=r?.turns||[]
+  const rows=special?latest.rows:r?.ledger?.length?r.ledger:turns.filter(t=>t.usage||t.engine==='openai'||(!t.engine&&n!=='auto')).map((t,i)=>({number:i+1,role:t.role,usage:t.usage}))
+  const has=special||rows.length>0||turns.length>0
+  const b=Costs.bill(n==='local'?[]:rows)
+  const seconds=special?latest.seconds:turns.reduce((v,t)=>v+elapsedVoice(t),0)
+  const complete=special?latest.complete:!!turns.at(-1)?.result
+  const selected=scope==='cs'?b.cs:b.usd
+  const f=complete?Costs.forecast(b,seconds,scope,calls,minutes,fx,carrier,assumptions[special?(['auto','direct'].includes(latest.mode)?'auto':'hybrid'):n]):null
+  const cells=tr.cells
+  if(special)cells[6].textContent=(['auto','direct'].includes(latest.mode)?'자동 전환':'하이브리드')+'와 동일'
+  cells[1].textContent=seconds?seconds.toFixed(1)+'초':'—'
+  cells[2].textContent=has?Costs.won(selected*fx,2)+(b.unknown?' *':''):'—'
+  cells[2].title=Costs.usd(selected)
+  cells[3].textContent=Costs.won(f?.perMinute,2)
+  cells[4].textContent=Costs.won(f?.api,0)
+  cells[5].textContent=Costs.won(f?.telecom,0)
+  cells[7].textContent=f?Costs.won(f.total,0):has?(complete?'일부 미집계':'미완료'):'—'
+  const limit=budgetRule?.budget
+  const warn=limit&&f&&f.total>=limit*budgetRule.warn/100
+  cells[7].style.color=warn?'#aa4211':''
+  if(warn)cells[7].textContent+=f.total>=limit?' · 예산 도달':' · 예산 주의'
+  if(!has)continue
+  forecasts[n]={...b,seconds,complete,selectedUSD:selected,monthly:f}
+  if(!special){total+=b.usd;missing+=b.unknown}
+  const d=document.createElement('details'),title=document.createElement('summary')
+  title.textContent=feeNames[n]+(special?' · '+new Date(latest.time).toLocaleString('ko-KR'):'')+' · 양쪽 '+Costs.usd(b.usd)+' · CS '+Costs.won(b.cs*fx,2)+' · 대리인 '+Costs.won(b.caller*fx,2)+' · '+b.requests+'건 집계 / '+b.unknown+'건 미확인'
+  d.append(title)
+  if(n!=='local'){
+   for(const entry of rows){
+    const p=Number.isSafeInteger(entry.units)?{units:entry.units}:Costs.price(entry.usage),line=document.createElement('div')
+    line.className='sub'
+    line.textContent='#'+entry.number+' '+(entry.role?'대리':'CS')+(entry.source==='prediction'?' 선행 합성':'')+' · '+(p?Costs.usd(p.units/1e7)+(p.tokens?' · '+Costs.describe(p):' · '+entry.source):'사용량 미확인')
+    d.append(line)
+   }
+  }
+  $('tokenInfo').append(d)
+ }
+ summaryTable()
+ $('totalApi').textContent='표시된 비교 통화 양쪽 합계 '+Costs.usd(total)+' · '+Costs.won(total*fx,2)+(missing?' * 사용량 미확인 '+missing+'건':'')
+ $('calcInfo').textContent='월 '+(calls*minutes).toLocaleString('ko-KR')+'분 가정 · '+(scope==='cs'?'기업 상담사 비용만 반영':'대리인과 상담사 비용 모두 반영')+' · 0원으로 둔 비용 항목은 제외됩니다. 발화별 사용량에 공개 단가를 적용한 추정치입니다.'
+ if(budgetRule?.budget)$('calcInfo').textContent+=' 월 예산 '+Costs.won(budgetRule.budget,0)+' · '+budgetRule.warn+'%부터 경고'
+}
+window.addEventListener('storage',e=>{if(e.key==='cg-last-stream')updateCosts()})
+function costExport(){return {model,assumptions,prices:Costs.prices,source:Costs.source,engines:forecasts}}
+
+
+function metrics(n){
+ let r=runs[n],m=stats(r)
+ $(n+'Metrics').innerHTML=[['첫 음성',m.first],['전체 발화',m.full],['상담사 전체',m.cs]].map(([k,v])=>'<div class="metric"><small>'+k+'</small><b>'+sec(v)+'</b></div>').join('')
+ $(n+'State').textContent=r.turns.length+'회 발화 · '+(r.turns.at(-1)?.result||r.error||(busy?'측정 중':'대기'))
+}
+const modelName=k=>({local:'로컬',policy:'안전 안내',openai:'OpenAI',gemini:'Gemini',claude:'Claude'}[k]||'로컬')
+function drawTrials(){
+ const box=$('trialResults')
+ box.replaceChildren()
+ for(const t of runs.auto?.turns||[]){
+  const m=t.comparison
+  if(!m)continue
+  const header=document.createElement('strong')
+  header.textContent=t.input_used+'  ·  '+m.label+' 선택'
+  box.append(header)
+  const wrap=document.createElement('div')
+  wrap.className='wide'
+  wrap.innerHTML='<table><thead><tr><th>모델</th><th>판단 시간</th><th>정책 품질</th><th>API 추정액</th><th>종합 점수</th><th>판정</th></tr></thead><tbody></tbody></table>'
+  for(const r of m.rows){
+   const tr=document.createElement('tr')
+   if(m.selected===r.provider)tr.className='focus'
+   for(const val of [r.name+(r.model?' · '+r.model:''),r.ms==null?'—':r.ms+' ms',r.quality==null?'—':r.quality+'점',r.won==null?'—':Costs.won(r.won,4),r.valid?r.score:'—',r.status]){
+    const td=document.createElement('td');td.textContent=val;tr.append(td)
+   }
+   wrap.querySelector('tbody').append(tr)
+  }
+  box.append(wrap)
+  const note=document.createElement('small')
+  const ranking=Object.entries(m.history).map(([k,v])=>modelName(k)+' '+v+'점').join(' · ')
+  note.textContent=(m.mode==='smart'?'기존 실적 '+(ranking||'없음 · 로컬 우선'):'동시 비교')+(t.policy_stream?(m.mode==='smart'?' · 선택 후 문장별 재생':' · 정책 먼저 재생'):'')+'  /  음성 준비 '+t.first_ms+' ms  /  '+t.text
+  box.append(note)
+ }
+}
+
+function render(){
+ drawTrials()
+ $('compare').replaceChildren()
+ names.forEach((n,i)=>{
+ let r=runs[n]??={turns:[],scores:[]},card=document.createElement('article')
+ card.style.setProperty('--tone',['#2557bb','#087968','#7947b8','#ac5112'][i])
+ card.innerHTML='<div class="row"><h2>'+labels[i]+'</h2><small>'+(['Qwen3 4B + Supertonic',model,'Realtime + Supertonic','자동 전환 · 모델 선택'][i])+'</small></div><div class="metrics" id="'+n+'Metrics"></div><div class="row"><small id="'+n+'State"></small><button>WAV 저장</button></div><p><audio controls></audio></p><div class="log" id="'+n+'Log"></div><h3>청취 평가 · 1점 낮음 ~ 5점 높음</h3>'
+ $('compare').append(card);metrics(n)
+ const gaps=r.turns.flatMap(t=>[t.speech_gap_ms,t.feedback_gap_ms,t.resume_gap_ms]).filter(Number.isFinite)
+ if(!busy&&gaps.length){
+  const overview=document.createElement('small')
+  overview.style.cssText='display:block;margin:6px 0;color:#23527b'
+  overview.textContent='1초 이내 '+gaps.filter(g=>g<=1000).length+'/'+gaps.length+'구간 · 최장 대기 '+Math.max(0,...gaps)+' ms · 음수는 두 목소리의 겹침'
+  $(n+'State').parentElement.after(overview)
+ }
+ const a=card.querySelector('audio'),save=card.querySelector('button')
+ if(urls[n])URL.revokeObjectURL(urls[n])
+ save.disabled=busy||!r.turns.length
+ if(!busy&&r.turns.length){
+  let blob=clip(r.turns);a.src=urls[n]=URL.createObjectURL(blob);save.onclick=()=>download(blob,n+'.wav')
+  a.onplay=()=>{document.querySelectorAll('audio').forEach(x=>{if(x!==a)x.pause()});source?.stop()}
+ }
+ r.turns.forEach(t=>append(n,t))
+ criteria.forEach(([title,help],k)=>{
+  const row=document.createElement('label');row.className='rating'
+  row.innerHTML='<span>'+title+'<small>'+help+'</small></span><select><option value="">미평가</option>'+[1,2,3,4,5].map(x=>'<option value="'+x+'">'+x+'점</option>').join('')+'</select>'
+  const sel=row.querySelector('select');sel.disabled=busy||!r.turns.length;sel.value=r.scores[k]||''
+  sel.onchange=()=>{r.scores[k]=+sel.value||null;summary()}
+  card.append(row)
+ })
+ })
+ summary()
+}
+function qa(n){
+ const r=runs[n],cs=r.turns.filter(t=>!t.role).slice(1)
+ if(!cs.length)return null
+ const text=cs.map(t=>t.text).join('').replace(/\s/g,'')
+ const scenario=JSON.parse(r.config).scenario
+ const patterns=scenario==null?[]:{
+  refund:[['인증',/인증|본인확인/],['처리 제한',/어렵|불가|제한|안됩|필수|안돼|필요/],['다음 절차',/앱|검토|이의신청|담당자/]],
+  gate:[['안전',/안전|거리|정지|멈/],['현장 지원',/호출|비상|직원/]],
+  discount:[['증빙',/영수증|증빙/],['제출 방법',/첨부|앱|업로드/]],
+  hours:[['운영 시간',/24시간|이십사시간|스물네시간/],['주말',/주말|매일|연중무휴|휴일/]]
+ }[scenario]
+ const found=patterns.filter(([,reg])=>reg.test(text)).map(([label])=>label)
+ const selected=[0,1,3,4].map(i=>r.scores[i])
+ return {found,project:cs[0].project, citations:cs.filter(t=>t.plan==='적용 정책 인용').length,expected:patterns.map(x=>x[0]),manual:selected.every(Boolean)?selected.reduce((a,b)=>a+b)/4:null,
+  replies:cs.length,local:cs.filter(t=>t.engine==='local'||n==='local').length,
+  cloud:cs.filter(t=>['openai','gemini','claude'].includes(t.engine)||(!t.engine&&['openai','hybrid'].includes(n))).length,
+  fallback:cs.filter(t=>t.fallback).length,
+  first:median(cs.map(t=>t.first_ms)),full:median(cs.map(t=>t.ms))}
+}
+function summaryTable(){
+ const table=$('qualityBody');table.replaceChildren()
+ for(const n of names){
+  const q=qa(n),f=forecasts[n],tr=document.createElement('tr')
+  const row=[feeNames[n],q?sec(q.first):'—',q?sec(q.full):'—',q?q.local+' / '+q.cloud:'—',
+    q?.project?'인용 '+q.citations+' · 직원 확인 '+(q.replies-q.citations)+' · 대체 '+q.fallback:q?q.found.length+'/'+q.expected.length+' · '+(q.found.join(', ')||'없음'):'—',
+    q?.manual?q.manual.toFixed(2)+' / 5':'미평가',f?Costs.won(f.cs*assumptions.fx,2)+(f.unknown?' *':''):'—']
+  row.forEach((v,i)=>{const c=document.createElement(i?'td':'th');c.textContent=v;tr.append(c)})
+  if(n==='auto')tr.className='focus'
+  table.append(tr)
+ }
+ const turns=runs.auto?.turns?.filter(t=>!t.role)||[]
+ $('decisions').textContent=turns.length?'자동 전환 기록　'+turns.map(t=>modelName(t.engine)+' ('+t.route_reason+')').join(' → '):'자동 전환을 실행하면 발화별 선택 근거가 표시됩니다.'
+}
+
+function summary(){
+ updateCosts()
+ const ready=names.filter(n=>runs[n].turns.at(-1)?.result&&runs[n].config===(runs[n].turns.at(-1).snapshot?experimentKey():JSON.stringify(config())))
+ let s='같은 설정으로 두 개 이상 실행하면 전체 발화 준비 시간이 비교됩니다.'
+ if(ready.length>=2){
+  const rank=ready.map(n=>({name:labels[names.indexOf(n)],ms:stats(runs[n]).full})).sort((a,b)=>a.ms-b.ms)
+  s='전체 발화 중앙값　'+rank.map(x=>x.name+' '+sec(x.ms)).join('　·　')
+  if(ready.every(n=>criteria.every((_,i)=>runs[n].scores[i])))s+='　|　평가 합계 '+ready.map(n=>labels[names.indexOf(n)]+' '+runs[n].scores.reduce((x,y)=>x+y,0)+'점').join(' / ')
+ }
+ $('delta').textContent=s
+}
+function controls(){
+ freezeProject(busy)
+ tests.lock()
+
+ $('caseForm').disabled=busy
+ for(const id of ['scenario','limit','context','listen','sample','export','local','both','openai','hybrid','auto'])$(id).disabled=busy
+ $('trialBox').hidden=!selected()
+ $('trialRun').disabled=$('smartRun').disabled=$('trialPriority').disabled=busy
+ $('sample').disabled=busy||!!selected()
+ $('stop').disabled=!busy
+ $('limit').disabled=busy||$('scenario').value!='refund'
+ $('both').disabled=$('hybrid').disabled=$('openai').disabled=busy||!configured
+}
+function run(n,c){
+ return new Promise(resolve=>{
+ const r=runs[n],sock=ws=new WebSocket('ws://'+location.host+'/compare')
+ let chunks=[]
+ let finished=false,preview=null,voiceEnd=null,audioEnd=null,priorRole=null,gap=null
+ function deadline(t){
+  if(t.role||priorRole!==1||voiceEnd==null)return 0
+  t.pace??=r.turns.at(-1)?.reply_pace
+  return t.pace?voiceEnd+t.pace.target_ms/1000:0
+ }
+ function measure(role){
+  return (buf,at,offset)=>{
+   const edge=speechEdges(buf)
+   if(!edge||edge[1]<=offset)return
+   if(priorRole!==role){
+    gap=voiceEnd==null?null:{playback_gap_ms:Math.round(1000*(at-audioEnd)),speech_gap_ms:Math.round(1000*(at+Math.max(0,edge[0]-offset)-voiceEnd))}
+    priorRole=role
+   }
+   voiceEnd=at+edge[1]-offset
+   audioEnd=at+buf.duration-offset
+  }
+ }
+ const phone=n==='local'&&c.natural&&c.projectId?phonePlayback(r):null
+ activeDialogue=phone
+ let work=Promise.resolve()
+ function end(err){if(finished)return;finished=true;r.error=err;phone?.stop();activeDialogue=null;sock.close();resolve()}
+ sock.onopen=()=>sock.send(JSON.stringify({engine:n,config:{...c,streamPolicy:!!c.selection},case:caseBatch,coaching:$('coaching').checked}))
+ sock.onmessage=e=>{
+   if(!phone&&!c.selection)return handle(e)
+   // Begin listening for the follow-up while the last advisor sentences play.
+   if(c.selection&&!cancel&&sock.readyState===1){
+    const msg=JSON.parse(e.data)
+    if(msg.policy_stream&&!msg.result)sock.send('next')
+   }
+   work=work.then(()=>handle(e))
+ }
+ async function handle(e){
+   if(cancel||ws!==sock||finished)return
+   try{
+    const t=JSON.parse(e.data)
+    if(t.type==='policyChunk'){
+     if($('listen').checked&&!cancel){
+      await play(t,$(n+'Log'),0,(buf,at,offset)=>{
+       if(chunks.length)t.playback_gap_ms=Math.max(0,Math.round((at-audioEnd)*1000))
+       measure(0)(buf,at,offset)
+       chunks.push(t)
+      },chunks.length?0:deadline(t))
+     }
+     return
+    }
+    if(t.type==='previewAudio'){
+     if(phone)return await phone.chunk(t)
+     if($('listen').checked&&!cancel)preview=play(t,$(n+'Log'),0,measure(t.role),deadline(t)).then(()=>{if(gap&&t.pace)Object.assign(gap,{pace:t.pace,added_ms:t.added_ms})}).then(()=>true,()=>false)
+     return
+    }
+    if(t.type==='usage'){
+     r.ledger??=[]
+     r.ledger[t.number-1]=t
+     updateCosts()
+     return
+    }
+    if(t.error)return end(c.projectId&&t.error.includes('HTTPException')?'관리센터에서 다시 로그인하고 프로젝트 권한을 확인하세요.':t.error)
+    if(phone){
+     await phone.complete(t)
+     if(cancel||ws!==sock)return
+    }
+    if(c.selection&&!t.policy_stream&&!t.result&&!cancel)sock.send('next')
+    if(t.setup_ms)$('msg').textContent='통화 연결 준비 '+sec(t.setup_ms)+' · 통화 진행 중'
+    const streamed=chunks.length>0
+    if(streamed){
+     const data=new Uint8Array(await clip(chunks).arrayBuffer())
+     let str=''
+     for(let i=0;i<data.length;i+=32768)str+=String.fromCharCode(...data.subarray(i,i+32768))
+     t.added_ms=chunks[0].added_ms
+     t.audio=btoa(str)
+     chunks=[]
+    }
+    r.turns.push(t);if(t.comparison)drawTrials();let el=append(n,t);metrics(n);updateCosts()
+    if(t.result)finished=true
+    if(!phone&&$('listen').checked&&!cancel){
+      const played=preview&&await preview
+      if(!cancel&&!streamed)await play(t,el,played?t.preview_seconds:0,measure(t.role),played?0:deadline(t))
+      if(!cancel&&gap){
+       Object.assign(t,gap)
+       showOpeningGap(el,t)
+      }
+    }
+    preview=null
+    if(t.result){activeDialogue=null;sock.close();return resolve()}
+    if(!cancel&&!c.selection)sock.send('next')
+   }catch{finished=false;end('음성 처리 실패')}
+ }
+ sock.onclose=()=>{
+  if((phone||c.selection)&&!cancel)work.finally(()=>end('연결 종료 · 서버를 확인하세요.'))
+  else end(cancel?'사용자 중단':'연결 종료 · 서버를 확인하세요.')
+ }
+ })
+}
+async function start(which,selection){
+ if(!tests.valid()||!projectReady()||(!selected()&&!validCase()))return
+ caseBatch=selected()?undefined:caseData(crypto.randomUUID().replaceAll('-',''))
+ $('qualityNote').textContent='통화 분석 대기 중'
+ silence();seq++;busy=true;cancel=false;controls()
+ $('supervisorLink').href=selected()?'/quality?project='+selected().id:'/quality'
+ const c=config(),key=selected()?JSON.stringify(c):experimentKey()
+ if(selection)Object.assign(c,{selection,priority:$('trialPriority').value,native:false,natural:false})
+ if(c.test)c.test.batch=crypto.randomUUID().replaceAll('-','')
+ if($('listen').checked){ctx??=new AudioContext();await ctx.resume()}
+ for(const n of names)if(which.includes(n)||runs[n]?.config!==key)runs[n]={turns:[],scores:[],config:key}
+ render()
+ try{
+ for(const n of which){
+  if(cancel)break
+  $('msg').textContent=labels[names.indexOf(n)]+' 통화 진행 중 · 첫 응답과 재생에는 시간이 걸릴 수 있습니다.'
+  await run(n,c)
+  const result=CallQuality.record(runs[n].turns,n,c,!!runs[n].turns.at(-1)?.result)
+  runs[n].analysis=result
+ }
+ }finally{
+ tests.finish(which,c)
+ busy=false;controls();render()
+ const reports=which.map(n=>runs[n]?.analysis).filter(r=>r?.replies)
+ $('qualityNote').textContent=reports.some(r=>r.storageError)?'평가 저장 실패 · 결과 저장 후 평가 화면에서 JSON을 여세요.':reports.length?'문맥 평가 '+reports.length+'건 · 확인할 항목 '+reports.reduce((v,r)=>v+r.issues.length,0)+'건':'평가할 상담 답변이 없습니다.'
+ refreshLab()
+ $('msg').textContent=cancel?'통화를 중단했습니다.':which.map(n=>runs[n].error).filter(Boolean).join(' · ')||'통화 완료 · 각 발화를 들어 보고 아래에서 평가하세요.'
+ }
+}
+$('trialRun').onclick=()=>start(['auto'],'compare')
+$('smartRun').onclick=()=>start(['auto'],'smart')
+$('both').onclick=()=>start(names);names.forEach(n=>$(n).onclick=()=>start([n]))
+$('stop').onclick=()=>{cancel=true;seq++;activeDialogue?.stop();silence();ws?.close()}
+$('export').onclick=()=>download(new Blob([JSON.stringify({model,criteria,costs:costExport(),results:names.map(n=>({engine:n,quality:qa(n),usage:runs[n].ledger,config:JSON.parse(runs[n].config||'null'),scores:runs[n].scores,metrics:stats(runs[n]),turns:runs[n].turns.map(({audio,...t})=>t)}))},null,2)],{type:'application/json'}),'callguard-comparison.json')
+async function sample(){
+ busy=true;controls();silence();seq++
+ try{
+ $('qualityNote').textContent='저장된 예시는 새 평가 이력에 포함되지 않습니다.'
+ const data=await (await fetch('/sample',{cache:'no-store'})).json()
+ if(!data)throw Error()
+ if($('repeatCase').getAttribute('aria-pressed')==='true')tests.reset()
+ for(const [k,v] of Object.entries(data.config))$(k).value=v
+ for(const n of names)runs[n]={turns:data[n],config:JSON.stringify(config()),scores:[]}
+ $('msg').textContent='실측 예시 · 8천 원 환불 요청. 자동 전환은 로컬 대리인과 대화하며 복잡한 요청에서만 OpenAI를 사용합니다.'
+ }catch{$('msg').textContent='저장된 예시가 없습니다. 통화를 시작하세요.'}
+ busy=false;controls();render();previewCase()
+}
+$('sample').onclick=sample
+for(const id of ['scenario','limit','context'])$(id).oninput=()=>{controls();summary();$('msg').textContent='설정을 변경했습니다. 아래에는 이전 통화가 표시됩니다.'}
+</script><script src="/cases.js"></script><script>
+const tests=comparisonCases()
+function projectChanged(){
+ silence();seq++;runs={}
+ describeProject()
+ for(const id of ['parkingFields','legacyNotice','legacyConditions'])$(id).hidden=!!selected()
+ $('msg').textContent=selected()?'같은 정책 버전으로 비교합니다. 완료한 테스트는 프로젝트별로 서버에 저장됩니다. OpenAI 사용 시 이전 상담 일부가 전달될 수 있습니다.':'실험을 시작하세요.'
+ controls();render();tests.reset()
+}
+function showOpeningMode(){
+ const auto=$('autoQuestion').checked
+ $('projectDetails').classList.toggle('autoAsk',auto)
+ $('manualQuestion').hidden=$('fixedRow').hidden=auto
+ $('naturalRow').style.display=auto?'flex':'none'
+ $('autoGoal').hidden=!auto
+}
+$('autoQuestion').onchange=showOpeningMode
+showOpeningMode()
+$('projectSelect').onchange=()=>{$('goal').value='';$('projectQuestion').value='';projectChanged()}
+for(const id of ['goal','autoQuestion','projectQuestion','projectLimit','fixedFirst','nativeVoice'])$(id).oninput=()=>{if(!busy){summary();$('msg').textContent='설정이 변경되었습니다. 실행 전까지 이전 기록이 표시됩니다.'}}
+busy=true;controls()
+Promise.all([fetch('/status').then(r=>r.json()),loadOptions()]).then(([d])=>{
+ configured=d.configured;$('api').dataset.ok=configured;model=d.model;$('api').textContent=configured?'API 키 설정됨':'API 키 미설정'
+ busy=false;projectChanged();if(!selected()&&!location.search.includes('ticket='))sample()
+}).catch(e=>{busy=false;controls();render();$('msg').textContent=e.message})
+</script><script src="/feature-help.js"></script></html>
+

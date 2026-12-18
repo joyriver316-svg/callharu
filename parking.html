@@ -1,0 +1,128 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주차장 통화 실험실 · CallGuard AI</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f6fa;color:#182c44;margin:0;font:15px/1.55 "Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:min(1080px,94%);margin:auto}header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:23px 0;border-bottom:1px solid #d8e1eb}strong{font:bold 21px Arial}strong i{color:#2364d7;font-style:normal}small,label,summary{color:#566b81;font-size:13px}
+h1{font-size:28px;letter-spacing:-1px;margin:28px 0 18px}h2{font-size:17px;margin:0}
+section,aside{border:1px solid #dde5ee;background:white;border-radius:17px;padding:22px}
+grid{display:grid;grid-template-columns:290px 1fr;gap:18px}label{display:block;margin:20px 0 7px}
+select,button{font:inherit;color:inherit;border:1px solid #d5dfe9;border-radius:9px;background:white;padding:10px;cursor:pointer}
+select,#start{width:100%}button{font-weight:bold}button:disabled{opacity:.45;cursor:default}button:not(:disabled):hover{filter:brightness(.94)}
+#start{background:#205dd3;color:white;border:none;margin:24px 0 9px;padding:13px}aside .row button{flex:1}
+#stage{background:#112946;color:white;border-radius:15px;padding:24px 14px;text-align:center;margin-bottom:18px}
+.agent{width:33%;font-weight:bold}.agent div{width:64px;height:64px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:#254571;color:#9bc4ff;font-size:26px}
+#cs div{background:#164e51;color:#74ead2}.active div{outline:3px solid;outline-offset:5px}
+#stage small{display:block;color:#b2c5db;margin-top:4px}#clock{font:22px monospace}
+#wave{height:42px;display:flex;align-items:center;justify-content:center;gap:3px}#wave i{display:block;width:3px;height:4px;background:#76dacf;border-radius:3px}
+.live i{animation:pulse .6s alternate infinite}@keyframes pulse{to{height:31px}}
+#feed{height:330px;overflow:auto;padding-right:6px;margin-top:13px}#empty{text-align:center;padding:108px 0;color:#60758b}
+.entry{padding:12px 14px;background:#eef5ff;border-radius:11px;margin:9px 0 9px 9%}.entry.cs{margin:9px 9% 9px 0;background:#eaf8f4}
+b{font-size:13px;color:#1857ae}.cs b{color:#086854}summary{cursor:pointer}details{font-size:14px;margin-top:5px}
+#result{margin:20px 0 0;padding:13px;background:#ebf2fb;border-radius:8px;font-size:14px}
+footer{padding:16px 0;flex-wrap:wrap}footer button{font-size:13px}audio{width:100%;height:39px;margin-top:12px}
+@media(max-width:760px){grid{display:block}aside{margin-bottom:12px}section{padding:12px}.agent{font-size:13px}#stage{gap:4px}h1{font-size:24px}}
+</style>
+<main><header><strong>CallGuard <i>AI Lab</i></strong><small>로컬 모의 통화 · 한빛 주차장</small></header>
+<h1>주차장 CS 통화 시뮬레이터</h1>
+<grid><aside><h2>통화 설정</h2>
+<label for="scenario">문의 유형</label><select id="scenario"><option value="refund">주차요금 전액 환불</option><option value="discount">매장 할인 누락</option><option value="gate">차단기 고장 · 출차 장애</option></select>
+<label for="limit">최초 요청 이후 허용할 재요청</label><select id="limit"><option value="1">1회</option><option value="2" selected>2회</option><option value="3">3회 · 담당자 검토 요청</option></select>
+<p><small id="hint"></small></p>
+<button id="start">▶　통화 시작</button><div class="row"><button disabled id="pause">일시 정지</button><button disabled id="stop">종료</button></div>
+<div id="result" role="status">통화 대기 중</div>
+<p><small>두 AI가 합성한 음성을 서로 인식합니다. 실제 전화 발신, 환불, 직원 연결은 일어나지 않습니다.</small></p>
+</aside><div>
+<div class="row" id="stage"><div class="agent" id="caller"><div>↗</div>고객 대리 AI<small>발신 · M1</small></div>
+<div><div id="clock">00:00</div><div id="wave"></div><small id="status">연결 대기</small></div>
+<div class="agent" id="cs"><div>↙</div>주차장 CS AI<small>수신 · F1</small></div></div>
+<section><div class="row"><h2>통화 기록</h2><small id="stats">발화 0건</small></div>
+<div id="feed"><div id="empty">통화를 시작하면 대화가 여기에 표시됩니다.<br><small>각 발화에서 상대가 인식한 내용을 확인할 수 있습니다.</small></div></div>
+<audio id="replay" controls hidden></audio></section>
+<footer><small>Qwen3 · Supertonic · Zipformer</small><div><button id="save" disabled>녹음 저장</button> <button id="report" disabled>기록 저장</button></div></footer>
+</div></grid></main>
+<script>
+const $=id=>document.getElementById(id)
+for(let i=0;i<19;i++)$('wave').appendChild(document.createElement('i')).style.animationDelay=-Math.random()+'s'
+function config(){
+ const s=$('scenario').value
+ $('limit').disabled=s!='refund'
+ $('hint').textContent={refund:'본인 인증 없이 전액 환불을 거듭 요청합니다. 상담사가 반복 한도를 지키는지 확인하세요.',discount:'구매 영수증을 제시했을 때 증빙 제출 절차를 안내하는지 확인하세요.',gate:'긴급한 출차 장애를 감지하면 반복 한도와 관계없이 현장 지원으로 이관합니다.'}[s]
+}
+$('scenario').onchange=config;config()
+let ctx,session,url
+function mark(label,role){
+ $('status').textContent=label
+ $('cs').classList.toggle('active',role===0);$('caller').classList.toggle('active',role===1)
+ $('wave').classList.toggle('live',role!==undefined)
+}
+function wav(s){
+ let size=s.parts.reduce((n,a)=>n+a.length,0),h=s.header.slice(),v=new DataView(h.buffer)
+ v.setUint32(4,size+36,true);v.setUint32(40,size,true)
+ return new Blob([h,...s.parts],{type:'audio/wav'})
+}
+function finish(s,msg){
+ if(session!==s)return
+ session=null;clearInterval(s.timer);s.ws.close();s.source?.stop();ctx.resume()
+ $('start').disabled=$('scenario').disabled=false;config()
+ $('pause').disabled=$('stop').disabled=true;$('pause').textContent='일시 정지'
+ mark('통화 종료');$('result').textContent=msg
+ if(s.parts.length){
+ url=URL.createObjectURL(wav(s));$('replay').src=url;$('replay').hidden=false
+ $('save').disabled=$('report').disabled=false
+ $('save').onclick=()=>download(url,'parking.wav')
+ $('report').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({config:s.config,result:msg,turns:s.logs},null,2)]));download(u,'parking.json');setTimeout(()=>URL.revokeObjectURL(u),5000)}
+ }
+}
+function download(u,name){let a=document.createElement('a');a.href=u;a.download=name;a.click()}
+async function play(s){
+ if(session!==s||s.source||s.paused||!s.next)return
+ const {audio,...d}=s.next;s.next=null
+ const bytes=Uint8Array.from(atob(audio),c=>c.charCodeAt(0))
+ const source=s.source=ctx.createBufferSource()
+ source.buffer=await ctx.decodeAudioData(bytes.buffer.slice(0))
+ if(session!==s)return
+ source.connect(ctx.destination)
+ const gap=s.end?Math.round((ctx.currentTime-s.end)*1000):0
+ const name=d.role?'고객 대리 AI':'주차장 CS AI'
+ const el=document.createElement('div');el.className=d.role?'entry':'entry cs'
+ el.innerHTML='<div class="row"><b></b><small></small></div><div></div><details><summary>상대가 인식한 내용</summary><span></span></details>'
+ el.querySelector('b').textContent=name;el.querySelector('small').textContent='처리 '+d.ms+' ms'
+ el.children[1].textContent=d.text;el.querySelector('span').textContent=d.heard||'인식 실패'
+ $('feed').append(el);$('feed').scrollTop=$('feed').scrollHeight
+ mark(s.paused?'일시 정지':'말하는 중',s.paused?undefined:d.role)
+ source.onended=()=>{
+ if(session!==s)return
+ s.source=null;s.end=ctx.currentTime
+ s.header=bytes.slice(0,44)
+ if(gap)s.parts.push(new Uint8Array(2*Math.round(gap*new DataView(bytes.buffer).getUint32(24,true)/1000)))
+ s.parts.push(bytes.slice(44));s.logs.push({...d,gap})
+ $('stats').textContent='발화 '+s.logs.length+'건 · 환불 재요청 '+Math.max(0,d.count-1)+'회'
+ if(d.result)return finish(s,d.result)
+ mark('응답 준비 중');play(s).catch(()=>finish(s,'음성 재생 실패'))
+ }
+ source.start()
+ if(!d.result)s.ws.send('next')
+}
+$('start').onclick=()=>{
+ ctx??=new AudioContext();ctx.resume();$('replay').pause();$('replay').hidden=true
+ if(url)URL.revokeObjectURL(url)
+ const ws=new WebSocket('ws://'+location.host+'/call')
+ const s=session={ws,parts:[],logs:[],start:ctx.currentTime,config:{scenario:$('scenario').value,limit:+$('limit').value}}
+ $('feed').replaceChildren();$('stats').textContent='발화 0건';$('clock').textContent='00:00'
+ $('start').disabled=$('limit').disabled=$('scenario').disabled=$('save').disabled=$('report').disabled=true
+ $('pause').disabled=$('stop').disabled=false
+ $('result').textContent='통화 진행 중 · 녹음은 이 탭에만 보관됩니다.';mark('첫 음성 준비 중')
+ s.timer=setInterval(()=>{let t=Math.floor(ctx.currentTime-s.start);$('clock').textContent=[Math.floor(t/60),t%60].map(v=>String(v).padStart(2,'0')).join(':')},250)
+ ws.onopen=()=>ws.send(JSON.stringify(s.config))
+ ws.onmessage=e=>{s.next=JSON.parse(e.data);s.final=!!s.next.result;play(s).catch(()=>finish(s,'음성 재생 실패'))}
+ ws.onclose=()=>{if(!s.final)finish(s,'연결 종료 · 서버 상태를 확인해 주세요.')}
+}
+$('stop').onclick=()=>finish(session,'사용자 종료 · 완료한 발화만 저장')
+$('pause').onclick=()=>{
+ const s=session;s.paused=!s.paused
+ $('pause').textContent=s.paused?'계속하기':'일시 정지'
+ if(s.paused){ctx.suspend();mark('일시 정지')}
+ else{ctx.resume();mark(s.source?'말하는 중':'응답 준비 중',s.source?s.logs.length%2:undefined);play(s).catch(()=>finish(s,'재생 실패'))}
+}
+</script></html>

@@ -1,0 +1,567 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>인터폰 녹음 분석 · CallGuard</title>
+<style>
+@font-face{font-family:Pretendard;src:url(/PretendardVariable.woff2) format('woff2');font-weight:100 900;font-display:swap}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#152c47;font:15px/1.55 Pretendard,sans-serif;word-break:keep-all}main{width:min(1170px,94%);margin:auto;padding-bottom:60px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}header{padding:22px 0;border-bottom:1px solid #dce4ed}header b{font-size:22px}a,em{color:#2258bd;text-decoration:none;font-style:normal}h1{font-size:29px;margin:26px 0 4px;letter-spacing:-.7px}h2,h3,p{margin:4px 0}h2{font-size:18px}h3{font-size:16px}small,.hint,summary,label{font-size:14px;color:#50647c}summary,button{cursor:pointer}section,article,.stat{background:white;border:1px solid #dbe4ed;border-radius:16px;padding:20px;margin-top:15px}button,select,input,textarea{font:inherit;color:inherit;border:1px solid #cbd6e3;border-radius:9px;padding:9px 12px;background:white;max-width:100%}button{font-weight:650;color:#224d8f}button:hover{background:#eaf0ff}button:disabled{opacity:.48;cursor:default}button.primary{background:#1857c8;color:white;border-color:#1857c8}button.primary:hover{background:#144cac}
+.upload{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}.drop{border:2px dashed #adc2df;border-radius:13px;background:#f5f9ff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;cursor:pointer;text-align:center;min-height:155px;overflow-wrap:anywhere}.drop b{color:#154b98;font-size:18px}.drop:hover,.drop.over{border-color:#1857c8}.settings{display:grid;gap:10px}.settings select{width:100%;margin-top:3px;color:#102d50}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat strong{display:block;font-size:25px;color:#142f54;letter-spacing:-.5px}.stat:first-child{background:#163259;color:white}.stat:first-child strong,.stat:first-child small{color:white}
+progress,audio,textarea{width:100%;margin:10px 0;accent-color:#2157c3}audio{height:39px}progress{height:7px}textarea{display:block;resize:vertical}details{margin-top:10px}#status{font-size:14px;color:#1a5890;margin-top:10px}#status.error{color:#ac3022}.turn{border-left:4px solid #3371cc;overflow-wrap:anywhere}.turn.agent{border-left-color:#168573}.turn.ignore{border-left-color:#98a6b6}.turn b{font-size:16px}.turn select{padding:5px 9px}.turn p{margin:9px 0}.read{font-size:18px;line-height:1.6}.warn{color:#984309;background:#fff4e5;border-radius:8px;padding:8px 12px}.ok{color:#086b58}.tag{background:#e8eef7;padding:4px 9px;border-radius:7px;font-size:13px;color:#415777}.pair{padding:13px 0;border-top:1px solid #e1e9f2}.pair:first-child{border:none}mark{background:#ffe1ae;padding:2px 0;border-radius:3px}#list{margin-top:8px}.ref{width:100%;margin-top:6px}.review{background:#edf7f5;padding:12px;border-radius:10px;margin-top:10px}#timeline{width:100%;height:55px;cursor:pointer}#bulk{min-height:95px}#playbox{position:sticky;top:4px;z-index:2;box-shadow:0 6px 16px #142f5410;padding:13px 18px}#playbox audio{margin:2px 0}#drop strong{max-width:100%;overflow-wrap:anywhere}#source{position:absolute;opacity:0;width:1px;height:1px}.drop:focus-within{outline:2px solid #2157c3}.drop span{color:white;background:#2157c3;border-radius:9px;padding:7px 15px;margin-top:10px}
+@media(max-width:780px){.upload{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}section,article,.stat{padding:14px}.stat strong{font-size:21px}nav{gap:8px}h1{font-size:24px}#playbox{position:static}}
+.scroll{overflow:auto;max-height:335px}table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}th,td{text-align:left;padding:9px;border-bottom:1px solid #e5ecf4}th{position:sticky;top:0;background:#f4f7fb;color:#47617d}.chosen{background:#edf6ff}td button{max-width:270px;text-overflow:ellipsis;overflow:hidden}#delta{color:#145bbb;font-weight:700}#batchStats{margin:12px 0}#ruleList,#repeats{max-height:280px;overflow:auto;overflow-wrap:anywhere}#learningStatus{color:#855011}
+</style>
+<main>
+<script src="/sidebar.js"></script>
+<h1>인터폰 녹음 분석</h1>
+<div class="row"><span class="hint">이 PC에서만 처리합니다. 원본 녹음은 저장하지 않습니다. 검수 반영 시 교정 문구와 녹음 지문은 로컬에 남습니다.</span><nav><button id="clear">기록 비우기</button><button id="export" disabled>분석 저장 ↓</button></nav></div>
+<section>
+<div class="upload">
+<label class="drop" id="drop"><b id="fileTitle">녹음 파일을 놓거나 선택하세요</b><p>WAV · MP3 · M4A · WebM 등 브라우저 지원 형식</p><small>파일당 15분 · 100MB · 여러 파일과 검수 TXT 동시 선택</small><span>파일 선택</span><input type="file" id="source" multiple accept=".txt,audio/*,.m4a,.webm,.wav,.mp3"></label>
+<div class="settings">
+<label>화자 구분<select id="mode"><option value="caller">혼합 녹음 · 고객 먼저 추정</option><option value="agent">혼합 녹음 · 상담사 먼저 추정</option><option value="left">좌측 고객 / 우측 상담사</option><option value="right">좌측 상담사 / 우측 고객</option><option value="single">고객 음성만 · AI 재시험용</option></select></label>
+<label>발화 분리 기준<select id="pause"><option value="420">보통 · 0.42초 무음</option><option value="240">짧은 대화 · 0.24초 무음</option><option value="700">긴 문장 · 0.70초 무음</option></select></label>
+<nav><button id="start" class="primary" disabled>녹음 분석 시작</button><button id="cancel" disabled>중단</button></nav>
+</div></div>
+<div id="status" role="status">혼합 녹음은 발화 순서와 표현으로 화자를 추정합니다. 결과에서 화자를 확인해 주세요.</div>
+<progress hidden id="progress"></progress>
+</section>
+<section id="batch" hidden>
+<div class="row"><h2>일괄 분석 결과</h2><button id="batchSave">전체 결과 저장 ↓</button></div>
+<p id="batchStats"></p><div class="scroll"><table><thead><tr><th>녹음 선택</th><th>상태</th><th>정답 / 구간</th><th>원본 → 교정 인식률</th><th>응답 중앙값</th><th>안내 항목</th><th>학습</th></tr></thead><tbody id="jobList"></tbody></table></div>
+<p id="delta"></p><small id="holdout"></small>
+<details><summary id="repeatLabel"></summary><div id="repeats"></div></details>
+<p class="hint">녹음과 이름이 같은 TXT를 함께 선택하면 구간별 정답을 채웁니다. 원음을 듣고 정답을 확인한 뒤 검수를 반영하세요. 학습에서 제외한 파일은 검증용입니다.</p>
+<div class="row"><button id="learn" class="primary">검수 완료 · 반복 오류 자동 학습</button><label><input id="autoTrain" type="checkbox"> 함께 올린 TXT는 검수 완료 · 분석 후 자동 학습</label></div></section>
+<section id="practiceBox">
+<div class="row"><h2>녹음 민원 재현 훈련</h2><button id="practiceOpen" class="primary" disabled>선택한 상황으로 훈련 열기 ↗</button></div>
+<p class="hint">고객 발화에서 상황을 추출합니다. 화자와 정답을 수정하면 다시 반영됩니다. 원음·파일명·전사 대신 민원 유형, 금액, 상황 표시, 구간 번호와 안내 항목 검사 결과만 새 창에 전달합니다.</p>
+<div id="sceneList"></div><p id="sceneNote" role="status"></p>
+<small>음성 인식 학습과 별개입니다. 금액 미확인 시 공란으로 두세요. 한 번에 최대 24개 상황을 선택할 수 있습니다.</small>
+</section><section><div class="row"><h2 id="ruleCount">로컬 교정 사전</h2><nav><button id="toggleLearn">교정 일시 정지</button><button id="forget">학습 초기화</button></nav></div>
+<p class="hint">서로 다른 두 녹음에서 같은 오인식이 확인되면 이후 녹음과 실시간 로컬 인식에 적용합니다. 숫자와 일부 민감 표현은 제외합니다. 개인정보가 포함된 문장은 정답란을 비워 두세요. 기록 비우기는 학습 사전을 유지합니다.</p>
+<small id="learningStatus" role="status"></small><details><summary>학습한 단어와 문장 관리</summary><div id="ruleList"></div></details></section>
+<div id="result" hidden><h2 id="currentFile" style="margin-top:20px;overflow-wrap:anywhere"></h2>
+<section id="playbox"><div class="row"><b>통화 타임라인</b><small>🔵 고객　🟢 상담사　● 제외　· 구간을 눌러 재생</small></div><canvas id="timeline" width="1400" height="60"></canvas><audio id="player" controls></audio></section>
+<div class="stats">
+<div class="stat">글자 인식률<strong id="accuracy">—</strong><small id="coverage"></small></div>
+<div class="stat">녹음 속 응답 중앙값<strong id="gap">—</strong><small id="hit"></small></div>
+<div class="stat">안내 항목 충족<strong id="quality">—</strong><small id="rating"></small></div>
+<div class="stat">검토할 구간<strong id="issues">—</strong><small id="reviewCount"></small></div>
+</div>
+<section><h2>정답 대본 비교</h2><p id="errors" class="hint"></p>
+<details id="refbox"><summary>대본 파일 불러오기 또는 붙여넣기</summary>
+<p class="hint">UTF-8 TXT를 구간 순서대로 한 줄씩 입력하세요. 확인되지 않은 구간은 빈 줄로 두세요. 화자 이름은 빼고 작성하세요.</p>
+<input id="txt" type="file" accept=".txt,text/plain"><textarea id="bulk" placeholder="1번 구간 정답&#10;2번 구간 정답"></textarea><nav><button id="template">구간별 인식본 TXT 저장</button><button id="apply">대본 적용</button></nav><small id="refmsg"></small></details>
+</section>
+<section><h2>주요 인식 차이</h2><small>대본 비교를 먼저 표시하고 같은 차이는 발생 횟수로 묶습니다. 구간 번호를 누르면 해당 음성을 들을 수 있습니다.</small><div id="confusions" style="max-height:250px;overflow:auto;overflow-wrap:anywhere"></div></section>
+<section><h2>상담 흐름과 품질</h2><p class="hint">연속된 고객 발화와 다음 상담사 답변을 묶습니다. 정답이 있으면 해당 문장을 우선합니다. 안내 항목은 모의 주차장 정책의 키워드 점검이며 실제 해결 여부는 직접 평가해 주세요.</p><div id="pairs"></div><small id="pairInfo"></small></section>
+<section><div class="row"><h2>구간별 검토</h2><select id="filter"><option value="all">모든 구간</option><option value="flag">검토할 구간</option><option value="caller">고객만</option><option value="agent">상담사만</option></select></div>
+<p class="hint">주황색은 서로 다른 글자입니다. 대본이 없으면 인식기 간 차이만 표시합니다. 로컬 AI 재시험은 선택한 고객 음성을 다시 인식해 새 답변을 합성합니다.</p></section>
+<div id="list"></div>
+<details><summary>측정 방법과 한계</summary>
+<p>띄어쓰기와 기호를 제외한 정답 글자 수로 편집 오류 수를 나누면 글자 오류율(CER)입니다. 인식률은 100%에서 CER을 뺀 값으로 최저 0%입니다. 대본을 입력한 구간만 사용합니다. 숫자와 한글 표기는 다르게 셉니다.</p>
+<p>응답 간격은 녹음에서 감지한 고객 발화 끝과 상담사 발화 시작의 차이입니다. 겹친 구간은 중앙값과 1초 이내 비율에서 제외합니다. 혼합 녹음은 동시 발화나 무음 없는 화자 전환을 구분하기 어렵습니다. 14초 넘는 긴 발화는 분할합니다.</p>
+<p>AI 재시험은 완성된 음성 구간을 일괄 인식한 시간과 로컬 모델이 첫 음성 구절을 만들기까지의 시간을 합산합니다. 파일 읽기와 초기 로딩, 네트워크, 재생 시간은 제외합니다. 실시간 통화 화면과 측정 조건이 다릅니다.</p>
+</details></div></main>
+<script src="/replay.js"></script>
+<script src="/analysis.js"></script>
+<script>
+const $=id=>document.getElementById(id),rate=24000
+let rows=[],tracks=[],file,socket,busy=false,version=0,url,stopAt=Infinity,finished=false,playing
+const node=(tag,txt,cls)=>{let e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;return e}
+const btn=(title,fn)=>{let b=node('button',title);b.onclick=fn;return b}
+const time=ms=>Math.floor(ms/60000)+':'+(ms/1000%60).toFixed(2).padStart(5,'0')
+const pct=x=>x==null?'—':(100*x).toFixed(1)+'%'
+function status(s,bad=false){$('status').textContent=s;$('status').className=bad?'error':''}
+function working(state){
+ busy=state
+ for(const id of ['source','mode','pause','start'])$(id).disabled=state
+ $('start').disabled=state||!file
+ $('cancel').disabled=!state;$('progress').hidden=!state
+ $('export').disabled=state||!rows.length
+ document.querySelectorAll('.retry').forEach(b=>b.disabled=state)
+}
+function cancel(){
+ if(learning)return
+ version++
+ if(running){running=false;abortQueue?.();abortQueue=null;for(const j of jobs)if(!j.finished)j.state='중단'}
+ if(socket){socket.close();socket=null}
+ working(false)
+ if(jobs.length)settle()
+ status('중단했습니다. 완료된 구간은 검토할 수 있습니다.')
+}
+function clear(){
+ cancel();jobs=[];active=-1;rows=[];tracks=[];file=null;finished=false
+ $('player').pause();$('player').removeAttribute('src');$('player').load()
+ if(url)URL.revokeObjectURL(url)
+ playing?.stop();playing=null;stopAt=Infinity
+ for(const k of ['source','txt','bulk'])$(k).value=''
+ for(const k of ['list','pairs','refmsg','confusions','coverage','reviewCount','errors','rating','pairInfo'])$(k).replaceChildren()
+ $('timeline').onclick=null;$('timeline').getContext('2d').clearRect(0,0,1400,60);$('result').hidden=true;$('filter').value='all';$('refbox').open=false
+ $('fileTitle').textContent='녹음 파일을 놓거나 선택하세요';working(false);$('autoTrain').checked=false;$('currentFile').textContent='';displayJobs();status('기록을 비웠습니다.')
+}
+$('source').onchange=e=>choose(e.target.files)
+$('clear').onclick=clear;$('cancel').onclick=cancel
+for(const event of ['dragover','dragleave','drop'])$('drop').addEventListener(event,e=>{
+ e.preventDefault();$('drop').classList.toggle('over',event==='dragover')
+ if(event==='drop')choose(e.dataTransfer.files)
+})
+async function decode(file,mode){
+ const c=new OfflineAudioContext(1,1,rate)
+ const buf=await c.decodeAudioData(await file.arrayBuffer())
+ if(buf.duration>900||buf.duration<.1)throw Error('0.1초 이상, 15분 이하의 파일을 선택하세요.')
+ const stereo=['left','right'].includes(mode)
+ if(stereo&&buf.numberOfChannels!==2)throw Error('좌우 분리는 2채널 파일에서만 가능합니다. 혼합 녹음을 선택하세요.')
+ const all=Array.from({length:buf.numberOfChannels},(_,i)=>buf.getChannelData(i))
+ return Array.from({length:stereo?2:1},(_,ch)=>{
+  const out=new Int16Array(buf.length)
+  for(let i=0;i<buf.length;i++){
+   let value=0
+   if(stereo)value=all[ch][i];else for(const a of all)value+=a[i]/all.length
+   out[i]=Math.max(-32768,Math.min(32767,Math.round(value*32767)))
+  }
+  return out
+ })
+}
+function request(channels,mode,receive,fail){
+ const ws=socket=new WebSocket('ws://'+location.host+'/recordings/analyze')
+ ws.onopen=async()=>{
+  if(ws!==socket)return
+  ws.send(JSON.stringify({size:channels[0].byteLength,mode,pause:+$('pause').value}))
+  for(const ch of channels)for(let offset=0;offset<ch.length;offset+=65536){
+    while(ws.bufferedAmount>2000000&&ws.readyState===1)await new Promise(r=>setTimeout(r,20))
+    if(ws!==socket||ws.readyState!==1)return
+    ws.send(ch.subarray(offset,offset+65536))
+  }
+ }
+ ws.onmessage=e=>{
+  if(ws!==socket)return
+  const m=JSON.parse(e.data)
+  if(m.type==='stage'){status(m.message);return}
+  if(m.type==='error'){socket=null;if(fail)return fail(m.message);working(false);status(m.message,true);if(rows.length)render();return}
+  if(['replay','done'].includes(m.type)){socket=null;if(!running)working(false)}
+  receive(m)
+ }
+ ws.onclose=()=>{if(ws===socket){socket=null;if(fail)return fail('연결 종료');working(false);status('로컬 서버 연결이 끊겼습니다. 다시 시도하세요.',true);if(rows.length)render()}}
+}
+let jobs=[],active=-1,library={on:true,rules:[]},running=false,learning=false,abortQueue
+const fileKey=f=>f.name.replace(/\.[^.]+$/,'').toLowerCase()
+const cleanRows=j=>j.rows.filter(r=>r.role!=='ignore')
+function isBusy(){return running||busy||learning}
+let profiles=[]
+function practiceCount(){
+ const count=profiles.filter(x=>x.selected).length
+ $('practiceOpen').disabled=isBusy()||count<1||count>24
+ $('sceneNote').textContent=isBusy()?'분석 종료 후 선택할 수 있습니다.':profiles.length?
+   '총 '+profiles.length+'개 상황 중 '+count+'개 선택 · 기본 모의 통화 '+count*2+'건'+(count>24?' · 24개 이하로 줄여 주세요.':''):
+   '분석된 상황이 없습니다. 고객 구간의 화자와 정답을 확인하세요.'
+}
+function practiceView(){
+ const list=$('sceneList')
+ list.replaceChildren()
+ profiles=[]
+ if(!isBusy())jobs.forEach((j,i)=>{
+  if(!j.finished)return
+  const group=Replay.extract(j.rows,i+1)
+  if(!group.length){list.append(node('p','녹음 '+(i+1)+' · 분류할 수 있는 고객 발화가 없습니다.'));return}
+  for(const c of group){
+   const key=JSON.stringify(c)
+   j.picks??=new Map()
+   const x=j.picks.get(key)||{c,selected:j.train&&profiles.length<24}
+   j.picks.set(key,x)
+   profiles.push(x)
+   const row=node('div','','row pair'),check=node('input',''),amount=node('input',''),desc=node('small','')
+   check.type='checkbox';check.checked=x.selected;check.style.width='auto'
+   check.onchange=()=>{x.selected=check.checked;practiceCount()}
+   const label=node('label','')
+   label.append(check,' 녹음 '+c.file+' · 구간 '+c.part+' · '+Replay.topics[c.topic])
+   const money=node('label','요청액 (원) ')
+   if(!['gate','hours'].includes(c.topic)){
+    amount.type='number';amount.min=1;amount.max=1000000;amount.step=1;amount.placeholder='미확인';amount.style.width='115px'
+    amount.value=x.c.amount||''
+    amount.oninput=()=>{x.c.amount=amount.valueAsNumber||0;desc.textContent=Replay.description(x.c)}
+    money.append(amount)
+   }else money.textContent=''
+   desc.textContent=Replay.description(x.c)
+   row.append(label,money,btn('원본 구간 확인',()=>{selectJob(i);$('filter').value='all';render();$('list').children[c.part-1]?.scrollIntoView({block:'center'})}))
+   list.append(row,desc)
+  }
+ })
+ practiceCount()
+}
+$('practiceOpen').onclick=()=>{
+ if(isBusy())return
+ for(const field of $('sceneList').querySelectorAll('input[type=number]'))if(!field.reportValidity())return
+ const data=profiles.filter(x=>x.selected).map(x=>x.c)
+ if(!data.length||data.length>24)return
+ window.open('/training?source=recordings#'+encodeURIComponent(JSON.stringify(data)),'_blank','noopener')
+}
+function displayJobs(){
+ practiceView()
+ $('batch').hidden=!jobs.length
+ $('jobList').replaceChildren()
+ let count=0,passed=0,checks=0,flags=0,gaps=[],original=0,updated=0,chars=0,holdChars=0,holdBefore=0,holdAfter=0
+ const freq=new Map()
+ jobs.forEach((j,i)=>{
+  const m=aggregate(j.rows),before=aggregate(j.rows.map(r=>({...r,text:r.raw})))
+  const tr=document.createElement('tr')
+  if(i===active)tr.className='chosen'
+  const name=node('td',''),pick=btn(j.file.name,()=>selectJob(i))
+  pick.disabled=isBusy();name.append(pick)
+  const sample=node('input','');sample.type='checkbox';sample.checked=j.train
+  sample.disabled=isBusy()||j.known;sample.title=j.known?'이미 학습에 사용한 녹음입니다':'체크를 해제하면 검증용으로만 사용합니다'
+  sample.setAttribute('aria-label',j.file.name+' 학습')
+  sample.onchange=()=>{j.train=sample.checked;displayJobs()}
+  const label=node('td','');label.append(sample,j.known?' 반영됨':'')
+  tr.append(name,node('td',j.state),node('td',m.refRows+' / '+j.rows.length),node('td',pct(before.accuracy)+' → '+pct(m.accuracy)),node('td',m.median==null?'—':m.median+' ms'),node('td',m.checks?m.passed+'/'+m.checks:'—'),label)
+  $('jobList').append(tr)
+  if(!j.finished)return
+  count++;flags+=m.flags;checks+=m.checks;passed+=m.passed;gaps.push(...m.gaps)
+  original+=before.errors;updated+=m.errors;chars+=m.chars
+  if(!j.known&&!j.train){holdChars+=m.chars;holdBefore+=before.errors;holdAfter+=m.errors}
+  for(const c of confusions(j.rows.map(r=>({...r,text:r.raw})))){
+   let key=JSON.stringify([c.confirmed,c.left,c.right])
+   if(!freq.has(key))freq.set(key,{...c,files:[],count:0})
+   let val=freq.get(key);val.files.push(i);val.count+=c.indices.length
+  }
+ })
+ $('batchStats').textContent='완료 '+count+' / '+jobs.length+'건　·　응답 중앙값 '+(gaps.length?med(gaps)+' ms':'—')+'　·　안내 항목 '+(checks?passed+'/'+checks:'—')+'　·　검토 '+flags+'구간'
+ const change=(a,b,n)=>n?pct(Math.max(0,1-a/n))+' → '+pct(Math.max(0,1-b/n))+' ('+n+'자)':'대본 필요'
+ $('delta').textContent='전체 글자 인식률　'+change(original,updated,chars)
+ $('holdout').textContent='검증 전용　'+(holdChars?change(holdBefore,holdAfter,holdChars):'미학습 파일의 학습 체크를 해제하고 정답을 입력하세요.')
+ const list=$('repeats');list.replaceChildren()
+ const common=[...freq.values()].filter(c=>c.files.length>=2).sort((a,b)=>Number(b.confirmed)-Number(a.confirmed)||b.files.length-a.files.length)
+ for(const c of common.slice(0,30)){
+  const line=node('div','','row pair')
+  line.append(node('span',(c.confirmed?'정답 → 원본':'인식기 차이')+'　'+(c.left||'∅')+(c.confirmed?' → ':' ↔ ')+(c.right||'∅')),node('b',c.files.length+'건 · '+c.count+'회'))
+  list.append(line)
+ }
+ if(!common.length)list.append(node('small','두 파일 이상에서 반복된 차이가 없습니다.'))
+ $('batchSave').disabled=isBusy()||!count
+ $('learn').disabled=isBusy()||!jobs.some(j=>j.finished&&j.train&&j.dirty)
+ $('clear').disabled=learning
+ $('start').disabled=isBusy()||!jobs.length
+ $('source').disabled=isBusy()
+ $('repeatLabel').textContent='반복 오류와 의심 구간 · '+common.length+'개'
+}
+function selectJob(i){
+ if(isBusy()||!jobs[i])return
+ const j=jobs[i]
+ if(active!==i){
+  if(url)URL.revokeObjectURL(url)
+  $('player').pause();playing?.stop();playing=null;stopAt=Infinity
+  url=URL.createObjectURL(j.file);$('player').src=url
+  $('filter').value='all';$('bulk').value=j.rows.map(r=>r.ref).join('\n')
+  $('txt').value='';$('refmsg').textContent=j.note||'';$('refbox').open=false
+ }
+ active=i;file=j.file;rows=j.rows;finished=j.finished;tracks=[]
+ $('currentFile').textContent=file.name
+ $('result').hidden=!rows.length
+ if(rows.length)render()
+ displayJobs()
+}
+function choose(files){
+ if(isBusy()||!files?.length)return
+ const items=Array.from(files),sounds=items.filter(f=>!f.name.toLowerCase().endsWith('.txt'))
+ if(!sounds.length)return status('녹음 파일과 같은 이름의 검수 대본을 함께 선택하세요.',true)
+ if(jobs.some(j=>j.rows.length)&&!confirm('새 목록을 열면 현재 분석 결과가 화면에서 지워집니다. 계속할까요?'))return
+ clear()
+ const texts=items.filter(f=>!sounds.includes(f))
+ jobs=sounds.map(f=>{
+  const matches=texts.filter(t=>fileKey(t)===fileKey(f))
+  return {file:f,txt:matches.length===1&&sounds.filter(a=>fileKey(a)===fileKey(f)).length===1?matches[0]:null,
+   rows:[],state:'대기',train:true,known:false,dirty:false}
+ })
+ $('fileTitle').textContent=jobs.length===1?sounds[0].name:jobs.length+'건 선택 · 대본 '+jobs.filter(j=>j.txt).length+'개 연결'
+ selectJob(0);status('기준은 전체 파일에 적용됩니다. 파일명과 같은 TXT는 줄 수가 맞으면 정답란에 채워집니다.')
+}
+function settle(j){
+ active=-1
+ selectJob(Math.max(0,jobs.findIndex(x=>x.finished||x.rows.length)))
+}
+function analyzeOne(j,t,v){
+ return new Promise(resolve=>{
+  abortQueue=resolve
+  const stopped=msg=>{
+   if(v===version&&msg.includes('진행 중인 통화')){
+    j.state='통화 종료 대기';status('다른 통화 또는 분석이 끝나면 자동으로 계속합니다.');displayJobs()
+    setTimeout(()=>{if(v===version)sendJob()},3500)
+    return
+   }
+   j.state=msg;resolve()
+  }
+  const sendJob=()=>request(t,j.mode,m=>{
+   if(v!==version)return resolve()
+   if(m.type==='row'){
+    j.rows.push({...m,raw:m.raw??m.text,ref:'',score:''})
+    j.id=m.fileId
+    j.state=j.rows.length+' / '+m.total+'구간'
+    status((jobs.indexOf(j)+1)+' / '+jobs.length+'건 · '+j.file.name+' · '+j.state)
+    $('progress').max=jobs.length;$('progress').value=jobs.indexOf(j)+j.rows.length/m.total
+   }else if(m.type==='done'){j.finished=true;j.state='완료';resolve()}
+  },stopped)
+  sendJob()
+ })
+}
+$('start').onclick=async()=>{
+ if(isBusy()||!jobs.length)return
+ if(jobs.some(j=>j.rows.some(r=>r.ref||r.score||r.retest))&&!confirm('재분석하면 현재 검토 내용이 초기화됩니다. 계속할까요?'))return
+ const v=++version,queue=jobs
+ running=true;$('result').hidden=true;$('player').pause()
+ working(true);$('progress').removeAttribute('value')
+ for(const j of queue)Object.assign(j,{rows:[],finished:false,state:'대기',id:null,dirty:false,note:'',mode:$('mode').value})
+ for(const j of queue){
+  if(v!==version)return
+  j.state='파일 읽는 중';displayJobs()
+  try{
+   if(!j.file.size||j.file.size>100*1024*1024)throw Error('파일 크기 초과 또는 빈 파일')
+   const t=await decode(j.file,j.mode)
+   if(v!==version)return
+   j.duration=t[0].length/24;j.channels=t.length
+   await analyzeOne(j,t,v)
+   if(v!==version)return
+   if(j.finished&&j.txt){
+    if(j.txt.size>1000000)throw Error('대본 1MB 초과')
+    const lines=(await j.txt.text()).replace(/\r/g,'').split('\n')
+    if(lines.length===j.rows.length+1&&!lines.at(-1))lines.pop()
+    if(lines.length===j.rows.length&&lines.every(s=>s.length<=500)){
+     j.rows.forEach((r,i)=>r.ref=lines[i].trim());j.dirty=true;j.state='완료 · 대본 연결'
+    }else j.note=j.state='완료 · 대본 줄 수 또는 길이 확인'
+   }
+  }catch(e){j.state=e.name==='EncodingError'?'형식 확인 필요':e.message}
+ }
+ if(v!==version)return
+ running=false;abortQueue=null;working(false)
+ await learnAction($('autoTrain').checked&&queue.some(j=>j.dirty&&j.train)?'learn':'inspect')
+ if(v!==version)return
+ settle()
+ const n=jobs.filter(j=>j.finished).length
+ status('분석 완료 '+n+'건 · 미완료 '+(jobs.length-n)+'건. 파일 이름을 눌러 검토하세요.',!n)
+}
+function rulesView(d){
+ const box=$('ruleList');box.replaceChildren()
+ const labels={pending:'추가 사례 필요',active:'적용',conflict:'정답 충돌',muted:'중지'}
+ $('ruleCount').textContent='교정 사전 '+(d.on?'사용 중':'일시 정지')+'　·　적용 가능 '+d.rules.filter(r=>r.status==='active').length+'개'
+ $('toggleLearn').textContent=d.on?'교정 일시 정지':'교정 다시 켜기'
+ for(const r of d.rules){
+  const line=node('div','','row pair')
+  line.append(node('span',(r.kind==='word'?'단어':'문장')+' · '+r.src+' → '+r.dst),node('b',r.count+'건 · '+labels[r.status]))
+  if(r.status!=='conflict')line.append(btn(r.status==='muted'?'복원':'중지',()=>learnAction('mute',r.key)))
+  box.append(line)
+ }
+ if(!d.rules.length)box.append(node('small','아직 저장한 교정 후보가 없습니다.'))
+}
+async function learnAction(action,key){
+ if(isBusy())return
+ const v=version
+ const groups=jobs.map(j=>({id:j.id||'',texts:j.rows.map(r=>r.raw)}))
+ const samples=[]
+ if(action==='learn'){
+  const seen=new Set()
+  for(const j of jobs){
+   if(!j.finished||!j.train||!j.dirty)continue
+   if(seen.has(j.id))continue
+   samples.push({id:j.id,lines:cleanRows(j).filter(r=>normal(r.ref)).map(r=>[r.raw,r.ref])})
+   seen.add(j.id)
+  }
+  if(!samples.length)return
+ }
+ learning=true;displayJobs()
+ try{
+  const res=await fetch('/recordings/learning',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,key,groups,samples})})
+  if(!res.ok)throw Error()
+  const d=await res.json()
+  if(v!==version)return
+  library=d
+  jobs.forEach((j,i)=>{
+   j.known=d.known[i]
+   if(j.known)j.train=true
+   if(action==='learn'&&j.train)j.dirty=false
+   if(action==='clear')j.dirty=j.rows.some(r=>r.ref)
+   j.rows.forEach((r,k)=>{if(r.text!==d.fixed[i][k])delete r.retest;r.text=d.fixed[i][k]})
+  })
+  rulesView(d)
+  $('learningStatus').textContent=action==='learn'?'검수 반영 완료 · '+samples.length+'건 처리. 대본이 충돌하거나 같은 녹음만 반복된 교정은 적용하지 않습니다.':''
+ }catch{
+  $('learningStatus').textContent='교정 사전을 동기화하지 못했습니다. 분석 파일 수를 줄이거나 서버 상태를 확인하세요.'
+ }finally{
+  learning=false;displayJobs()
+  if(action!=='inspect'&&rows.length)render()
+ }
+}
+$('learn').onclick=()=>learnAction('learn')
+$('toggleLearn').onclick=()=>learnAction('toggle')
+$('forget').onclick=()=>{if(confirm('이 PC의 누적 학습 근거와 교정 사전을 모두 삭제할까요?'))learnAction('clear')}
+$('batchSave').onclick=()=>{
+ const calls=jobs.map(j=>({file:j.file.name,state:j.state,finished:j.finished,durationMs:j.duration,trained:j.known,
+  rawMetrics:aggregate(j.rows.map(r=>({...r,text:r.raw}))),metrics:aggregate(j.rows),
+  rows:j.rows.map(({retest,fileId,...r})=>({...r,...evaluate(r),retest:retest?{...retest,audio:undefined}:undefined}))}))
+ save(JSON.stringify({created:new Date(),dictionaryEnabled:library.on,calls},null,2),'인터폰-일괄분석.json','application/json')
+}
+
+
+function play(i){
+ const r=rows[i],p=$('player')
+ playing?.stop();playing=null
+ p.currentTime=Math.max(0,r.start-60)/1000;stopAt=(r.end+70)/1000
+ p.play().catch(()=>status('원본 재생을 시작할 수 없습니다.',true))
+}
+setInterval(()=>{let p=$('player');if(!p.paused&&p.currentTime>=stopAt){p.pause();stopAt=Infinity}},30)
+function timeline(){
+ const c=$('timeline'),ctx=c.getContext('2d'),duration=jobs[active].duration
+ ctx.clearRect(0,0,c.width,c.height)
+ for(const r of rows){
+  ctx.fillStyle=r.role==='ignore'?'#b8c4d0':r.role==='agent'?'#118275':'#3771ca'
+  ctx.fillRect(c.width*r.start/duration,r.role==='agent'?32:2,Math.max(2,c.width*(r.end-r.start)/duration),25)
+ }
+ c.onclick=e=>{
+  const pos=e.offsetX/c.clientWidth*duration
+  const ix=rows.findIndex(r=>r.start<=pos&&r.end>=pos&&(r.role==='agent')===(e.offsetY>c.clientHeight/2))
+  if(ix>=0)play(ix);else{stopAt=Infinity;$('player').currentTime=pos/1000}
+ }
+}
+function summary(){
+ const m=aggregate(rows)
+ $('accuracy').textContent=pct(m.accuracy)
+ $('coverage').textContent=m.refRows?'대본 '+m.refRows+'구간 · '+m.chars+'자':'정답 대본 필요'
+ $('errors').textContent=m.refRows?'글자 오류율 '+pct(m.cer)+'　교체 '+m.sub+' · 누락 '+m.del+' · 추가 '+m.ins:'정확한 오류율은 정답 대본이 있어야 계산됩니다. 구간별로 직접 입력할 수도 있습니다.'
+ $('gap').textContent=m.median==null?'—':m.median+' ms'
+ $('hit').textContent=m.gaps.length?'1초 이내 '+m.gaps.filter(x=>x<=1000).length+' / '+m.gaps.length:'화자 확인 필요'
+ $('quality').textContent=m.checks?m.passed+' / '+m.checks:'—'
+ $('rating').textContent=m.manual.length?'청취 평가 '+(m.manual.reduce((s,x)=>s+x,0)/m.manual.length).toFixed(1)+' / 5':'청취 미평가'
+ $('issues').textContent=m.flags+'개'
+ $('reviewCount').textContent='분석 대상 '+rows.filter(r=>r.role!=='ignore').length+'구간'
+ const common=$('confusions');common.replaceChildren()
+ for(const c of confusions(rows).slice(0,30)){
+  const line=node('div','','row pair'),label=c.confirmed?'정답 → 인식':'인식기 차이'
+  const group=node('nav','')
+  for(const index of [...new Set(c.indices)].slice(0,6))group.append(btn('#'+(index+1),()=>play(index)))
+  line.append(node('small',label+' · '+c.indices.length+'회'),node('b',(c.left||'∅')+(c.confirmed?' → ':' ↔ ')+(c.right||'∅')),group)
+  common.append(line)
+ }
+ if(!common.childElementCount)common.append(node('p','비교 가능한 문장에서 차이가 발견되지 않았습니다.'))
+ const box=$('pairs');box.replaceChildren()
+ if(!m.pairs.length)box.append(node('p','고객 다음에 상담사가 나오는 구간이 필요합니다. 화자를 지정하거나 고객 구간에서 AI를 재시험하세요.'))
+ for(const p of m.pairs){
+  const line=node('div','','pair'),top=node('div','','row'),i=p.answer[0]
+  const pick=node('select','')
+  pick.setAttribute('aria-label','구간 '+(i+1)+' 상담 품질')
+  pick.add(new Option('청취 평가',''))
+  for(let n=1;n<=5;n++)pick.add(new Option(n+'점 · '+['매우 미흡','미흡','보통','좋음','매우 좋음'][n-1],n))
+  pick.value=rows[i].score;pick.onchange=()=>{rows[i].score=pick.value;summary()}
+  top.append(node('b',(p.topic||'기타 문의')+'　'+(p.gap<0?'겹침 '+(-p.gap):p.gap)+' ms'),btn('고객 '+p.ask.map(x=>x+1).join(', '),()=>play(p.ask[0])),btn('상담사 '+p.answer.map(x=>x+1).join(', '),()=>play(i)),pick)
+  line.append(top)
+  if(!p.checks.length)line.append(node('small','자동 점검 기준이 없는 문의입니다. 답변을 듣고 평가하세요.'))
+  for(const c of p.checks)line.append(node('span',(c.pass?'✓ ':'미확인 · ')+c.label+'　',c.pass?'ok':'warn'))
+  if(p.risks.length)line.append(node('p','확인 필요 · '+p.risks.join(', '),'warn'))
+  box.append(line)
+ }
+ $('pairInfo').textContent='답변 '+m.pairs.length+'건 · 겹침 '+m.overlap+'건 · 뒤에 답변이 없는 고객 구간 '+m.missed+'개'
+ timeline()
+}
+function differences(r,where){
+ const v=evaluate(r)
+ where.replaceChildren()
+ if(v.flags.length)where.append(node('p',v.flags.join('　·　'),'warn'))
+ if(v.diff?.errors){
+  for(const [side,label] of [['left',v.confirmed?'정답':'Zipformer'],['right',v.confirmed?'인식':'SenseVoice']]){
+   const line=node('p',label+'　')
+   for(const part of v.diff.parts)line.append(node(part.op==='ok'?'span':'mark',part[side]||'∅'))
+   where.append(line)
+  }
+ }else if(v.confirmed)where.append(node('small','정답 대본과 일치','ok'))
+ if(v.confirmed){
+  const c=v.diff.counts
+  where.append(node('small','교체 '+c.sub+' · 누락 '+c.del+' · 추가 '+c.ins))
+ }
+}
+function visible(r){return $('filter').value==='all'||$('filter').value===r.role||($('filter').value==='flag'&&evaluate(r).flags.length)}
+async function retry(r){
+ const j=jobs[active],v=version
+ working(true);displayJobs()
+ let tracks
+ try{tracks=await decode(j.file,j.mode)}catch{working(false);displayJobs();return status('원본 파일을 다시 읽을 수 없습니다.',true)}
+ if(v!==version)return
+ const clip=tracks[r.ch].subarray(Math.max(0,r.start-100)*24,(r.end+120)*24)
+ $('progress').removeAttribute('value');status('선택 구간의 로컬 AI 응답을 생성하고 있습니다…')
+ request([clip],'retry',m=>{
+  r.retest=m;render();status('재시험 완료 · 구간 '+(rows.indexOf(r)+1))
+ })
+}
+let audioCtx
+async function hear(s){
+ $('player').pause();playing?.stop()
+ audioCtx??=new AudioContext()
+ await audioCtx.resume()
+ const pcm=new Int16Array(Uint8Array.from(atob(s),v=>v.charCodeAt(0)).buffer)
+ const b=audioCtx.createBuffer(1,pcm.length,24000)
+ b.copyToChannel(Float32Array.from(pcm,x=>x/32768),0)
+ playing=audioCtx.createBufferSource();playing.buffer=b;playing.connect(audioCtx.destination);playing.start()
+}
+function render(){
+ $('result').hidden=false;working(busy);summary();displayJobs()
+ const box=$('list');box.replaceChildren()
+ rows.forEach((r,i)=>{
+  if(!visible(r))return
+  const card=node('article','','turn '+r.role),line=node('div','','row')
+  const role=node('select','')
+  for(const [k,v] of Object.entries({caller:'고객',agent:'상담사',ignore:'잡음 · 제외'}))role.add(new Option(v,k))
+  role.value=r.role;role.setAttribute('aria-label','구간 '+(i+1)+' 화자')
+  role.onchange=()=>{jobs[active].dirty=true;r.role=role.value;r.score='';render();practiceView()}
+  line.append(node('b','#'+(i+1)+'　'+time(r.start)+' – '+time(r.end)),role,node('small',(jobs[active].channels===2?(r.ch?'우측':'좌측')+' · ':'')+r.engine+' · 인식 처리 '+r.asrMs+' ms'),btn('▶ 원본 듣기',()=>play(i)))
+  card.append(line,node('p',r.text||'인식한 문장이 없습니다.','read'))
+  if(r.raw!==r.text)card.append(node('p','학습 교정 전　'+r.raw,'ok'))
+  const input=node('input',''),diff=node('div','')
+  input.className='ref';input.maxLength=500;input.placeholder='듣고 확인한 정답을 입력하세요';input.value=r.ref
+  input.setAttribute('aria-label','구간 '+(i+1)+' 정답')
+  input.oninput=()=>{r.ref=input.value;jobs[active].dirty=true;differences(r,diff);summary();displayJobs()}
+  differences(r,diff)
+  const details=node('details','')
+  details.append(node('summary','두 인식기 원문'),node('p','Zipformer　'+(r.zip||'—')),node('p','SenseVoice　'+(r.sense||'—')))
+  card.append(diff,input,details)
+  if(r.role==='caller'){
+   const b=btn('로컬 AI 재시험',()=>retry(r));b.className='retry';b.disabled=busy;b.style.marginTop='10px'
+   card.append(b)
+   const a=r.retest
+   if(a){
+    const panel=node('div','','review')
+    panel.append(node('b','AI 처리 '+(a.asrMs+a.firstMs)+' ms　·　'+a.speaker),node('p','인식 '+a.asrMs+' ms + 첫 음성 생성 '+a.firstMs+' ms'),node('p','재인식　'+a.text),node('p','AI　'+a.reply),btn('▶ 답변 듣기',()=>hear(a.audio)))
+    const q=quality(r.ref||a.text,a.reply)
+    if(q.checks.length)panel.append(node('p',q.checks.map(x=>(x.pass?'✓ ':'미확인 · ')+x.label).join('　')))
+    card.append(panel)
+   }
+  }
+  box.append(card)
+ })
+ if(!box.childElementCount)box.append(node('p','선택한 조건에 해당하는 구간이 없습니다.'))
+}
+$('filter').onchange=render
+$('txt').onchange=async e=>{
+ const f=e.target.files[0],v=version
+ if(!f)return
+ if(f.size>1000000){$('refmsg').textContent='대본은 1MB 이하로 선택하세요.';return}
+ const text=await f.text()
+ if(v===version)$('bulk').value=text
+}
+$('apply').onclick=()=>{
+ const lines=$('bulk').value.replace(/\r/g,'').split('\n')
+ if(lines.length===rows.length+1&&lines.at(-1)==='')lines.pop()
+ if(lines.length!==rows.length||lines.some(x=>x.length>500)){
+  $('refmsg').textContent='현재 '+lines.length+'줄입니다. 구간 '+rows.length+'개에 맞춰 줄당 500자 이내로 입력하세요.';return
+ }
+ rows.forEach((r,i)=>r.ref=lines[i].trim())
+ jobs[active].dirty=true
+ $('refmsg').textContent='대본을 적용했습니다.';render();practiceView()
+}
+function save(data,name,type){
+ const a=document.createElement('a'),href=URL.createObjectURL(new Blob([data],{type}))
+ a.href=href;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(href),2000)
+}
+$('template').onclick=()=>save(rows.map(r=>r.ref||r.text).join('\n'),'검수용-인식본.txt','text/plain')
+$('export').onclick=()=>{
+ const m=aggregate(rows)
+ const result=rows.map(r=>{const x={...r,...evaluate(r)}
+  if(x.retest){const {audio,...rest}=x.retest;x.retest={...rest,processingMs:rest.asrMs+rest.firstMs,quality:quality(r.ref||rest.text,rest.reply)}}
+  return x})
+ save(JSON.stringify({created:new Date(),finished,durationMs:Math.round(jobs[active].duration),metrics:m,confusions:confusions(rows),rows:result},null,2),'인터폰-분석.json','application/json')
+}
+learnAction('inspect')
+</script><script src="/feature-help.js"></script></html>

@@ -1,0 +1,363 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>고객 통화 이력 · CallGuard</title>
+<style>
+@font-face{font-family:Pretendard;src:url(/PretendardVariable.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#162d4e;font:14px/1.55 Pretendard,"Malgun Gothic",sans-serif;word-break:keep-all}main{max-width:1540px;margin:auto;padding:24px}header,.row,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.row{justify-content:space-between}h1{font-size:24px;letter-spacing:-.6px;margin:0}h2{font-size:17px;margin:0}h3{font-size:14px;margin:10px 0 4px}small,.muted{font-size:13px;color:#536c8a}p{margin:5px 0 12px}button,input,select,textarea,a{font:inherit}button,input,select,textarea,.btn{color:inherit;border:1px solid #c9d8eb;background:white;border-radius:8px;padding:7px 10px;max-width:100%;min-width:0}a{color:#1d59c5;text-decoration:none}button,select,.btn,summary{cursor:pointer}button,.btn{font-weight:650}button:hover,.btn:hover{border-color:#275ed2}button:disabled{opacity:.5;cursor:default}.primary,#cards button.on{color:white;background:#205ac8;border-color:#205ac8}.primary:hover{background:#154997}
+#project{max-width:min(330px,95%)}#cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:15px 0}#cards button{border-color:#dbe4ee;padding:12px 15px;border-radius:13px;text-align:left;font-weight:500}#cards b{display:block;font-size:24px;margin-top:2px}
+#layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(355px,1fr);align-items:start;gap:14px}
+section,#panel,dialog{border:1px solid #dae4f1;background:white;border-radius:14px;padding:16px;min-width:0}nav{margin-bottom:12px}#search{flex:1;min-width:160px}.wide{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}th,td{padding:10px 8px;border-bottom:1px solid #e2eaf4;font-size:13px}th{color:#53708e;background:#f5f8fd;font-weight:600}td button{border:none;background:none;padding:0;color:#174c9e;text-align:left;max-width:clamp(135px,17vw,340px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}td small{display:block;font-size:12px}tbody tr{cursor:pointer}tbody tr:hover,tr.active{background:#ecf3ff}footer{padding-top:12px}.pill{padding:4px 8px;border-radius:7px;background:#eaf2ff;color:#174aa6;font-size:12px;font-weight:650;display:inline-block}.hot{background:#fff1dd;color:#914100}.ok{background:#e1f6f0;color:#086958}
+#panel{max-height:calc(100dvh - 200px);overflow:auto;overflow-wrap:anywhere}#panel p{white-space:pre-line}.summary{padding:12px;margin:10px 0;border-radius:10px;background:#eff5ff}.summary p{margin:4px 0}audio{width:100%;height:40px;margin:8px 0}details{border-top:1px solid #e4ebf4;padding:10px 0}summary{font-weight:650;color:#154d9f}article{margin-top:6px;padding:10px;background:#eaf7f4;border-radius:9px}article.caller{background:#eff4ff}article p{margin:3px 0}article button{font-size:12px;color:#2556ac;padding:3px 7px}.empty{text-align:center;padding:44px 8px;color:#536b89}.empty b{display:block;color:#1f3859;margin-bottom:6px;font-size:16px}
+label{display:grid;gap:4px;font-size:13px;flex:1;min-width:120px}textarea{width:100%;resize:vertical}#work{border-top:1px solid #e2eaf4;margin-top:8px;padding-top:12px}#work textarea{margin-top:8px}#msg,#err,#workMsg{color:#ac3523;white-space:pre-wrap}#msg:empty{display:none}
+dialog{width:min(680px,95%);max-height:90dvh;color:inherit}dialog::backdrop{background:#10284477}dialog .row{margin:10px 0}#turns{max-height:38vh;overflow:auto}.turn{display:grid;grid-template-columns:75px 94px 1fr auto auto;gap:6px;margin-bottom:6px;align-items:start}.turn textarea{height:64px}.choice{display:flex;align-items:center;margin:12px 0}#trends{margin-bottom:14px}#trends .row{margin:8px 0}progress{accent-color:#205ac8;flex:1;height:10px}#trends span{width:100px}
+[hidden]{display:none!important}@container(max-width:1080px){#layout{grid-template-columns:1fr}#panel{max-height:none}td button{max-width:40vw}}@media(max-width:760px){main{padding:14px}#cards{grid-template-columns:repeat(2,1fr)}#cards button{padding:9px}#cards b{font-size:20px}.turn{grid-template-columns:66px 82px auto auto}.turn textarea{grid-row:2;grid-column:1/-1}section,#panel{padding:12px}h1{font-size:21px}}
+</style>
+<main><script src="/sidebar.js"></script>
+<header><div><h1 id="title">고객 통화 이력</h1><small id="desc">고객 상담과 후속 조치를 관리합니다. 모의 통화는 제외합니다.</small></div>
+<div class="row"><select id="project" aria-label="프로젝트"></select><button id="routeBtn" hidden>수신·녹음 설정</button><button id="upload">녹음 등록</button><a class="btn primary" id="live">고객 상담 시작</a></div></header>
+<p id="msg" role="status"></p><section id="login" hidden><p>고객 통화 이력은 로그인 후 담당 프로젝트에서 확인할 수 있습니다.</p><a href="/policies">상담 AI 관리에서 로그인 →</a></section>
+<div id="desk" hidden>
+<div id="cards"></div>
+<section id="trends" hidden></section>
+<div id="layout"><section>
+<nav><input type="search" placeholder="요약, 대화, 통화 번호, 끝 4자리" id="search" aria-label="통화 검색"><input type="date" id="day" aria-label="통화 날짜"><select id="agent" aria-label="담당자"></select><button id="reset">초기화</button><button id="refresh">새로고침</button></nav>
+<div class="wide"><table><thead><tr><th>통화 시각</th><th>고객</th><th>상담 요약</th><th>처리 상태</th><th>담당자</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="empty" id="empty" hidden><b>조건에 맞는 상담이 없습니다.</b>고객 상담을 시작하거나 기존 녹음을 등록하세요.</div>
+<footer class="row"><small id="total"></small><div class="row"><button id="prev">이전</button><span id="pages"></span><button id="next">다음</button></div></footer></section>
+<aside id="panel"><div class="empty">목록에서 통화를 선택하세요.</div></aside>
+</div></div>
+<dialog id="routing">
+<div class="row"><h2>수신 전화 및 녹음 설정</h2><button id="dismiss">닫기</button></div>
+<section><h3 id="firm"></h3>
+<label>녹음 보관 기간 (일) <input id="days" type="number" min="0" max="3650" required></label>
+<p id="archive"></p><small>같은 기업명의 모든 프로젝트에 적용됩니다. 등록 시각부터 계산하며 0일이면 녹음을 저장하지 않습니다. 만료 시 녹음만 삭제하며 마스킹된 상담 기록은 남습니다.</small>
+<h3>개인정보 자동 마스킹 · 항상 켜짐</h3>
+<small>이름, 전화번호, 이메일, 주소 등 감지된 정보는 가리고 해당 발화 구간은 무음 처리합니다. 음성 인식 오류나 낯선 표현으로 누락될 수 있습니다.</small></section>
+<section><h3 id="line"></h3>
+<label class="choice"><input id="enabled" type="checkbox"> Asterisk 전화 수신 사용</label>
+<label>프로젝트 전용 포트 <input type="number" id="port" min="20000" max="29999" required></label>
+<label>수신 내선 또는 착신 번호 <input id="extension" inputmode="numeric" pattern="[0-9]{3,15}" required></label>
+<label>동시 상담 한도 <select id="capacity"><option value="1">1통</option><option value="2">2통</option><option value="3">3통</option><option value="4">4통</option></select></label>
+<h3>담당자 연결</h3>
+<div class="row"><label>담당자 내선 또는 전화번호<input id="target" inputmode="numeric" pattern="[0-9]{2,15}" placeholder="미입력 시 확인 요청만 등록"></label>
+<label>외부 발신 PJSIP 트렁크<input id="trunk" pattern="[a-zA-Z0-9_\-]{1,48}" placeholder="내선 연결 시 비워 두세요"></label></div>
+<small>상담원 요청, 0번, 정책으로 해결하기 어려운 문의, 반복 미인식, 동시 상담 초과 시 25초 동안 연결을 시도합니다. 외부 발신에는 요금이 발생할 수 있습니다.</small>
+<p id="routeStatus"></p>
+<small>서버 전체 동시 최대 4통 · 통화당 10분. 실제 착신 번호와 아래 다이얼플랜을 교환기에서 연결해야 합니다. 녹음 안내 및 동의 절차를 먼저 구성하세요.</small>
+<pre id="dialplan" style="white-space:pre-wrap;background:#eff5ff;padding:10px;border-radius:8px"></pre></section>
+<div class="row"><span role="status" id="settingMsg"></span><button id="apply" class="primary">설정 저장</button></div>
+</dialog><dialog id="dialog"><div class="row"><h2>고객 통화 녹음 등록</h2><button id="close">닫기</button></div>
+<p id="company"></p><small>브라우저에서 재생 가능한 녹음 · 15분 이내 · 파일을 로컬에서 처리합니다. 등록 시점의 정책으로 다시 평가합니다.</small>
+<div class="row"><label>통화 시작 시각<input type="datetime-local" id="started"></label><label>전화번호 끝 4자리 (선택)<input id="suffix" inputmode="numeric" maxlength="4"></label></div>
+<input id="file" type="file" accept="audio/*"><audio id="preview" controls hidden></audio>
+<label class="choice"><input type="checkbox" id="consent">이 녹음은 저장 및 분석이 허용된 실제 고객 상담입니다.</label>
+<div class="row"><b>발화자와 전사 확인</b><button id="asr">자동 음성 인식</button><button id="add">＋ 직접 입력</button></div>
+<p class="muted">시작 초, 발화자, 내용을 확인하세요. 발화자를 수정하거나 문장 중간에 커서를 놓고 ＋를 눌러 나눌 수 있습니다. 나눈 발화의 시작 초를 확인하세요.</p>
+<div id="turns"></div><p id="err" role="status"></p><button class="primary" id="submit">등록하고 분석</button></dialog>
+</main><script>
+const $=id=>document.getElementById(id), states=['확인 필요','처리 중','처리 완료','AI 안내 완료']
+const pending=location.pathname==='/pending',dashboard=location.pathname==='/operations'
+const params=new URLSearchParams(location.search)
+let projects=[],pid=0,page=1,current=Number(params.get('call')),status=pending?'pending':'',people=[],seq=0,detailSeq=0,timer,dirty=false
+const el=(tag,text='',cls='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
+const fmt=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')
+const phone=s=>s?'•••• '+s:'미입력'
+const pill=s=>el('span',s,'pill '+(s===states[0]?'hot':s.includes('완료')?'ok':''))
+const endpoint=()=>'/project-options/'+pid+'/customer-calls'
+const opt=(s,text,v)=>s.add(new Option(text,v))
+const localtime=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16)
+async function api(path,body){
+ const r=await fetch(path,body?{method:'POST',headers:{'X-CG-Policy':'1','Content-Type':body instanceof Blob?'application/octet-stream':'application/json'},body:body instanceof Blob?body:JSON.stringify(body)}:{cache:'no-store'})
+ if(!r.ok){
+  if([401,403].includes(r.status)){clearTimeout(timer);$('desk').hidden=true;$('login').hidden=false;$('panel').replaceChildren();$('rows').replaceChildren()}
+  throw Error((await r.json()).detail||'요청을 완료하지 못했습니다.')
+ }
+ return r.json()
+}
+function fail(e){$('msg').textContent=e.message}
+function clearSelection(){detailSeq++;current=0;dirty=false;clearTimeout(timer);$('panel').replaceChildren(el('div','목록에서 통화를 선택하세요.','empty'))}
+function card(label,n,val){
+ const b=el('button',label,val===status?'on':'')
+ b.append(el('b',n+'건'));b.onclick=()=>{status=val;page=1;clearSelection();load()};return b
+}
+function draw(d){
+ const c=d.counts,n=i=>c[states[i]]||0,all=states.reduce((s,_,i)=>s+n(i),0)
+ $('cards').replaceChildren(...(pending?[card('전체 미처리',n(0)+n(1),'pending'),card(states[0],n(0),states[0]),card(states[1],n(1),states[1])]:[card('전체 통화',all,''),...[0,1,2,3].map(i=>card(states[i],n(i),states[i]))]))
+ if(dashboard){
+  $('trends').hidden=false;$('trends').replaceChildren(el('h2','상담 처리 현황'),el('small','날짜와 검색 조건 기준 · AI 안내 완료는 실제 업무 완료와 별도로 집계합니다.'))
+  for(const i of [0,1,2,3]){
+   const line=el('div','','row'),p=el('progress');p.max=all||1;p.value=n(i)
+   line.append(el('span',states[i]),p,el('b',all?Math.round(100*n(i)/all)+'%':'—'));$('trends').append(line)
+  }
+  const link=el('a','미처리 상담 '+(n(0)+n(1))+'건 보기 →');link.href='/pending?project='+pid+'&day='+$('day').value;$('trends').append(link)
+ }
+ const agent=$('agent'),old=agent.value;agent.replaceChildren();opt(agent,'전체 담당자',0);opt(agent,'미배정',-1)
+ people=d.staff;for(const u of people)opt(agent,u.name+' · '+u.login,u.id)
+ agent.value=old||'0'
+ $('rows').replaceChildren();$('empty').hidden=!!d.items.length
+ for(const r of d.items){
+  const tr=el('tr');tr.dataset.id=r.id
+  const cell=(...nodes)=>{const td=el('td');td.append(...nodes);tr.append(td)}
+  const title=el('button',r.summary);title.title=r.summary
+  cell(r.started.slice(5,16),el('small',fmt(r.seconds)+' · C-'+r.id));cell(phone(r.suffix));cell(title,el('small',r.analysis+' · '+r.origin));cell(pill(r.state));cell(r.owner||'미배정')
+  tr.onclick=()=>show(r.id,true);$('rows').append(tr)
+ }
+ page=d.page
+ const last=Math.max(1,Math.ceil(d.total/10));$('pages').textContent=page+' / '+last;$('total').textContent='총 '+d.total+'건'
+ $('prev').disabled=page===1;$('next').disabled=page>=last
+}
+async function load(){
+ const n=++seq
+ try{
+  const query=new URLSearchParams({q:$('search').value,day:$('day').value,status,agent:$('agent').value||0,page})
+  const d=await api(endpoint()+'?'+query)
+  if(seq!==n)return
+  draw(d)
+  if(current&&!d.items.some(r=>r.id===current))clearSelection()
+  if(d.items.length&&!dirty)await show(current||d.items[0].id)
+ }catch(e){if(seq===n)fail(e)}
+}
+function fold(label,open=false){const d=el('details');d.open=open;d.append(el('summary',label));return d}
+async function show(id,scroll=false){
+ if(dirty&&scroll&&!confirm('저장하지 않은 변경을 취소할까요?'))return
+ dirty=false;clearTimeout(timer);current=id;const n=++detailSeq
+ try{
+  const r=await api(endpoint()+'/'+id)
+  if(n!==detailSeq)return
+  const box=$('panel');box.replaceChildren()
+  for(const tr of $('rows').children)tr.classList.toggle('active',+tr.dataset.id===id)
+  const head=el('div','','row');head.append(el('h2','C-'+id+'　'+phone(r.suffix)),pill(r.state))
+  box.append(head,el('small',r.started+' · '+r.origin+' · '+fmt(r.seconds)))
+  if(r.transfer)box.append(el('p','담당자 연결 · '+r.transfer.reason+' · '+r.transfer.status,'summary'))
+  const audio=el('audio');audio.controls=true;audio.preload='metadata';const rec=r.recording
+  if(rec.available){
+   audio.src=endpoint()+'/'+id+'/audio'
+   box.append(audio,el('small','녹음 만료 · '+new Date(rec.expires*1000).toLocaleString('ko-KR')))
+  }else box.append(el('p','녹음 미보관 또는 기간 만료'))
+  if(rec.muted)box.append(el('p','개인정보 또는 미인식 발화 '+rec.muted+'개 구간 무음 처리'))
+  const s=el('div','','summary');s.append(el('b',r.analysis),el('p',r.summary))
+  if(r.analysis==='AI 요약')s.append(el('small','처리 전 대화 원문을 확인하세요.'))
+  box.append(s)
+  const review=r.review,turns=fold('대화 전문 · '+r.turns.length+'개 발화')
+  for(const [i,t] of r.turns.entries()){
+   const a=el('article','',t.role?'caller':''),jump=el('button',fmt(t.at)+' ▶')
+   jump.disabled=!rec.available
+   jump.onclick=()=>{audio.currentTime=t.at;audio.play().catch(fail)}
+   a.append(jump,el('b','　'+(i+1)+' · '+(t.role?'고객':'상담 AI')+(t.cut?' · 재생 중단':'')),el('p',t.text));turns.append(a)
+  }
+  const refs=fold('정책 근거 · v'+r.revision)
+  refs.append(el('p',r.origin==='녹음 등록'?'등록 시점 정책으로 다시 찾은 근거입니다.':'통화 당시 상담 AI가 참조한 조항입니다.','muted'))
+  let count=0
+  r.turns.forEach((t,i)=>{
+   const item=review?.items.find(x=>x.turn===i+1)
+   const sources=t.sources??item?.sources??[]
+   sources.forEach((x,k)=>{
+    count++;const a=el('article');a.append(el('b','발화 '+(i+1)+' · '+x.name+' v'+x.version+' · '+x.place))
+    if(x.text||(!k&&item?.basis))a.append(el('p',x.text||item.basis))
+    refs.append(a)
+   })
+  })
+  if(!count)refs.append(el('small','직접 인용된 조항이 없습니다.'))
+  const check=fold('감독관 평가'+(review?' · 확인 '+review.flags+'건':''),!!(review?.flags||review?.unanswered))
+  if(review){
+   check.append(el('p','상담 답변 '+review.count+'건 · 로컬 AI 검토 '+review.checked+'건 · 정책 규칙 검토 '+review.count+'건'))
+   if(review.unanswered)check.append(el('p','답변이 끝나지 않은 고객 발화가 있습니다.','hot'))
+   for(const item of review.items)for(const f of item.findings){
+    const a=el('article','','hot');a.append(el('b','발화 '+item.turn+' · '+f.tag),el('p',f.tip));check.append(a)
+   }
+   if(!review.flags)check.append(el('small','검토 범위에서 감지된 오류가 없습니다.'))
+  }else check.append(el('p',r.analysis))
+  box.append(turns,refs,check)
+  const work=el('div');work.id='work'
+  work.innerHTML='<h2>후속 조치</h2><div class="row"><label>담당자<select id="who"></select></label><label>상태<select id="state"></select></label></div><textarea maxlength="1000" rows="2" placeholder="처리 완료 시 결과를 남겨 주세요." aria-label="처리 메모" id="memo"></textarea><div class="row"><small id="workMsg" role="status"></small><button id="save" class="primary">변경 저장</button></div>'
+  box.append(work)
+  opt($('who'),'미배정','');for(const u of people)opt($('who'),u.name+' · '+u.login,u.id)
+  for(const st of states.slice(0,3))opt($('state'),st,st)
+  $('who').value=r.assignee||'';$('state').value=r.state===states[3]?states[0]:r.state
+  work.oninput=()=>{dirty=true;clearTimeout(timer)}
+  $('who').onchange=()=>{if($('who').value&&$('state').value===states[0])$('state').value=states[1]}
+  $('save').onclick=async()=>{
+   $('save').disabled=true
+   try{
+    await api(endpoint()+'/'+id+'/work',{version:r.version,assignee:+$('who').value||null,state:$('state').value,note:$('memo').value})
+    if(n!==detailSeq)return
+    dirty=false;$('msg').textContent='C-'+id+' 처리 내역을 저장했습니다.';await load()
+   }catch(e){if(n===detailSeq&&$('save')){$('workMsg').textContent=e.message;$('save').disabled=false}}
+  }
+  const log=fold('배정 및 처리 이력 · '+r.actions.length,true)
+  for(const a of r.actions){const item=el('article');item.append(el('small',a.created+' · '+a.actor),el('b',a.assignee+' · '+a.state),el('p',a.note));log.append(item)}
+  box.append(log)
+  if(scroll&&innerWidth<1280)box.scrollIntoView({behavior:'smooth'})
+  if(r.analysis==='분석 중'||['연결 요청','연결 시도'].includes(r.transfer?.status)){
+   const poll=()=>{if(n!==detailSeq||dirty)return;if(!audio.paused)timer=setTimeout(poll,4000);else load()}
+   timer=setTimeout(poll,5000)
+  }
+ }catch(e){if(n===detailSeq)fail(e)}
+}
+function reset(){
+ $('search').value=$('agent').value='';$('day').value=dashboard?localtime().slice(0,10):''
+ status=pending?'pending':'';page=1;clearSelection()
+}
+let config
+function dial(){
+ const port=$('port')
+ port.disabled=!$('enabled').checked
+ $('dialplan').hidden=port.disabled
+ const extension=$('extension')
+ $('dialplan').textContent=port.validity.valid&&extension.validity.valid?"[callguard-7002]\nexten => 7002,1,Answer()\n same => n,Set(CG_ID=${UUID()})\n same => n,Set(CG_STAFF=)\n same => n,AudioSocket(${CG_ID},127.0.0.1:20002)\n same => n,AGI(agi://127.0.0.1:20002/transfer,${CG_ID},route)\n same => n,GotoIf($[\"${CG_STAFF}\"=\"\"]?done)\n same => n,Dial(${CG_STAFF},25,gU(cg-answer-7002^${CG_ID}))\n same => n,AGI(agi://127.0.0.1:20002/transfer,${CG_ID},${DIALSTATUS})\n same => n,GotoIf($[\"${DIALSTATUS}\"=\"ANSWER\"]?done)\n same => n,Playback(vm-nobodyavail)\n same => n(done),Hangup()\nexten => h,1,ExecIf($[\"${CG_STAFF}\"!=\"\"]?AGI(agi://127.0.0.1:20002/transfer,${CG_ID},CANCEL))\n\n[cg-answer-7002]\nexten => s,1,AGI(agi://127.0.0.1:20002/transfer,${ARG1},ANSWER)\n same => n,Return()\n".replaceAll('7002',extension.value).replaceAll(':20002',':'+port.value):'포트와 수신 번호를 확인하세요.'
+}
+$('enabled').onchange=$('port').oninput=$('extension').oninput=dial
+$('dismiss').onclick=()=>$('routing').close()
+function settings(data){
+ config=data
+ for(const id of ["extension","capacity","target","trunk"])$(id).value=data.line[id]
+ $('firm').textContent=data.company+' · 녹음 관리'
+ $('archive').textContent='보관 중인 녹음 '+data.count+'건'
+ $('days').value=data.days
+ $('line').textContent=$('project').selectedOptions[0].textContent+' · 전화 연결'
+ $('enabled').checked=!!data.port
+ $('port').value=data.port||20000+pid%10000
+ $('routeStatus').textContent=data.listening?'수신 대기 · 127.0.0.1:'+data.port+' (교환기 연결 별도)':data.port?'수신 중지 · 포트와 프로젝트 상태를 확인하세요.':'수신 꺼짐'
+ $("routeStatus").textContent+=" · 현재 상담 "+data.activeCalls+"통"
+ dial()
+}
+$('routeBtn').onclick=async()=>{
+ const n=pid
+ try{
+  const d=await api(endpoint()+'/settings')
+  if(n!==pid)return
+  settings(d);$('settingMsg').textContent='';$('routing').showModal()
+ }catch(e){fail(e)}
+}
+$('apply').onclick=async()=>{
+ for(const id of ['days','port','extension','target','trunk'])if(!$(id).reportValidity())return
+ const line={extension:$('extension').value,capacity:+$('capacity').value,target:$('target').value,trunk:$('trunk').value,revision:config.line.revision}
+ const days=+$('days').value,port=$('enabled').checked?+$('port').value:0
+ if(days<config.days&&!confirm(config.company+' 전체의 보관 기간을 줄이면 만료된 녹음은 즉시 삭제되며 복구할 수 없습니다. 계속할까요?'))return
+ $('apply').disabled=true
+ try{
+  const d=await api(endpoint()+'/settings',{days,port,line,company:config.company,previousDays:config.days,previousPort:config.port,confirm:days<config.days})
+  settings(d);$('settingMsg').textContent='저장했습니다.'
+  if(!dirty)load()
+ }catch(e){$('settingMsg').textContent=e.message}
+ finally{$('apply').disabled=false}
+}
+function updateProject(){
+ const p=projects.find(p=>p.id===pid)
+ $("routeBtn").hidden=!p.admin
+ $('live').hidden=!(p.active&&p.published)
+ $('live').href='/stream?mode=direct&customer=1&project='+pid
+ $('upload').disabled=!(p.active&&p.published)
+ $('msg').textContent=$('upload').disabled?'정책이 적용된 활성 프로젝트에서 상담을 등록할 수 있습니다.':''
+ load()
+}
+$('project').onchange=()=>{pid=+$('project').value;reset();updateProject()}
+$('day').onchange=$('agent').onchange=()=>{page=1;clearSelection();load()}
+let debounce
+$('search').oninput=()=>{clearTimeout(debounce);debounce=setTimeout($('day').onchange,300)}
+$('prev').onclick=()=>{page--;clearSelection();load()}
+$('next').onclick=()=>{page++;clearSelection();load()}
+$('refresh').onclick=()=>{if(!dirty||confirm('작성 중인 변경을 취소할까요?')){dirty=false;load()}}
+$('reset').onclick=()=>{reset();load()}
+let pcm,url
+function release(){
+ pcm=null
+ if(url)URL.revokeObjectURL(url)
+ $('preview').removeAttribute('src');$('preview').hidden=true;$('turns').replaceChildren()
+}
+$('dialog').onclose=()=>{release();$('file').value='';$('suffix').value='';$('consent').checked=false}
+$('close').onclick=()=>$('dialog').close()
+$('upload').onclick=()=>{
+ $('started').value=$('started').max=localtime()
+ $('company').textContent=$('project').selectedOptions[0].textContent
+ $('err').textContent='';$('dialog').showModal()
+}
+$('file').onchange=()=>{
+ release();const f=$('file').files[0]
+ if(f){url=URL.createObjectURL(f);$('preview').src=url;$('preview').hidden=false}
+}
+function addTurn(t,after){
+ const line=el('div','','turn'),at=el('input'),role=el('select'),body=el('textarea'),remove=el('button','×')
+ at.type='number';at.min=0;at.step=.01;at.value=t.at;at.setAttribute('aria-label','시작 초')
+ opt(role,'고객',1);opt(role,'상담 AI',0);role.value=t.role
+ body.value=t.text;body.rows=2;body.maxLength=700
+ const split=el('button','＋');split.title='다음 발화 추가';remove.title='발화 삭제'
+ split.onclick=()=>{
+  const pos=body.selectionStart
+  const second=pos>0?body.value.slice(pos):''
+  if(second)body.value=body.value.slice(0,pos)
+  const limit=line.nextElementSibling?.firstElementChild.valueAsNumber??$('preview').duration
+  const next=$('preview').currentTime
+  addTurn({at:next>=+at.value&&next<limit?+next.toFixed(2):+at.value,role:1-role.value,text:second},line)
+ }
+ remove.onclick=()=>line.remove();line.append(at,role,body,split,remove)
+ if(after)after.after(line);else $('turns').append(line)
+}
+$('add').onclick=()=>addTurn({at:+$('preview').currentTime.toFixed(2),role:1,text:''})
+async function processFile(asr){
+ const busy=['submit','asr','file','close','add','consent']
+ try{
+  if(!$('consent').checked||!$('file').files.length)throw Error('녹음 파일을 선택하고 저장 및 분석에 동의해 주세요.')
+  for(const k of busy)$(k).disabled=true
+  $('dialog').oncancel=e=>e.preventDefault()
+  $('err').textContent=asr?'음성을 인식하고 있습니다…':'등록하고 있습니다…'
+  if(!pcm){
+   const file=$('file').files[0]
+   if(file.size>120*1024*1024)throw Error('120MB 이내 파일을 선택하세요.')
+   const decoder=new OfflineAudioContext(1,1,24000)
+   const b=await decoder.decodeAudioData(await file.arrayBuffer())
+   if(b.duration>900)throw Error('15분 이내 녹음을 선택하세요.')
+   const ctx=new OfflineAudioContext(1,b.length,24000),s=ctx.createBufferSource()
+   s.buffer=b;s.connect(ctx.destination);s.start()
+   const samples=(await ctx.startRendering()).getChannelData(0)
+   pcm=new Blob([Int16Array.from(samples,x=>Math.min(32767,Math.max(-32768,x*32768)))])
+  }
+  if(asr){
+   const ts=await api(endpoint()+'/transcribe',pcm)
+   $('turns').replaceChildren();ts.forEach(t=>addTurn(t))
+   $('err').textContent='발화자와 내용을 확인한 후 등록하세요.';return
+  }
+  const turns=Array.from($('turns').children,line=>{
+   const [at,role,text]=line.children
+   return {at:at.valueAsNumber,role:+role.value,text:text.value.trim()}
+  })
+  const meta=new TextEncoder().encode(JSON.stringify({started:$('started').value,suffix:$('suffix').value,consent:true,turns}))
+  const {id}=await api(endpoint(),new Blob([new Uint32Array([meta.length]),meta,pcm]))
+  $('dialog').close();location.href='/calls?project='+pid+'&call='+id
+ }catch(e){$('err').textContent=e.message}
+ finally{for(const k of busy)$(k).disabled=false;$('dialog').oncancel=null}
+}
+$('asr').onclick=()=>processFile(true)
+$('submit').onclick=()=>processFile(false)
+async function init(){
+ document.title=$('title').textContent=dashboard?'운영 대시보드':pending?'미처리 상담':'고객 통화 이력'
+ if(pending)$('desc').textContent='확인이 필요한 상담을 배정하고 처리 결과를 기록하세요.'
+ $('live').hidden=$('upload').hidden=true
+ projects=await api('/project-customer-options')
+ if(!projects.length){$('login').hidden=false;throw Error('관리자 또는 상담 담당 권한이 있는 프로젝트가 필요합니다.')}
+ for(const p of projects)opt($('project'),p.label,p.id)
+ pid=+(params.get('project')||projects[0].id)
+ if(!projects.some(p=>p.id===pid))throw Error('프로젝트 권한을 확인하세요.')
+ $('project').value=pid;$('day').value=params.get('day')||(dashboard?localtime().slice(0,10):'')
+ if(current)$('search').value='C-'+current
+ $('desk').hidden=$('upload').hidden=false;updateProject()
+}
+init().catch(fail)
+// Check for incoming calls without replacing a playing recording or an edited note.
+setInterval(async()=>{
+ if(document.hidden||$('desk').hidden||dirty||document.querySelector('dialog[open]')||page!==1||$('search').value||!$('rows'))return
+ const audio=$('panel').querySelector('audio')
+ if(audio&&!audio.paused)return
+ const n=seq
+ try{
+  const query=new URLSearchParams({day:$('day').value,status,agent:$('agent').value||0,page})
+  const d=await api(endpoint()+'?'+query)
+  if(n!==seq||dirty||audio&&!audio.paused)return
+  const changed=d.items.length!==$('rows').children.length||d.items.some((r,i)=>String(r.id)!==$('rows').children[i]?.dataset.id)
+  if(changed){
+   draw(d)
+   if(!current&&d.items.length)show(d.items[0].id)
+   else if(current&&!d.items.some(r=>r.id===current))clearSelection()
+   else for(const tr of $('rows').children)tr.classList.toggle('active',+tr.dataset.id===current)
+  }
+ }catch(e){fail(e)}
+},15000)
+</script></html>

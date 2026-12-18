@@ -1,0 +1,49 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>고객 통화 이력 · 운영 화면 시안</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#162e50;font:14px/1.55 Pretendard,'Malgun Gothic',sans-serif;word-break:keep-all}main{max-width:1320px;padding:26px;margin:auto}header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{padding:0 0 16px;border-bottom:1px solid #d9e2ef}header b{font-size:19px}em{color:#2159ca;font-style:normal}small{color:#526683;font-size:13px}h1{font-size:25px;margin:18px 0 4px}h2{font-size:17px;margin:0 0 8px}p{margin:6px 0 14px}button,input,select,textarea{font:inherit;border-radius:8px;border:1px solid #ccd9ea;padding:8px 12px;background:white;color:inherit}button,select{cursor:pointer}button:hover{border-color:#245aca}#cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}#cards button{text-align:left;padding:14px 18px;border-radius:13px}#cards b{display:block;font-size:24px}#cards .chosen,.primary{background:#194fc1;color:white;border-color:#194fc1}#cards button:nth-child(2):not(.chosen) b{color:#b75214}.layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr);align-items:start;gap:14px}section,aside{background:white;border-radius:14px;border:1px solid #dae3f0;padding:17px;min-width:0}nav{justify-content:flex-start;margin-bottom:12px}input{flex:1;min-width:130px}table{width:100%;text-align:left;border-collapse:collapse;white-space:nowrap}th,td{padding:11px 8px;border-bottom:1px solid #e1e9f4;font-size:13px}th{background:#f5f8fc;color:#57708e}td button{font-weight:650;border:0;padding:2px 0;background:none;color:#174eac}tr.active,tr:hover{background:#edf4ff}tbody tr{cursor:pointer}.tag{display:inline-block;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:650;background:#fff0dc;color:#984519}.done{background:#e1f6ee;color:#09705d}.blue{background:#eaf1ff;color:#234fa6}.box{padding:12px;border-radius:9px;background:#eef5ff;margin:12px 0}summary{cursor:pointer;color:#1a4f9a;font-weight:bold}details{border-bottom:1px solid #e2e8f2;padding:10px 0}label{display:grid;flex:1;gap:5px}textarea{resize:vertical;width:100%;margin:10px 0}footer{padding:16px 0;font-size:13px;color:#536781}.table{overflow:auto}#notice{font-size:13px;color:#08765d} @media(max-width:1040px){.layout{grid-template-columns:1fr}main{padding:14px}}@media(max-width:640px){#cards{grid-template-columns:1fr 1fr}#cards button{padding:10px}section,aside{padding:12px}}
+</style>
+<main>
+<header><b>CallGuard <em>AI Lab</em></b><span>가을여행사　/　국내여행 문의　·　운영 담당자</span><span class="tag">화면 시안 · 가상 데이터</span></header>
+<h1>고객 통화 이력</h1>
+<small>오늘 접수된 상담과 후속 조치를 관리합니다. 실험과 훈련 통화는 제외합니다.</small>
+<div id="cards"></div>
+<div class="layout"><section>
+<nav><input id="find" type="search" placeholder="문의 내용, 통화 번호, 전화번호 끝 4자리" aria-label="검색"><select id="agent" aria-label="담당자"><option>전체 담당자</option><option>미배정</option><option>김담당</option><option>이매니저</option></select><button id="clear">초기화</button></nav>
+<div class="table"><table><thead><tr><th>수신 시각</th><th>고객</th><th>문의 요약</th><th>처리 상태</th><th>담당자</th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty" hidden>선택한 조건에 맞는 상담이 없습니다.</p>
+<footer>목록에서 통화를 선택하면 상담 근거와 처리 내역을 확인할 수 있습니다.</footer>
+</section><aside id="detail"></aside></div>
+<footer>시안의 변경 사항은 새로고침하면 초기화됩니다. 실제 전화 발신이나 고객 정보 저장은 이루어지지 않습니다.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const records=[
+['16:42','1024','위약금 감면 재문의','확인 필요','미배정','02:14','개인 사정으로 이틀 전 숙박여행을 취소한 고객이 감면 가능 여부를 재문의했습니다.','위약금을 조금 줄일 수 있을까요?','기준은 여행요금의 10%입니다. 감면 가능 여부는 담당 직원에게 확인해 주세요.','국내여행약관 7쪽 · 감면 권한 없음','예약 조건을 확인한 뒤 고객에게 감면 검토 결과 안내',true],
+['16:28','0651','잔금 납부일 연장','처리 중','김담당','01:36','고객이 납부 기한을 다음 주까지 연장해 달라고 요청했습니다.','다음 주까지 잔금을 내도 될까요?','기한 연장 가능 여부는 담당 직원이 확인해야 합니다.','납부 기한 · 연장 별도 확인','희망 납부일 확인 후 회신',false],
+['16:11','4557','폭설로 여행 취소','AI 안내 완료','미배정','01:17','폭설로 취소된 여행의 계약금 환급 조건을 안내했습니다.','폭설로 취소됐는데 계약금을 돌려받나요?','천재지변으로 여행 목적을 달성할 수 없어 취소된 경우 계약금을 돌려받을 수 있습니다.','국내여행약관 8쪽 · 계약금 환급','',false],
+['15:55','3287','환급 예정일 확인','확인 필요','이매니저','01:28','환급 예정일에 대한 담당자 확인이 필요합니다.','언제 입금되나요?','실제 입금일은 담당자가 확인해야 합니다.','처리 일자 미확인','환급 접수 상태와 입금 일정 확인',false],
+['14:08','1024','숙박여행 취소 수수료','상담원 완료','김담당','03:42','출발 이틀 전 취소 수수료를 안내했습니다.','이틀 전에 취소하면 수수료가 얼마인가요?','개인 사정으로 숙박여행을 출발 이틀 전에 취소하면 10% 배상 기준이 적용됩니다.','국내여행약관 7쪽','수수료 안내 완료',false],
+['13:19','2218','결제 수단 안내','AI 안내 완료','미배정','00:58','잔금 결제 방법을 안내했습니다.','카드로 납부할 수 있나요?','약정에 따라 카드 등으로 납부할 수 있습니다.','약관 · 결제 수단','',false]
+].map((v,i)=>({id:'C-'+(621-i),v}))
+let filter=0,current=records[0],history={}
+const groups=['전체 통화','확인 필요','처리 중','완료']
+const matches=(x,k)=>!k||(k===3?x.v[3].endsWith('완료'):x.v[3]===groups[k])
+function render(){
+ $('cards').replaceChildren(...groups.map((g,i)=>{const b=document.createElement('button');b.className=i===filter?'chosen':'';b.innerHTML=g+'<b>'+records.filter(x=>matches(x,i)).length+'건</b>';b.onclick=()=>{filter=i;render()};return b}))
+ const visible=records.filter(x=>matches(x,filter)&&($('agent').selectedIndex===0||$('agent').value===x.v[4])&&(x.id+x.v[1]+x.v[2]+x.v[6]).includes($('find').value.trim()))
+ if(!visible.includes(current))current=visible[0]
+ $('empty').hidden=!!visible.length
+ $('rows').replaceChildren(...visible.map(x=>{
+  const tr=document.createElement('tr'),v=x.v
+  tr.className=current===x?'active':''
+  tr.innerHTML='<td>'+v[0]+'<br><small>'+v[5]+'</small></td><td>010-****-'+v[1]+'</td><td><button>'+v[2]+'</button><br><small>'+x.id+(v[11]?' · 재문의':'')+'</small></td><td><span class="tag '+(v[3].endsWith('완료')?'done':v[3]==='처리 중'?'blue':'')+'">'+v[3]+'</span></td><td>'+v[4]+'</td>'
+  tr.onclick=()=>{current=x;render();if(innerWidth<1040)$('detail').scrollIntoView({behavior:'smooth'})};return tr}))
+ if(!current){$('detail').textContent='통화를 선택해 주세요.';return}
+ const {id,v}=current
+ $('detail').innerHTML='<small>'+id+'　·　'+v[0]+'　·　'+v[5]+'</small><h2>'+v[2]+'</h2><div class="box">'+v[6]+'</div><b>권장 후속 조치</b><p>'+v[10]+'</p><details open><summary>상담 내용과 정책 근거</summary><p>고객　'+v[7]+'</p><p>상담 AI　'+v[8]+'</p><small>'+v[9]+'</small></details><details><summary>관련 통화 및 변경 이력</summary><p id="events"></p></details><br><div class="line"><label>담당자<select id="who"><option>미배정</option><option>김담당</option><option>이매니저</option></select></label><label>처리 상태<select id="state"><option>확인 필요</option><option>처리 중</option><option>상담원 완료</option><option>AI 안내 완료</option></select></label></div><textarea id="memo" placeholder="처리 내용 또는 다음 조치" rows="2"></textarea><div class="line"><span id="notice" role="status"></span><button class="primary" id="save">변경 저장</button></div>'
+ $('who').value=v[4];$('state').value=v[3];$('memo').value=current.memo||''
+ $('events').textContent=[...records.filter(y=>y!==current&&y.v[1]===v[1]).map(y=>y.id+' · '+y.v[2]),...(history[id]||[])].join(' / ')||'관련 이력이 없습니다.'
+ $('save').onclick=()=>{if($('state').value==='처리 중'&&$('who').value==='미배정'){$('notice').textContent='담당자를 선택해 주세요.';return}
+ v[3]=$('state').value;v[4]=$('who').value;current.memo=$('memo').value;(history[id]??=[]).push(v[4]+' · '+v[3]+' '+current.memo);filter=0;$('agent').selectedIndex=0;render();$('notice').textContent='시안에 반영했습니다.'}
+}
+$('agent').onchange=$('find').oninput=render;$('clear').onclick=()=>{filter=0;$('find').value='';$('agent').selectedIndex=0;render()};render()
+</script></html>
