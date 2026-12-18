@@ -92,6 +92,8 @@ class Kat(unittest.TestCase):
         with patch.dict(os.environ, CG_KAT_SECRET=SECRET, CG_KAT_PROJECT="1"), self.dial() as ws:
             ws.send(json.dumps(dict(event="start", start=dict(streamId="stream-1", customParameters=dict(isTest=True)))))
             self.assertEqual(json.loads(ws.recv(timeout=10))["event"], "mark")
+            with self.assertRaises(TimeoutError):  # the console hangs up, not the server
+                ws.recv(timeout=2.5)
         self.assertFalse(self.req("/project-options/1/customer-calls", cookie=self.owner)["items"])
 
     def test_local_engines(self):

@@ -172,8 +172,13 @@ async def stream(ws: WebSocket):
                     break
         start = msg.get("start") or {}
         sid = start.get("streamId") or start.get("streamSid") or msg.get("streamSid") or ""
-        if (start.get("customParameters") or {}).get("isTest"):  # the console's connection test
-            return await ws.send_text(json.dumps(dict(event="mark", streamSid=sid, mark=dict(name="ready"))))
+        if (start.get("customParameters") or {}).get("isTest"):
+            # The console's connection test fails if the server hangs up first, so wait for KAT to.
+            await ws.send_text(json.dumps(dict(event="mark", streamSid=sid, mark=dict(name="ready"))))
+            async with asyncio.timeout(30):
+                while json.loads(await ws.receive_text()).get("event") != "stop":
+                    pass
+            return
         alaw = "alaw" in (start.get("mediaFormat") or {}).get("encoding", "")
         pid = int(os.getenv("CG_KAT_PROJECT") or 0)
         call = await asyncio.to_thread(project, pid)
