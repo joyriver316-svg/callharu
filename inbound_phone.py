@@ -32,11 +32,14 @@ def synth(text,profile):
     x=np.frombuffer(raw,dtype="<i2")
     return x[:len(x)//3*3].reshape(-1,3).mean(axis=1).astype("<i2").tobytes()
 
-def respond(call,pcm,row):
-    from adaptive_stream import decode
-    raw=decode(bytes(4800)+pcm+bytes(4800))
-    heard=call.recognize(raw,pcm,24000)
-    if call.p["category"]=="여행사" and re.search("언제내|언제까지|납부|입금|연결",heard):
+def respond(call,pcm,row,heard=None):
+    # heard: text from an outside recognizer; the local second passes are skipped for it.
+    local=heard is None
+    if local:
+        from adaptive_stream import decode
+        raw=decode(bytes(4800)+pcm+bytes(4800))
+        heard=call.recognize(raw,pcm,24000)
+    if local and call.p["category"]=="여행사" and re.search("언제내|언제까지|납부|입금|연결",heard):
         from parking_asr import decode_extra
         from travel_stt import PAYMENT
         import voice_numbers
@@ -55,7 +58,7 @@ def respond(call,pcm,row):
         call.plan="납부 항목 확인"
         return "계약금과 잔금 중 어느 쪽의 납부 기한을 말씀하시나요?"
     if not heard:return "잘 듣지 못했습니다. 다시 말씀해 주시겠어요?"
-    call.numbers.listen(heard,pcm,24000)
+    call.numbers.listen(heard,pcm if local else b"",24000)
     call.heard=heard
     call.count=1
     call.index=2
@@ -81,8 +84,14 @@ class Call:
         self.pcm.extend(pcm)
         return t
 
+    def voice(self,text):
+        return synth(text,self.project.p["profile"])
+
+    def answer(self,pcm,row):
+        return respond(self.project,pcm,row)
+
     async def say(self,text):
-        audio=await asyncio.to_thread(synth,text,self.project.p["profile"])
+        audio=await asyncio.to_thread(self.voice,text)
         self.speaking=True
         row=self.append(0,text,b"")
         row.update(sources=[{k:r.get(k) for k in ("name","place","version","text")} for r in self.project.evidence],cut=True)
@@ -148,7 +157,7 @@ class Call:
             pcm=upsample(raw)
             row=self.append(1,"[미인식]",pcm)
             self.pcm.extend(bytes(9600))
-            text=await asyncio.to_thread(respond,self.project,pcm,row)
+            text=await asyncio.to_thread(self.answer,pcm,row)
             self.misses=self.misses+1 if row["text"]=="[미인식]" else 0
             reason=handoff.decision(row["text"],text,self.project,self.misses)
             if reason:return await self.escalate(reason)
@@ -270,6 +279,8 @@ class Receiver:
 def install(app):
     hub=Receiver(app)
     app.state.phone=hub
+    import kat_phone
+    kat_phone.install(app)
     app.router.add_event_handler("startup",hub.start)
     app.router.add_event_handler("shutdown",hub.stop)
     path="/project-options/{pid}/customer-calls/settings"

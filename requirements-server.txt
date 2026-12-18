@@ -1,0 +1,10 @@
+# Shared server (infra/): phone calls with Naver speech. No local speech or language models.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.34,<1
+numpy>=2,<3
+webrtcvad-wheels==2.0.14
+tzdata>=2025.2
+pypdf>=7,<8
+openpyxl>=3.1,<4
+python-docx>=1.2,<2
+defusedxml>=0.7,<1

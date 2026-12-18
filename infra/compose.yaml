@@ -1,0 +1,36 @@
+# Server only. infra/install.sh copies this next to the Dockerfile and the sources.
+# The service name must stay unique on the shared network: never call it `api`.
+name: answerly
+services:
+  answerly-phone:
+    image: answerly-phone:server
+    build: .
+    env_file: /opt/answerly/secrets/env   # Naver keys and CG_KAT_PROJECT, written by install.sh
+    environment:
+      CG_KAT_SECRET_FILE: /run/answerly/kat-secret
+    volumes:
+      - /opt/answerly/secrets:/run/answerly:ro
+      - /opt/answerly/data:/srv/answerly/data   # policy DB, call history, recordings
+    # The management pages only answer on a local address. Reach them with an SSH tunnel
+    # (Open-Answerly-Admin.cmd); nginx forwards nothing but /phone/.
+    ports: ["127.0.0.1:8017:8017"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    init: true
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8017/policy-auth/status', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    networks: [platform]
+networks:
+  platform:
+    external: true
+    name: dp-platform_platform
