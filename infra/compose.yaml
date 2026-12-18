@@ -8,11 +8,13 @@ services:
     env_file: /opt/answerly/secrets/env   # Naver keys and CG_KAT_PROJECT, written by install.sh
     environment:
       CG_KAT_SECRET_FILE: /run/answerly/kat-secret
+      # The one address nginx serves the management pages on. Sign-in is required there, and
+      # the first administrator can only be registered through the local port below.
+      CG_PUBLIC_HOST: answerly.dplab.co.kr
     volumes:
       - /opt/answerly/secrets:/run/answerly:ro
       - /opt/answerly/data:/srv/answerly/data   # policy DB, call history, recordings
-    # The management pages only answer on a local address. Reach them with an SSH tunnel
-    # (Open-Answerly-Admin.cmd); nginx forwards nothing but /phone/.
+    # Local port for the SSH tunnel (Open-Answerly-Admin.cmd): first administrator, emergencies.
     ports: ["127.0.0.1:8017:8017"]
     read_only: true
     tmpfs: [/tmp]

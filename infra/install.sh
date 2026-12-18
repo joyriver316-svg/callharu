@@ -106,7 +106,48 @@ ln -sfn "$rel" "$base/current"
 # Keep the three newest releases; the disk is small.
 ls -1d "$base"/releases/* | head -n -3 | xargs -r rm -rf
 
-if grep -Fq 'answerly-phone:8017' /opt/dp-platform/deploy/public-sites.conf; then
+conf=/opt/dp-platform/deploy/public-sites.conf
+nginx() { docker compose -f /opt/dp-platform/compose.server.yaml --project-directory /opt/dp-platform exec -T nginx nginx "$@"; }
+# Blocks written before the management pages went public answer 404 outside /phone/.
+if grep -Fq '# BEGIN answerly.dplab.co.kr' "$conf" && ! grep -Fq 'answerly_admin' "$conf"; then
+  backup=/var/backups/public-sites.conf.$(date +%Y%m%d-%H%M%S)
+  cp -a "$conf" "$backup"
+  if python3 - "$conf" "$backup.new" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+old = "    location / { return 404; }\n"
+new = """    # Management pages. The app requires sign-in and accepts them only on this host name.
+    location / {
+        set $answerly_admin http://answerly-phone:8017;
+        proxy_pass $answerly_admin;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        client_max_body_size 16m;
+    }
+"""
+blocks = [m for m in re.finditer(r"# BEGIN answerly\.dplab\.co\.kr\n.*?# END answerly\.dplab\.co\.kr\n", text, re.S)
+          if "listen 443 ssl;" in m[0]]
+if len(blocks) != 1 or blocks[0][0].count(old) != 1:
+    sys.exit("The Answerly nginx block is not the one Setup-Answerly-HTTPS.cmd wrote.")
+m = blocks[0]
+open(sys.argv[2], "w", encoding="utf-8", newline="\n").write(text[:m.start()] + m[0].replace(old, new) + text[m.end():])
+PY
+  then
+    cat "$backup.new" > "$conf"   # same inode: the file is bind-mounted into nginx
+    if nginx -t; then
+      nginx -s reload
+      echo "nginx now serves the management pages at https://answerly.dplab.co.kr/ (original: $backup)"
+    else
+      cat "$backup" > "$conf"
+      nginx -t
+      echo "WARNING: nginx rejected the management-page change; the original config is back."
+    fi
+  else
+    echo "WARNING: nginx was left as it is; the management pages stay closed."
+  fi
+  rm -f "$backup.new"
+fi
+if grep -Fq 'answerly-phone:8017' "$conf"; then
   code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --retry 5 --retry-delay 2 --retry-all-errors \
     --resolve answerly.dplab.co.kr:443:127.0.0.1 https://answerly.dplab.co.kr/phone/stream || true)
   echo "https://answerly.dplab.co.kr/phone/stream answers $code through nginx (426 is correct)."
@@ -114,4 +155,9 @@ else
   echo "nginx is not connected yet. Run Setup-Answerly-HTTPS.cmd once."
 fi
 free -m | sed -n '1,2p'
-echo "answerly-phone is running. Next: Open-Answerly-Admin.cmd to create the administrator and the project."
+setup=$(docker exec answerly-answerly-phone-1 python -c "import json,urllib.request; print(json.load(urllib.request.urlopen('http://127.0.0.1:8017/policy-auth/status',timeout=5))['setup'])" 2>/dev/null || true)
+if [ "$setup" = True ]; then
+  echo "answerly-phone is running. No administrator yet: run Open-Answerly-Admin.cmd to register one."
+else
+  echo "answerly-phone is running. Sign in at https://answerly.dplab.co.kr/"
+fi

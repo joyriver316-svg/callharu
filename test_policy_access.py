@@ -245,6 +245,34 @@ class Accounts(unittest.TestCase):
             self.req(url,dict(channel=channel,reset=True),owner)
             self.assertEqual(self.req(url,cookie=owner)[channel]["source"],"환경 변수")
 
+    def test_public_host(self):
+        host="answerly.test"
+        def call(path,data=None,origin="https://"+host,name=host):
+            req=Request(self.url+path,None if data is None else json.dumps(data).encode(),
+                        {"Host":name,"Content-Type":"application/json","X-CG-Policy":"1","Origin":origin})
+            try:
+                r=urlopen(req,timeout=12)
+            except HTTPError as err:
+                r=err
+            with r:
+                return r.status,r.headers.get("set-cookie") or ""
+        who=dict(login="owner",name="Owner",password="correct horse battery")
+        self.assertEqual(call("/policy-auth/status")[0],403)  # no public address unless configured
+        with patch.dict("os.environ",{"CG_PUBLIC_HOST":host}):
+            self.assertEqual(call("/policy-auth/status")[0],200)
+            self.assertEqual(call("/policy-auth/status",name="other.test")[0],403)
+            # The first administrator cannot be claimed from the internet.
+            self.assertEqual(call("/policy-auth/setup",who)[0],403)
+            self.req("/policy-auth/setup",who)
+            self.assertEqual(call("/policy-auth/login",who,origin="http://"+host)[0],403)
+            self.assertEqual(call("/policy-auth/login",who,origin=self.url)[0],403)
+            status,cookie=call("/policy-auth/login",who)
+            self.assertEqual(status,200)
+            self.assertIn("Secure",cookie)
+            self.assertIn("HttpOnly",cookie)
+            # The tunnel address keeps working next to the public one.
+            self.assertTrue(self.req("/policy-auth/login",who))
+
     def test_login_wait(self):
         auth="/policy-auth/"
         user=dict(login="labadmin",name="관리자",password=secrets.token_hex(2))

@@ -30,13 +30,13 @@ KAT Cloud의 미디어 스트림을 쓰면 Asterisk 없이 전화번호로 걸�
 
 ### 공용 서버(answerly.dplab.co.kr)에 올리기
 
-서버에는 전화 수신, 정책 관리, 통화 이력만 올립니다(`phone_server.py`, `requirements-server.txt`). 비교 실험실과 로컬 음성·언어 모델은 올리지 않으며 음성은 네이버를 사용합니다. 인터넷에는 `/phone/stream`만 열리고, 관리 화면은 SSH 터널로만 접속합니다.
+서버에는 전화 수신, 정책 관리, 통화 이력만 올립니다(`phone_server.py`, `requirements-server.txt`). 비교 실험실과 로컬 음성·언어 모델은 올리지 않으며 음성은 네이버를 사용합니다. 관리 화면(정책, 통화 이력)은 `https://answerly.dplab.co.kr/`에서 로그인해 사용합니다(`CG_PUBLIC_HOST`). 첫 관리자 계정은 인터넷에서 만들 수 없고 SSH 터널로만 등록합니다.
 
 | 순서 | 실행 | 하는 일 |
 |---|---|---|
 | 1 | `Setup-Answerly-Server.cmd` | 마지막 커밋을 서버로 보내 `answerly-phone` 컨테이너를 빌드하고 시작합니다. 처음 실행할 때 서버 터미널에서 KAT 서명 비밀값, 네이버 키, 프로젝트 번호를 묻습니다. 코드가 바뀌면 다시 실행합니다. |
 | 2 | `Setup-Answerly-HTTPS.cmd` | 한 번만 실행합니다. 공용 인증서에 도메인을 추가하고 nginx에 Answerly 블록을 추가합니다. |
-| 3 | `Open-Answerly-Admin.cmd` | 관리 화면을 이 PC의 `http://127.0.0.1:8017/`로 엽니다. 관리자 계정과 프로젝트를 만들고 정책을 적용합니다. |
+| 3 | `Open-Answerly-Admin.cmd` | 처음 한 번, SSH 터널로 `http://127.0.0.1:8017/`을 열어 관리자 계정(비밀번호 12자 이상)을 등록합니다. 이후에는 `https://answerly.dplab.co.kr/`에서 로그인해 프로젝트와 정책을 관리합니다. |
 
 서버의 자료는 `/opt/answerly/data`(정책 DB, 통화 이력, 녹음)와 `/opt/answerly/secrets`(비밀값)에 있습니다.
 

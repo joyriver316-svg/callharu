@@ -87,8 +87,7 @@ server {
     add_header X-Content-Type-Options nosniff always;
     # answerly-phone is looked up per request, so nginx starts even when it is not running.
     resolver 127.0.0.11 valid=30s;
-    # Phone calls: KAT Cloud opens one signed WebSocket per call. Nothing else is public;
-    # the management pages are reached through an SSH tunnel (Open-Answerly-Admin.cmd).
+    # Phone calls: KAT Cloud opens one signed WebSocket per call.
     location /phone/ {
         set $answerly_phone http://answerly-phone:8017;
         proxy_pass $answerly_phone;
@@ -99,18 +98,26 @@ server {
         proxy_read_timeout 900s;
         proxy_send_timeout 900s;
     }
-    location / { return 404; }
+    # Management pages. The app requires sign-in and accepts them only on this host name.
+    location / {
+        set $answerly_admin http://answerly-phone:8017;
+        proxy_pass $answerly_admin;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        client_max_body_size 16m;
+    }
 }
 # END answerly.dplab.co.kr
 HTTPS
 reload
 code() { curl -s -o /dev/null -w '%{http_code}' --max-time 10 --resolve "$domain:443:127.0.0.1" "https://$domain$1" || true; }
-# TLS and the new block work when the closed front page answers 404 over a verified handshake.
+# TLS and the new block work when the front page answers over a verified handshake
+# (307 with the service running, 502 without it; 000 means the handshake failed).
 for _ in $(seq 8); do
-  [ "$(code /)" = 404 ] && break
+  [ "$(code /)" != 000 ] && break
   sleep 2
 done
-test "$(code /)" = 404
+test "$(code /)" != 000
 trap - ERR
 # Other sites must still complete a verified TLS handshake with the new certificate.
 # Removing the Answerly blocks would not repair them, so report instead of rolling back.

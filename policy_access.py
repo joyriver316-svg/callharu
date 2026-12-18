@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import json
+import os
 import re
 import secrets
 import time
@@ -12,6 +13,11 @@ import policy_center as c
 import policy_recovery as recovery
 
 COOKIE="cg_policy_session"
+
+def public(request):
+    # CG_PUBLIC_HOST names the one HTTPS address a proxy may serve the management pages on.
+    host=os.getenv("CG_PUBLIC_HOST","").strip().lower()
+    return bool(host) and request.headers.get("host","").lower()==host
 session=ContextVar("policy_session",default=None)
 ROLES=("editor","approver","viewer")
 SCHEMA="""
@@ -115,12 +121,16 @@ def install(app,manager):
         path=request.url.path
         if not path.startswith(("/project-","/policy-auth")):
             return await call_next(request)
-        if request.headers.get("host") not in ("localhost:8017","127.0.0.1:8017","localhost:8016","127.0.0.1:8016","testserver") and not request.headers.get("host","").startswith("127.0.0.1:"):
+        online=public(request)
+        if not online and request.headers.get("host") not in ("localhost:8017","127.0.0.1:8017","localhost:8016","127.0.0.1:8016","testserver") and not request.headers.get("host","").startswith("127.0.0.1:"):
             return JSONResponse({"detail":"로컬 주소로 연결하세요."},status_code=403)
+        if online and path=="/policy-auth/setup":
+            # Otherwise whoever finds the address first becomes the administrator.
+            return JSONResponse({"detail":"첫 관리자는 서버에 직접 연결해 등록하세요."},status_code=403)
         key=session.set(digest(request.cookies.get(COOKIE,"")))
         try:
             if request.method not in ("GET","HEAD"):
-                if (request.headers.get("origin")!="http://"+request.headers["host"]
+                if (request.headers.get("origin")!=("https://" if online else "http://")+request.headers["host"]
                         or request.headers.get("x-cg-policy")!="1"):
                     raise HTTPException(403,"정책 관리센터에서 다시 요청하세요.")
             if path not in (*recovery.PUBLIC,"/policy-auth/status","/policy-auth/login","/policy-auth/setup"):
@@ -185,7 +195,7 @@ def install(app,manager):
                 if db.execute("SELECT 1 FROM accounts").fetchone():
                     raise HTTPException(409,"이미 관리자가 등록되어 있습니다.")
                 uid=db.execute("INSERT INTO accounts(login,name,secret,admin) VALUES(?,?,?,1)",
-                               (login,c.field(body.get("name"),50),password(pw,minimum=4))).lastrowid
+                               (login,c.field(body.get("name"),50),password(pw,minimum=12 if os.getenv("CG_PUBLIC_HOST") else 4))).lastrowid
             else:
                 failed=db.execute("SELECT * FROM failed WHERE login=?",(login,)).fetchone()
                 if failed and now-failed["started"]<300 and failed["hits"]>=6:
@@ -213,7 +223,7 @@ def install(app,manager):
             raise HTTPException(401,"아이디 또는 비밀번호를 확인하세요.")
         res=JSONResponse({"ok":True})
         res.set_cookie(COOKIE,token,max_age=28800,httponly=True,samesite="strict",
-                       secure=request.url.scheme=="https",path="/")
+                       secure=public(request) or request.url.scheme=="https",path="/")
         return res
 
     @app.post("/policy-auth/logout")
