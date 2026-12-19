@@ -117,7 +117,7 @@ def enqueue(db,did,event):
                 db.execute("""INSERT OR IGNORE INTO delivery_jobs(user,document,event,channel,state)
                   VALUES(?,?,?,?,?)""",(r["id"],did,event,ch,"대기" if ready(ch,db) else "서버 미설정"))
 
-def mail(address,code,event,cfg=None):
+def mail(address,code,event,cfg=None,*,receipt=None):
     get=env if cfg is None else cfg.get
     msg=EmailMessage()
     msg["From"]=get("SMTP_FROM")
@@ -127,6 +127,15 @@ def mail(address,code,event,cfg=None):
     if event=="비밀번호 재설정":
         msg.replace_header("Subject","[CallGuard] 비밀번호 재설정 인증번호")
         msg.set_content(f"비밀번호 재설정 인증번호는 {code}입니다. 10분 안에 입력하세요. 본인이 요청하지 않았다면 번호를 공유하지 마세요.")
+    if event=="사전 신청 수신 테스트":
+        msg.replace_header("Subject","[Answerly] 사전 신청 알림 테스트")
+        msg.set_content(f"관리번호 {code}\n사이트 · 알림 설정에서 뒤의 숫자 6자리를 10분 안에 입력해 주세요.")
+    if event=="사전 신청 접수":
+        msg.replace_header("Subject",f"[Answerly] 새 사전 신청 · {code}")
+        msg.set_content(f"무료 사전 신청이 접수되었습니다.\n관리번호 {code}\nAnswerly 내부 신청자 관리에서 확인하세요.")
+    if receipt:
+        msg.replace_header("Subject",receipt[0])
+        msg.set_content(receipt[1])
     host=get("SMTP_HOST")
     port=int(get("SMTP_PORT","587"))
     ctx=ssl.create_default_context()
@@ -141,7 +150,13 @@ def mail(address,code,event,cfg=None):
 class Temporary(Exception):
     pass
 
-def kakao(address,code,event,cfg=None):
+class Rejected(ValueError):
+    def __init__(self,reason):
+        self.reason=reason
+        super().__init__(reason)
+
+
+def kakao(address,code,event,cfg=None,*,receipt=False,schedule=None):
     get=env if cfg is None else cfg.get
     date=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     salt=secrets.token_hex(16)
@@ -149,7 +164,11 @@ def kakao(address,code,event,cfg=None):
     auth=f"HMAC-SHA256 apiKey={get('SOLAPI_KEY')}, date={date}, salt={salt}, signature={signature}"
     options=dict(pfId=get("SOLAPI_PF_ID"),templateId=get("SOLAPI_TEMPLATE_ID"),disableSms=True,
                  variables={"#{상태}":event,"#{관리번호}":code})
-    if event=="비밀번호 재설정":
+    if schedule:
+        options["variables"]={"#{상태}":event,"#{관리번호}":code,"#{상담일시}":schedule[0],"#{일정링크}":schedule[1]}
+    elif receipt:
+        options["variables"]={"#{안내문구}":event,"#{접수번호}":code}
+    elif event=="비밀번호 재설정":
         options["variables"]={"#{인증번호}":code}
     body=json.dumps({"messages":[dict(to=address,type="ATA",kakaoOptions=options)]}).encode()
     conn=http.client.HTTPSConnection("api.solapi.com",timeout=10)
@@ -160,10 +179,14 @@ def kakao(address,code,event,cfg=None):
         if response.status==429:
             raise Temporary()
         if not 200<=response.status<300:
-            raise ValueError("SOLAPI")
+            if receipt and response.status>=500:raise OSError()
+            raise Rejected(f"알림톡 요청 거부 (HTTP {response.status})")
         data=json.load(response)
         if data.get("failedMessageList") or data["groupInfo"]["count"]["registeredSuccess"]!=1:
-            raise ValueError("SOLAPI")
+            failures=data.get("failedMessageList") or [{}]
+            status=str(failures[0].get("statusCode",""))
+            suffix=f" ({status})" if status.isdigit() and len(status)<=6 else ""
+            raise Rejected("알림톡 등록 실패"+suffix+" · 승인 템플릿, 채널 및 잔액 확인")
     finally:
         conn.close()
 

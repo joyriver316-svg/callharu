@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 상담 역량 진단 · Answerly</title>
+<style>
+@font-face{font-family:Pretendard;src:url(/PretendardVariable.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--ink:#152f4b;--muted:#536b82;--blue:#2056bf;--teal:#00756b;--line:#dae4ef;--sub:#f3f7fc;--warn:#a45213}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fb;color:var(--ink);font:14px/1.5 Pretendard,"Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.018em;word-break:keep-all;overflow-wrap:anywhere}
+main{container-type:inline-size;max-width:1430px;margin:auto;padding:20px clamp(12px,2.2vw,32px) 36px}
+h1,h2,h3,p{margin:0}h1{font-size:23px;letter-spacing:-.04em}h2{font-size:16px}h3{font-size:14px}
+button,select,.action{font:inherit;font-size:13px;color:var(--ink);background:white;border:1px solid #ccdaeb;border-radius:7px;padding:6px 10px;min-height:34px;max-width:100%;cursor:pointer}
+button,.action{font-weight:650}button:disabled{opacity:.6;cursor:wait}button:hover,select:hover,.action:hover{border-color:#8caee7;color:var(--blue)}
+:focus-visible{outline:3px solid #94b8ff;outline-offset:2px}a{color:var(--blue);text-decoration:none;font-weight:650}a:hover{text-decoration:underline}
+.action{display:inline-flex;align-items:center;justify-content:center;gap:6px}.primary,.primary:hover{background:var(--blue);color:white;border-color:var(--blue)}
+.row,.tools,.tabs,.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row,.line{justify-content:space-between}.tools>*{min-width:0}
+#enterprise,#project{max-width:215px;text-overflow:ellipsis}header{margin-bottom:12px}
+.sub,small{font-size:12.5px;color:var(--muted);font-weight:450}
+section,.card,.block{background:white;border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+#filters{padding:10px 13px;margin-bottom:12px;gap:10px}
+.tabs{gap:2px;background:#e6eef8;padding:3px;border-radius:9px}
+.tabs button{border:0;background:transparent;color:var(--muted);padding:4px 12px;min-height:30px}
+.tabs button[aria-pressed=true]{background:white;color:#134cae;box-shadow:0 1px 4px #2144721a}
+#info{margin:0 2px 10px}
+#kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.card{padding:11px 14px}.card strong{font-size:24px;line-height:1.35;letter-spacing:-.035em}.card h3{font-size:13px;color:#425d76;font-weight:550}
+.card .line{margin:4px 0 2px}.card small{display:block}
+.pill{display:inline-flex;align-items:center;padding:2px 7px;border-radius:6px;background:#edf3fb;color:#476280;font-weight:650;font-size:12px;white-space:nowrap}
+.good{color:var(--teal)}.warn{color:var(--warn)}.pill.good{background:#e2f6f1}.pill.warn{background:#fff1de}
+.split{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(292px,1fr);gap:12px;margin-top:12px}
+.lower{grid-template-columns:minmax(265px,1fr) minmax(0,1.55fr)}
+section>.row:first-child{margin-bottom:10px}
+.scroller{overflow:auto;max-width:100%}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;white-space:nowrap}
+th,td{padding:8px 9px;border-bottom:1px solid #e7edf5}thead th{font-size:12px;color:var(--muted);background:var(--sub);font-weight:600}
+tr:last-child td{border-bottom:none}tbody tr:hover{background:#f6faff}td button{font-size:13px;min-height:22px;padding:0;background:none;border:0;color:var(--blue)}
+td small{font-size:12px}td.right,th.right{text-align:right}
+#breakdown{margin-top:9px}
+.bars{display:grid;gap:12px;margin-top:10px}.track{background:#eaf0f7;border-radius:4px;height:7px;overflow:hidden}.fill{background:#819dc9;border-radius:4px;display:block;height:100%}.after{background:#00887e}.before{background:#94abc9}
+.bars .line{font-size:13px;margin-bottom:4px}.legend{display:flex;gap:12px;align-items:center;font-size:12px;color:var(--muted)}.legend i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:4px}
+#trend{max-height:248px;overflow:auto;padding-right:4px}.double{display:grid;gap:4px}
+#breakdown button{background:#fff4e9;color:#925207;border:0;min-height:22px;padding:2px 7px;margin-left:6px;font-size:12px}#trendMetric,#causePhase{font-size:12px;padding:3px 6px;min-height:28px}
+#causes button{display:block;width:100%;background:white;text-align:left;padding:5px 0;font-weight:550;border:0}
+#causes button:hover .fill{background:var(--blue)}
+details{border-top:1px solid var(--line);padding:9px 0}details:first-child{border:0}
+summary{cursor:pointer;font-weight:650;font-size:13px}summary .pill{margin:0 6px;vertical-align:middle}summary small{float:right}
+details p{margin:7px 0;font-size:13px;color:#435d78}
+#recommendations{max-height:320px;overflow:auto;padding-right:4px}
+.note{padding:9px 11px;border-radius:8px;background:#f0f6ff;color:#264e80;margin:8px 0;font-size:13px}
+.blank{padding:22px 10px;text-align:center;color:var(--muted);font-size:13px}
+#empty{text-align:center;padding:44px 15px}#empty p{color:var(--muted);margin:7px 0 14px}
+#status:not(:empty){margin-bottom:12px}
+#rules{margin-top:12px;padding:10px 15px}
+#rules ul{margin:8px 0;padding-left:18px;color:var(--muted);font-size:13px}
+dialog{width:min(760px,96vw);max-height:86dvh;border:0;border-radius:14px;padding:16px;color:var(--ink);box-shadow:0 8px 42px #152b461c}
+dialog::backdrop{background:#10294266}
+dialog .row{margin-bottom:10px}
+#drillBody{max-height:65dvh;overflow:auto}#drillBody p{margin:4px 0;font-size:13px}#drillBody article{padding:11px 0;border-top:1px solid var(--line)}
+#drillBody .sub{margin-bottom:6px}
+[hidden]{display:none!important}
+@container(max-width:995px){.split,.lower{grid-template-columns:1fr}#trend .bars{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.card strong{font-size:21px}}
+@container(max-width:760px){#kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:10px}section{padding:12px}.card small{font-size:12px}#enterprise,#project{flex:1;max-width:calc(50% - 5px)}#filters .tools{width:100%}#filters .tabs{flex-wrap:nowrap}h1{font-size:21px}header>.tools{width:100%}header>.tools a{flex:1}#status{font-size:13px}}
+@container(max-width:460px){#filters .tabs{width:100%}.tabs button{flex:1;padding:4px 6px}th,td{padding:7px}.line{gap:4px}.card strong{font-size:20px}#kpis{gap:7px}.pill{font-size:11px}summary small{float:none;display:block;margin-left:17px}}
+@container(max-width:570px){
+ #selectors{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:6px}
+ #enterprise,#project{width:100%;max-width:100%}
+ #testFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%}
+ #testFilters select{padding:4px 5px;width:100%;font-size:12px}
+ #filters{padding:9px}#kpis .card{padding:9px}
+ #kpis .card small{font-size:11.5px;letter-spacing:-.03em}
+ #kpis .line{margin:1px 0}#scope{font-size:12px}
+ #matrix td,#matrix th{font-size:12px;padding:7px 5px}#matrix td button{font-size:12px}
+ #matrix th:nth-child(4),#matrix td:nth-child(4){white-space:normal;min-width:64px}
+ #matrix td:nth-child(4){font-size:11px}
+ #matrix .pill{padding:1px 4px}summary small{display:inline;margin-left:5px}
+}
+</style>
+</head>
+<body><main>
+<script src="/sidebar.js"></script>
+<header class="row">
+<div><h1>AI 상담 역량 진단</h1><p class="sub" id="subtitle">어떤 상담에서 막혔는지 확인하고 정책과 답변을 보완하세요.</p></div>
+<div class="tools" id="links"><a id="policies" class="action" href="/policies">상담 AI 관리</a><a class="action primary" id="training" href="/">유형별 시험 시작 ↗</a></div>
+</header>
+<div class="block row" id="filters" hidden>
+<div class="tools" id="selectors">
+<select id="enterprise" aria-label="기업"></select><select id="project" aria-label="상담 프로젝트"></select>
+<select id="period" aria-label="기간"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="90">최근 90일</option><option value="365">최근 1년</option></select>
+<button id="refresh">새로고침</button>
+</div>
+<div class="tabs"><button id="calls">고객 상담</button><button id="tests">모의 시험</button></div>
+</div>
+<div id="status" role="status" aria-live="polite"></div>
+<div id="info" class="row sub" hidden><span id="scope"></span>
+<div class="tools" id="testFilters">
+<select id="origin" aria-label="시험 출처"><option value="">모든 시험</option><option value="lab">화면에서 실행</option><option value="isolated">격리 환경 시험</option></select>
+<select id="round" aria-label="상담 단계"><option value="">신규 + 재문의</option><option value="0">신규 상담</option><option value="1">동일 민원 재문의</option></select>
+<select id="persona" aria-label="고객 유형"><option value="">전체 유형</option></select>
+</div></div>
+<section id="empty" hidden><h2 id="emptyTitle"></h2><p id="emptyText"></p><a id="emptyLink" class="action primary"></a></section>
+<div id="content" hidden>
+<div id="kpis"></div>
+<div class="split">
+<section>
+<div class="row"><h2 data-help-topic="유형별 결과"><span id="listTitle"></span></h2><small id="listNote"></small></div>
+<div class="scroller"><table id="matrix"></table></div>
+<div id="breakdown" class="sub"></div>
+</section>
+<section>
+<div class="row"><h2 data-help-topic="개선 추이"><span id="trendTitle">개선 추이</span></h2><select id="trendMetric" aria-label="추이 지표"><option value="solved">자체 해결률</option><option value="satisfied">고객 만족률</option><option value="weak">보완 필요율</option><option value="transfer">적정 이관 안내율</option><option value="policy">정책 준수율</option></select></div>
+<div class="legend" id="legend"><span><i class="before"></i>학습 전</span><span><i class="after"></i>학습 후</span></div>
+<div id="trend"></div><p class="sub" id="trendNote"></p>
+</section>
+</div>
+<div class="split lower">
+<section><div class="row"><h2>미해결 원인 후보</h2><div class="tools"><select id="causePhase" aria-label="원인과 정책 추천 비교 단계"><option value="after">학습 후</option><option value="before">학습 전</option></select><small id="causeNote"></small></div></div><div id="causes"></div><p class="sub" id="causeHelp"></p></section>
+<section><div class="row"><h2>정책 보완 추천</h2><small id="rank"></small></div><div id="recommendations"></div>
+<p class="sub">적용 중인 문구와 대조한 추천입니다. 실제 조건은 담당자가 검토해 등록하세요.</p></section>
+</div></div>
+<details class="block" id="rules" hidden><summary>진단 기준과 데이터 범위</summary>
+<ul>
+<li>고객 상담은 통화 이력에서 확인 필요·처리 중 상태를 미처리로 분류합니다. 유형은 발화에 나타난 요청 방식의 추정치이며 성격을 확정하지 않습니다.</li>
+<li>모의 시험은 취약점 자동 재훈련을 실행하고 같은 프로젝트·정책 버전·고객 유형·회차·첫 질문이 일치하는 전후 통화를 비교합니다. 최초 안내와 종료 인사를 뺀 재생 간격을 사용합니다.</li>
+<li>모의 만족은 고객 AI의 해결 수용, 자체 해결은 이관이 불필요하고 정책 점검도 통과한 수용 건입니다. 적정 이관은 이관이 필요한 상담에서 직원 확인 또는 연결 한계를 안내한 비율입니다. 실제 연결 성공을 측정하지 않습니다.</li>
+<li>문맥 점수는 재질문·모순·누락을, 정책 준수는 잔금 기한·인용 쪽수·예외 승인 및 이관 안내를 제한적으로 점검합니다. 미평가는 분모에서 제외합니다. 대시(—)는 측정값이 없다는 뜻입니다.</li>
+<li>보완 필요율은 재훈련할 안내가 하나 이상 발견된 통화 비율입니다. 음성 인식 후보는 별도로 표시합니다. 원인과 추천은 표현 및 등록 문구의 일치 여부로 추정하며 통화 한 건에 여러 항목이 있을 수 있습니다.</li>
+</ul></details>
+<dialog id="drill" aria-labelledby="drillTitle"><div class="row"><h2 id="drillTitle"></h2><button id="closeDrill">닫기 ×</button></div><div id="drillBody"></div></dialog>
+</main><script src="/diagnosis.js"></script><script src="/feature-help.js"></script></body></html>

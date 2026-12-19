@@ -30,3 +30,6 @@ parking_noise_samples/
 /meter-example.json
 /parking-ab.json
 /parking-abc.json
+
+/tmp/pdfs/
+/output/pdf/Answerly-plan.pdf

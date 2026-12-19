@@ -50,6 +50,7 @@
   ["/stream?mode=direct", "내 목소리로 상담 테스트", "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-6 4z M8 9h8m-8 4h5"],
   ["/stream", "AI 모의 통화", "M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"],
   ["http://127.0.0.1:8016", "로컬 모의 통화 ↗", "M6 3H3c0 10 8 18 18 18v-5l-5-2-2 2a17 17 0 0 1-6-6l2-2-2-5z"],
+  ["/diagnosis", "AI 상담 역량 진단", "M3 21V3m0 18h18M7 17v-4m5 4V9m5 8V5M6 9l5-5 3 1 5-3"],
   ["/quality", "상담 품질 평가", "M8 4H5v17h14V4h-3 M9 2h6v4H9z M8 13l3 3 5-6"],
   ["/training", "협상 자동 훈련", "M3 18l6-6 4 4 8-10m-7 0h7v7"],
   ["/recordings", "녹음 분석", "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4m-4 0h8"],
@@ -62,7 +63,7 @@
  open.innerHTML=icon('M3 6h18M3 12h18M3 18h18')
  veil.className='cg-veil'
  side.innerHTML='<div class="cg-brand"><a href="/operations" class="cg-home" aria-label="CallGuard AI Lab 홈">CallGuard <span>AI Lab</span></a><button type="button" aria-label="메뉴 접기" title="메뉴 접기">'+icon('M3 4h18v16H3z M9 4v16m7-11-3 3 3 3')+'</button></div>'+
-  links.map(([url,label,d],i)=>({0:'<div class="cg-group">운영 관리</div>',5:'<div class="cg-group">상담 AI</div>',9:'<div class="cg-group">분석 및 개선</div>',13:'<div class="cg-group">시스템 관리</div>'}[i]||'')+'<a href="'+url+'">'+icon(d)+'<span>'+label+'</span></a>').join('')+
+  links.map(([url,label,d],i)=>({0:'<div class="cg-group">운영 관리</div>',5:'<div class="cg-group">상담 AI</div>',9:'<div class="cg-group">분석 및 개선</div>',14:'<div class="cg-group">시스템 관리</div>'}[i]||'')+'<a href="'+url+'">'+icon(d)+'<span>'+label+'</span></a>').join('')+
   '<div class="cg-status" id="api">서버 확인 중</div>'
  if(localLab){
   for(const a of side.querySelectorAll('a[href^="/"]'))a.href='http://127.0.0.1:8017'+a.getAttribute('href')

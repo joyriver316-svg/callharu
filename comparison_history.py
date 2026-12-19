@@ -4,6 +4,7 @@ from datetime import date
 import re
 from fastapi import HTTPException
 import call_privacy
+import diagnosis
 
 SCHEMA="""
 CREATE TABLE IF NOT EXISTS comparison_calls(
@@ -14,6 +15,8 @@ CREATE TABLE IF NOT EXISTS comparison_calls(
  UNIQUE(project,operator,ticket,round,engine));
 CREATE INDEX IF NOT EXISTS comparison_history ON comparison_calls(project,operator,category,id);
 """
+
+SCHEMA+=diagnosis.SCHEMA
 
 def scope(db,pid):
     import policy_center as c
@@ -169,5 +172,6 @@ def transcript(pid:int,ticket:str):
         return [dict(dict(r),dialogue=json.loads(r["dialogue"])) for r in rows]
 
 def install(app):
+    diagnosis.install(app)
     app.get("/project-options/{pid}/test-history")(listing)
     app.get("/project-options/{pid}/test-history/{ticket}")(transcript)

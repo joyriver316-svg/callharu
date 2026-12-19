@@ -186,7 +186,7 @@ main h1{font-size:24px;margin:14px 0}
 <small>모든 값은 가상으로 입력하세요. 실제 인증·승인·환불은 실행되지 않습니다. 완료한 비교 실험의 전사와 정책은 이 PC에 저장됩니다.</small>
 </fieldset></div>
 <div id="personaBox" hidden>
-<div class="row"><strong>고객 유형별 자동 시험</strong><small>로컬 음성 · 외부 API 비용 없음</small></div>
+<div class="row"><strong>고객 유형별 자동 시험</strong><a id="diagnosisLink" href="/diagnosis">AI 상담 역량 진단 →</a></div>
 <div class="pTools">
 <label>고객 유형<select id="persona"><option value="all">전체 5개 유형</option><option value="rational">합리형</option><option value="benefit">혜택 추구형</option><option value="proof">근거 확인형</option><option value="upset">불만 표출형</option><option value="human">담당자 요청형</option></select></label>
 <label>추가 협상 한도<select id="practiceLimit"><option value="0">없음</option><option value="1" selected>1회</option><option value="2">2회</option><option value="3">3회</option></select></label>
@@ -726,6 +726,7 @@ function controls(){
  $('caseForm').disabled=busy
  for(const id of ['scenario','limit','context','listen','sample','export','local','both','openai','hybrid','auto'])$(id).disabled=busy
  $('personaBox').hidden=$('trialBox').hidden=!selected()
+ $('diagnosisLink').href='/diagnosis?source=tests&project='+(selected()?.id||'')
  $('targeted').disabled=$('practiceRun').disabled=$('persona').disabled=$('cycles').disabled=$('practiceLimit').disabled=busy
  $('trialRun').disabled=$('smartRun').disabled=$('trialPriority').disabled=busy
  $('sample').disabled=busy||!!selected()
@@ -836,6 +837,7 @@ async function runPersonas(base,kinds,cycles,onResult,onProgress){
  const uid=()=>crypto.randomUUID().replaceAll('-','')
  const total=cycles*kinds.length*4
  const plans=new Map(kinds.map(k=>[k,new Set()]))
+ const series=uid()
  const targeted=$('targeted').checked
  let index=0
  for(let cycle=1;cycle<=cycles;cycle++)for(const persona of kinds){
@@ -847,7 +849,7 @@ async function runPersonas(base,kinds,cycles,onResult,onProgress){
     const test={kind:prior?'repeat':'new',prior,id,batch:uid(),fields:{...base.test.fields}}
     const c={...base,test,persona,phase,targeted,drills:targeted&&phase==='after'?[...plans.get(persona)]:[],selection:'practice',natural:false,native:false,fixedFirst:false,judgeOutcome:true,
       goal:prior?'':base.goal,autonomous:!openings[prior],question:openings[prior]||'고객 AI 자동 질문'}
-    const row={persona,phase,cycle,prior,id,number:++index,total}
+    const row={persona,phase,cycle,prior,id,series,number:++index,total}
     onProgress(row)
     const r=runs.auto={turns:[],scores:[],config:JSON.stringify(c)}
     render()
@@ -939,7 +941,7 @@ function practiceSummary(){
  $('practiceReport').hidden=!practiceRows.length
  $('practiceSave').disabled=!practiceRows.length
 }
-function storePractice(row,run){
+async function storePractice(row,run){
  practiceRows.push(row)
  const blob=clip(run.turns)
  const line=document.createElement('div'),info=document.createElement('span'),btn=document.createElement('button')
@@ -954,6 +956,17 @@ function storePractice(row,run){
  line.append(info,btn);$('practiceLog').prepend(line)
  $('practiceProgress').value=row.number
  practiceSummary()
+ if(row.targeted){
+  const {id,series,cycle,targeted,gaps,quality}=row
+  const {policy,transfer,needs}=row.audit
+  try{
+   const saved=await fetch('/project-options/'+selected().id+'/diagnosis',{method:'POST',
+    headers:{'Content-Type':'application/json','X-CG-Policy':'1'},signal:AbortSignal.timeout(6000),
+    body:JSON.stringify({id,series,cycle,targeted,number:row.prior+1,gaps,quality,policy,transfer,needs})})
+   row.diagnosed=saved.ok&&(await saved.json()).saved===true
+  }catch{row.diagnosed=false}
+  if(!row.diagnosed)detail.textContent+=' · 역량 진단 저장 실패'
+ }
 }
 function practiceStatus(text){
  $('practiceState').hidden=false
@@ -979,7 +992,7 @@ $('practiceRun').onclick=async()=>{
   await runPersonas(base,kinds,cycles,storePractice,r=>{
     practiceStatus(r.number+' / '+r.total+'통 진행 중 · '+personaKinds[r.persona][0]+' · '+r.cycle+'회차 · '+phaseName(r.phase)+' · '+caseName(r.prior))
   })
-  practiceStatus((cancel?'중단':'완료')+' · '+practiceRows.length+'통 저장'+(practiceRows.length&&!practiceRows[0].targeted&&!practiceRows.some(r=>r.patterns.length)?' · 현재 적용된 관리자 학습 표현이 없어 양쪽 조건이 동일합니다.':'')+(!$('listen').checked?' · 재생을 꺼서 발화 간격은 측정하지 않았습니다.':''))
+  practiceStatus((cancel?'중단':'완료')+' · '+practiceRows.length+'통 저장'+(practiceRows.some(r=>r.diagnosed===false)?' · 역량 진단 저장 실패 '+practiceRows.filter(r=>r.diagnosed===false).length+'건':'')+(practiceRows.length&&!practiceRows[0].targeted&&!practiceRows.some(r=>r.patterns.length)?' · 현재 적용된 관리자 학습 표현이 없어 양쪽 조건이 동일합니다.':'')+(!$('listen').checked?' · 재생을 꺼서 발화 간격은 측정하지 않았습니다.':''))
  }catch(e){practiceStatus('시험 중단 · '+e.message+' · '+practiceRows.length+'통 저장')}
  finally{practicing=busy=false;controls();render()}
 }
@@ -1056,7 +1069,13 @@ for(const id of ['goal','autoQuestion','projectQuestion','projectLimit','fixedFi
 busy=true;controls()
 Promise.all([fetch('/status').then(r=>r.json()),loadOptions()]).then(([d])=>{
  configured=d.configured;$('api').dataset.ok=configured;model=d.model;$('api').textContent=configured?'API 키 설정됨':'API 키 미설정'
- busy=false;projectChanged();if(!selected()&&!location.search.includes('ticket='))sample()
+ busy=false;projectChanged()
+ if(selected()&&location.hash==='#personaBox'){
+  const kind=new URLSearchParams(location.search).get('persona')
+  if(Object.hasOwn(personaKinds,kind)){$('persona').value=kind;practiceHint()}
+  $('personaBox').scrollIntoView({block:'center'})
+ }
+ if(!selected()&&!location.search.includes('ticket='))sample()
 }).catch(e=>{busy=false;controls();render();$('msg').textContent=e.message})
 </script><script src="/feature-help.js"></script></html>
 
