@@ -30,3 +30,6 @@ parking_noise_samples/
 /meter-example.json
 /parking-ab.json
 /parking-abc.json
+
+# TLS certificate and private key: never commit
+인증서/

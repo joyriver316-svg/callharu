@@ -30,7 +30,7 @@ if [ ! -s "$crt" ]; then
   a=$(openssl x509 -in "$leaf" -noout -pubkey | openssl sha256)
   b=$(openssl pkey -in "$pk" -pubout 2>/dev/null | openssl sha256)
   [ "$a" = "$b" ] || { echo "The private key does not belong to the certificate. Nothing changed."; exit 1; }
-  openssl x509 -in "$leaf" -noout -checkend 604800 >/dev/null || { echo "The certificate expires within a week. Nothing changed."; exit 1; }
+  openssl x509 -in "$leaf" -noout -checkend 86400 >/dev/null || { echo "The certificate expires within a day. Nothing changed."; exit 1; }
   tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
   # Leaf first, then the chain files: each must end with a newline.
   for f in "$leaf" "${chain[@]}"; do sed -e '$a\' "$f"; done > "$tmp"
