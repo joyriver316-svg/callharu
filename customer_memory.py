@@ -45,10 +45,15 @@ class Memory:
         else:
             order=["근거 요청","대안 협상"]
         self.current=next((s for s in [*order,*STRATEGIES] if s not in self.moves),"최종 확인")
+        from customer_personas import strategy
+        self.current=strategy(call,self.current)
         self.moves.append(self.current)
 
     def negotiate(self,call):
         """Resolve a clear next move locally. Leave ambiguous requests to the model."""
+        from customer_personas import probe
+        follow=probe(call,self.current)
+        if follow and not self.duplicate(call,follow):return follow
         topics=goal_terms(self.goal+" "+call.question)
         if not topics or not call.heard:
             return

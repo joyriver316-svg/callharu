@@ -94,7 +94,7 @@ def recognize(pcm, rate=24000):
 
 
 class Call(phone.Call):
-    def voice(self, text):
+    def voice(self, text, profile=None):
         return speak(text) if naver_voice.configured() else super().voice(text)
 
     def answer(self, pcm, row):

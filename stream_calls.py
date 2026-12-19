@@ -452,12 +452,29 @@ class Session:
             event=await self.ws.receive()
             if event["type"]=="websocket.disconnect":
                 return
+            room=getattr(self,"room",None)
+            if room and room.peer:
+                if event.get("bytes"):
+                    with contextlib.suppress(WebSocketDisconnect,RuntimeError,OSError):
+                        await room.route(1,event["bytes"])
+                elif event.get("text"):
+                    control=json.loads(event["text"])
+                    if control["type"]=="stop":return
+                    if control["type"]=="commit":room.flush(1)
+                    if control["type"]=="operatorCut" and control.get("id") in self.turns:
+                        self.heard_until(control["id"],int(control["samples"]))
+                continue
             if event.get("bytes") is not None:
                 buf=event["bytes"]
                 if self.talking and self.mic_bytes+len(buf)<=720000:
                     self.mic_bytes+=len(buf)
                     if self.adaptive:
                         self.raw_mic.extend(buf)
+                        if hasattr(self,"dialogue") and self.mic_bytes>=self.next_meter:
+                            from voice_delivery import acoustic
+                            self.next_meter=self.mic_bytes+24000
+                            cues=await asyncio.to_thread(acoustic,bytes(self.raw_mic[-48000:]))
+                            if cues:await self.ws.send_json(dict(type="voiceMeter",token=self.mic_token,cues=cues))
                         if self.preview:
                             continue
                     elif not self.meter.exhausted:
@@ -471,6 +488,12 @@ class Session:
                             self.audio_buf.clear()
                             if partial and hasattr(self,"dialogue"):
                                 self.dialogue.observe(partial)
+                                from conversation_review import signal,compact
+                                hint=signal(compact(partial),None)
+                                if hint!=self.last_hint:
+                                    self.last_hint=hint
+                                    if room:room.hint=hint+" · 잠정"
+                                    await self.ws.send_json(dict(type="emotionHint",token=self.mic_token,cue=hint))
                             if self.probing:
                                 await self.check_floor(partial)
                             if not self.adaptive and not self.prediction and not self.meter.exhausted:
@@ -529,7 +552,9 @@ class Session:
                 self.asr=None
                 self.audio_buf=bytearray()
                 self.raw_mic=bytearray()
+                self.next_meter=24000
                 self.mic_token=cmd.get("token")
+                self.last_hint=None
                 self.guess=""
                 if not self.adaptive:
                     self.prediction=None

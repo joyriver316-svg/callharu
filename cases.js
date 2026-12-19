@@ -161,7 +161,7 @@ function comparisonCases(){
   try{
    const rows=await fetchTests(ref.id)
    if(ref!==prior)return
-   $('priorText').textContent=rows.map(r=>r.round+'차 · '+r.engine+' · 정책 v'+r.revision+' · '+r.created+'\n'+r.dialogue.map(t=>(t.role?'고객':'상담')+'　'+t.text).join('\n')).join('\n\n')
+   $('priorText').textContent=rows.map(r=>r.round+'차 · '+r.engine+' · 정책 v'+r.revision+' · '+r.created+'\n'+r.dialogue.map(t=>(t.role?'고객':'상담')+'　'+t.text+(t.role&&t.outcome?'　['+t.outcome.action+' · '+t.outcome.reason+']':'')).join('\n')).join('\n\n')
   }catch(e){if(ref===prior)$('priorText').textContent=e.message}
  }
  function values(){
@@ -237,7 +237,7 @@ function comparisonCases(){
   if(!selected())history=caseList
   const old=picker.value
   picker.replaceChildren()
-  for(const h of history)picker.add(new Option(selected()?h.created.slice(2,16)+' · '+h.question.slice(0,35)+' · '+h.n+'회 · '+h.id.slice(0,11):ticketName(h)+' · '+h.title+' · '+h.snapshot.form.customer+' / '+h.snapshot.form.transaction+' · '+h.n+'회',h.id))
+  for(const h of history)picker.add(new Option(selected()?h.created.slice(2,16)+' · '+(h.phase?personaKinds[h.persona][0]+' '+phaseName(h.phase)+' · ':'')+h.question.slice(0,35)+' · '+h.n+'회 · '+h.id.slice(0,11):ticketName(h)+' · '+h.title+' · '+h.snapshot.form.customer+' / '+h.snapshot.form.transaction+' · '+h.n+'회',h.id))
   if(history.some(x=>String(x.id)===old))picker.value=old
   if(!history.length)picker.add(new Option('완료한 상담이 없습니다',''))
   picker.disabled=!history.length

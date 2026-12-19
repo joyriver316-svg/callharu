@@ -13,7 +13,7 @@ import call_privacy as privacy
 import phone_handoff as handoff
 
 log=logging.getLogger(__name__)
-NOTICE="인공지능 상담입니다. 개인정보는 말씀하지 말아 주세요."
+NOTICE="인공지능 상담이며 담당자가 참여할 수 있습니다. 개인정보는 말씀하지 말아 주세요."
 
 async def frame(reader):
     kind,n=struct.unpack("!BH",await reader.readexactly(3))
@@ -84,14 +84,18 @@ class Call:
         self.pcm.extend(pcm)
         return t
 
-    def voice(self,text):
-        return synth(text,self.project.p["profile"])
+    def voice(self,text,profile=None):
+        return synth(text,profile or self.project.p["profile"])
 
     def answer(self,pcm,row):
         return respond(self.project,pcm,row)
 
     async def say(self,text):
-        audio=await asyncio.to_thread(self.voice,text)
+        profile=self.project.p["profile"]
+        if self.turns and self.turns[-1]["role"] and getattr(self,"reply_speed",None):
+            profile=dict(profile,speed=self.reply_speed)
+            self.reply_speed=None
+        audio=await asyncio.to_thread(self.voice,text,profile)
         self.speaking=True
         row=self.append(0,text,b"")
         row.update(sources=[{k:r.get(k) for k in ("name","place","version","text")} for r in self.project.evidence],cut=True)
@@ -110,6 +114,27 @@ class Call:
             self.speaking=False
             self.pcm.extend(bytes(9600))
 
+    def operator_available(self):
+        return not self.speaking and not self.pending and self.queue.empty()
+
+    async def operator_mode(self,on):
+        self.outgoing=bytearray()
+
+    async def operator_voice(self,pcm):
+        import numpy as np
+        self.outgoing.extend(pcm)
+        while len(self.outgoing)>=960:
+            frame=np.frombuffer(bytes(self.outgoing[:960]),dtype="<i2")
+            del self.outgoing[:960]
+            part=frame.reshape(-1,3).mean(axis=1).astype("<i2").tobytes()
+            self.writer.write(struct.pack("!BH",16,len(part))+part)
+            await self.writer.drain()
+
+    def operator_record(self,role,pcm,uid):
+        row=self.append(role,"[미인식]",pcm)
+        row["operator"]=uid
+        return row
+
     async def listen(self):
         import webrtcvad
         vad=webrtcvad.Vad(2)
@@ -123,6 +148,20 @@ class Call:
                 if data==b"0":self.queue.put_nowait(None)
                 continue
             if kind!=16 or len(data)%2:raise ValueError("expected slin8")
+            if self.room.peer:
+                lead.clear()
+                buf.clear()
+                for i in range(0,len(data),320):
+                    part=data[i:i+320]
+                    if len(part)==320 and vad.is_speech(part,8000):quiet=0
+                    elif not self.room.buffers[1]:continue
+                    else:quiet+=1
+                    with suppress(RuntimeError,OSError):
+                        await self.room.route(1,upsample(part))
+                    if quiet>=28:
+                        self.room.flush(1)
+                        quiet=0
+                continue
             if self.speaking:
                 lead.clear()
                 buf.clear()
@@ -149,10 +188,19 @@ class Call:
             recorded=privacy.days(db,self.project.p["company"])>0
         notice="이 통화는 녹음되고 상담 기록으로 저장됩니다." if recorded else "상담 내용은 문자로 저장됩니다."
         await self.say(self.project.p["greeting"]+" "+notice+" "+NOTICE)
+        self.room.line("상담 AI",self.project.p["greeting"])
         for _ in range(24):
-            raw=await asyncio.wait_for(self.queue.get(),50)
+            self.room.ready=True
+            while True:
+                try:
+                    raw=await asyncio.wait_for(self.queue.get(),50)
+                    break
+                except asyncio.TimeoutError:
+                    if not self.room.peer:raise
+            self.room.ready=False
             if raw is None:
                 self.append(1,"[0번 · 상담원 연결 요청]",bytes(9600))
+                self.room.exchange("상담원 연결 요청","")
                 return await self.escalate("고객 요청")
             pcm=upsample(raw)
             row=self.append(1,"[미인식]",pcm)
@@ -160,7 +208,16 @@ class Call:
             text=await asyncio.to_thread(self.answer,pcm,row)
             self.misses=self.misses+1 if row["text"]=="[미인식]" else 0
             reason=handoff.decision(row["text"],text,self.project,self.misses)
-            if reason:return await self.escalate(reason)
+            if reason:
+                self.room.exchange(row["text"],"")
+                return await self.escalate(reason)
+            pace=None
+            if not self.misses and hasattr(self.project,"numbers"):
+                from voice_delivery import analyze,deliver
+                pace=await asyncio.to_thread(analyze,self.project,row["text"],pcm)
+                row["cue"]=(pace or {}).get("cue")
+                text,self.reply_speed=deliver(self.project,pace,text,self.project.p["profile"]["speed"])
+            self.room.exchange(row["text"],text,pace,getattr(self.project,"plan",""),evidence=self.project.evidence)
             await self.say(text)
             if self.project.result:return
         await self.escalate("상담 횟수 한도")
@@ -174,6 +231,8 @@ class Call:
 
     async def run(self):
         import customer_calls as ops
+        from live_monitor import Room
+        self.room=Room(self.project.p["id"],"수신 전화",self,self.project)
         jobs=[asyncio.create_task(self.listen()),asyncio.create_task(self.talk())]
         try:
             done,_=await asyncio.wait(jobs,timeout=600,return_when=asyncio.FIRST_COMPLETED)
@@ -181,6 +240,7 @@ class Call:
         finally:
             for job in jobs:job.cancel()
             await asyncio.gather(*jobs,return_exceptions=True)
+            await self.room.close()
             while not self.queue.empty():
                 remaining=self.queue.get_nowait()
                 if remaining:self.append(1,"[미인식]",upsample(remaining))

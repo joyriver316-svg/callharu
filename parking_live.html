@@ -198,7 +198,7 @@ function finish(s,msg){
  $('usePolicy').disabled=$('facts').disabled=$('context').disabled=$('start').disabled=$('scenario').disabled=false;config()
  $('pause').disabled=$('stop').disabled=true;$('pause').textContent='일시 정지'
  mark('통화 종료');$('result').textContent=msg
- const evaluation=CallQuality.analyze(s.logs)
+ const evaluation=s.config?.projectId?CallQuality.record(s.logs,'local',s.config,!!s.logs.at(-1)?.result):CallQuality.analyze(s.logs)
  $('contextScore').textContent=evaluation.replies?'문맥 '+evaluation.score+'점 · 확인 '+evaluation.issues.length+'건 · 기록 저장 후 상담 품질 평가에서 JSON을 열어 보세요.':''
  if(s.parts.length){
  url=URL.createObjectURL(wav(s));$('replay').src=url;$('replay').hidden=false
@@ -222,10 +222,16 @@ async function play(s){
  el.innerHTML='<div class="row"><b></b><small></small></div><div></div><details><summary>상대가 인식한 내용</summary><span></span></details>'
  el.querySelector('b').textContent=name;el.querySelector('small').textContent='생성 '+(d.generation_ms/1000).toFixed(1)+'초 · 전체 '+(d.ms/1000).toFixed(1)+'초'
  el.children[1].textContent=d.text;el.querySelector('span').textContent=d.heard||'인식 실패'
+ if(d.pace?.journey){
+   const review=document.createElement('small')
+   review.style.display='block'
+   review.textContent='감독관 추정 · '+d.pace.journey.label
+   el.append(review)
+ }
  if(d.project&&d.role&&d.negotiation){
    const note=document.createElement('small')
    note.style.display='block'
-   note.textContent=d.negotiation.strategy+' · 목표 '+d.negotiation.goal
+   note.textContent=d.outcome?d.outcome.action+' · '+d.outcome.reason:d.negotiation.strategy+' · 목표 '+d.negotiation.goal
    el.append(note)
  }
  if(d.project&&!d.role){
@@ -256,7 +262,7 @@ $('start').onclick=()=>{
  const s=session={ws,parts:[],logs:[],start:ctx.currentTime,config:{scenario:$('scenario').value,limit:+$('limit').value,context:$('context').value.trim()}}
  if($('usePolicy').checked)Object.assign(s.config,{localFacts:callFacts(),policyVersion})
  const p=selectedProject()
- if(p)s.config={projectId:p.id,revision:p.revision,goal:$('goal').value.trim(),autonomous:$('autoAsk').checked,question:$('autoAsk').checked?'고객 AI 자동 질문':$('ask').value.trim(),limit:+$('more').value}
+ if(p)s.config={judgeOutcome:true,projectId:p.id,revision:p.revision,goal:$('goal').value.trim(),autonomous:$('autoAsk').checked,question:$('autoAsk').checked?'고객 AI 자동 질문':$('ask').value.trim(),limit:+$('more').value}
  $('project').disabled=$('custom').disabled=true
  $('usePolicy').disabled=$('facts').disabled=true
  $('feed').replaceChildren();$('stats').textContent='발화 0건';$('clock').textContent='00:00'

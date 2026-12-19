@@ -27,6 +27,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    saved.set(String(c.projectId),[{...savedTest,fields:t.fields,question:c.question,created:'2026-12-19 00:00',answers:['이전 답변'],followup:'지난번에 안내받은 조건 외에 다른 방법이 있을까요?'}])
   }
   const sample={audio:Buffer.alloc(64).toString('base64'),role:0,voice:'F1',text:'안녕하세요.',ms:10,first_ms:2}
+  if(c.selection==='practice'){
+   const row={...sample,phase:c.phase,persona:c.persona,patterns:c.phase==='after'?['걱정 공감']:[]}
+   const q={...row,role:1,text:c.autonomous?'비용이 부담돼요. 자동 고객 질문 '+c.persona:c.question}
+   const final={...row,outcome:{action:'해결 수용',reason:'테스트'},terminal:true}
+   for(const x of [row,q,{...row,text:(c.drills?.length?'비용이 부담되셨겠어요. ':'')+'약관 2쪽입니다.',evidence:[{place:'2쪽'}],applied:c.drills},{...final,role:1},{...final,result:'종료',savedTest}])ws.send(JSON.stringify(x))
+   return
+  }
   for(const x of [sample,{...sample,role:1,text:v.config.question||'문의'},{...sample,savedTest,result:'완료',text:'테스트 답변'}])ws.send(JSON.stringify(x))
  }))
  const ready=()=>p.waitForFunction(()=>!document.querySelector('#local').disabled)
@@ -46,6 +53,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   assert.ok(await p.isHidden('#parkingFields'))
   assert.ok((await p.inputValue('#projectQuestion')).length>5)
  }
+ // This case verifies the generated form text, not autonomous customer speech.
+ await p.uncheck('#autoQuestion')
  await p.fill('#cond-deposit','250000')
  await run()
  const first=messages.at(-1).config
@@ -68,6 +77,42 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  for(const width of [1366,390]){
   await p.setViewportSize({width,height:860})
   console.log(width,await p.evaluate(()=>[document.documentElement.scrollWidth,document.querySelector('#actions').getBoundingClientRect().bottom]))
+ }
+ await p.click('#newCase')
+ await p.uncheck('#listen')
+ await p.check('#autoQuestion')
+ await p.selectOption('#persona','benefit')
+ await p.selectOption('#cycles','2')
+ await p.click('#practiceRun')
+ await p.waitForFunction(()=>document.querySelector('#practiceState').textContent.includes('완료'))
+ const batch=messages.slice(-8).map(m=>m.config)
+ assert.equal(new Set(batch.map(c=>c.test.id)).size,4)
+ for(let i=0;i<8;i++){
+  const c=batch[i]
+  assert.equal(c.phase,i%4<2?'before':'after')
+  assert.equal(c.persona,'benefit')
+  assert.equal(c.test.prior,i%2)
+  if(i%2)assert.equal(c.test.id,batch[i-1].test.id)
+  if(i%4>1)assert.equal(c.question,'비용이 부담돼요. 자동 고객 질문 benefit')
+  assert.deepEqual(c.drills,i%4>1?['비용 공감']:[])
+ }
+ assert.match(await p.innerText('#drillList'),/비용 공감/)
+ assert.equal(await p.locator('#practiceRows tr').count(),2)
+ assert.match(await p.innerText('#practiceRows'),/100% \(2\/2\)/)
+ assert.equal(await p.locator('#practiceLog button').count(),8)
+ await p.selectOption('#cycles','1')
+ await p.selectOption('#persona','all')
+ p.once('dialog',d=>d.accept())
+ await p.click('#practiceRun')
+ await p.waitForFunction(()=>document.querySelector('#practiceState').textContent.includes('20통 저장'))
+ assert.equal(await p.locator('#practiceRows tr').count(),10)
+ await p.selectOption('#practiceGroup','persona')
+ assert.equal(await p.locator('#practiceRows tr').count(),5)
+ assert.match(await p.innerText('#practiceRows'),/100% \(2\/2\)/)
+ assert.equal(new Set(messages.slice(-20).map(m=>m.config.persona)).size,5)
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390)
+ for(const {config} of messages.slice(-20)){
+  if(config.persona!=='benefit')assert.deepEqual(config.drills,[])
  }
  assert.deepEqual(errors,[])
  }finally{await b.close()}

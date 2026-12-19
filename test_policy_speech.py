@@ -110,6 +110,14 @@ class PolicySpeech(unittest.TestCase):
             shown=c.dictionary.listing(pid)
         self.assertEqual(shown["speech"],c.snapshot(pid)[1].speech)
 
+    def test_two_pass_request(self):
+        for raw,alt in [("납부기안을 연장해 주세요","납부기한을 연장해 주세요"),
+                        ("원하시는 납부를 정해","원하시는 납부일을 정해"),
+                        ("상담원결해주세요","상담원연결해주세요")]:
+            self.assertEqual(speech.select(raw,alt,{},True),alt)
+            self.assertEqual(speech.select(raw,alt+" 말고",{},True),raw)
+        self.assertEqual(speech.select("납부기안은 3일","납부기한은 5일",{},True),"납부기안은 3일")
+
     def test_payment_confusions(self):
         self.assertEqual(speech.select("약과에잔금납부방법이어떻게되나요","약관에 잔금 납부",{"약관":"업종 기본"},True),"약관에잔금납부방법이어떻게되나요")
         for raw,alt in [("계약금1급가능","계약금환급가능"),("전금을납부","잔금을납부")]:

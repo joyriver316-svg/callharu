@@ -90,7 +90,7 @@ def decoder(category,words,boosted=()):
     lines=[]
     if category=="여행사":
         lines=list(travel_lines())
-        lines.extend(t+" :5.0" for t in "약관 약관에 약관을 납부기한 계약금을 계약금환급 납부일 잔금납부 기한연장 분할납부 출발전날 조항 국내여행문의 문의를 문의해주세요 담당직원 납부일을".split())
+        lines.extend(t+" :5.0" for t in "약관 약관에 약관을 납부기한 계약금을 계약금환급 납부일 잔금납부 기한연장 늦출수 연장할수 미룰수 분할납부 출발전날 조항 국내여행문의 문의를 문의해주세요 담당직원 납부일을 잔금납부일을 납부일을정해 납부기한을 분할납부가 담당자연결 상담원연결".split())
     used={line.split(" :")[0].replace(" ","") for line in lines}
     lines.extend(w+(" :4.0" if len(w)>=5 else " :1.6") for w in words if w not in used)
     if boosted:
@@ -112,6 +112,19 @@ def select(raw,alt,words,travel):
     """Only replace near-matching syllables, never import a model's whole sentence."""
     import voice_numbers
     from travel_stt import repair_travel,CONTRAST
+    if travel and raw and alt:
+        # Restore dropped syllables only when both decodes otherwise agree.
+        a,b=(re.sub(r"\s+","",s) for s in (raw,alt))
+        for pattern,term in (
+            (r"납부(?:이|일)?를(?=정해|연장|미루|늦추)", "납부일을"),
+            (r"납부기안(?=을|이|은|까지)", "납부기한"),
+            (r"분할나부(?=가|를|는|할)", "분할납부"),
+            (r"상담원결(?=해주세요|부탁)", "상담원연결"),
+            (r"담당자연결해주세[여유]$", "담당자연결해주세요"),
+        ):
+            fixed=re.sub(pattern,term,a,count=1)
+            if fixed!=a and fixed==b and voice_numbers.parse(raw)==voice_numbers.parse(alt):
+                return alt
     out=repair_travel(raw,alt) if travel else raw
     if not out or not alt or out!=raw:
         return out
@@ -151,14 +164,21 @@ def select(raw,alt,words,travel):
 
 def heard_advisor(text,question):
     """Only repair Korean homophones inside a payment follow-up, never change figures."""
+    if "잔금" in question:
+        text=re.sub(r"(?:장금|참금)(?=은\s*출발\s*전날까지\s*(?:내시면|납부하시면))","잔금",text)
     if re.search(r"잔금|납부|분할|계약금",question):
-        text=re.sub(r"(원하시는\s*)(?:브이|납기|뿐부이|납부이|나부이)를(?=\s*정해\s*담당)",r"\1납부일을",text)
+        text=re.sub(r"(원하시는\s*)나쁜(?=\s*날짜를\s*담당\s*직원)",r"\1납부",text)
+        text=re.sub(r"(원하시는\s*)(?:브이|납기|뿐부이|납부이|나부이|납부)를(?=\s*정해\s*담당)",r"\1납부일을",text)
         text=re.sub(r"(직원에게\s*|담당자에게\s*)물의(?=\s*주세요)",r"\1문의해",text)
     return text
 
 
 def spoken_korean(text):
     """Normalize particle errors in travel payments, preserving dates, negations and amounts."""
+    # Restrict homophone repair to a payment due-date request.
+    text=re.sub(r"(기준은|규정은|근거는)\s*약간(?=\s*어디에서\s*확인)",r"\1약관",text)
+    text=re.sub(r"잔금\s*브이를(?=\s*(?:조금\s*)?(?:연장|미루|늦추))","잔금 납부일을",text)
+    text=re.sub(r"(?:전근무|잔금)\s*납부이[를을](?=\s*(?:조금\s*)?(?:연장|미루|늦추))","잔금 납부일을",text)
     text=re.sub(r"안내\s*든\s*나프\s*기한(?=을\s*(?:조금\s*)?연장)", "안내받은 납부 기한",text)
     text=re.sub(r"기안을(?=\s*넘겨도\s*된다고)", "기한을",text)
     text=re.sub(r"(납부일|출발일|결제일|잔금|계약금|기한|약관)\s*를(?=\s|$|연장|미루|납부|나눠|늦추|내야|변경)",r"\1을",text)

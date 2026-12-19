@@ -70,7 +70,7 @@ def save(cfg,test,engine,turns):
     return dict(id=test["id"],n=test["prior"]+1)
 
 def capture(t):
-    return dict(comparison=t.get("comparison"),role=t["role"],text=t["text"],heard=t.get("input_used",""),plan=t.get("plan",""),
+    return dict(applied=t.get("applied",[]),persona=t.get("persona"),phase=t.get("phase"),patterns=t.get("patterns"),outcome=t.get("outcome"),terminal=t.get("terminal",False),comparison=t.get("comparison"),role=t["role"],text=t["text"],heard=t.get("input_used",""),plan=t.get("plan",""),
                 pace=t.get("pace"),raw_asr=t.get("raw_asr",t.get("input_asr")),feedback=t.get("feedback"),floor=t.get("floor"),
                 opening_ms=t.get("opening_ms"),synthesis_ready_ms=t.get("synthesis_ready_ms"),
                 first_ms=t.get("first_ms"),ms=t.get("ms"),generation_ms=t.get("generation_ms"),asr=t.get("heard"),
@@ -99,12 +99,14 @@ def restore(call,ref):
         last=row["round"]
         question=""
         for t in json.loads(row["dialogue"]):
+            if t.get("terminal"):continue
             if t["role"]:
                 question=t["text"]
                 call.asked.append(question)
                 for move in t["moves"]:
                     if move not in call.memory.moves:call.memory.moves.append(move)
             elif question:
+                call.coach_previous=(question,t["text"],row["revision"])
                 call.memory.replies.append(t["text"][:200])
                 result=call.advisor.reply(c.answer,call.p,call.refs,t["heard"] or question,
                                           call.previous,call.attempts,call.travel_context)
@@ -120,6 +122,7 @@ def restore(call,ref):
     call.memory.current="재문의"
 
 def next_question(rows):
+    rows=[t for t in rows if not t.get("terminal")]
     from advisor import intent
     spoken=[t["text"] for t in rows if t["role"]]
     prior=" ".join(spoken)
@@ -150,8 +153,10 @@ def listing(pid:int):
             if r["ticket"] not in out:
                 out[r["ticket"]]=dict(id=r["ticket"],n=r["round"],question=r["question"],original=r["question"],
                     fields=json.loads(r["conditions"]),answers=[],created=r["created"],revision=r["revision"],
-                    followup=next_question(turns))
-            out[r["ticket"]]["answers"].append(r["engine"]+" · "+turns[-1]["text"])
+                    persona=turns[0].get("persona"),phase=turns[0].get("phase"),followup=next_question(turns))
+            final=turns[-1].get("outcome")
+            last=next(t for t in reversed(turns) if not t.get("terminal"))
+            out[r["ticket"]]["answers"].append(r["engine"]+" · "+(final["action"]+" · " if final else "")+last["text"])
         return list(out.values())
 
 def transcript(pid:int,ticket:str):
