@@ -36,6 +36,12 @@ def install(app):
     def mic():
         return FileResponse(ROOT/"mic.js", media_type="text/javascript")
 
+    load_models(app)
+    app.add_api_websocket_route("/stream-call", live)
+
+
+def load_models(app):
+    """Load the local speech models and the policy language model in the background at startup."""
     async def preload():
         from compare_calls import synthesizer
         from setup_policy import LocalModel
@@ -63,7 +69,6 @@ def install(app):
             await asyncio.to_thread(llm.close)
     app.router.add_event_handler("startup",preload)
     app.router.add_event_handler("shutdown",shutdown)
-    app.add_api_websocket_route("/stream-call", live)
 
 
 def voice(text, role, steps=3, voice_id=None, speed=1.06):

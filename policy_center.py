@@ -16,6 +16,7 @@ import io
 import json
 import re
 import sqlite3
+import sqlstore
 import zipfile
 from pathlib import Path
 from contextlib import contextmanager
@@ -81,7 +82,7 @@ def add_category(body):
 def connection(write=False):
     import customer_calls, ai_gateway
     DB.parent.mkdir(exist_ok=True)
-    db=sqlite3.connect(DB, timeout=10)
+    db=sqlstore.connect(DB, timeout=10)
     db.row_factory=sqlite3.Row
     try:
         db.executescript(ai_gateway.SCHEMA+comparison_history.SCHEMA+customer_calls.SCHEMA+voice_trials.SCHEMA+supervisor.SCHEMA+speech_learning.SCHEMA+access.SCHEMA+flow.SCHEMA+dictionary.SCHEMA+"""
@@ -770,13 +771,14 @@ def directory(page=1,size=10,q="",category="",deleted=False):
         raise HTTPException(422,"페이지 크기를 확인하세요.")
     with connection() as db:
         allowed=access.visible(db)
-        db.create_function("can_see",1,lambda key:int(allowed is None or key in allowed))
-        stats=dict(db.execute("""SELECT count(*) total,coalesce(sum(active),0) active,
-            (SELECT count(*) FROM documents WHERE state='적용 중' AND can_see(project) AND project NOT IN (SELECT project FROM trash)) published,
-            (SELECT count(*) FROM documents WHERE state='검토 중' AND can_see(project) AND project NOT IN (SELECT project FROM trash)) pending,
-            (SELECT count(*) FROM trash WHERE can_see(project)) deleted FROM projects WHERE can_see(id) AND id NOT IN (SELECT project FROM trash)""").fetchone())
+        seen="1" if allowed is None else "0" if not allowed else "{} IN ("+",".join(str(int(k)) for k in allowed)+")"
+        can_see=seen.format
+        stats=dict(db.execute(f"""SELECT count(*) total,coalesce(sum(active),0) active,
+            (SELECT count(*) FROM documents WHERE state='적용 중' AND {can_see('project')} AND project NOT IN (SELECT project FROM trash)) published,
+            (SELECT count(*) FROM documents WHERE state='검토 중' AND {can_see('project')} AND project NOT IN (SELECT project FROM trash)) pending,
+            (SELECT count(*) FROM trash WHERE {can_see('project')}) deleted FROM projects WHERE {can_see('id')} AND id NOT IN (SELECT project FROM trash)""").fetchone())
         source=""" FROM projects p LEFT JOIN profiles a ON p.id=a.project
-          WHERE can_see(p.id) AND (p.id IN (SELECT project FROM trash))=? AND (?='' OR p.category=?)
+          WHERE """+can_see("p.id")+""" AND (p.id IN (SELECT project FROM trash))=? AND (?='' OR p.category=?)
           AND instr(lower(p.company||' '||p.site||' '||printf('PRJ-%06d',p.id)),lower(?))>0"""
         args=(deleted,category,category,q.strip())
         count=db.execute("SELECT count(*)"+source,args).fetchone()[0]

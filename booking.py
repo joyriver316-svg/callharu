@@ -2,7 +2,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 import re
-import sqlite3
+import sqlstore
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
@@ -39,21 +39,21 @@ GREETING = "안녕하세요. 온결 헤어입니다. 며칠 몇 시에 커트 �
 class BookingStore:
     def __init__(self, path):
         self.path = path
-        with closing(sqlite3.connect(path)) as db, db:
+        with closing(sqlstore.connect(path)) as db, db:
             db.execute("""CREATE TABLE IF NOT EXISTS bookings (
                 id TEXT PRIMARY KEY, call_id TEXT NOT NULL UNIQUE, starts_at TEXT NOT NULL UNIQUE,
                 service TEXT NOT NULL
             )""")
 
     def available(self, starts_at):
-        with closing(sqlite3.connect(self.path)) as db:
+        with closing(sqlstore.connect(self.path)) as db:
             return db.execute(
                 "SELECT 1 FROM bookings WHERE starts_at = ?", (starts_at.isoformat(),)
             ).fetchone() is None
 
     def reserve(self, call_id, starts_at):
         code = "OG-" + uuid4().hex[:8].upper()
-        with closing(sqlite3.connect(self.path)) as db, db:
+        with closing(sqlstore.connect(self.path)) as db, db:
             row = db.execute(
                 """INSERT INTO bookings VALUES (?, ?, ?, '커트')
                 ON CONFLICT DO NOTHING RETURNING id, starts_at, service""",
@@ -62,7 +62,7 @@ class BookingStore:
         return self._receipt(row) if row else None
 
     def list(self):
-        with closing(sqlite3.connect(self.path)) as db:
+        with closing(sqlstore.connect(self.path)) as db:
             rows = db.execute("SELECT id, starts_at, service FROM bookings ORDER BY starts_at")
             return [self._receipt(row) for row in rows]
 

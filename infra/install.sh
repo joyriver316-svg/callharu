@@ -7,8 +7,8 @@ src=$base/deploy/src
 secrets=$base/secrets
 rel=$base/releases/$(date +%Y%m%d-%H%M%S)
 umask 077
-mkdir -p "$base/releases" "$secrets" "$base/data" "$rel"
-chmod 755 "$base" "$base/releases" "$rel"
+mkdir -p "$base/releases" "$secrets" "$base/data" "$base/models" "$rel"
+chmod 755 "$base" "$base/releases" "$base/models" "$rel"
 exec 9>"$base/.lock"
 flock -n 9
 # Tests, documents and the 21 MB sample call are not needed to answer the phone.
@@ -60,6 +60,12 @@ if ! has NAVER_CLOVA_CLIENT_ID || ! has NAVER_CLOVA_CLIENT_SECRET; then
   echo "Naver voice keys stored."
 fi
 rm -f "$sent"
+if ! has CG_DB_PASSWORD; then
+  read -rsp "MariaDB password of the answerly account: " value; echo
+  printf %s "$value" | setenv CG_DB_PASSWORD
+  unset value
+  echo "Database password stored."
+fi
 if ! has CG_KAT_PROJECT; then
   read -rp "Number of the project that answers calls [1]: " value
   case ${value:=1} in *[!0-9]*) echo "Not a number. Nothing changed."; rm -rf "$rel"; exit 1 ;; esac
@@ -84,7 +90,20 @@ if [ -z "$previous" ] && ss -ltnH 'sport = :8017' | grep -q .; then
   exit 1
 fi
 
-compose "$rel" up -d --build --force-recreate answerly-phone
+compose "$rel" build answerly-phone
+# The model files (about 2.5 GB) are downloaded once into ~/answerly/models. The phone lines do
+# not need them, so a failed download does not stop the release: run this script again later.
+if [ ! -f "$base/models/.ready" ]; then
+  echo "Downloading the local speech and language models. This takes a few minutes."
+  if compose "$rel" run --rm --no-deps -T answerly-phone python -c \
+    "import setup_models as m, setup_policy, setup_sense; m.install_asr(); m.install_whisper(); m.install_tts(); setup_policy.install(); setup_sense.install()"; then
+    touch "$base/models/.ready"
+  else
+    echo "The models were not installed. The phone service starts without them."
+  fi
+fi
+
+compose "$rel" up -d --force-recreate answerly-phone
 if ! healthy "$rel"; then
   echo "answerly-phone did not become healthy. Last log lines:"
   compose "$rel" logs --tail 30 answerly-phone || true

@@ -82,7 +82,7 @@ def enqueue(db,p,name,seed,auto=False):
     old=db.execute("SELECT status FROM voice_trials WHERE project=? AND revision=? AND rule=? ORDER BY id DESC LIMIT 1",(pid,rev,name)).fetchone()
     if old and (auto or old[0] in ("대기","실행 중")):
         return None
-    stale="SELECT id FROM voice_trials WHERE project=? AND status IN ('완료','중단') ORDER BY id DESC LIMIT -1 OFFSET 9"
+    stale="SELECT id FROM (SELECT id FROM voice_trials WHERE project=? AND status IN ('완료','중단') ORDER BY id DESC LIMIT -1 OFFSET 9) AS old"
     db.execute("DELETE FROM trial_audio WHERE trial IN ("+stale+")",(pid,))
     db.execute("DELETE FROM voice_trials WHERE id IN ("+stale+")",(pid,))
     return db.execute("INSERT INTO voice_trials(project,revision,rule,seed,status) VALUES(?,?,?,?,'대기')",(pid,rev,name,seed)).lastrowid

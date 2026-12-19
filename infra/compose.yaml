@@ -12,9 +12,17 @@ services:
       # The one address nginx serves the management pages on. Sign-in is required there, and
       # the first administrator can only be registered through the local port below.
       CG_PUBLIC_HOST: answerly.dplab.co.kr
+      # Policies, accounts and call history live in the shared MariaDB container on this network.
+      # The password (CG_DB_PASSWORD) is in the env file above.
+      CG_DB_HOST: mariadb
+      CG_DB_PORT: "3306"
+      CG_DB_NAME: answerly
+      CG_DB_USER: answerly
     volumes:
       - ${ANSWERLY_HOME}/secrets:/run/answerly:ro
-      - ${ANSWERLY_HOME}/data:/srv/answerly/data   # policy DB, call history, recordings
+      - ${ANSWERLY_HOME}/data:/srv/answerly/data   # files kept from before the move to MariaDB
+      # Speech and language model files, downloaded once by install.sh. llama.cpp logs here too.
+      - ${ANSWERLY_HOME}/models:/srv/answerly/.models
     # Local port for the SSH tunnel (Open-Answerly-Admin.cmd): first administrator, emergencies.
     ports: ["127.0.0.1:8017:8017"]
     read_only: true
@@ -23,7 +31,9 @@ services:
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
     init: true
-    mem_limit: 512m
+    # The server is shared: the models may use this much and no more (Qwen3 4B would need 8g).
+    mem_limit: 6g
+    cpus: 8
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }

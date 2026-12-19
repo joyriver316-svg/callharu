@@ -185,7 +185,7 @@ def save(call,engine,report):
             if name in load(db,p):
                 from voice_trials import enqueue,seed_for
                 enqueue(db,p,name,seed_for(report,name),auto=True)
-        db.execute("DELETE FROM supervisor_reports WHERE project=? AND rowid NOT IN (SELECT rowid FROM supervisor_reports WHERE project=? ORDER BY rowid DESC LIMIT 50)",(pid,pid))
+        db.execute("DELETE FROM supervisor_reports WHERE project=? AND rowid NOT IN (SELECT rowid FROM (SELECT rowid FROM supervisor_reports WHERE project=? ORDER BY rowid DESC LIMIT 50) AS recent)",(pid,pid))
         return True
 
 def capture(call,meta,mic=False):

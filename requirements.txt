@@ -14,3 +14,4 @@ grpcio-tools>=1.86.1,<2
 openpyxl>=3.1,<4
 python-docx>=1.2,<2
 defusedxml>=0.7,<1
+pymysql>=1.1,<2

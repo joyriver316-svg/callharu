@@ -1,7 +1,7 @@
 """Local simulation only. No payment, authentication or dispatch side effects."""
 import json
 import re
-import sqlite3
+import sqlstore
 from contextlib import closing
 from pathlib import Path
 from difflib import SequenceMatcher
@@ -90,7 +90,7 @@ def assess(turns,code,prior=0):
 
 def connect():
     DB.parent.mkdir(exist_ok=True)
-    db=sqlite3.connect(DB)
+    db=sqlstore.connect(DB)
     db.execute("CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY, value TEXT)")
     db.execute("""CREATE TABLE IF NOT EXISTS runs
         (id INTEGER PRIMARY KEY, ticket TEXT, batch TEXT, engine TEXT, at TEXT DEFAULT (datetime('now','localtime')),

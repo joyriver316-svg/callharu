@@ -6,6 +6,7 @@ recorded and listed like one that arrives through Asterisk. Settings come from t
   CG_KAT_SECRET or CG_KAT_SECRET_FILE   webhook signing secret (whsec_...); unsigned calls are refused
   CG_KAT_PROJECT                        id of the project that answers
   NAVER_CLOVA_CLIENT_ID / _SECRET       use Naver speech instead of the local models (optional)
+  CG_KAT_SPEECH=local                   use the local models even when the Naver keys are set
 """
 import asyncio
 import base64
@@ -93,12 +94,17 @@ def recognize(pcm, rate=24000):
     return re.sub(r"[^가-힣0-9%]", "", text)
 
 
+def cloud():
+    """Naver speech answers the call unless its keys are missing or CG_KAT_SPEECH=local."""
+    return naver_voice.configured() and os.getenv("CG_KAT_SPEECH", "").strip().lower() != "local"
+
+
 class Call(phone.Call):
     def voice(self, text, profile=None):
-        return speak(text) if naver_voice.configured() else super().voice(text)
+        return speak(text) if cloud() else super().voice(text)
 
     def answer(self, pcm, row):
-        if not naver_voice.configured():
+        if not cloud():
             return super().answer(pcm, row)
         return phone.respond(self.project, pcm, row, heard=recognize(pcm))
 

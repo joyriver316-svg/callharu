@@ -6,34 +6,50 @@ import hashlib
 import json
 import os
 import secrets
+import shutil
 import socket
 import subprocess
+import tarfile
 import time
 
 from setup_models import ROOT
 
 EMBED_PATH = ROOT / "policy-embed"
-SERVER = ROOT / "llama" / "llama-server.exe"
+WINDOWS = os.name == "nt"
+SERVER = ROOT / "llama" / ("llama-server.exe" if WINDOWS else "llama-server")
 LARGE_MODEL = ROOT / "qwen3-4b" / "Qwen3-4B-Q4_K_M.gguf"
 SMALL_MODEL = ROOT / "qwen3-1.7b" / "Qwen3-1.7B-Q4_K_M.gguf"
-LLAMA_URL = "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-win-cpu-x64.zip"
-LLAMA_SHA = "8664888616ebdfbccf2c0bc0f41506631c36eaff766e220deaf40a5d8a28cdc8"
+# The same CPU-only build for the PC and for the Linux x64 server.
+LLAMA_URL = "https://github.com/ggml-org/llama.cpp/releases/download/b13146/llama-b13146-bin-" + (
+    "win-cpu-x64.zip" if WINDOWS else "ubuntu-x64.tar.gz")
+LLAMA_SHA = ("8664888616ebdfbccf2c0bc0f41506631c36eaff766e220deaf40a5d8a28cdc8" if WINDOWS
+             else "804a500dba2cd0096970128fa826a8ba9b60c614ec190407d6ca520183aa9dda")
 
 
 def install():
     from huggingface_hub import snapshot_download
 
     if not SERVER.is_file():
-        print("Preparing llama.cpp for Windows x64...", flush=True)
+        print("Preparing llama.cpp (CPU, x64)...", flush=True)
         ROOT.mkdir(exist_ok=True)
         with TemporaryDirectory(dir=ROOT) as directory:
-            archive = Path(directory) / "llama.zip"
+            archive = Path(directory) / "llama"
             urlretrieve(LLAMA_URL, archive)
             with archive.open("rb") as file:
                 if hashlib.file_digest(file, "sha256").hexdigest() != LLAMA_SHA:
                     raise ValueError("llama.cpp download checksum mismatch")
-            with ZipFile(archive) as package:
-                package.extractall(SERVER.parent)
+            if WINDOWS:
+                with ZipFile(archive) as package:
+                    package.extractall(SERVER.parent)
+            else:
+                # The archive keeps the program and its libraries together in one folder.
+                unpacked = Path(directory) / "unpacked"
+                with tarfile.open(archive) as package:
+                    package.extractall(unpacked, filter="data")
+                found = next(unpacked.rglob(SERVER.name)).parent
+                SERVER.parent.mkdir(exist_ok=True)
+                for item in found.iterdir():
+                    shutil.move(item, SERVER.parent / item.name)
     if os.environ.get("CALLBOT_POLICY_MODEL") == "large":
         if not LARGE_MODEL.is_file():
             snapshot_download(
