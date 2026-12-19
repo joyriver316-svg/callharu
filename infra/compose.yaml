@@ -5,15 +5,16 @@ services:
   answerly-phone:
     image: answerly-phone:server
     build: .
-    env_file: /opt/answerly/secrets/env   # Naver keys and CG_KAT_PROJECT, written by install.sh
+    user: "${ANSWERLY_USER}"   # the deploying account, so it can read the mounted folders without sudo
+    env_file: ${ANSWERLY_HOME}/secrets/env   # Naver keys and CG_KAT_PROJECT, written by install.sh
     environment:
       CG_KAT_SECRET_FILE: /run/answerly/kat-secret
       # The one address nginx serves the management pages on. Sign-in is required there, and
       # the first administrator can only be registered through the local port below.
       CG_PUBLIC_HOST: answerly.dplab.co.kr
     volumes:
-      - /opt/answerly/secrets:/run/answerly:ro
-      - /opt/answerly/data:/srv/answerly/data   # policy DB, call history, recordings
+      - ${ANSWERLY_HOME}/secrets:/run/answerly:ro
+      - ${ANSWERLY_HOME}/data:/srv/answerly/data   # policy DB, call history, recordings
     # Local port for the SSH tunnel (Open-Answerly-Admin.cmd): first administrator, emergencies.
     ports: ["127.0.0.1:8017:8017"]
     read_only: true
@@ -22,7 +23,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
     init: true
-    mem_limit: 256m
+    mem_limit: 512m
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
@@ -35,4 +36,4 @@ services:
 networks:
   platform:
     external: true
-    name: dp-platform_platform
+    name: project_net-common
