@@ -91,13 +91,15 @@ if [ -z "$previous" ] && ss -ltnH 'sport = :8017' | grep -q .; then
 fi
 
 compose "$rel" build answerly-phone
-# The model files (about 2.5 GB) are downloaded once into ~/answerly/models. The phone lines do
+# The model files (about 5 GB) are downloaded once into ~/answerly/models. The phone lines do
 # not need them, so a failed download does not stop the release: run this script again later.
-if [ ! -f "$base/models/.ready" ]; then
+# Raise the number when the list of models changes; files already there are not fetched again.
+ready=$base/models/.ready-2
+if [ ! -f "$ready" ]; then
   echo "Downloading the local speech and language models. This takes a few minutes."
   if compose "$rel" run --rm --no-deps -T answerly-phone python -c \
     "import setup_models as m, setup_policy, setup_sense; m.install_asr(); m.install_whisper(); m.install_tts(); setup_policy.install(); setup_sense.install()"; then
-    touch "$base/models/.ready"
+    touch "$ready"
   else
     echo "The models were not installed. The phone service starts without them."
   fi

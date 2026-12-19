@@ -6,7 +6,8 @@ const SystemPanel=(()=>{
   engine:['AI 엔진','AI 모의 통화의 기본값입니다. 직접 질문과 고객 상담은 로컬 전용입니다. 예외·분쟁은 횟수에 관계없이 자동 전환될 수 있습니다.','로컬 판단 테스트',{
    mode:['기본 상담 방식',{auto:'자동 전환 · 로컬 우선',direct:'내 목소리 · 로컬 전용',hybrid:'하이브리드 · OpenAI'}],
    repeat:['반복 환불·취소 문의 전환 시점',{2:'2회차부터',3:'3회차부터',4:'4회차부터',5:'5회차부터'}]}],
-  voice:['음성 및 대화','실시간 통화에 적용합니다. 맞장구 구분을 끄면 고객이 말하는 즉시 설명을 멈춥니다. 목표 시간은 응답률 집계 기준입니다. 음성 테스트는 고정 예문 두 개를 합성해 인식합니다.','한국어 음성 테스트',{
+  voice:['음성 및 대화','실시간 통화에 적용합니다. 전화 음성은 걸려 오는 전화의 음성 인식과 합성을 맡을 곳이며, 저장 후 몇 초 안에 다음 응답부터 바뀝니다. 맞장구 구분을 끄면 고객이 말하는 즉시 설명을 멈춥니다. 목표 시간은 응답률 집계 기준입니다. 음성 테스트는 고정 예문 두 개를 합성해 인식합니다.','한국어 음성 테스트',{
+   speech:['전화 음성',{naver:'네이버 클로바',local:'서버 설치 모델'}],
    target:['목표 응답 시간 (ms)',300,5000],interval:['음성 분석 간격',{50:'50ms',100:'100ms',150:'150ms',200:'200ms'}],
    backchannel:['프로젝트 마이크 · 맞장구 시 설명 유지'],barge:['고객 AI 끼어들기 기본 허용'],noise:['마이크 소음 억제']}],
   privacy:['개인정보 보호','기업별 보관 기간이 우선합니다. 0일은 녹음을 저장하지 않습니다. 보관 기간을 줄이면 만료 녹음이 삭제됩니다. 대화 기록은 유지됩니다.','마스킹 · 만료 점검',{
@@ -101,7 +102,7 @@ const SystemPanel=(()=>{
   spend(s)
   const wrap=id('sysCards')
   wrap.replaceChildren()
-  for(const [label,value,ok] of [['로컬 판단 모델',s.local,s.local==='준비 완료'],['한국어 음성',s.voice,s.voice==='준비 완료'],['OpenAI API 키',s.key?'등록됨':'미등록',s.key],['GPU 사용률',s.gpu==null?'조회 불가':s.gpu+'%',s.gpu!=null],['저장 공간 여유',s.gb+' GB · '+s.free+'%',!s.low]]){
+  for(const [label,value,ok] of [['로컬 판단 모델',s.local+(s.model?' · '+s.model:''),s.local==='준비 완료'],['한국어 음성',s.voice,s.voice==='준비 완료'],['OpenAI API 키',s.key?'등록됨':'미등록',s.key],['GPU 사용률',s.gpu==null?'조회 불가':s.gpu+'%',s.gpu!=null],['저장 공간 여유',s.gb+' GB · '+s.free+'%',!s.low]]){
    const box=document.createElement('div'),title=document.createElement('small'),v=document.createElement('strong')
    title.textContent=label;v.textContent=value
    box.className=ok?'':'warn';box.append(title,v);wrap.append(box)

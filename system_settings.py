@@ -13,12 +13,15 @@ import gpu_stats
 
 DEFAULT = dict(refresh=30, disk=10, mode="auto", repeat=2, interval=100, target=1000,
                backchannel=True, barge=True, noise=True, days=30,
-               fx=1400, calls=10000, minutes=3, carrier=0, budget=0, warn=80)
+               fx=1400, calls=10000, minutes=3, carrier=0, budget=0, warn=80,
+               # Who speaks and listens on the phone line: Naver CLOVA or the models installed on
+               # this server. CG_KAT_SPEECH=local makes the server models the default.
+               speech="local" if os.getenv("CG_KAT_SPEECH","").strip().lower()=="local" else "naver")
 RANGES = dict(disk=(1,90), target=(300,5000), days=(0,3650), fx=(1,100000),
               calls=(0,1000000000), minutes=(1,1440), carrier=(0,1000000),
               budget=(0,10**12), warn=(1,100))
 OPTIONS = dict(refresh=[0,15,30,60,300], mode=["auto","hybrid","direct"],
-               repeat=[2,3,4,5], interval=[50,100,150,200])
+               repeat=[2,3,4,5], interval=[50,100,150,200], speech=["naver","local"])
 
 
 def validate(cfg):
@@ -86,7 +89,11 @@ def status(app,cfg,db):
     usage=shutil.disk_usage(c.DB.parent)
     free=usage.free/usage.total*100
     providers={k:gateway.profile(db,k) for k in gateway.ENV}
-    return dict(local=ready("reasoner"),voice=ready("voice_ready"),key=providers["openai"]["configured"],
+    task=getattr(app.state,"reasoner",None)
+    model=getattr(task.result(),"name","") if ready("reasoner")=="준비 완료" else ""
+    import naver_voice
+    return dict(local=ready("reasoner"),model=model,voice=ready("voice_ready"),naver=naver_voice.configured(),
+                key=providers["openai"]["configured"],
                 providers=providers,gpu=gpu_stats.usage(),spend=gateway.usage_summary(db,cfg),
                 free=round(free,1),gb=round(usage.free/2**30,1),low=free<cfg["disk"])
 
@@ -200,6 +207,12 @@ def install(app):
             cfg=validate(body.get("values"))
             if cfg["mode"]=="hybrid" and old["values"]["mode"]!="hybrid" and not gateway.profile(db,"openai")["configured"]:
                 raise HTTPException(422,"하이브리드 기본 사용에는 서버 API 키가 필요합니다.")
+            if cfg["speech"]!=old["values"]["speech"]:
+                state=status(app,cfg,db)
+                if cfg["speech"]=="naver" and not state["naver"]:
+                    raise HTTPException(422,"네이버 음성 키가 서버에 등록되지 않았습니다.")
+                if cfg["speech"]=="local" and state["voice"]!="준비 완료":
+                    raise HTTPException(422,"서버 음성 모델이 준비되지 않았습니다.")
             shorter=cfg["days"]<old["values"]["days"]
             if shorter:
                 count=impact(db,cfg["days"])

@@ -8,7 +8,8 @@ recorded and listed like one that arrives through Asterisk. Settings come from t
   CG_KAT_PROJECT                        project that answered every call before service codes; it is
                                         given the code CG_KAT_DEFAULT_CODE (0000) while no code exists
   NAVER_CLOVA_CLIENT_ID / _SECRET       use Naver speech instead of the local models (optional)
-  CG_KAT_SPEECH=local                   use the local models even when the Naver keys are set
+  CG_KAT_SPEECH=local                   the server's own models are the default phone voice; the
+                                        administrators' choice in the system settings overrides it
 """
 import asyncio
 import base64
@@ -98,9 +99,26 @@ def recognize(pcm, rate=24000):
     return re.sub(r"[^가-힣0-9%]", "", text)
 
 
+CHOICE = dict(at=0.0, naver=True)
+
+
 def cloud():
-    """Naver speech answers the call unless its keys are missing or CG_KAT_SPEECH=local."""
-    return naver_voice.configured() and os.getenv("CG_KAT_SPEECH", "").strip().lower() != "local"
+    """True when Naver speech answers the call; False for the models installed on this server.
+
+    Administrators choose in the system settings (speech). The answer is kept for a few seconds
+    so a call does not ask the database before every sentence.
+    """
+    if not naver_voice.configured():
+        return False
+    if time.monotonic() - CHOICE["at"] > 5:
+        import system_settings
+        try:
+            CHOICE["naver"] = system_settings.current()["speech"] == "naver"
+        except Exception:  # settings unreadable: keep the last choice, at first the default
+            if not CHOICE["at"]:
+                CHOICE["naver"] = system_settings.DEFAULT["speech"] == "naver"
+        CHOICE["at"] = time.monotonic()
+    return CHOICE["naver"]
 
 
 class Call(phone.Call):

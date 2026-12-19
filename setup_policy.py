@@ -50,13 +50,14 @@ def install():
                 SERVER.parent.mkdir(exist_ok=True)
                 for item in found.iterdir():
                     shutil.move(item, SERVER.parent / item.name)
-    if os.environ.get("CALLBOT_POLICY_MODEL") == "large":
-        if not LARGE_MODEL.is_file():
-            snapshot_download(
-                repo_id="Qwen/Qwen3-4B-GGUF", revision="bc640142c66e1fdd12af0bd68f40445458f3869b",
-                allow_patterns=[LARGE_MODEL.name], local_dir=LARGE_MODEL.parent,
-            )
-    elif not SMALL_MODEL.is_file():
+    policy_large = os.environ.get("CALLBOT_POLICY_MODEL") == "large"
+    if (policy_large or reasoner_large()) and not LARGE_MODEL.is_file():
+        print("Downloading the Qwen3 4B policy model (about 2.5 GB)...", flush=True)
+        snapshot_download(
+            repo_id="Qwen/Qwen3-4B-GGUF", revision="bc640142c66e1fdd12af0bd68f40445458f3869b",
+            allow_patterns=[LARGE_MODEL.name], local_dir=LARGE_MODEL.parent,
+        )
+    if not policy_large and not SMALL_MODEL.is_file():
         print("Downloading the compact Qwen3 policy model (about 1.1 GB)...", flush=True)
         snapshot_download(
             repo_id="unsloth/Qwen3-1.7B-GGUF", revision="d7f544eead698dbd1f15126ef60b45a1e1933222",
@@ -71,9 +72,16 @@ def install():
         )
 
 
+def reasoner_large():
+    """CALLBOT_REASONER_MODEL=large: the live reasoner (compact) runs Qwen3 4B instead of 1.7B."""
+    return os.environ.get("CALLBOT_REASONER_MODEL") == "large"
+
+
 class LocalModel:
     def __init__(self, startup_timeout=75, *, compact=False):
-        selected = LARGE_MODEL if not compact and os.environ.get("CALLBOT_POLICY_MODEL") == "large" else SMALL_MODEL
+        large = reasoner_large() if compact else os.environ.get("CALLBOT_POLICY_MODEL") == "large"
+        selected = LARGE_MODEL if large else SMALL_MODEL
+        self.name = "Qwen3 4B" if large else "Qwen3 1.7B"
         if not SERVER.is_file() or not selected.is_file():
             raise FileNotFoundError("Run setup_policy.py to install the local policy model.")
         with socket.socket() as sock:

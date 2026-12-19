@@ -38,6 +38,25 @@ class Settings(unittest.TestCase):
         self.assertEqual(route("환불",4,threshold=runtime["repeat"])[0],"openai")
         with c.connection() as db:self.assertEqual(call_privacy.days(db,"테스트"),45)
 
+    def test_phone_voice(self):
+        import kat_phone
+        owner=self.owner()
+        cfg=self.req(self.root,cookie=owner)
+        self.assertEqual(cfg["values"]["speech"],"naver")
+        cfg["values"]["speech"]="local"
+        self.req(self.root,cfg,owner,422)  # the server's speech models are not loaded here
+        with patch("system_settings.status",return_value=dict(naver=True,voice="준비 완료")):
+            saved=self.req(self.root,cfg,owner)
+        keys=dict(NAVER_CLOVA_CLIENT_ID="id",NAVER_CLOVA_CLIENT_SECRET="secret")
+        with patch.dict("os.environ",keys),patch.dict(kat_phone.CHOICE,at=0.0):
+            self.assertFalse(kat_phone.cloud())
+        saved["values"]["speech"]="naver"
+        self.req(self.root,saved,owner,422)  # no Naver keys on this machine
+        with patch.dict("os.environ",keys):
+            self.req(self.root,saved,owner)
+            with patch.dict(kat_phone.CHOICE,at=0.0):
+                self.assertTrue(kat_phone.cloud())
+
     def test_retention(self):
         owner=self.owner()
         cfg=self.req(self.root,cookie=owner)
