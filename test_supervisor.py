@@ -18,6 +18,14 @@ class Review(unittest.TestCase):
         sv.capture(self.call,dict(role=1,text=self.q))
         sv.capture(self.call,dict(role=0,text=line,input_used=heard or self.q,plan="적용 정책 인용"))
 
+    def test_no_contradiction_without_prior(self):
+        self.q="잔금은 언제 내야 할까요?"
+        self.turn("잔금은 출발 전날까지 내시면 됩니다.")
+        with patch.object(sv,"judge",return_value="D"):
+            r=sv.review(self.call,None)
+        self.assertNotIn("앞선 답변과 불일치",str(r))
+        self.assertEqual(r["journey"]["eligible"],0)
+
     def test_learn(self):
         self.turn("여행요금의 10퍼센트를 배상하셔야 합니다.")
         r=sv.review(self.call,None)

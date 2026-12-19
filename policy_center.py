@@ -345,6 +345,8 @@ def active_index(db,p):
     if p["category"]=="여행사":
         index.travel=policy_travel.compile_terms(refs,positions)
     index.speech=build(p["category"],index)
+    import coach_learning
+    index.patterns=coach_learning.load(db,p)
     index.guides=supervisor.load(db,p)
     index.learning=speech_learning.counts(db,p,index.speech)
     return index
@@ -493,6 +495,22 @@ class ProjectCall:
         self.count=self.index=0
         self.heard=self.result=self.plan=""
         self.evidence=[]
+        self.judge=config.get("judgeOutcome") is True and not self.direct
+        from customer_personas import LABELS
+        self.persona=config.get("persona","rational")
+        if not isinstance(self.persona,str) or self.persona not in LABELS:
+            raise HTTPException(422,"고객 유형을 확인하세요.")
+        self.persona_replies=[]
+        self.practice=config.get("selection")=="practice" and not self.direct
+        self.phase=config.get("phase","after") if self.practice else "after"
+        if self.phase not in ("before","after"):raise HTTPException(422,"비교 단계를 확인하세요.")
+        from practice_train import select
+        self.drills=select(self.persona,config.get("drills")) if self.practice and self.phase=="after" else set()
+        self.tried=set()
+        self.applied=[]
+        if self.phase=="before" or (self.practice and config.get("targeted") is True):self.refs.patterns=set()
+        self.verdict=None
+        self.ending=False
         self.resume=config.get("resume")
         if self.resume:
             comparison_history.restore(self,self.resume)
@@ -516,7 +534,8 @@ class ProjectCall:
         return opening_question(llm,view,topic or None)
 
     def accept_opening(self,text):
-        self.question=field(text,120)
+        from customer_personas import opening
+        self.question=field(opening(self.persona,text),120)
         if not self.resume:
             self.memory.goal=self.question
 
@@ -525,7 +544,14 @@ class ProjectCall:
         if self.index==0:
             self.plan="프로젝트 첫 안내"
             return self.p["greeting"]
+        if self.ending:
+            from customer_outcome import finish
+            return finish(self)
         if self.index%2:
+            if self.judge and self.count and not self.confirming and not self.numbers.pending:
+                from customer_outcome import evaluate
+                decision=evaluate(self)
+                if decision:return decision
             if self.count:
                 self.memory.receive(self)
             if self.numbers.pending:
@@ -632,9 +658,24 @@ class ProjectCall:
         self.attempts+=int(found["pressure"])
         self.previous=found["policyText"]
         self.plan=found["reason"]
+        import coach_learning
+        found["text"]=coach_learning.adapt(getattr(self.refs,"patterns",()),used,found["text"],self.plan,self.p.get("design"))
+        if self.judge:
+            from customer_outcome import acknowledge_transfer
+            acknowledged=acknowledge_transfer(used,found["text"])
+            if not design.blocked(self.p.get("design"),acknowledged):
+                found["text"]=acknowledged
+        if getattr(self,"practice",False):
+            from practice_train import adapt
+            adapt(self,used,found)
         self.evidence=found["evidence"]
         self.confirming=bool(found.get("pending"))
         if found["stop"] or (not self.confirming and self.count>self.limit):
+            if self.judge:
+                self.limit=min(self.limit,self.count-1)
+                self.confirming=False
+                self.numbers.pending=None
+                return found["text"]
             self.result="프로젝트 상담 종료 · "+self.plan
             closing=self.p["profile"].get("closing","")
             if closing and not getattr(self,"direct",False) and not design.blocked(self.p.get("design"),closing) and not found["text"].endswith(closing):
@@ -667,7 +708,8 @@ async def simulate(ws,engine,config):
                 event=await asyncio.to_thread(engine.turn,call)
             if not event["role"]:
                 event.update(input_asr=raw,input_used=used)
-            supervisor.capture(call,event)
+            event.update(outcome=call.verdict if event["role"] or call.ending else None,terminal=call.ending)
+            if not call.ending:supervisor.capture(call,event)
             if call.result:
                 supervisor.submit(call,"local",engine.llm)
             event.update(evidence=call.evidence,project=call.p,negotiation=call.memory.trace())
@@ -848,6 +890,9 @@ def install(app,manager=False):
                     break
         finally:
             scanning.pop(pid,None)
+
+    import coach_learning
+    coach_learning.install(app,background_scan)
 
     @app.get(prefix+"/checks")
     def checks(pid:int,tasks:BackgroundTasks):

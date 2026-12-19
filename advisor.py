@@ -5,10 +5,10 @@ import answer_design as design
 def intent(q):
     for name,pattern in (
         ("증빙","증빙|서류|자료|준비물|증명"),
-        ("근거","근거|약관|규정|적용조건|다음조건|그조건|어떤조건|해당조건|위조건|몇쪽|몇조"),
+        ("근거","기준은어디에서확인|근거|약관|규정|적용조건|다음조건|그조건|어떤조건|해당조건|위조건|몇쪽|몇조"),
         ("절차","신청|환급방법|환불방법|절차|접수|과정|어디에|어떻게해야"),
         ("담당자","담당자|책임자|연결|직원"),
-        ("연장","연장|미룰|늦게|미루|늦춰"),
+        ("연장","연장|미룰|늦게|미루|늦춰|늦출|늦추"),
         ("예외","예외|특별|면제|줄이|감면|깎|줄일"),
         ("대안","대안|변경|나눠|분할|나누어|다른방법|대신|조정|방법"),
         ("재안내","다시말|다시들|다시안내|못들")):
@@ -56,7 +56,19 @@ class Advisor:
             prior=self.state
         result=answer(p,refs,heard,previous,attempts,prior)
         protected=result["stop"] or result["reason"] in ("안내 권한 외","행정 안내 범위 외")
+        if not protected and not result.get("pending") and re.search(r"(납부일|기한)을(측|즉)나요",q):
+            result.update(text="납부 기한을 다시 안내해 드릴까요, 아니면 기한 연장을 원하시나요?",policyText="",reason="인식 재확인",pending=True,evidence=[])
+            return result
         core=result["policyText"]
+        # A payment-method clause is not evidence for a requested discount.
+        if (not protected and not result.get("pending") and self.topic=="잔금"
+                and re.search("추가할인|할인받|할인해|할인적용",q)
+                and not re.search("할인|감면|면제",core)):
+            result.update(text="이 안내만으로는 잔금 할인 여부를 확인할 수 없습니다. 담당 직원에게 적용 조건을 문의해 주세요.",
+                          reason="할인 근거 부족",policyText="",evidence=[])
+            result=design.protect(p.get("design"),result)
+            self.history.append((heard,kind,result["text"]))
+            return result
         # Bare follow-ups must not switch to a loosely matched document fragment.
         if self.core and not protected and not topic and kind in ("근거","절차","증빙","대안","담당자","예외") and not result.get("pending") and not re.search(r"\d|하루|이틀|사흘|당일|입금|할인|예약|결제|수수료|변경수수료|결항|영업|영수증|진단서",q):
             if re.search("다음각호|다음조건|각호의",core) or re.fullmatch(r"(?:그|다음|이|해당|어떤|관련|앞서말씀하신)?(?:조건|약관|근거|규정).*",q):
@@ -75,7 +87,7 @@ class Advisor:
             self.core,self.refs=core,result["evidence"]
             state=result.get("context") or {}
             self.state={k:state[k] for k in ("party","stay","days","weather") if k in state} or None
-            if self.topic=="잔금" and "연장" in q and "출발 전날" in core and "계약금은 계약할 때" not in core:
+            if self.topic=="잔금" and kind=="연장" and "출발 전날" in core and "계약금은 계약할 때" not in core:
                 result["text"]="잔금은 출발 전날까지 내시면 됩니다. 기한을 늦출 수 있는지는 담당 직원이 확인해야 합니다."
         elif not protected and (follow or (core and not new)) and kind!="재안내" and not (context or {}).get("_collect"):
             self.continue_reply(result,kind, q)

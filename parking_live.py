@@ -47,6 +47,7 @@ def natural_audio(call,line,role,synth,encode,rate,emit,start,recognizer=None):
     """Send playable chunks immediately. Keep listener feedback out of both decoders."""
     closing=call.p["profile"].get("closing","") if call.result and not role else ""
     parts,signoff=spoken_parts(line,closing)
+    if getattr(call,"ending",False):parts,signoff=[line],""
     timing={}
     audio=[]
     clean=[]
@@ -102,12 +103,25 @@ class Engine:
             profile = call.p["profile"] if isinstance(call,policy_center.ProjectCall) else policy_center.DEFAULT_PROFILE
             voice = ("F1" if profile["voice"]=="M1" else "M1") if role else profile["voice"]
             speed = 1.08 if role else profile["speed"]
+            pace=None if role else getattr(call,"reply_pace",None)
+            if pace and not getattr(call,"ending",False):
+                from voice_delivery import deliver
+                line,speed=deliver(call,pace,line,speed)
+                from conversation_review import live
+                live(call,pace,call.heard,line,call.plan)
+                call.reply_pace=None
             rate = self.tts.sample_rate
             def synth(text,steps,listener=False):
                 style=("F1" if profile["voice"]=="M1" else "M1") if listener else voice
+                stable=isinstance(call,policy_center.ProjectCall) and not role and not listener
+                if stable:steps=6
                 wav,_=self.tts.synthesize(text,voice_style=self.voices[style],lang="ko",
                                            speed=1.08 if listener else speed,total_steps=steps)
-                return (np.clip(np.asarray(wav).flatten(),-1,1)*32767).astype("<i2")
+                samples=(np.clip(np.asarray(wav).flatten(),-1,1)*32767).astype("<i2")
+                if stable:
+                    from voice_delivery import level_pcm
+                    samples=np.frombuffer(level_pcm(samples.tobytes(),rate),dtype="<i2").copy()
+                return samples
 
             def encode(samples):
                 buf=io.BytesIO()
@@ -163,14 +177,16 @@ class Engine:
             if role and isinstance(call,policy_center.ProjectCall):
                 call.numbers.listen(call.heard,signal)
                 call.heard=call.recognize(call.heard,signal,16000)
-                from turn_pacing import pacing
-                timing["reply_pace"]=pacing(call.heard,signal,16000)
+                from voice_delivery import analyze
+                call.reply_pace=analyze(call,call.heard,signal,16000)
+                timing["reply_pace"]=call.reply_pace
             elif isinstance(call,policy_center.ProjectCall) and call.p["category"]=="여행사":
                 from policy_speech import refine,heard_advisor
                 def listen(raw,chunk):
                     return refine(call.p["category"],call.speech,raw,chunk,16000,call.boosted,True)
                 call.heard=" ".join(listen(raw,chunk) for raw,chunk in zip(segments,signals)).strip() if clean else listen(call.heard,signal)
-                if call.asked:call.heard=heard_advisor(call.heard,call.asked[-1])
+                if call.count:call.heard=heard_advisor(call.heard,call.question if call.count==1 or not call.asked else call.asked[-1])
+            if pace:timing["pace"]=pace
             call.index += 1
             return dict(voice=voice,speed=speed,plan=call.plan,generation_ms=generation_ms,role=role, text=line, heard=call.heard, count=call.count,
                         result=call.result,ms=round(1000*(perf_counter()-start)),

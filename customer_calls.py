@@ -19,7 +19,8 @@ from fastapi.responses import FileResponse,Response
 import policy_center as c
 import supervisor
 
-SCHEMA=handoff.SCHEMA+privacy.SCHEMA+"""
+import coach_learning
+SCHEMA=coach_learning.SCHEMA+handoff.SCHEMA+privacy.SCHEMA+"""
 CREATE TABLE IF NOT EXISTS customer_calls(
  id INTEGER PRIMARY KEY, project INTEGER NOT NULL, revision INTEGER NOT NULL,
  started TEXT NOT NULL, origin TEXT NOT NULL, suffix TEXT NOT NULL, seconds REAL NOT NULL,
@@ -113,12 +114,16 @@ def assess(p,refs,turns,model):
     for i,t in enumerate(turns,1):
         if t["role"]:
             pending.append(t["text"])
+        elif t.get("operator"):
+            pending=[]
         elif pending and not t.get("cut"):
             question=" ".join(pending)
             audit.append((i,question,question,t["text"],"정책 대조"))
             pending=[]
     data=supervisor.review(SimpleNamespace(p=p,refs=refs,audit=audit,operational=True),model)
     data.pop("learned",None)
+    from conversation_review import from_turns
+    data["journey"]=from_turns(turns)
     for item in data["items"]:
         item.pop("rule",None)
     data["unanswered"]=bool(pending)
@@ -129,7 +134,8 @@ def finish(cid,p,refs,turns,model):
     turns=privacy.scrub(turns)
     mode,text=summary(model,turns)
     report=assess(p,refs,turns,model)
-    clean=(report["count"] and not report["flags"] and not report["unanswered"] and
+    clean=(not any(t.get("operator") for t in turns) and not report["journey"]["active"] and not report["journey"]["open_complaint"] and
+           report["count"] and not report["flags"] and not report["unanswered"] and
            not any(t["role"] and re.search("미인식|직원|담당|연결|다시전화|상담원|콜백",t["text"].replace(" ","")) for t in turns) and
            report["checked"]==report["count"] and all(x["sources"] for x in report["items"]) and
            not any(t.get("cut") or re.search(r"직원|담당|확인해|확인.{0,4}필요|미인식|[?？]$",t["text"]) for t in turns if not t["role"] and not (t is turns[0] and t["text"]==p["greeting"])))
@@ -137,6 +143,7 @@ def finish(cid,p,refs,turns,model):
         authorize(db,p["id"])
         db.execute("UPDATE customer_calls SET summary=?,analysis=?,review=? WHERE id=? AND project=?",
                    (privacy.mask(text),mode,json.dumps(privacy.scrub(report),ensure_ascii=False),cid,p["id"]))
+        coach_learning.collect(db,p,cid,turns)
         if clean and not db.execute("SELECT 1 FROM phone_handoffs WHERE call_id=?",(cid,)).fetchone() and db.execute("UPDATE customer_calls SET state=?,version=version+1 WHERE id=? AND version=1 AND state=? AND assignee IS NULL",
              (STATES[3],cid,STATES[0])).rowcount:
             db.execute("INSERT INTO customer_actions(call_id,actor,state,assignee,note) VALUES(?,?,?,?,?)",
@@ -168,19 +175,23 @@ class Live:
         self.suffix=check_suffix(cfg.get("suffix",""))
         self.call=call
         self.customer={}
+        self.manual=[]
         self.limit={}
         self.done=False
 
     def persist(self,app,turns):
-        if self.done or not self.customer:return
+        if self.done or not (self.customer or any(t["role"] for _,t in self.manual)):return
         self.done=True
         pcm=bytearray()
         lines=[]
-        for n,t in sorted(turns.items()):
-            if t["role"]:
+        for n,t in sorted(list(turns.items())+self.manual):
+            if "operator" in t:
+                audio=t["audio"]
+                row={k:v for k,v in t.items() if k!="audio"}
+            elif t["role"]:
                 if n not in self.customer:continue
                 audio,text=self.customer[n]
-                row=dict(role=1,text=text or "[미인식]")
+                row=dict(role=1,text=text or "[미인식]",cue=t.get("cue"))
             else:
                 parts=t["parts"]
                 audio=b"".join(x[1] for x in parts)
@@ -229,7 +240,8 @@ def validate_turns(data,duration):
     return turns
 
 def install(app):
-    import inbound_phone
+    import inbound_phone, live_monitor
+    live_monitor.install(app)
     inbound_phone.install(app)
     prefix="/project-options/{pid}/customer-calls"
 

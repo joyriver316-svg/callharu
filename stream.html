@@ -73,7 +73,7 @@ main h1{margin:14px 0;font-size:24px}
 <label>대리인에게만 전달할 메모<input type="text" maxlength="100" id="memo" placeholder="가상 상황만 입력하세요"></label>
 <label><input id="auto" type="checkbox" checked> 대리 AI가 첫 답변 중 끼어들기</label>
 <div id="recordCustomer" hidden><label>전화번호 끝 4자리 (선택)<input id="digits" maxlength="4" inputmode="numeric"></label>
-<label><input type="checkbox" id="allowed"> 녹음 및 분석이 허용된 고객 상담입니다.</label><p id="receipt" role="status"></p></div>
+<label><input type="checkbox" id="allowed"> 녹음, 분석 및 관리자 음성 참여가 허용된 고객 상담입니다.</label><p id="receipt" role="status"></p></div>
 <nav><button id="go">통화 시작</button><button id="stop" disabled>종료</button></nav>
 <button id="mic" disabled>마이크 켜고 끼어들기</button>
 <div class="help">프로젝트 상담 중 짧은 맞장구에는 설명을 계속하고, 정정이나 새 질문이 들리면 멈추고 답합니다. 이어폰 사용을 권장합니다. 한 번에 약 14초까지 말할 수 있습니다.</div>
@@ -248,16 +248,27 @@ function schedule(s,t){
    const kind=s.fromMic?'mic':t.overlap?'barge':s.lastEnd==null?'first':'normal'
    const gap=kind==='first'?null:Math.round((p.at-s.lastEnd)*1000)
    s.fromMic=false
-   t.record={pace:t.pace,added_ms:Math.round((p.at-ready)*1000),speaker:t.speaker,decision_ms:t.decision_ms,tts_ms:t.tts_ms,policy:t.policy,engine:t.engine,reason:t.reason,id:t.id,role:t.role,kind,gap,predicted:p.predicted,text:'',at:p.at}
+   t.record={outcome:t.outcome,terminal:t.terminal,pace:t.pace,added_ms:Math.round((p.at-ready)*1000),speaker:t.speaker,decision_ms:t.decision_ms,tts_ms:t.tts_ms,policy:t.policy,engine:t.engine,reason:t.reason,id:t.id,role:t.role,kind,gap,predicted:p.predicted,text:'',at:p.at}
    s.logs.push(t.record)
    t.el.querySelector('small').textContent=kind==='barge'?'AI 끼어들기':kind==='first'?'첫 인사':(kind==='mic'?'마이크 응답 ':'간격 ')+ms(gap)
    if(t.pace&&kind!=='barge')t.el.querySelector('small').textContent+=' · '+t.pace.label+' · 추가 대기 '+ms(t.record.added_ms)
+   if(t.pace?.journey){
+    const review=document.createElement('small')
+    review.textContent='감독관 추정 · '+t.pace.journey.label
+    t.el.append(review)
+   }
+   if(t.pace?.summary){
+    const cues=document.createElement('small')
+    cues.textContent='고객 음성 · '+t.pace.summary+(t.pace.ack?' · '+t.pace.ack:'')
+    t.el.append(cues)
+   }
    if(t.role&&t.negotiation?.goal){
     t.record.negotiation=t.negotiation
     const note=document.createElement('small')
     note.textContent='목표 · '+t.negotiation.goal+'　/　'+t.negotiation.strategy
     t.el.append(note)
    }
+   if(t.role&&t.outcome)t.el.querySelector('small').textContent+=' · '+t.outcome.action+' · '+t.outcome.reason
    if(t.reason)t.el.querySelector('small').textContent+=' · '+({local:'로컬',gemini:'Gemini',claude:'Claude',policy:'정책 안내'}[t.engine]||'OpenAI')+' · '+t.reason
    if(t.speaker&&!t.role)t.el.querySelector('small').textContent+=' · '+t.speaker
    if(t.decision_ms!=null)t.el.querySelector('small').textContent+=' · 판단 '+ms(t.decision_ms)+' · 합성 '+ms(t.tts_ms)
@@ -347,6 +358,25 @@ function handle(s,m){
  if(m.type==='usage'){if(m.budget_reached)$('modeNote').textContent='월 API 예산 도달 · 다음 응답부터 로컬 AI';s.ledger[m.number]=m;cost(s);return}
  if(live!==s)return
  if(m.type==='error')return failAfterAudio(s,s.cfg.projectId&&m.message?.includes('HTTPException')?'관리센터에서 다시 로그인하고 프로젝트 권한을 확인하세요.':m.message)
+ if(customerMode&&m.type==='operator'){
+  if(m.on&&s.cur){
+   const id=s.cur.id
+   send(s,{type:'operatorCut',id,samples:cut(s,s.ctx.currentTime)})
+  }
+  s.pending=null;s.operator=m.on;s.talking=false;s.checking=false;s.discard=false
+  mark(m.on?'담당자와 직접 상담 중':'AI 상담 재개')
+  $('detail').textContent=s.stream?'마이크 켜짐':'마이크를 켜 주세요'
+  return
+ }
+ if(customerMode&&m.type==='operatorAudio'&&s.operator){
+  const pcm=new Int16Array(Uint8Array.from(atob(m.audio),x=>x.charCodeAt(0)).buffer)
+  const buf=s.ctx.createBuffer(1,pcm.length,24000)
+  buf.copyToChannel(Float32Array.from(pcm,x=>x/32768),0)
+  const source=s.ctx.createBufferSource();source.buffer=buf;source.connect(s.ctx.destination)
+  const at=Math.max(s.ctx.currentTime+.012,s.staffAt||0)
+  source.start(at);s.staffAt=at+buf.duration
+  return
+ }
  if(m.type==='floor'){
   if(m.token!==s.token||!s.checking)return
   s.checking=false
@@ -371,6 +401,20 @@ function handle(s,m){
   return
  }
  if(m.type==='listening'){if(s.token===m.token)s.discard=false;return}
+ if(m.type==='emotionHint'){
+  if(s.talking&&m.token===s.token){
+   s.hint=m.cue
+   $('detail').textContent='잠정 추정 · '+m.cue
+  }
+  return
+ }
+ if(m.type==='voiceMeter'){
+  if(s.talking&&m.token===s.token){
+   const a=m.cues
+   $('detail').textContent=(s.hint?'잠정 추정 · '+s.hint+' / ':'')+a.hz+' Hz · '+a.dbfs+' dBFS · 끝음 '+a.contour+' · 쉼 '+a.pause_ms+' ms'
+  }
+  return
+ }
  if(m.type==='recognized'){
   if(s.micRow&&m.token===s.token){
    s.micRow.querySelector('p').textContent=m.text||'인식하지 못했습니다. 다시 말씀해 주세요.'
@@ -381,7 +425,7 @@ function handle(s,m){
  if(s.discard||(s.talking&&!s.checking))return
  let t=s.cur?.id===m.id?s.cur:s.pending
  if(m.type==='chunk'){
-  if(!t)t=s.pending={id:m.id,role:m.role,pace:m.pace,floor:m.floor,speaker:m.speaker,decision_ms:m.decision_ms,tts_ms:m.tts_ms,policy:m.policy,engine:m.engine,reason:m.reason,parts:[]}
+  if(!t)t=s.pending={id:m.id,role:m.role,outcome:m.outcome,terminal:m.terminal,pace:m.pace,floor:m.floor,speaker:m.speaker,decision_ms:m.decision_ms,tts_ms:m.tts_ms,policy:m.policy,engine:m.engine,reason:m.reason,parts:[]}
   if(m.id!==t.id)return
   t.negotiation=m.negotiation
   const pcm=new Int16Array(Uint8Array.from(atob(m.audio),x=>x.charCodeAt(0)).buffer)
@@ -392,6 +436,11 @@ function handle(s,m){
 }
 function input(s,d){
  if(live!==s||!s.stream||s.ws.readyState!==1)return
+ if(s.operator){
+  if(d instanceof ArrayBuffer)s.ws.send(d)
+  else if(d.type==='commit')send(s,{type:'commit',id:0})
+  return
+ }
  if(d instanceof ArrayBuffer){if(s.talking)s.ws.send(d);return}
  if(d.type==='preview'||d.type==='resume'){
   if(s.talking)send(s,{type:d.type,id:s.micId})
@@ -402,6 +451,7 @@ function input(s,d){
   s.micId=s.cur?.id??s.lastId??0
   if(systemDefaults.backchannel&&s.cfg.projectId&&s.cur?.role===0&&now<s.cur.end&&!s.discard){
    s.speechStart=d.time;s.checking=true;s.talking=true
+   s.hint=null
    s.token=(s.token||0)+1
    send(s,{type:'mic',id:s.micId,token:s.token,checkFloor:true})
    return
@@ -412,9 +462,11 @@ function input(s,d){
   s.logs.push({kind:'interrupt',id:s.micId,stop_ms:lag,detect_window_ms:60,at:now})
   s.micRow=row(1,'내 목소리');s.micRow.querySelector('small').textContent='감지 후 정지 '+ms(lag)
   mark('말씀하세요')
+  s.hint=null
   s.token=(s.token||0)+1;send(s,{type:'mic',id:s.micId,samples:amount,token:s.token})
  }else if(d.type==='commit'&&s.talking){
   s.talking=false;s.lastEnd=s.ctx.currentTime-d.silence/1000;s.fromMic=true
+  if(s.cfg.projectId)$('detail').textContent='마이크 켜짐'
   if(!s.checking)mark('내 질문에 답변 준비 중')
   send(s,{type:'commit',id:s.micId})
  }

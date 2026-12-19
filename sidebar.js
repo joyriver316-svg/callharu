@@ -42,6 +42,7 @@
  const icon=d=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
  const localLab=location.port==='8016'
  const links=[["/operations", "운영 대시보드", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
+  ["/monitor", "실시간 상담 관제", "M2 12h4l3-8 5 16 3-8h5"],
   ["/calls", "고객 통화 이력", "M12 3a9 9 0 1 1-9 9 9 9 0 0 1 9-9 M12 7v5l4 2"],
   ["/pending", "미처리 상담", "M4 3h16v14H9l-5 4z M12 6v5m0 2v1"],
   ["/#budget", "운영 비용", "M3 5h18v14H3z M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"],
@@ -61,7 +62,7 @@
  open.innerHTML=icon('M3 6h18M3 12h18M3 18h18')
  veil.className='cg-veil'
  side.innerHTML='<div class="cg-brand"><a href="/operations" class="cg-home" aria-label="CallGuard AI Lab 홈">CallGuard <span>AI Lab</span></a><button type="button" aria-label="메뉴 접기" title="메뉴 접기">'+icon('M3 4h18v16H3z M9 4v16m7-11-3 3 3 3')+'</button></div>'+
-  links.map(([url,label,d],i)=>({0:'<div class="cg-group">운영 관리</div>',4:'<div class="cg-group">상담 AI</div>',8:'<div class="cg-group">분석 및 개선</div>',12:'<div class="cg-group">시스템 관리</div>'}[i]||'')+'<a href="'+url+'">'+icon(d)+'<span>'+label+'</span></a>').join('')+
+  links.map(([url,label,d],i)=>({0:'<div class="cg-group">운영 관리</div>',5:'<div class="cg-group">상담 AI</div>',9:'<div class="cg-group">분석 및 개선</div>',13:'<div class="cg-group">시스템 관리</div>'}[i]||'')+'<a href="'+url+'">'+icon(d)+'<span>'+label+'</span></a>').join('')+
   '<div class="cg-status" id="api">서버 확인 중</div>'
  if(localLab){
   for(const a of side.querySelectorAll('a[href^="/"]'))a.href='http://127.0.0.1:8017'+a.getAttribute('href')

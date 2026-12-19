@@ -141,7 +141,7 @@ async function show(id,scroll=false){
    const a=el('article','',t.role?'caller':''),jump=el('button',fmt(t.at)+' ▶')
    jump.disabled=!rec.available
    jump.onclick=()=>{audio.currentTime=t.at;audio.play().catch(fail)}
-   a.append(jump,el('b','　'+(i+1)+' · '+(t.role?'고객':'상담 AI')+(t.cut?' · 재생 중단':'')),el('p',t.text));turns.append(a)
+   a.append(jump,el('b','　'+(i+1)+' · '+(t.role?'고객':t.operator?'담당자':'상담 AI')+(t.cut?' · 재생 중단':'')),el('p',t.text));turns.append(a)
   }
   const refs=fold('정책 근거 · v'+r.revision)
   refs.append(el('p',r.origin==='녹음 등록'?'등록 시점 정책으로 다시 찾은 근거입니다.':'통화 당시 상담 AI가 참조한 조항입니다.','muted'))
@@ -156,14 +156,23 @@ async function show(id,scroll=false){
    })
   })
   if(!count)refs.append(el('small','직접 인용된 조항이 없습니다.'))
-  const check=fold('감독관 평가'+(review?' · 확인 '+review.flags+'건':''),!!(review?.flags||review?.unanswered))
+  const check=fold('감독관 평가'+(review?' · 확인 '+review.flags+'건':''),!!(review?.journey?.active||review?.flags||review?.unanswered))
   if(review){
    check.append(el('p','상담 답변 '+review.count+'건 · 로컬 AI 검토 '+review.checked+'건 · 정책 규칙 검토 '+review.count+'건'))
+   if(review.journey){
+    const j=review.journey,card=el('article','',j.active?'hot':'')
+    card.append(el('b',j.summary),el('p','발화 기반 추정입니다. 연결 권고는 실제 연결을 의미하지 않습니다.'))
+    for(const step of j.steps){
+     card.append(el('p',step.label))
+     if(step.advice)card.append(el('small',step.advice))
+    }
+    check.append(card)
+   }
    if(review.unanswered)check.append(el('p','답변이 끝나지 않은 고객 발화가 있습니다.','hot'))
    for(const item of review.items)for(const f of item.findings){
     const a=el('article','','hot');a.append(el('b','발화 '+item.turn+' · '+f.tag),el('p',f.tip));check.append(a)
    }
-   if(!review.flags)check.append(el('small','검토 범위에서 감지된 오류가 없습니다.'))
+   if(!review.flags&&!review.journey?.active&&!review.unanswered)check.append(el('small','검토 범위에서 감지된 오류가 없습니다.'))
   }else check.append(el('p',r.analysis))
   box.append(turns,refs,check)
   const work=el('div');work.id='work'

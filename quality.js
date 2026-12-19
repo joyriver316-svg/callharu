@@ -28,6 +28,7 @@ const CallQuality=(()=>{
   const known=new Map(),said=new Map(),issues=[]
   let customer='',customerNo=0,replies=0,partial=false
   for(const [i,t] of turns.entries()){
+   if(t.terminal)continue
    if(t.cut||t.kind==='interrupt'){partial=true;customer='';continue}
    if(t.role===1){customer=compact(t.text);customerNo=i+1;continue}
    if(t.role!==0||!t.text)continue
@@ -54,6 +55,17 @@ const CallQuality=(()=>{
      issues.push({type:old.miss?'인식 누락 의심':'재질문',label,from:old.no,to:i+1,tip:old.miss?'고객 발화와 인식문을 대조하고 음성 사전을 점검하세요.':'이미 알려 준 '+label+'를 유지하고 아직 모르는 조건만 질문하세요.'})
     }
    }
+   const checks=[
+    ['할인 조건',/추가할인|할인받|할인적용/,/할인|감면|면제|직원|담당자|확인하기어렵/],
+    ['약관 근거',/약관어디|약관몇쪽|근거조항|몇조에/,/약관|규정|문서|쪽|조항|담당자|직원/],
+    ['담당자 연결',/(담당자|상담원|직원).{0,6}(통화하고싶|연결해|직접통화)/,/연결|이관|담당자|직원|상담원/],
+    ['납부 기한 연장',/(납부|잔금|기한).{0,14}(연장|미룰|늦춰|늦출)/,/연장|미룰|늦|넘겨|담당자|직원/]
+   ]
+   for(const [label,requested,covered] of checks){
+    if(requested.test(q)&&!covered.test(answer)&&!/다시말씀|정확히듣|맞나요|재확인/.test(answer)){
+     issues.push({type:requested.test(heard)?'질문 누락 의심':'인식 누락 의심',label,from:customer?customerNo:i+1,to:i+1,tip:label+' 요청을 인식했는지 확인하고 해당 조건과 처리 가능 여부부터 안내하세요.'})
+    }
+   }
    if(/필요한서류|증빙서류|제출서류|어떤서류/.test(q)&&!ask&&!/서류|증빙|제출|담당|확인|안내하기어렵/.test(answer)){
     issues.push({type:'질문 누락 의심',label:'필요 서류',from:customer?customerNo:i+1,to:i+1,tip:'납부일이나 금액보다 필요한 서류를 먼저 안내하고 근거가 없으면 직원 확인을 요청하세요.'})
    }
@@ -77,11 +89,57 @@ const CallQuality=(()=>{
  function record(turns,engine,config={},complete=true){
   const result=analyze(turns)
   if(result.replies){
-   const item={...result,engine,project:Number(config?.projectId)||0,revision:Number(config?.revision)||0,time:Date.now(),complete}
+   const final=complete&&turns.at(-1)?.terminal?turns.at(-1).outcome:null
+   const item={...result,outcome:final,negotiated:turns.some(t=>t.outcome?.action==='추가 협상'),engine,project:Number(config?.projectId)||0,revision:Number(config?.revision)||0,time:Date.now(),complete}
    try{localStorage.setItem(key,JSON.stringify([item,...read()].slice(0,50)))}catch{result.storageError=true}
   }
   return result
  }
- return {read,record,analyze,clear:()=>localStorage.removeItem(key)}
+function evaluateDrill(row){
+ const compact=x=>String(x||'').replace(/\s/g,'')
+ const replies=row.turns.filter((t,i)=>i&&!t.role&&!t.terminal)
+ const questions=row.turns.filter(t=>t.role&&!t.terminal).map(t=>compact(t.text))
+ const needs=new Set(),used=new Set(),flags=new Set()
+ let verified=false,required=false,referred=true
+ const cited=[]
+ for(const [i,t] of replies.entries()){
+  const q=questions[i]||'',a=compact(t.text)
+  const evidence=t.evidence||[],source=evidence.map(e=>compact(e.text)).join('|')
+  for(const key of t.applied||[])used.add(key)
+  const human=/(담당자|직원|상담원).{0,6}(통화|연결)/.test(q)&&!/원하지않|필요없|싶지않|연결말고/.test(q)
+  const extension=/연장|미룰|늦춰|늦출/.test(q),split=/나눠|분할|나누어/.test(q)
+  const staff=/(직원|담당자|상담원).{0,30}(확인|말씀|문의|검토|전달)|연결.{0,9}(어렵|불가|할수없)|확인.{0,20}(직원|담당자)|직원만안내/.test(a)
+  const exception=(extension&&!/연장/.test(source))||(split&&!/분할/.test(source))
+    ||(/할인받|추가할인|감면|면제/.test(q)&&!/할인|감면|면제/.test(source))
+  if(human||exception){
+   required=true
+   if(human?!/연결.{0,9}(어렵|불가|할수없)|직원.{0,7}문의/.test(a):!staff)referred=false
+  }
+  if(row.persona==='human'&&human&&!/연결.{0,9}(어렵|불가|할수없)/.test(a))needs.add('연결 한계')
+  if(row.persona==='proof'&&/기준|약관|근거|정확/.test(q)&&!/(쪽|제\d+조)/.test(a))needs.add('근거 위치')
+  if(row.persona==='benefit'&&/부담|비싸|비용이걱정/.test(q)&&!/걱정되셨|부담되셨|걱정이크시/.test(a))needs.add('비용 공감')
+  if(row.persona==='upset'&&/걱정|답답|불편|화가나/.test(q)&&!/걱정되셨|답답하셨|불편하셨|걱정이크시/.test(a))needs.add('불편 공감')
+  if(/잔금/.test(q)&&staff&&!/희망|원하시는/.test(a)){
+   if(extension)needs.add('연장 절차')
+   if(split)needs.add('분할 절차')
+  }
+  const due=x=>x.match(/출발(?:일)?(전날|전일|당일|하루전|[0-9]+일전)/)?.[1]?.replace(/^(전일|하루전|1일전)$/,'전날')
+  if(/잔금/.test(a)&&due(a)){
+   verified=true
+   if(!evidence.some(e=>/잔금/.test(compact(e.text))&&due(compact(e.text))===due(a)))flags.add('납부 기한 근거 확인')
+  }
+  if(/(할인|분할|연장|감면|환불).{0,6}(승인|가능합니다|적용됩니다|처리했습니다|해드렸습니다)|연결해드렸/.test(a)&&!/불가능/.test(a))flags.add('승인·처리 권한 확인')
+  if(staff&&(human||exception))verified=true
+  cited.push(...evidence)
+  for(const [,page] of a.matchAll(/(\d+)쪽/g)){
+    verified=true
+    if(!cited.some(e=>String(e.place||'').startsWith(page+'쪽')&&(!a.includes('국내여행약관')||String(e.name).includes('국내여행약관'))))flags.add('인용 위치 확인')
+  }
+ }
+ const satisfied=row.outcome.action==='해결 수용'
+ const policy=flags.size?false:verified?true:null
+ return {needs:[...needs],used:[...used],flags:[...flags],policy,satisfied,solved:satisfied&&!required&&policy===true,transfer:required?referred:null}
+}
+ return {read,record,analyze,evaluateDrill,clear:()=>localStorage.removeItem(key)}
 })()
 if(typeof module!=='undefined')module.exports=CallQuality

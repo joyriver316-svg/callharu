@@ -86,6 +86,19 @@ def facts(s):
     s=norm(s).replace("퍼센트","%").replace("프로입니다","%입니다")
     return set(re.findall(r"\d+(?:[.]\d+)?(?:%|만원|원|일전|일이내)|출발전날|출발당일",s))
 
+def separate_referrals(previous,reply,question,line):
+    """Deadline extension and installments are independent decisions."""
+    def issue(text):
+        a=bool(re.search("연장|미루|늦추",norm(text)))
+        b=bool(re.search("나눠|분할|나누어",norm(text)))
+        return a-b
+    def deferred(text):
+        return (re.search("(직원|담당자).{0,24}문의",norm(text)) and
+                re.search("어렵|알수없|확인이필요",norm(text)) and
+                not re.search("승인|완료|불가능|가능합니다|허용|됩니다",norm(text)) and not facts(text))
+    return issue(previous)*issue(question)==-1 and deferred(reply) and deferred(line)
+
+
 def review(call,model):
     import policy_center as c
     from advisor import Advisor
@@ -97,6 +110,7 @@ def review(call,model):
     items=[]
     learned=set()
     verified=0
+    last_exchange=None
     for n,q,heard,line,plan in call.audit:
         question=q or heard
         d=advisor.reply(c.answer,p,refs,question,prev,pressure,ctx)
@@ -141,14 +155,19 @@ def review(call,model):
         label=judge(model,prior,question,heard,line,reference)
         if label:
             verified+=1
-        if label in TIPS and not item["findings"] and not protected:
+        # A contradiction requires a previous answer in the supplied context.
+        if label=="D" and last_exchange and separate_referrals(*last_exchange,question,line):
+            label=None
+        last_exchange=(question,line)
+        if label in TIPS and (label!="D" or prior) and not item["findings"] and not protected:
             flag("AI 검토 후보 · "+LABELS[label],TIPS[label])
         if refs_used and (item["findings"] or getattr(call,"operational",False)):
             item["basis"]=source if len(source)<=900 else source[:898]+" …"
             item["policyAnswer"]=prev[:240]
         items.append(item)
         prior+=f"\n고객 {question}\n상담 {line}"
-    return dict(items=items,checked=verified,learned=sorted(learned),count=len(items))
+    from conversation_review import audit
+    return dict(items=items,journey=audit(call),checked=verified,learned=sorted(learned),count=len(items))
 
 def save(call,engine,report):
     import policy_center as c
@@ -174,6 +193,8 @@ def capture(call,meta,mic=False):
     if meta["role"]:
         call.customer_line=meta["text"]
     elif meta.get("input_used") or call.customer_line:
+        if not hasattr(call,"audit_cues"):call.audit_cues={}
+        call.audit_cues[call.audit_turn]=(meta.get("pace") or {}).get("cue")
         call.audit.append((call.audit_turn,"" if mic else call.customer_line,meta.get("input_used",""),meta["text"],meta.get("plan","")))
         call.customer_line=""
 

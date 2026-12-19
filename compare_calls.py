@@ -294,7 +294,7 @@ async def compare(ws:WebSocket):
                 policy_center.access.ws_access(ws,config["projectId"])
                 from project_calls import compare_project,validate
                 test=config.get("test")
-                config={k:config[k] for k in ("projectId","revision","limit","question","native","fixedFirst","autonomous","goal","natural","selection","priority","streamPolicy") if k in config}
+                config={k:config[k] for k in ("projectId","revision","limit","question","native","fixedFirst","autonomous","goal","natural","selection","priority","streamPolicy","judgeOutcome","persona","phase","drills","targeted") if k in config}
                 if test is not None:
                     ref=history.prepare(config["projectId"],test,name)
                     if ref["prior"]:config["resume"]=ref

@@ -131,8 +131,24 @@ main h1{font-size:24px;margin:14px 0}
 #trialBox .buttons{gap:6px;margin:0}#trialBox :is(button,select){font-size:13px;min-height:32px;padding:6px 10px}
 #trialRun{background:#2059bf;color:white}#trialResults strong{display:block;margin:12px 0 5px}
 #trialBox table{min-width:650px}#trialBox :is(td,th){font-size:13px;padding:6px 8px}#trialBox small{display:block;margin:5px 0}
+#personaBox{margin:10px 0;padding:12px 14px;border:1px solid #c8e0dd;border-radius:10px;background:#f4fbf9;font-size:14px}
+#personaBox small{display:block;margin:5px 0;color:#43645f}#personaBox details{font-size:13px;line-height:1.6;margin:6px 0}
+#personaBox :is(select,button){min-height:33px;margin:0;padding:6px 10px;font-size:13px}
+#personaBox .pTools{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px;margin:6px 0}
+#personaBox label{margin:0;display:grid;gap:3px}
+#practiceRun{background:#086b63;color:white}#practiceProgress{accent-color:#08776b;width:100%;height:7px}
+#practiceState{color:#0c514d;font-weight:650;margin:6px 0}
+#practiceReport .wide{overflow-x:auto}
+#practiceReport table{min-width:880px;background:white;font-variant-numeric:tabular-nums}
+#practiceReport th{white-space:nowrap}
+#drillList{display:grid;gap:5px;margin:8px 0}
+#drillList>div{display:flex;flex-wrap:wrap;gap:5px 12px;background:white;border:1px solid #d5e9e5;padding:7px 10px;border-radius:7px;font-size:13px}
+#drillList strong{min-width:92px;color:#145e58}
+#drillList span:last-child{color:#875207}#practiceReport :is(th,td){padding:6px 8px;font-size:13px}
+#practiceLog{max-height:280px;overflow:auto}#practiceLog>div{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px;border-top:1px solid #d4e6e1}
+#practiceLog button{white-space:nowrap}
 </style>
-<main><script src="/quality.js"></script><script src="/sidebar.js"></script>
+<main><script src="/quality.js?v=drill2"></script><script src="/sidebar.js"></script>
 <div class="row"><h1>AI 엔진 비교</h1><div class="buttons"><button id="sample">실측 예시 불러오기</button><button id="export">결과 저장</button></div></div>
 <section><div id="projectPanel">
 <label>상담 프로젝트<select id="projectSelect" disabled><option value="">기본 주차장 실험</option></select></label>
@@ -143,7 +159,7 @@ main h1{font-size:24px;margin:14px 0}
 <details id="priorInfo" hidden><summary>회차별 대화 전문 및 정책 버전</summary><div id="priorText"></div></details>
 </fieldset><div id="projectDetails" hidden>
 <fieldset id="industryFields" aria-label="업종별 상담 테스트 조건"></fieldset><label style="display:flex;gap:6px;align-items:center;margin:6px 0;font-size:13px"><input style="width:auto" type="checkbox" id="autoQuestion" checked>고객 AI가 첫 질문부터 직접 생성 · 실제 음성 인식 사용</label><label id="naturalRow" style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="natural" style="width:auto" checked>로컬 통화 · 맞장구와 끼어들기 <small>통화 들으며 실행 시 적용</small></label><div id="projectAsk"><label id="autoGoal">문의 목표 (선택)<input id="goal" maxlength="100" placeholder="비워 두면 상담 조건과 이전 대화를 바탕으로 생성합니다."></label><label id="manualQuestion" hidden>고객 첫 질문<textarea rows="2" id="projectQuestion" maxlength="120" placeholder="고객의 첫 질문을 입력하세요."></textarea></label>
-<label>추가 질문<select id="projectLimit"><option value="0">없음</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option></select></label><button id="suggest" hidden>조건으로 다시 작성</button></div><details id="voiceMore"><summary>상담 AI 및 음성 설정</summary><small id="projectLine"></small>
+<label>추가 협상 한도<select id="projectLimit"><option value="0">없음</option><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option></select></label><button id="suggest" hidden>조건으로 다시 작성</button></div><small>고객 AI가 답변을 듣고 해결 수용, 추가 협상, 담당자 연결 요청을 판단합니다. 실제 전화는 연결하지 않습니다.</small><details id="voiceMore"><summary>상담 AI 및 음성 설정</summary><small id="projectLine"></small>
 <label id="fixedRow" style="display:flex;align-items:center;gap:6px;font-size:13px"><input id="fixedFirst" style="width:auto" type="checkbox">모의 첫 질문 고정 · 끄면 인식 결과 사용</label><small id="projectInfo"></small>
 <label id="nativeRow"><input type="checkbox" id="nativeVoice">OpenAI 상담사 원음 사용</label>
 <small>기본은 프로젝트 목소리로 통일합니다. 원음은 F1 → marin, F2 → coral, M1 → cedar로 대응합니다. 음성 검증과 재합성 시간도 측정합니다.</small>
@@ -169,6 +185,35 @@ main h1{font-size:24px;margin:14px 0}
 <label style="display:block"><input type="checkbox" style="width:auto" id="coaching" checked> 로컬 엔진에 검증된 훈련 지침 적용</label>
 <small>모든 값은 가상으로 입력하세요. 실제 인증·승인·환불은 실행되지 않습니다. 완료한 비교 실험의 전사와 정책은 이 PC에 저장됩니다.</small>
 </fieldset></div>
+<div id="personaBox" hidden>
+<div class="row"><strong>고객 유형별 자동 시험</strong><small>로컬 음성 · 외부 API 비용 없음</small></div>
+<div class="pTools">
+<label>고객 유형<select id="persona"><option value="all">전체 5개 유형</option><option value="rational">합리형</option><option value="benefit">혜택 추구형</option><option value="proof">근거 확인형</option><option value="upset">불만 표출형</option><option value="human">담당자 요청형</option></select></label>
+<label>추가 협상 한도<select id="practiceLimit"><option value="0">없음</option><option value="1" selected>1회</option><option value="2">2회</option><option value="3">3회</option></select></label>
+<label>유형별 반복<select id="cycles"><option value="1">1회</option><option value="2">2회</option><option value="3">3회</option><option value="5">5회</option><option value="10">10회</option></select></label>
+<button id="practiceRun">자동 시험 시작</button><button id="practiceSave" disabled>결과 저장</button>
+</div>
+<label style="display:block"><input type="checkbox" style="width:auto" id="targeted" checked> 취약점 자동 재훈련 · 같은 유형의 학습 전 통화에서 필요한 안내만 찾아 학습 후에 적용</label><small id="personaHint"></small>
+<details><summary>유형별 만족 기준과 시험 방법</summary>
+<div id="criteriaList"></div>
+<p>위쪽에서 신규 상담 테스트와 첫 질문 자동 생성을 선택하세요. 이곳의 추가 협상 한도가 유형별 시험에 적용됩니다.</p><p>매회 새 상담 번호를 만들고 신규 상담과 동일 민원 재문의를 진행합니다. 첫 질문은 고객 AI가 만들고 학습 후에도 같은 질문을 사용합니다. 이후 협상은 인식한 음성과 추가 협상 한도에 따라 달라집니다.</p>
+<p>자동 재훈련은 관리자 학습 표현을 양쪽 모두 끄고, 학습 후에만 해당 고객 유형의 취약점에 맞는 안내를 추가합니다. 체크를 해제하면 기존 관리자 학습 표현의 적용 전후를 비교합니다. 정책과 모델은 동일하며, 이 시험은 운영 학습에 반영되지 않습니다. 담당자 요청은 실제 연결이나 해결로 집계하지 않습니다.</p>
+<p>응답 간격은 통화를 들으며 실행한 경우에만 측정합니다. 첫 안내·종료 인사를 제외하며, 문맥 점수는 재질문·모순·누락에 대한 자동 평가입니다. 통화 전문은 프로젝트 재문의 목록에서 확인할 수 있습니다.</p>
+</details>
+<p id="practiceState" role="status" hidden></p>
+<progress id="practiceProgress" hidden></progress>
+<div id="practiceReport" hidden>
+<div class="row"><strong>재훈련 전후 비교</strong><label>집계 기준<select id="practiceGroup"><option value="case">신규·재문의 구분</option><option value="persona">유형별 합계</option></select></label></div>
+<div class="wide"><table><thead><tr><th>고객 유형</th><th>통화</th><th>응답 간격</th><th>문맥 점수</th><th>정책 준수</th><th>고객 만족</th><th>자체 해결</th><th>적정 이관</th></tr></thead><tbody id="practiceRows"></tbody></table></div>
+<small>학습 전 → 학습 후 · 같은 유형과 회차의 두 단계가 모두 끝난 통화만 비교합니다.</small>
+<small>비율은 해당 건수 / 평가 대상입니다. — 표시는 평가 대상 없음입니다. 아래에서 통화별 판단 근거를 펼칠 수 있습니다.</small>
+<strong>유형별 취약점과 재훈련 결과</strong><div id="drillList"></div>
+<details><summary>평가 방식과 한계</summary>
+<p>정책 준수는 잔금 기한과 인용 쪽수, 예외 승인 및 직원 확인 안내를 점검합니다. 근거가 부족하면 미평가입니다. 점검 경고는 정책 원문과 대조해 주세요.</p>
+<p>고객 만족은 고객 AI가 해결을 수용한 비율입니다. 자체 해결은 이관이 필요 없고 정책 점검도 통과한 수용 건입니다. 적정 이관은 직접 연결 요청이나 근거 없는 예외 요청이 있을 때 상담사가 연결 한계나 직원 확인 절차를 안내한 비율입니다. 실제 연결은 진행하지 않습니다.</p>
+<p>재훈련 항목은 유형별로 이번 실행 안에서만 누적합니다. 적용은 안내를 보완했다는 뜻이며, 학습 후에도 남은 항목은 추가 검토가 필요합니다.</p></details>
+<details><summary>통화별 판단 근거와 녹음</summary><div id="practiceLog"></div></details>
+</div></div>
 <div id="trialBox" hidden>
 <div class="row"><strong>동일 조건 모델 비교</strong><div class="buttons">
 <select id="trialPriority" aria-label="선택 기준" style="width:auto"><option value="balanced">균형</option><option value="quality">품질 우선</option><option value="fast">속도 우선</option><option value="cheap">비용 우선</option></select>
@@ -225,7 +270,7 @@ function projectConfig(){
   else if(f.reason)goal=f.reason+' 때문에 '+f.trip+' 취소 시 환불 조건, 출발일 '+f.departure+', 계약금 '+f.deposit+'원'
   else goal=Object.values(f).join(' ').slice(0,100)
  }
- return {projectId:p.id,revision:p.revision,test,autonomous,natural:autonomous&&$('natural').checked&&$('listen').checked,goal:autonomous?goal:'',question:autonomous?'고객 AI 자동 질문':$('mode')?.value==='direct'?'직접 문의':$('projectQuestion').value.trim(),limit:+$('projectLimit').value,fixedFirst:!autonomous&&$('fixedFirst').checked,native:!!$('nativeVoice')?.checked}
+ return {projectId:p.id,revision:p.revision,test,judgeOutcome:true,autonomous,natural:autonomous&&$('natural').checked&&$('listen').checked,goal:autonomous?goal:'',question:autonomous?'고객 AI 자동 질문':$('mode')?.value==='direct'?'직접 문의':$('projectQuestion').value.trim(),limit:+$('projectLimit').value,fixedFirst:!autonomous&&$('fixedFirst').checked,native:!!$('nativeVoice')?.checked}
 }
 function freezeProject(lock){
  for(const id of ['natural','autoQuestion','goal','projectSelect','projectQuestion','projectLimit','fixedFirst','nativeVoice'])if($(id))$(id).disabled=lock
@@ -263,7 +308,7 @@ const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0))
 const sec=x=>x==null?'—':(x/1000).toFixed(2)+'초'
 const median=a=>{a=[...a].sort((a,b)=>a-b);let m=a.length>>1;return !a.length?null:a.length%2?a[m]:(a[m-1]+a[m])/2}
 function stats(r){
- const t=r.turns.slice(1)
+ const t=r.turns.slice(1).filter(x=>!x.terminal)
  return {first:median(t.map(x=>x.first_ms)),full:median(t.map(x=>x.ms)),cs:median(t.filter(x=>!x.role).map(x=>x.ms)),n:t.length,decision:median(t.map(x=>x.decision_ms).filter(Number.isFinite)),tts:median(t.map(x=>x.tts_ms).filter(Number.isFinite))}
 }
 // Preserve the exact Web Audio schedule, including overlapping and ducked speech, in WAV exports.
@@ -345,6 +390,7 @@ function phonePlayback(r){
    if(!turn||!last||stopped)return
    last.yieldable=!t.role&&!t.result&&/문의해 주세요[.!]?$/.test(t.text)&&!/[0-9%]/.test(t.text.slice(-18))
    const {start,...stats}=turn
+   if(t.pace)stats.pace=t.pace
    Object.assign(t,stats)
    turn=null
    if(t.result){await last.ended;return}
@@ -398,6 +444,11 @@ function showOpeningGap(el,t){
  note.style.display='block'
  note.textContent=t.interruption?'끼어들기 · '+Math.abs(t.speech_gap_ms)+' ms 겹침':'발화 간격 '+t.speech_gap_ms+' ms'
  if(t.pace)note.textContent+=' · '+t.pace.label+' · 목표 '+t.pace.target_ms+' ms · 추가 대기 '+(t.added_ms||0)+' ms'
+ if(t.pace?.journey)note.append(document.createElement('br'),'감독관 추정 · '+t.pace.journey.label)
+ if(t.pace?.summary){
+  note.append(document.createElement('br'), '고객 음성 · '+t.pace.summary+(t.pace.ack?' · '+t.pace.ack:''))
+  note.title='발화 단위의 추정치입니다. 음량은 디지털 녹음 레벨이며 쉼은 180ms 이상입니다.'
+ }
  if(t.floor){
   note.textContent+=' · '+t.floor.kind+' '+(t.floor.partial?'발화 중':'발화 종료 후')+' 판정'
   if(t.interruption)note.textContent+=' · 말 시작 후 '+t.decision_ms_from_voice+' ms에 감지, 35 ms에 정지'
@@ -416,6 +467,12 @@ function append(name,t){
  el.querySelector('b').textContent=t.role?'대리 AI':'상담 AI'
  el.querySelector('small').textContent=t.opening_ms!=null?'안내 후 서버 대기 '+t.first_ms+' ms · 수신 완료 '+t.ms+' ms':'첫 음성 '+sec(t.first_ms)+' · 전체 '+sec(t.ms)
  el.querySelector('p').textContent=t.text
+ if(t.outcome&&t.role){
+  const info=document.createElement('small')
+  info.textContent='고객 판단 · '+t.outcome.action+'　'+t.outcome.reason
+  info.style.cssText='display:block;color:#1556ad;margin:4px 0'
+  el.append(info)
+ }
  if(t.engine&&!t.role){const badge=document.createElement('div');badge.className='badge';badge.textContent=modelName(t.engine)+' · '+t.route_reason;el.append(badge)}
  if(t.project){
   const meta=document.createElement('small')
@@ -590,8 +647,9 @@ function render(){
  let r=runs[n]??={turns:[],scores:[]},card=document.createElement('article')
  card.style.setProperty('--tone',['#2557bb','#087968','#7947b8','#ac5112'][i])
  card.innerHTML='<div class="row"><h2>'+labels[i]+'</h2><small>'+(['Qwen3 4B + Supertonic',model,'Realtime + Supertonic','자동 전환 · 모델 선택'][i])+'</small></div><div class="metrics" id="'+n+'Metrics"></div><div class="row"><small id="'+n+'State"></small><button>WAV 저장</button></div><p><audio controls></audio></p><div class="log" id="'+n+'Log"></div><h3>청취 평가 · 1점 낮음 ~ 5점 높음</h3>'
+ if(n==='auto'&&(practicing||r.turns[0]?.phase))card.querySelector('h2').textContent='유형별 자동 시험'
  $('compare').append(card);metrics(n)
- const gaps=r.turns.flatMap(t=>[t.speech_gap_ms,t.feedback_gap_ms,t.resume_gap_ms]).filter(Number.isFinite)
+ const gaps=r.turns.filter(t=>!t.terminal).flatMap(t=>[t.speech_gap_ms,t.feedback_gap_ms,t.resume_gap_ms]).filter(Number.isFinite)
  if(!busy&&gaps.length){
   const overview=document.createElement('small')
   overview.style.cssText='display:block;margin:6px 0;color:#23527b'
@@ -617,7 +675,7 @@ function render(){
  summary()
 }
 function qa(n){
- const r=runs[n],cs=r.turns.filter(t=>!t.role).slice(1)
+ const r=runs[n],cs=r.turns.filter(t=>!t.role&&!t.terminal).slice(1)
  if(!cs.length)return null
  const text=cs.map(t=>t.text).join('').replace(/\s/g,'')
  const scenario=JSON.parse(r.config).scenario
@@ -646,7 +704,7 @@ function summaryTable(){
   if(n==='auto')tr.className='focus'
   table.append(tr)
  }
- const turns=runs.auto?.turns?.filter(t=>!t.role)||[]
+ const turns=runs.auto?.turns?.filter(t=>!t.role&&!t.terminal)||[]
  $('decisions').textContent=turns.length?'자동 전환 기록　'+turns.map(t=>modelName(t.engine)+' ('+t.route_reason+')').join(' → '):'자동 전환을 실행하면 발화별 선택 근거가 표시됩니다.'
 }
 
@@ -667,7 +725,8 @@ function controls(){
 
  $('caseForm').disabled=busy
  for(const id of ['scenario','limit','context','listen','sample','export','local','both','openai','hybrid','auto'])$(id).disabled=busy
- $('trialBox').hidden=!selected()
+ $('personaBox').hidden=$('trialBox').hidden=!selected()
+ $('targeted').disabled=$('practiceRun').disabled=$('persona').disabled=$('cycles').disabled=$('practiceLimit').disabled=busy
  $('trialRun').disabled=$('smartRun').disabled=$('trialPriority').disabled=busy
  $('sample').disabled=busy||!!selected()
  $('stop').disabled=!busy
@@ -715,6 +774,7 @@ function run(n,c){
    try{
     const t=JSON.parse(e.data)
     if(t.type==='policyChunk'){
+     if(t.pace?.journey)$('msg').textContent='감독관 추정 · '+t.pace.journey.label
      if($('listen').checked&&!cancel){
       await play(t,$(n+'Log'),0,(buf,at,offset)=>{
        if(chunks.length)t.playback_gap_ms=Math.max(0,Math.round((at-audioEnd)*1000))
@@ -772,6 +832,158 @@ function run(n,c){
  }
  })
 }
+async function runPersonas(base,kinds,cycles,onResult,onProgress){
+ const uid=()=>crypto.randomUUID().replaceAll('-','')
+ const total=cycles*kinds.length*4
+ const plans=new Map(kinds.map(k=>[k,new Set()]))
+ const targeted=$('targeted').checked
+ let index=0
+ for(let cycle=1;cycle<=cycles;cycle++)for(const persona of kinds){
+  const openings=[]
+  for(const phase of ['before','after']){
+   const id='TX-'+uid().toUpperCase()
+   for(let prior=0;prior<2;prior++){
+    if(cancel)return
+    const test={kind:prior?'repeat':'new',prior,id,batch:uid(),fields:{...base.test.fields}}
+    const c={...base,test,persona,phase,targeted,drills:targeted&&phase==='after'?[...plans.get(persona)]:[],selection:'practice',natural:false,native:false,fixedFirst:false,judgeOutcome:true,
+      goal:prior?'':base.goal,autonomous:!openings[prior],question:openings[prior]||'고객 AI 자동 질문'}
+    const row={persona,phase,cycle,prior,id,number:++index,total}
+    onProgress(row)
+    const r=runs.auto={turns:[],scores:[],config:JSON.stringify(c)}
+    render()
+    await run('auto',c)
+    if(cancel)return
+    const last=r.turns.at(-1)
+    if(r.error||!last?.savedTest||!last.terminal||!last.outcome)throw Error(r.error||'완료된 통화를 저장하지 못했습니다.')
+    const first=r.turns.find(t=>t.role).text
+    if(!openings[prior])openings[prior]=first
+    if(openings[prior]!==first)throw Error('첫 질문이 달라져 비교를 중단했습니다.')
+    const qa=CallQuality.record(r.turns,'auto',c,true)
+    const replies=r.turns.slice(1).filter(t=>!t.role&&!t.terminal)
+    const gaps=replies.map(t=>t.speech_gap_ms).filter(Number.isFinite)
+    const ready=replies.map(t=>t.first_ms).filter(Number.isFinite)
+    Object.assign(row,{question:first,quality:qa.score,issues:qa.issues,gaps,ready,patterns:last.patterns,
+      outcome:last.outcome,turns:r.turns.map(({role,text,input_used,outcome,terminal,plan,evidence,applied})=>({role,text,input_used,outcome,terminal,plan,evidence,applied}))})
+    row.targeted=targeted
+    row.drills=c.drills
+    row.audit=CallQuality.evaluateDrill(row)
+    if(phase==='before')for(const item of row.audit.needs)plans.get(persona).add(item)
+    await onResult(row,r)
+   }
+  }
+ }
+}
+const personaKinds={
+ rational:['합리형','요청한 조건이 구체적으로 확인되면 수용'],
+ benefit:['혜택 추구형','원래 문의 해결과 적용 가능한 할인·감면 확인'],
+ proof:['근거 확인형','원래 문의 해결과 약관 조항 또는 페이지 확인'],
+ upset:['불만 표출형','불편에 대한 공감과 구체적인 해결 안내 확인'],
+ human:['담당자 요청형','처음부터 직접 상담 요청 · 이관 경로 점검용']
+}
+let practiceRows=[],practicing=false
+const phaseName=x=>x==='before'?'학습 전':'학습 후'
+const caseName=x=>x?'재문의':'신규'
+function chosenKinds(){return $('persona').value==='all'?Object.keys(personaKinds):[$('persona').value]}
+function practiceHint(){
+ const kinds=chosenKinds(),total=kinds.length*4*Number($('cycles').value)
+ $('practiceRun').textContent='자동 시험 시작 · '+total+'통'
+ $('personaHint').textContent=(kinds.length===1?personaKinds[kinds[0]][1]+' · ':'')+'유형별로 신규·재문의 × 학습 전후 4통씩 진행합니다. 통화 중에는 이 화면을 유지해 주세요.'
+}
+function clearPractice(){
+ practiceRows=[];$('practiceLog').replaceChildren()
+ $('practiceState').hidden=$('practiceProgress').hidden=$('practiceReport').hidden=true
+ $('practiceSave').disabled=true
+}
+function practiceSummary(){
+ const body=$('practiceRows');body.replaceChildren()
+ const list=$('drillList');list.replaceChildren()
+ const rate=(rows,key)=>{
+   const eligible=rows.filter(r=>typeof r.audit[key]==='boolean')
+   if(!eligible.length)return '—'
+   const n=eligible.filter(r=>r.audit[key]).length
+   return Math.round(100*n/eligible.length)+'% ('+n+'/'+eligible.length+')'
+ }
+ const mean=values=>values.length?Math.round(values.reduce((a,b)=>a+b,0)/values.length):null
+ const show=(n,u)=>n===null?'—':n+u
+ for(const k of Object.keys(personaKinds)){
+  const samples=practiceRows.filter(r=>r.persona===k)
+  if(samples.length){
+   const box=document.createElement('div')
+   const parts=(phase,field)=>[...new Set(samples.filter(r=>r.phase===phase).flatMap(r=>r.audit[field]))].join(' · ')||'없음'
+   const after=samples.filter(r=>r.phase==='after')
+   const entries=[personaKinds[k][0],'발견　'+parts('before','needs'),
+    samples[0].targeted?'적용　'+parts('after','used'):'관리자 학습 비교',
+    after.length?'남은 항목　'+parts('after','needs'):'재시험 대기']
+   for(const [i,label] of entries.entries()){
+    const node=document.createElement(i?'span':'strong');node.textContent=label;box.append(node)
+   }
+   list.append(box)
+  }
+  for(const prior of ($('practiceGroup').value==='case'?[0,1]:[null])){
+   const group=practiceRows.filter(r=>r.persona===k&&(prior===null||r.prior===prior))
+   if(!group.length)continue
+   const pair=group.filter(r=>group.some(t=>r.cycle===t.cycle&&r.prior===t.prior&&r.phase!==t.phase))
+   const both=fn=>['before','after'].map(phase=>{
+    const rows=pair.filter(r=>r.phase===phase)
+    return rows.length?fn(rows):'—'
+   }).join(' → ')
+   const tr=document.createElement('tr')
+   for(const value of [personaKinds[k][0],prior===null?'전체':caseName(prior),both(rows=>show(mean(rows.flatMap(r=>r.gaps)),' ms')),
+       both(rows=>show(mean(rows.map(r=>r.quality).filter(Number.isFinite)),'점')),
+       ...['policy','satisfied','solved','transfer'].map(key=>both(rows=>rate(rows,key)))]){
+     const td=document.createElement('td');td.textContent=value;tr.append(td)
+   }
+   body.append(tr)
+  }
+ }
+ $('practiceReport').hidden=!practiceRows.length
+ $('practiceSave').disabled=!practiceRows.length
+}
+function storePractice(row,run){
+ practiceRows.push(row)
+ const blob=clip(run.turns)
+ const line=document.createElement('div'),info=document.createElement('span'),btn=document.createElement('button')
+ info.textContent=row.cycle+'회차 · '+personaKinds[row.persona][0]+' · '+phaseName(row.phase)+' · '+caseName(row.prior)+' · '+row.outcome.action+' — '+row.outcome.reason
+ const label=x=>x==null?'미평가':x?'충족':'미충족'
+ const detail=document.createElement('small')
+ detail.textContent='정책 '+label(row.audit.policy)+' · 만족 '+label(row.audit.satisfied)+' · 자체 해결 '+label(row.audit.solved)+' · 이관 '+label(row.audit.transfer)
+  +[...row.audit.flags,...row.audit.needs,...row.issues.map(x=>x.label)].map(s=>' · '+s).join('')
+ info.append(detail)
+ btn.textContent='WAV 저장'
+ btn.onclick=()=>download(blob,[row.persona,row.cycle,row.phase,caseName(row.prior)].join('-')+'.wav')
+ line.append(info,btn);$('practiceLog').prepend(line)
+ $('practiceProgress').value=row.number
+ practiceSummary()
+}
+function practiceStatus(text){
+ $('practiceState').hidden=false
+ $('practiceState').textContent=text
+}
+$('practiceGroup').onchange=practiceSummary
+$('persona').onchange=$('cycles').onchange=practiceHint
+for(const [label,goal] of Object.values(personaKinds)){
+ const line=document.createElement('div');line.textContent=label+' · '+goal;$('criteriaList').append(line)
+}
+practiceHint()
+$('practiceSave').onclick=()=>download(new Blob([JSON.stringify({project:selected().label,revision:selected().revision,results:practiceRows},null,2)],{type:'application/json'}),'answerly-personas.json')
+$('practiceRun').onclick=async()=>{
+ if(busy||!selected()||!projectReady()||!tests.valid())return
+ const base={...projectConfig(),limit:Number($('practiceLimit').value)}
+ if(base.test.prior||!base.autonomous){practiceStatus('신규 상담 테스트를 선택하고 고객 AI의 첫 질문 자동 생성을 켜 주세요.');return}
+ if(practiceRows.length&&!confirm('새 시험을 시작하면 현재 화면의 녹음과 비교표가 지워집니다. 상담 전문은 서버에 남습니다. 계속할까요?'))return
+ const kinds=chosenKinds(),cycles=Number($('cycles').value)
+ clearPractice();silence();seq++;practicing=busy=true;cancel=false;controls()
+ $('practiceProgress').hidden=false;$('practiceProgress').max=kinds.length*4*cycles;$('practiceProgress').value=0
+ try{
+  if($('listen').checked){ctx??=new AudioContext();await ctx.resume()}
+  await runPersonas(base,kinds,cycles,storePractice,r=>{
+    practiceStatus(r.number+' / '+r.total+'통 진행 중 · '+personaKinds[r.persona][0]+' · '+r.cycle+'회차 · '+phaseName(r.phase)+' · '+caseName(r.prior))
+  })
+  practiceStatus((cancel?'중단':'완료')+' · '+practiceRows.length+'통 저장'+(practiceRows.length&&!practiceRows[0].targeted&&!practiceRows.some(r=>r.patterns.length)?' · 현재 적용된 관리자 학습 표현이 없어 양쪽 조건이 동일합니다.':'')+(!$('listen').checked?' · 재생을 꺼서 발화 간격은 측정하지 않았습니다.':''))
+ }catch(e){practiceStatus('시험 중단 · '+e.message+' · '+practiceRows.length+'통 저장')}
+ finally{practicing=busy=false;controls();render()}
+}
+
 async function start(which,selection){
  if(!tests.valid()||!projectReady()||(!selected()&&!validCase()))return
  caseBatch=selected()?undefined:caseData(crypto.randomUUID().replaceAll('-',''))
@@ -824,7 +1036,7 @@ for(const id of ['scenario','limit','context'])$(id).oninput=()=>{controls();sum
 </script><script src="/cases.js"></script><script>
 const tests=comparisonCases()
 function projectChanged(){
- silence();seq++;runs={}
+ clearPractice();silence();seq++;runs={}
  describeProject()
  for(const id of ['parkingFields','legacyNotice','legacyConditions'])$(id).hidden=!!selected()
  $('msg').textContent=selected()?'같은 정책 버전으로 비교합니다. 완료한 테스트는 프로젝트별로 서버에 저장됩니다. OpenAI 사용 시 이전 상담 일부가 전달될 수 있습니다.':'실험을 시작하세요.'

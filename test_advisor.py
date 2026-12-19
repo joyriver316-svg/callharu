@@ -28,6 +28,12 @@ class Dialog(unittest.TestCase):
         self.assertIn("판단할 수는 없습니다",self.ask("약관에 연장 가능하다고 하나요")["text"])
         self.assertFalse(Advisor().history)
 
+    def test_discount_not_payment(self):
+        self.ask("잔금을 언제까지 내야 하나요?")
+        result=self.ask("잔금 관련해서 추가로 할인받을 방법이 있을까요?")
+        self.assertNotIn("무통장입금",result["text"])
+        self.assertIn("직원",result["text"])
+
     def test_installments(self):
         self.ask("잔금 기한 연장")
         r=self.ask("다른 방법으로 잔금을 나눠 낼 수 있나요?")
