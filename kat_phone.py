@@ -1,10 +1,12 @@
 """KAT Cloud media stream: one WebSocket per phone call, G.711 8 kHz in both directions.
 
-The stream is bridged onto inbound_phone.Call, so a call that arrives through KAT is answered,
+The caller first keys in a four-digit service code (kat_gate, service_codes), which chooses the
+project. The stream is then bridged onto inbound_phone.Call, so a call that arrives through KAT is answered,
 recorded and listed like one that arrives through Asterisk. Settings come from the environment:
 
   CG_KAT_SECRET or CG_KAT_SECRET_FILE   webhook signing secret (whsec_...); unsigned calls are refused
-  CG_KAT_PROJECT                        id of the project that answers
+  CG_KAT_PROJECT                        project that answered every call before service codes; it is
+                                        given the code CG_KAT_DEFAULT_CODE (0000) while no code exists
   NAVER_CLOVA_CLIENT_ID / _SECRET       use Naver speech instead of the local models (optional)
   CG_KAT_SPEECH=local                   use the local models even when the Naver keys are set
 """
@@ -32,6 +34,8 @@ import inbound_phone as phone
 import naver_voice
 import phone_handoff as handoff
 import policy_center as c
+import service_codes as codes
+from kat_gate import Gate
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore", DeprecationWarning)
@@ -163,13 +167,59 @@ def project(pid):
     return call
 
 
+def announce(text):
+    """A gate announcement in the voice that answers the phone, as 8 kHz PCM."""
+    return speak(text) if cloud() else phone.synth(text, c.DEFAULT_PROFILE)
+
+
+def service(code):
+    """The service a caller's code names, ready to answer, or None. Runs in a worker thread."""
+    found = codes.find(code)
+    if not found:
+        return None
+    if found["handler"] not in HANDLERS:
+        return log.warning("KAT service code %s names an unknown handler: %s", code, found["handler"])
+    if found["handler"] == "local":
+        try:
+            found["call"] = project(found["project"])
+        except HTTPException as error:  # the project was removed or switched off
+            return log.warning("KAT service code %s cannot answer: project %s %s", code, found["project"], error.detail)
+        found["label"] = "%s %s" % (found["call"].p["code"], found["call"].p["label"])
+    return found
+
+
+async def answer_locally(ws, start, sid, service):
+    """Service handler: this process answers with the service's project settings.
+
+    A handler receives the accepted socket, KAT's start message, the stream id and the service
+    row, and owns every later message until the call ends. Register others in HANDLERS (for
+    example one that relays the socket to a service's own backend) and name them in
+    service_codes.handler.
+    """
+    hub = ws.app.state.phone
+    task = asyncio.current_task()
+    call, pid = service["call"], service["project"]
+    alaw = "alaw" in (start.get("mediaFormat") or {}).get("encoding", "")
+    if len(hub.active) >= handoff.LIMIT or sum(p == pid for p, _ in hub.active.values()) >= call.line["capacity"]:
+        return log.warning("KAT call refused: all lines busy")
+    key = uuid.uuid4().hex
+    hub.active[task] = (pid, key)
+    reader = asyncio.StreamReader()
+    feeder = asyncio.create_task(pump(ws, reader, audioop.alaw2lin if alaw else audioop.ulaw2lin))
+    try:
+        await Call(ws.app, reader, Line(ws, sid, audioop.lin2alaw if alaw else audioop.lin2ulaw), call, key).run()
+    finally:
+        hub.active.pop(task, None)
+        feeder.cancel()
+
+
+HANDLERS = {"local": answer_locally}
+
+
 async def stream(ws: WebSocket):
     if not signed(secret(), ws.headers):
         return await ws.close(1008)
     await ws.accept()
-    hub = ws.app.state.phone
-    task = asyncio.current_task()
-    feeder = None
     try:
         async with asyncio.timeout(10):
             while True:
@@ -180,29 +230,22 @@ async def stream(ws: WebSocket):
         sid = start.get("streamId") or start.get("streamSid") or msg.get("streamSid") or ""
         if (start.get("customParameters") or {}).get("isTest"):
             # The console's connection test fails if the server hangs up first, so wait for KAT to.
+            # It presses no keys, so it never reaches the code gate.
             await ws.send_text(json.dumps(dict(event="mark", streamSid=sid, mark=dict(name="ready"))))
             async with asyncio.timeout(30):
                 while json.loads(await ws.receive_text()).get("event") != "stop":
                     pass
             return
         alaw = "alaw" in (start.get("mediaFormat") or {}).get("encoding", "")
-        pid = int(os.getenv("CG_KAT_PROJECT") or 0)
-        call = await asyncio.to_thread(project, pid)
-        if len(hub.active) >= handoff.LIMIT or sum(p == pid for p, _ in hub.active.values()) >= call.line["capacity"]:
-            return log.warning("KAT call refused: all lines busy")
-        key = uuid.uuid4().hex
-        hub.active[task] = (pid, key)
-        reader = asyncio.StreamReader()
-        feeder = asyncio.create_task(pump(ws, reader, audioop.alaw2lin if alaw else audioop.ulaw2lin))
-        await Call(ws.app, reader, Line(ws, sid, audioop.lin2alaw if alaw else audioop.lin2ulaw), call, key).run()
+        voice = "naver:" + os.getenv("CG_KAT_SPEAKER", "nara") if cloud() else "local"
+        chosen = await Gate(ws, start, sid, service, announce, voice, alaw).run()
+        if chosen:
+            await HANDLERS[chosen["handler"]](ws, start, sid, chosen)
     except (asyncio.IncompleteReadError, WebSocketDisconnect, ConnectionError, TimeoutError, RuntimeError):
         pass  # the caller hung up
     except Exception:
         log.exception("KAT call failed")
     finally:
-        hub.active.pop(task, None)
-        if feeder:
-            feeder.cancel()
         with suppress(Exception):
             await ws.close()
 

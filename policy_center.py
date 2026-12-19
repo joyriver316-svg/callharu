@@ -80,12 +80,12 @@ def add_category(body):
 
 @contextmanager
 def connection(write=False):
-    import customer_calls, ai_gateway
+    import customer_calls, ai_gateway, service_codes
     DB.parent.mkdir(exist_ok=True)
     db=sqlstore.connect(DB, timeout=10)
     db.row_factory=sqlite3.Row
     try:
-        db.executescript(ai_gateway.SCHEMA+comparison_history.SCHEMA+customer_calls.SCHEMA+voice_trials.SCHEMA+supervisor.SCHEMA+speech_learning.SCHEMA+access.SCHEMA+flow.SCHEMA+dictionary.SCHEMA+"""
+        db.executescript(ai_gateway.SCHEMA+comparison_history.SCHEMA+customer_calls.SCHEMA+voice_trials.SCHEMA+supervisor.SCHEMA+speech_learning.SCHEMA+access.SCHEMA+flow.SCHEMA+dictionary.SCHEMA+service_codes.SCHEMA+"""
         CREATE TABLE IF NOT EXISTS projects(
           id INTEGER PRIMARY KEY, company TEXT, site TEXT, category TEXT, greeting TEXT,
           active INTEGER DEFAULT 1, revision INTEGER DEFAULT 1, UNIQUE(company,site,category));
