@@ -299,8 +299,31 @@ class Maria:
         if mark in READY:
             return
         for statement in schema(script):
-            self.run(statement.replace("%","%%"))
+            try:
+                self.run(statement.replace("%","%%"))
+            except sqlite3.OperationalError:
+                shorter=self.prefixed(statement)
+                if not shorter:
+                    raise
+                self.run(shorter.replace("%","%%"))
         READY.add(mark)
+
+    def prefixed(self,statement):
+        """The same index over the first 190 characters of its long text columns, or None.
+
+        A new index on a table created earlier finds its TEXT columns stored as LONGTEXT, which
+        MariaDB cannot index whole. Unique indexes are left alone: a prefix would change their meaning.
+        """
+        found=re.match(r"CREATE\s+INDEX\s+IF\s+NOT\s+EXISTS\s+(\w+)\s+ON\s+(\w+)\s*\(([^()]*)\)\s*$",statement,re.I)
+        if not found:
+            return None
+        long={row[0].lower() for row in self.run("SELECT column_name FROM information_schema.columns WHERE table_schema=%s "
+              "AND table_name=%s AND data_type IN ('tinytext','text','mediumtext','longtext')",(self.cfg["database"],found[2])).fetchall()}
+        columns=[c.strip() for c in found[3].split(",")]
+        if not long&{c.split()[0].lower() for c in columns}:
+            return None
+        columns=[re.sub(r"^(\w+)",r"\1(190)",c) if c.split()[0].lower() in long else c for c in columns]
+        return f"CREATE INDEX IF NOT EXISTS {found[1]} ON {found[2]}({','.join(columns)})"
 
     def unlock(self):
         if self.locked:
