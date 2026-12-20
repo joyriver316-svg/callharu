@@ -484,3 +484,96 @@ dialog{border:0;border-radius:20px;width:min(540px,94vw);padding:24px;max-height
 #practiceScores strong{display:block;font-size:16px;line-height:1.6;color:#1d50b3;font-variant-numeric:tabular-nums}
 #practiceBox .learned{padding:7px 9px;background:#e8f7f2;color:#036451;border-radius:7px;margin-top:6px;font-size:12px}
 #practiceBox .buttons button{font-size:12px;padding:4px 7px}
+
+.private:has(#growth) main{padding-top:18px}
+.private:has(#growth) h1{font-size:23px}
+.private:has(#growth) .tabs{margin:12px 0}
+#growth{display:grid;gap:12px;color:#152f51;font-size:13px;font-variant-numeric:tabular-nums}
+#growth h2{font-size:19px}
+#growth h3{font-size:15px}
+#growth h2,#growth h3{margin:0}
+#growth .period{display:flex;background:#e6edf9;border-radius:9px;padding:3px}
+#growth button{font-size:12px;min-height:30px;padding:5px 9px;white-space:nowrap}
+#growth .period button{border:none;color:#516987;background:transparent}
+#growth .period [aria-pressed=true]{color:#184ac5;background:white;box-shadow:0 1px 3px #00194512}
+.growthCards,.growthGrid,.growthIssues{display:grid;gap:10px;min-width:0}
+.growthCards{grid-template-columns:repeat(4,minmax(0,1fr))}
+#growth article,#growth section{border:1px solid #dae5f3;border-radius:14px;padding:14px 16px;background:white;min-width:0}
+#growth article b{display:block;font-size:24px;line-height:1.5;letter-spacing:-.5px}
+#growth article:first-child b,#growth td b{color:#2257cf}
+#growth article:nth-child(2) b{color:#04725e}
+#growth small,#growth p,#growth details{font-size:12px;color:#546a85;line-height:1.6}
+#growth small{display:block}
+.growthGrid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+#growth .dayList{max-height:316px;overflow:auto;margin:9px 0}
+#growth table{width:100%;min-width:0;border-collapse:collapse;font-size:13px}
+#growth th,#growth td{padding:6px 7px;text-align:center;border-bottom:1px solid #edf1f7;height:38px}
+#growth th{position:sticky;top:0;color:#546783;background:#f4f7fc;font-size:12px;height:32px}
+#growth td:first-child{font-weight:600}
+#growth progress{display:block;height:4px;max-width:95px;width:100%;margin:3px auto 0;accent-color:#3062d5}
+#growthGaps,#growthErrors{max-height:166px;overflow:auto}
+#growth em{font-size:12px;color:#2453aa;font-style:normal;padding:2px 7px;background:#eff5ff;border-radius:8px}
+.growthRow{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere;padding:9px 0;line-height:1.5}
+.growthRow+.growthRow{border-top:1px solid #edf1f7}
+#growth summary{cursor:pointer;font-weight:600}
+@media(max-width:760px){
+.growthGrid{grid-template-columns:minmax(0,1fr)}
+.growthCards{grid-template-columns:repeat(2,minmax(0,1fr))}
+#growth article,#growth section{padding:11px}
+#growth th,#growth td{padding:5px 2px;font-size:12px}
+#growth article b{font-size:21px}
+#growth article small{font-size:11px}
+}
+
+#growth #growthSchedule{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-block:10px}
+#scheduleEdit{color:white;background:#255ad4;border-color:#255ad4}
+.autoTimes{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
+#autoForm .verify{display:flex;gap:7px;margin:6px 0}
+#autoForm .verify input{min-width:0;flex:1}
+#autoForm button,#autoForm input:not([type=checkbox]),#autoForm select{padding:7px 10px;min-height:35px;font-size:13px}
+.reportPreview{white-space:pre-line;overflow-wrap:anywhere;background:#f2f6fe;padding:14px;border-radius:12px;line-height:1.8;font-size:14px}
+
+#modal:has(.wr){width:min(520px,95vw);padding:18px;border-radius:16px}
+#modal:has(.wr) h2{font-size:18px}
+.wr{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.wr .reportPreview{padding:10px 13px;line-height:1.65}
+.wr small{display:block;color:#546783;font-size:12px}
+.wr button{min-height:34px;padding:6px 10px;white-space:nowrap;font-size:13px}
+.wr svg{width:16px;vertical-align:middle}
+.wr details,.wrRow{padding:9px 0;border-top:1px solid #e3ebf5}
+.wr summary{color:#1c50ae;cursor:pointer;font-weight:600}
+.wr details small{margin-top:6px}
+.wrRows{max-height:32vh;overflow:auto}
+.wrRow,.wrPlay{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.wrPlay{justify-content:start;flex-wrap:wrap}
+.wrMetrics{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.wrMetrics div{background:#eff5ff;border-radius:10px;padding:9px 11px;font-size:12px}
+.wrMetrics b{display:block;color:#1e53ba;font-size:16px}
+
+.private:has(#learnLog) main{padding-top:18px}
+.private:has(#learnLog) h1{font-size:23px}
+.private:has(#learnLog) .tabs{margin:12px 0}
+#learnLog{padding:16px 20px;font-size:14px}
+#learnLog h2{font-size:18px}
+#learnLog :is(button,input,select),#logForm :is(button,input:not([type=checkbox])){min-height:32px;padding:6px 10px;font-size:13px;white-space:nowrap}
+.logTools,.logMain,.logMeta,.logPages{display:flex;gap:8px;align-items:center}
+.logTools{margin:12px 0 6px}
+.logTools select{width:auto;max-width:42%}
+.logTools input,.logMain>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.logMeta{flex-wrap:wrap;margin-bottom:5px;gap:6px}
+.logMeta span{background:#edf3ff;color:#2257c6;padding:3px 7px;border-radius:6px;font-size:12px;font-weight:650}
+.logMeta .ai,.logCompare.restore{color:#046655;background:#e5f8f2}
+.logRow{border-top:1px solid #e1eaf7;padding:12px 0;line-height:1.5}
+#logList{margin-top:8px}
+.logRow p,.logCompare p{font-size:13px;margin:3px 0;color:#405877}
+.logRow summary{color:#2257c6;font-size:12px;cursor:pointer}
+.logRow details .logMain,.logCompare{background:#f4f7fc;border-radius:9px;padding:10px;margin-top:6px;overflow-wrap:anywhere}
+.logPages{justify-content:center;font-size:12px}
+#modal:has(#logForm){width:min(500px,95vw);padding:18px}
+@media(max-width:620px){#learnLog{padding:13px}.logMeta small{font-size:11px}.logMain{align-items:start}.private:has(#learnLog) .tabs button{padding-inline:9px}}
+
+@media(max-width:620px){
+ .private .tabs:has([data-view="학습 이력"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ .private .tabs:has([data-view="학습 이력"]) button[data-view]{padding:6px 2px;font-size:13px;min-height:34px}
+ .logMain p{word-break:keep-all}
+}

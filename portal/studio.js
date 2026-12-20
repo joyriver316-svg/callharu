@@ -1,5 +1,5 @@
 'use strict'
-export function studio(body,p,docs){
+export function studio(body,p,docs,target=null){
  const facts=docs.flatMap(d=>d.facts)
  const ready=facts.length||p.rules.length
  const labels=[...new Set([...facts.map(f=>f.subject),...p.rules.map(r=>r[0])])].slice(0,5)
@@ -315,6 +315,14 @@ export function studio(body,p,docs){
      note.textContent=(cancel?'중지 · ':'')+total+'회 비교 · '+improved+'건 자동 보완 · 인식 오류 '+(total-prev.checked)+' → '+(total-checked)+'건. 인식 오류는 준수율에서 제외하며 답변 보류는 준수로 봅니다.'
     }catch(e){note.textContent=e.message}
     finally{running=busy=false;choice.disabled=run.disabled=false;run.textContent='다시 검증'}
+   }
+   if(target){
+    const index=items.findIndex(x=>x.ref===target.ref)
+    if(index>=0)choice.value=String(index)
+    $('practiceBox').scrollIntoView({block:'center'})
+    if(index>=0 && items[index].review && target.fill)openAnswer(items[index])
+    else if(target.ref && index<0)toast('질문이 변경되었습니다. 다시 선택해 주세요.')
+    else run.focus({preventScroll:true})
    }
   }catch(e){
    panel.innerHTML='<small>'+esc(e.message)+'</small> <button>다시 확인</button>'

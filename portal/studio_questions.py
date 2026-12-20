@@ -131,6 +131,7 @@ def resolve(item,docs,profile):
     for doc in docs:
         for f in doc['facts']:
             if f.get('variant'):continue
+            if f.get('weekly') and f['expected']!=item.get('ref') and key(f['question'])!=key(q):continue
             if f.get('expected'):
                 if key(f['question'])==key(q) or (aspect!='안내' and f['subject']==topic and
                         f['predicate']==aspect and all((w in key(q))==(w in key(f['question'])) for w in QUALIFIERS)):

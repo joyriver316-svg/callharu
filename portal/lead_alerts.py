@@ -12,6 +12,7 @@ from admin import policy_delivery as delivery
 from admin import policy_providers as providers
 
 SCHEMA="""
+CREATE TABLE IF NOT EXISTS report_templates(id INTEGER PRIMARY KEY CHECK(id=1),weekly TEXT,verify TEXT);
 CREATE TABLE IF NOT EXISTS lead_settings(
  id INTEGER PRIMARY KEY CHECK(id=1), actor TEXT, email INTEGER, kakao INTEGER, template TEXT);
 CREATE TABLE IF NOT EXISTS campaign_contacts(
@@ -122,6 +123,8 @@ def install(portal):
         actor=portal.admin(request)
         with portal.database() as db:
             pref=settings(db)
+            ids=db.execute('SELECT weekly,verify FROM report_templates').fetchone()
+            pref.update(weekly=ids[0] if ids else '',verify=ids[1] if ids else '')
             jobs={}
             for r in db.execute('SELECT lead,channel,state FROM lead_outbox'):
                 jobs.setdefault(r[0],{})[r[1]]=r[2]
@@ -197,6 +200,10 @@ def install(portal):
         if (live or domain) and not re.fullmatch(r'(?:[a-z0-9-]+\.)+[a-z]{2,63}',domain):
             raise HTTPException(422,'공개할 도메인을 확인하세요.')
         with portal.database(True) as db:
+            if 'weekly' in data or 'verify' in data:
+                ids=[portal.field(data,k,100,True) for k in ('weekly','verify')]
+                if any(not re.fullmatch('[A-Za-z0-9_-]*',v) for v in ids):raise HTTPException(422,'리포트 템플릿 ID를 확인하세요.')
+                db.execute('REPLACE INTO report_templates VALUES(1,?,?)',ids)
             changes=data.get('senders',{})
             if not isinstance(changes,dict):
                 raise HTTPException(422,'발송 설정을 확인하세요.')

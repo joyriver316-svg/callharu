@@ -215,6 +215,7 @@ def create(name,parts,keyed):
             lines.append(part)
             continue
         column,kind,*rest=part.split(None,2)
+        column=column.strip("`")  # Keep quoted names intact when we quote all columns below.
         rest=functions(rest[0]) if rest else ""
         inline=bool(re.search(r"\b(PRIMARY\s+KEY|UNIQUE)\b",rest,re.I))
         if kind.upper()=="TEXT":

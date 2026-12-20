@@ -16,6 +16,10 @@ from shared import sqlstore
 from portal import studio_knowledge
 from portal import studio_questions
 from portal import studio_learning
+from portal import studio_growth
+from portal import studio_automation
+from portal import studio_weekly
+from portal import studio_history
 from portal import lead_alerts
 from portal import lead_follow
 from portal import lead_desk
@@ -84,7 +88,7 @@ CREATE TABLE IF NOT EXISTS businesses(id INTEGER PRIMARY KEY,login TEXT UNIQUE,s
 CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY,uid INTEGER,expires INTEGER);
 CREATE TABLE IF NOT EXISTS trials(id INTEGER PRIMARY KEY,uid INTEGER,created INTEGER,question TEXT,answer TEXT,
  topic TEXT,review INTEGER,done INTEGER DEFAULT 0);
-"""+studio_learning.SCHEMA+studio_knowledge.SCHEMA+lead_follow.SCHEMA+lead_desk.SCHEMA+lead_routing.SCHEMA+lead_calendar.SCHEMA+lead_appointments.SCHEMA
+"""+studio_weekly.SCHEMA+studio_automation.SCHEMA+studio_growth.SCHEMA+studio_learning.SCHEMA+studio_knowledge.SCHEMA+studio_history.SCHEMA+lead_follow.SCHEMA+lead_desk.SCHEMA+lead_routing.SCHEMA+lead_calendar.SCHEMA+lead_appointments.SCHEMA
 def now():
     return int(time.time())
 
@@ -108,6 +112,7 @@ async def lifespan(app):
     DB.parent.mkdir(exist_ok=True)
     with database() as db:
         db.executescript(SCHEMA+lead_alerts.SCHEMA)
+        studio_history.migrate(db)
         lead_alerts.lead_receipts.migrate(db)
         lead_desk.backfill(db,ADMIN)
     stop=threading.Event()
@@ -115,6 +120,8 @@ async def lifespan(app):
     scheduler=threading.Thread(target=lead_follow.worker,args=(sys.modules[__name__],stop),daemon=True)
     router=threading.Thread(target=lead_routing.worker,args=(sys.modules[__name__],stop),daemon=True)
     notices=threading.Thread(target=lead_appointments.worker,args=(sys.modules[__name__],stop),daemon=True)
+    checks=threading.Thread(target=studio_automation.worker,args=(sys.modules[__name__],stop),daemon=True)
+    checks.start()
     notices.start()
     router.start()
     scheduler.start()
@@ -127,6 +134,7 @@ async def lifespan(app):
         scheduler.join(timeout=2)
         router.join(timeout=2)
         notices.join(timeout=2)
+        checks.join(timeout=5)
         if speech.model:
             speech.model.close()
 
@@ -168,7 +176,7 @@ async def private(req:Request,call_next):
         if not size.isdigit() or len(size)>9 or int(size)>max_body:
             return JSONResponse({'detail':'요청이 너무 큽니다.'},413)
         key=(caller(req),req.url.path)
-        cap={'/api/practice':12,'/api/expected':40,'/api/expected-answer':25,'/api/studio-guide':15,'/api/studio-answer':20,'/api/read-trial':45,'/api/knowledge':12,'/api/appointment':40,'/api/desk/login':12,'/api/login':12,'/api/apply':12,'/api/join':8,'/api/speak':45,'/api/listen':30}.get(key[1])
+        cap={'/api/weekly/answer':8,'/api/automation/code':5,'/api/automation':15,'/api/practice':12,'/api/expected':40,'/api/expected-answer':25,'/api/studio-guide':15,'/api/studio-answer':20,'/api/read-trial':45,'/api/knowledge':12,'/api/appointment':40,'/api/desk/login':12,'/api/login':12,'/api/apply':12,'/api/join':8,'/api/speak':45,'/api/listen':30}.get(key[1])
         if cap:
             with mutex:
                 q=limits[key]
@@ -193,7 +201,7 @@ def home():
 @app.get('/portal/{file}')
 def asset(file:str):
     if file=='font.woff2':return FileResponse(ROOT/'web/fonts/PretendardVariable.woff2',media_type='font/woff2')
-    if file not in ('site.css','site.js','work.js','appointment.js','studio.js'):raise HTTPException(404)
+    if file not in ('site.css','site.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js'):raise HTTPException(404)
     return FileResponse(WEB/file,media_type='text/css' if file.endswith('css') else 'text/javascript')
 
 
@@ -517,7 +525,7 @@ class Speech:
                 from shared.voice import policy_hotword_lines
                 with tempfile.TemporaryDirectory() as directory:
                     hints=Path(directory)/'words.txt'
-                    hints.write_text('\n'.join(policy_hotword_lines(['여행 계약금','계약금은','여행 요금의','주차 요금','조식','조식은'])),'utf8')
+                    hints.write_text('\n'.join(policy_hotword_lines(['여행 계약금','계약금은','여행 요금의','주차 요금','조식','조식은','예약이 필수','예약이','이용료','이용료가'])),'utf8')
                     self.travel_asr=make_zipformer(travel=True,beams=6,hotwords_path=hints)
             return replay_complete_zipformer(self.travel_asr,pcm).strip()
         if self.asr is None:self.asr=make_zipformer(travel=True,beams=4,bias=False)
@@ -603,6 +611,10 @@ def consult(p,docs,expected,q,rules=None,kind=None):
 
 from portal import studio_practice
 studio_practice.install(sys.modules[__name__])
+studio_growth.install(sys.modules[__name__])
+studio_automation.install(sys.modules[__name__])
+studio_weekly.install(sys.modules[__name__])
+studio_history.install(sys.modules[__name__])
 
 
 @app.post('/api/speak')

@@ -25,6 +25,8 @@ class FastTurn(unittest.IsolatedAsyncioTestCase):
 
     async def test_chunks(self):
         d=Dialogue.__new__(Dialogue)
+        from types import SimpleNamespace
+        d.call=SimpleNamespace(ending=False)
         d.send_chunk=AsyncMock()
         line="문의해 주셔서 감사합니다. 잔금은 전날까지입니다. 감사합니다."
         self.assertEqual(len(speech_parts(line)),2)

@@ -13,7 +13,7 @@ function account(join){
  <label>비밀번호<input type="password" autocomplete="${join?'new':'current'}-password" name="password" placeholder="8자 이상" required minlength="8" maxlength="128"></label>
  ${submit(join?'무료 계정 만들기':'로그인')}</form><button id="switch">${join?'이미 계정이 있어요':'무료 체험 계정 만들기'}</button></section>`
  $('switch').onclick=()=>account(!join)
- form('account',async d=>{await api(join?'join':'login',d);location.replace('/app')})
+ form('account',async d=>{await api(join?'join':'login',d);location.replace(location.hash.startsWith('#weekly')?'/app'+location.hash:'/app')})
 }
 async function refreshMe(){
  me=await api('me')
@@ -32,17 +32,23 @@ function rule(topic='',a=''){
  el.querySelector('button').onclick=()=>el.remove()
  $('rules').append(el)
 }
-function business(tab='홈'){
+function business(tab='홈',target=null){
  cleanup();view=tab
  const p=me.profile
  $('actions').innerHTML='<a href="/portal">홈페이지</a><button id="logout">로그아웃</button>'
  $('logout').onclick=async()=>{await api('logout',{});location.replace('/app')}
  root.innerHTML=`<div class="between"><h1>${esc(p.shop)}</h1><span class="tag">${esc(p.sector)} · 무료 체험</span></div>
- <div class="tabs">${['홈','상담 규정','상담 이력','확인할 상담'].map(t=>'<button data-view="'+t+'" class="'+(t===tab?'active':'')+'">'+t+'</button>').join('')}</div>
+ <div class="tabs">${['홈','상담 성장','학습 이력','상담 규정','상담 이력','확인할 상담'].map(t=>'<button data-view="'+t+'" class="'+(t===tab?'active':'')+'">'+t+'</button>').join('')}</div>
  <div id="body"></div>`
  const body=$('body')
  if(tab==='홈'){
-  studio(body,p,me.sources||[])
+  studio(body,p,me.sources||[],target)
+ }else if(tab==='상담 성장'){
+  body.innerHTML='<p role="status">상담 성장 기록을 확인하고 있습니다…</p>'
+  import('/portal/growth.js').then(m=>m.growth(body)).catch(()=>{body.textContent='성장 기록을 불러오지 못했습니다.'})
+ }else if(tab==='학습 이력'){
+  body.innerHTML='<small>학습 이력을 불러오고 있습니다…</small>'
+  import('/portal/history.js').then(m=>m.timeline(body)).catch(()=>{body.textContent='이력을 열지 못했습니다.'})
  }else if(tab==='상담 규정'){
   body.innerHTML=`<form id="settings" class="stack"><section class="card stack"><h2>상담사 설정</h2>
   <label>상호명<input required name="shop" value="${esc(p.shop)}" maxlength="50"></label>
@@ -380,7 +386,7 @@ async function leads(){
    const mail=k==='email',info=alerts.senders[k]
    const input=(key,label,hint='',secret=false)=>field(key,label,info.stored.includes(key)?'저장됨 · 변경할 때만 입력':hint,secret?'password':'text',secret?'':info.values[key]||(key==='SMTP_PORT'?'587':''))
    const guide=mail?'① 메일 서비스에서 SMTP 사용을 허용하세요.<br>② 호스트명만 입력하고 포트를 지정하세요. 465는 SSL/TLS, 그 외는 STARTTLS로 연결합니다.<br>③ 발신이 허용된 주소와 로그인 계정, 앱 비밀번호를 입력하세요. 인증 없는 서버는 계정과 비밀번호를 모두 비워 두세요.':
-    '① SOLAPI에서 카카오톡 채널을 연동하고 발신 프로필 ID를 복사하세요.<br>② #{상태}, #{관리번호} 변수를 쓰는 사전 신청 전용 승인 템플릿 ID를 입력하세요.<br>③ SOLAPI API Key와 Secret을 등록하세요. 문자 대체 발송은 꺼져 있습니다.'
+    '① SOLAPI에서 카카오톡 채널을 연동하고 발신 프로필 ID를 복사하세요.<br>② #{상태}, #{관리번호} 변수를 쓰는 사전 신청 전용 승인 템플릿 ID를 입력하세요.<br>③ SOLAPI API Key와 Secret을 등록하세요. 문자 대체 발송은 꺼져 있습니다.<br>④ 성장 리포트용 승인 템플릿에는 #{안내문구}와 #{접수번호}, 수신 인증용에는 #{인증번호}를 등록하세요.'
    return `<section data-pane="${k}" class="stack tight">
     ${help(k,guide+'<br>설정을 저장한 뒤 테스트를 발송하고 받은 관리번호 끝 6자리를 입력하세요. 자동 알림을 끈 상태에서도 테스트할 수 있습니다.')}
     <div class="prefLine">${check(k,'새 신청 알림 받기')}<small>${info.local?'전용 설정':'기본 설정'} · ${esc(info.state)}</small></div>
@@ -389,6 +395,7 @@ async function leads(){
      input('SMTP_HOST','SMTP 호스트','smtp.example.com')+input('SMTP_PORT','포트','587')+
      input('SMTP_USER','로그인 계정','메일 계정')+input('SMTP_PASSWORD','비밀번호','앱 비밀번호',true):
      field('phone','수신 휴대폰','010-0000-0000','tel')+field('template','승인 템플릿 ID','사전 신청 전용')+
+     field('weekly','주간 리포트 템플릿 ID','#{안내문구} · #{접수번호}')+field('verify','리포트 인증 템플릿 ID','#{인증번호}')+
      input('SOLAPI_PF_ID','발신 프로필 ID','PFID')+input('SOLAPI_KEY','API Key','SOLAPI',true)+input('SOLAPI_SECRET','API Secret','SOLAPI',true)}</div>
     ${info.local?check('reset_'+k,'전용 발송 정보 삭제 후 기본 설정 사용'):'<small>발송 정보를 비워 두면 관리자 발송 서버 설정을 사용합니다.</small>'}
     <div class="testBox stack tight">
@@ -740,6 +747,9 @@ async function start(){
  if(location.pathname==='/leads'){document.title='신청자 관리 · Answerly';return leads()}
  studio=(await import('/portal/studio.js')).studio
  document.title='우리 가게 · Answerly'
- try{await refreshMe();business()}catch(e){if(e.status!==401)throw e;account(new URLSearchParams(location.search).has('join'))}
+ try{await refreshMe();business(location.hash.startsWith('#weekly')?'상담 성장':'홈')}catch(e){if(e.status!==401)throw e;account(new URLSearchParams(location.search).has('join'))}
 }
+window.addEventListener('hashchange',()=>{
+ if(location.pathname==='/app' && location.hash.startsWith('#weekly') && me?.profile)business('상담 성장')
+})
 start().catch(e=>root.textContent=e.message)
