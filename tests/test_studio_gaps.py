@@ -45,3 +45,34 @@ class GuideTests(unittest.TestCase):
         self.assertFalse(gaps.prioritize(model,self.profile,self.docs)['model'])
         model.speech.pick.side_effect=lambda questions,*args:questions[-1]
         self.assertEqual(gaps.prioritize(model,self.profile,self.docs)['items'][0]['topic'],'주차')
+
+    def test_launch_readiness(self):
+        p=self.profile
+        report=gaps.audit(portal,p,[],[],[])
+        self.assertEqual(len(report['items']),7)
+        self.assertFalse(report['passed'])
+        for answer in ['답변 미정','나중에 알려드릴게요','계약금은 별도 문의하세요.','영업시간은 오전 9시입니다.']:
+            with self.assertRaises(HTTPException):
+                gaps.supplement(p,[],'계약금',answer,'텍스트',report)
+        f=gaps.supplement(p,[],'계약금','여행 요금의 십 퍼센트입니다.','음성',report)
+        docs=[dict(name='보완',facts=[f])]
+        after=gaps.audit(portal,p,docs,[],[])
+        self.assertEqual(len(after['passed']),1)
+        self.assertIn('음성',after['passed'][0]['source'])
+        with self.assertRaises(HTTPException):
+            gaps.supplement(p,docs,'계약금','예약금은 20%입니다.','텍스트',after)
+        f.update(text='미정',object='미정')
+        degraded=gaps.audit(portal,p,docs,[],[])
+        self.assertEqual(degraded['passed'],[])
+        self.assertTrue(degraded['items'][0]['existing'])
+
+    def test_launch_topics(self):
+        for sector,topics in gaps.SECTORS.items():
+            p=dict(sector=sector,rules=[])
+            report=gaps.audit(portal,p,[],[],[])
+            self.assertEqual([x['topic'] for x in report['items']],topics)
+        p=dict(sector='여행사',rules=[['잔금','여행 잔금은 출발 전날까지입니다.']])
+        self.assertEqual([x['topic'] for x in gaps.audit(portal,p,[],[],[])['passed']],['잔금'])
+        self.assertTrue(gaps.sufficient('영업시간','오전 아홉 시부터 오후 여섯 시까지입니다.'))
+        self.assertTrue(gaps.sufficient('계약금','여행 요금의 10%입니다.'))
+        self.assertFalse(gaps.sufficient('영업시간','연중무휴입니다.'))

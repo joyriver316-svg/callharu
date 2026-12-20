@@ -1,12 +1,14 @@
 """History is tenant-local. Restore always writes a new revision."""
 import hashlib
+import copy
+from portal import studio_safety as safety
 import json
 from fastapi import HTTPException,Request
 from portal import studio_learning as learn
 from portal import studio_questions as sq
 from admin.policy_ontology import key
 
-SCHEMA="""
+SCHEMA=safety.SCHEMA+"""
 CREATE TABLE IF NOT EXISTS answer_archive(
  id INTEGER PRIMARY KEY,uid INTEGER,source INTEGER,created INTEGER,action TEXT,content TEXT);
 CREATE INDEX IF NOT EXISTS archive_owner ON answer_archive(uid,source,id);
@@ -92,6 +94,37 @@ def edit_rule(portal,data,old):
     return r
 
 
+def prepare(portal,db,uid,data,docs,rev,revision,groups):
+    ident=portal.field(data,'id',64)
+    g=groups.get(ident)
+    if not g:raise HTTPException(404,'항목을 찾을 수 없습니다.')
+    if data.get('revision')!=revision or not g['active']:
+        raise HTTPException(409,'정책 또는 이력이 변경됐습니다. 이력을 다시 열어 주세요.')
+    versions={v['number']:v for v in g['versions']}
+    old=versions[g['head']]
+    restore=data.get('restore')
+    if restore is not None and (type(restore)!=int or restore not in versions or restore==g['head']):
+        raise HTTPException(422,'복원할 버전을 확인하세요.')
+    action=f'v{restore} 복원' if restore else '직접 수정'
+    previous=copy.deepcopy(docs)
+    rules=learn.read(db,uid,rev)
+    candidate=rules
+    if g['kind']=='owner':
+        text=versions[restore]['text'] if restore else portal.field(data,'text',250)
+        if len(key(text))<2 or text.endswith('?') or key(text) in ('몰라요','모름','미정','모르겠습니다'):
+            raise HTTPException(422,'고객에게 안내할 답변을 입력하세요.')
+        if text==old['text']:raise HTTPException(422,'현재 답변과 같습니다.')
+        doc=next(d for d in docs if d['id']==g['source'])
+        doc['facts'][0].update(text=text,object=text,place=action)
+        proposal=text
+    else:
+        rule=versions[restore]['rule'] if restore else edit_rule(portal,data,old['rule'])
+        if rule==old['rule']:raise HTTPException(422,'현재 규칙과 같습니다.')
+        candidate=[rule if r==old['rule'] else r for r in rules]
+        proposal=rule
+    return g,action,proposal,previous,rules,candidate
+
+
 def install(portal):
     @portal.app.get('/api/history')
     def history(request:Request):
@@ -99,7 +132,9 @@ def install(portal):
             db.execute('BEGIN')
             uid,p=portal.current(db,request)
             _,_,revision,groups=collect(portal,db,uid,p)
-        return dict(revision=revision,items=sorted(groups.values(),key=lambda g:g['versions'][0]['created'] or 0,reverse=True))
+            row=db.execute('SELECT checked,summary FROM studio_safety WHERE uid=?',(uid,)).fetchone()
+            check=dict(json.loads(row['summary']),checked=row['checked']) if row else None
+        return dict(revision=revision,safety=check,items=sorted(groups.values(),key=lambda g:g['versions'][0]['created'] or 0,reverse=True))
 
     @portal.app.post('/api/history')
     def change(request:Request,data:dict):
@@ -107,37 +142,34 @@ def install(portal):
         with portal.database(True) as db:
             uid,p=portal.current(db,request)
             docs,rev,revision,groups=collect(portal,db,uid,p)
-            g=groups.get(ident)
-            if not g:raise HTTPException(404,'항목을 찾을 수 없습니다.')
-            if data.get('revision')!=revision or not g['active']:
-                raise HTTPException(409,'정책 또는 이력이 변경됐습니다. 이력을 다시 열어 주세요.')
-            versions={v['number']:v for v in g['versions']}
-            old=versions[g['head']]
-            restore=data.get('restore')
-            if restore is not None and (type(restore)!=int or restore not in versions or restore==g['head']):
-                raise HTTPException(422,'복원할 버전을 확인하세요.')
-            action=f'v{restore} 복원' if restore else '직접 수정'
+            g,action,proposal,previous,rules,candidate=prepare(portal,db,uid,data,docs,rev,revision,groups)
+            versions=g['versions']
+            old=next(v for v in versions if v['number']==g['head'])
             now=portal.now()
+            report=safety.compare(portal,p,sq.load(db,uid),safety.recent(db,uid,now),
+                                  g['title'],previous,docs,rules,candidate)
+            ticket=token(uid,ident,revision,action,proposal,report)
+            if report['count'] and data.get('confirmation')!=ticket:
+                return dict(ok=False,confirmation=ticket,safety=report)
             if g['kind']=='owner':
-                text=versions[restore]['text'] if restore else portal.field(data,'text',250)
-                if len(key(text))<2 or text.endswith('?') or key(text) in ('몰라요','모름','미정','모르겠습니다'):
-                    raise HTTPException(422,'고객에게 안내할 답변을 입력하세요.')
-                if text==old['text']:raise HTTPException(422,'현재 답변과 같습니다.')
                 doc=next(d for d in docs if d['id']==g['source'])
                 archive=db.execute('INSERT INTO answer_archive(uid,source,created,action,content) VALUES(?,?,?,?,?)',
                    (uid,g['source'],old['created'],old['action'],old['text'])).lastrowid
-                doc['facts'][0].update(text=text,object=text,historyAction=action,historyId=archive,place=action)
+                doc['facts'][0].update(historyAction=action,historyId=archive)
                 doc['created']=now
                 db.execute('UPDATE studio_sources SET facts=?,created=? WHERE uid=? AND id=?',
                    (json.dumps(doc['facts'],ensure_ascii=False),now,uid,g['source']))
-                learn.save(db,uid,learn.version(p,docs),learn.read(db,uid,rev))
+                learn.save(db,uid,learn.version(p,docs),rules)
             else:
-                rule=versions[restore]['rule'] if restore else edit_rule(portal,data,old['rule'])
-                if rule==old['rule']:raise HTTPException(422,'현재 규칙과 같습니다.')
+                rule=proposal
                 payload=json.dumps(rule,ensure_ascii=False)
                 ref,phrase=rule['ref'],key(rule['heard'])
                 db.execute('UPDATE studio_learning SET rule=? WHERE uid=? AND version=? AND ref=? AND phrase=?',
                            (payload,uid,rev,ref,phrase))
                 db.execute('INSERT INTO rule_archive(uid,ref,phrase,created,action,content) VALUES(?,?,?,?,?,?)',
                            (uid,ref,phrase,now,action,payload))
-        return dict(ok=True)
+            summary={k:v for k,v in report.items() if k!='issues'}
+            summary.update(entry=ident,action=action,version=len(versions)+1)
+            db.execute('REPLACE INTO studio_safety(uid,checked,summary) VALUES(?,?,?)',
+                       (uid,now,json.dumps(summary,ensure_ascii=False)))
+        return dict(ok=True,safety=report)

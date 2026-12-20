@@ -13,7 +13,7 @@ function account(join){
  <label>비밀번호<input type="password" autocomplete="${join?'new':'current'}-password" name="password" placeholder="8자 이상" required minlength="8" maxlength="128"></label>
  ${submit(join?'무료 계정 만들기':'로그인')}</form><button id="switch">${join?'이미 계정이 있어요':'무료 체험 계정 만들기'}</button></section>`
  $('switch').onclick=()=>account(!join)
- form('account',async d=>{await api(join?'join':'login',d);location.replace(location.hash.startsWith('#weekly')?'/app'+location.hash:'/app')})
+ form('account',async d=>{await api(join?'join':'login',d);location.replace(/^#(weekly|monthly|usage|trial)/.test(location.hash)?'/app'+location.hash:'/app')})
 }
 async function refreshMe(){
  me=await api('me')
@@ -37,12 +37,25 @@ function business(tab='홈',target=null){
  const p=me.profile
  $('actions').innerHTML='<a href="/portal">홈페이지</a><button id="logout">로그아웃</button>'
  $('logout').onclick=async()=>{await api('logout',{});location.replace('/app')}
- root.innerHTML=`<div class="between"><h1>${esc(p.shop)}</h1><span class="tag">${esc(p.sector)} · 무료 체험</span></div>
- <div class="tabs">${['홈','상담 성장','학습 이력','상담 규정','상담 이력','확인할 상담'].map(t=>'<button data-view="'+t+'" class="'+(t===tab?'active':'')+'">'+t+'</button>').join('')}</div>
- <div id="body"></div>`
+ root.innerHTML=`<div class="between"><h1>${esc(p.shop)}</h1><span class="tag">${esc(p.sector)} · ${esc(me.plan||'무료 체험')}</span></div>
+ <div class="tabs">${['홈','운영 대시보드','성과 분석','요금제·사용량','개통 관리','상담 성장','학습 이력','상담 규정','상담 이력','확인할 상담'].map(t=>'<button data-view="'+t+'" class="'+(t===tab?'active':'')+'">'+t+'</button>').join('')}</div>
+ <div id="trialSteps" hidden></div><div id="body"></div>`
+ const bar=$('trialSteps')
+ if(tab==='홈'||tab==='개통 관리')import('/portal/activation.js').then(m=>{if(bar.isConnected)m.mount(bar,tab)}).catch(e=>toast(e.message))
  const body=$('body')
  if(tab==='홈'){
   studio(body,p,me.sources||[],target)
+ }else if(tab==='요금제·사용량'){
+  import('/portal/billing.js').then(m=>m.mount(body)).catch(e=>body.textContent=e.message)
+ }else if(tab==='성과 분석'){
+  body.textContent='상담 성과 집계 중…'
+  import('/portal/performance.js').then(m=>m.mount(body)).catch(e=>body.textContent=e.message)
+ }else if(tab==='운영 대시보드'){
+  body.textContent='상담 현황을 불러오는 중…'
+  import('/portal/operations.js').then(m=>m.mount(body)).catch(e=>body.textContent=e.message)
+ }else if(tab==='개통 관리'){
+  body.textContent='운영 상태 확인 중…'
+  import('/portal/service.js').then(m=>m.manage(body)).catch(e=>body.textContent=e.message)
  }else if(tab==='상담 성장'){
   body.innerHTML='<p role="status">상담 성장 기록을 확인하고 있습니다…</p>'
   import('/portal/growth.js').then(m=>m.growth(body)).catch(()=>{body.textContent='성장 기록을 불러오지 못했습니다.'})
@@ -63,8 +76,11 @@ function business(tab='홈',target=null){
    const titles=Array.from(document.querySelectorAll('.rule input'),x=>x.value.trim())
    for(const [k,,a] of config.examples[p.sector][1])if(!titles.includes(k)&&$('rules').childElementCount<10)rule(k,a)
   }
+  const settings=$('settings')
+  const draftRules=()=>Array.from(settings.querySelectorAll('.rule'),el=>({topic:el.querySelector('input').value,answer:el.querySelector('textarea').value}))
+  import('/portal/simulation.js').then(m=>m.attach(settings,()=>({rules:draftRules()})))
   form('settings',async d=>{
-   d.speed=Number(d.speed);d.rules=Array.from(document.querySelectorAll('.rule'),el=>({topic:el.querySelector('input').value,answer:el.querySelector('textarea').value}))
+   d.speed=Number(d.speed);d.rules=draftRules()
    await api('profile',d);await refreshMe();business();toast('저장했습니다. 새 규정으로 질문해 보세요.')
   })
  }else{
@@ -362,6 +378,31 @@ async function leads(){
  let account,data,alerts
  try{
   account=await api('desk')
+  if(account.admin&&location.hash==='#forecast'){
+   $('actions').innerHTML='<a href="/leads#executive">경영 대시보드</a><a href="/leads#billing">고객별 손익</a>'
+   const forecast=await import('/portal/forecast.js')
+   return forecast.mount(root)
+  }
+  if(account.admin&&location.hash==='#executive'){
+   $('actions').innerHTML='<a href="/leads#conversion">무료 체험 전환</a><a href="/leads#retention">이탈 예방</a><a href="/leads#billing">고객별 손익</a><a href="/leads">신청자 관리</a>'
+   const executive=await import('/portal/executive.js')
+   return executive.mount(root)
+  }
+  if(account.admin&&location.hash==='#retention'){
+   $('actions').innerHTML='<a href="/leads#executive">경영 대시보드</a><a href="/leads#conversion">무료 체험 전환</a><a href="/leads">신청자 관리</a>'
+   const retention=await import('/portal/retention.js')
+   return retention.mount(root)
+  }
+  if(account.admin&&location.hash==='#conversion'){
+   $('actions').innerHTML='<a href="/leads#executive">경영 대시보드</a><a href="/leads#billing">고객별 손익</a><a href="/leads">신청자 관리</a>'
+   const conversion=await import('/portal/conversion.js')
+   return conversion.mount(root)
+  }
+  if(account.admin&&location.hash==='#billing'){
+   $('actions').innerHTML='<a href="/leads#executive">경영 대시보드</a><a href="/leads#conversion">무료 체험 전환</a><a href="/leads">신청자 관리로 돌아가기</a>'
+   const billing=await import('/portal/billing.js')
+   return billing.mount(root,true)
+  }
   if(account.admin)[data,alerts]=await Promise.all([api('leads'),api('alerts')])
  }catch(e){
   if(e.status!==401){root.textContent=e.message;return}
@@ -371,11 +412,12 @@ async function leads(){
    ${submit('로그인')}</form><small>기존 관리자 화면과 로그인 상태를 공유합니다.</small></section>`
   form('deskLogin',async d=>{await api('desk/login',d);await leads()});return
  }
- $('actions').innerHTML=(account.admin?link(origin+'/admin','기존 관리자 ↗'):'')+'<button id="signOut">로그아웃</button>'
+ $('actions').innerHTML=(account.admin?'<a href="/leads#executive">경영 대시보드</a><a href="/leads#retention">이탈 예방</a><a href="/leads#conversion">무료 체험 전환</a><button id="billingOpen">고객별 손익</button>'+link(origin+'/admin','기존 관리자 ↗'):'')+'<button id="signOut">로그아웃</button>'
  $('signOut').onclick=async()=>{
   try{await api('desk/logout',{});location.replace('/leads')}catch(e){toast(e.message)}
  }
  if(!account.admin)return staffDesk(account)
+ $('billingOpen').onclick=()=>{location.hash='billing'}
  const names={email:'이메일',kakao:'카카오톡'}
  function configure(active='site',message=''){
   const s=alerts.settings,titles={site:'사이트 정보',email:'이메일 SMTP',kakao:'카카오 알림톡'}
@@ -395,7 +437,7 @@ async function leads(){
      input('SMTP_HOST','SMTP 호스트','smtp.example.com')+input('SMTP_PORT','포트','587')+
      input('SMTP_USER','로그인 계정','메일 계정')+input('SMTP_PASSWORD','비밀번호','앱 비밀번호',true):
      field('phone','수신 휴대폰','010-0000-0000','tel')+field('template','승인 템플릿 ID','사전 신청 전용')+
-     field('weekly','주간 리포트 템플릿 ID','#{안내문구} · #{접수번호}')+field('verify','리포트 인증 템플릿 ID','#{인증번호}')+
+     field('activation','체험 진행 안내 템플릿 ID','#{안내문구} · #{접수번호}')+field('monthly','월간 경영 리포트 템플릿 ID','#{안내문구} · #{접수번호}')+field('weekly','주간 리포트 템플릿 ID','#{안내문구} · #{접수번호}')+field('verify','리포트 인증 템플릿 ID','#{인증번호}')+
      input('SOLAPI_PF_ID','발신 프로필 ID','PFID')+input('SOLAPI_KEY','API Key','SOLAPI',true)+input('SOLAPI_SECRET','API Secret','SOLAPI',true)}</div>
     ${info.local?check('reset_'+k,'전용 발송 정보 삭제 후 기본 설정 사용'):'<small>발송 정보를 비워 두면 관리자 발송 서버 설정을 사용합니다.</small>'}
     <div class="testBox stack tight">
@@ -741,15 +783,21 @@ async function leads(){
  }
 }
 async function start(){
+ if(location.pathname==='/app'&&location.hash.startsWith('#call/')){
+  document.body.classList.add('private')
+  return (await import('/portal/service.js')).customer(location.hash.slice(6))
+ }
  config=await api('options');sectors=Object.keys(config.examples)
  if(['/','/portal'].includes(location.pathname))return landing()
  document.body.classList.add('private')
  if(location.pathname==='/leads'){document.title='신청자 관리 · Answerly';return leads()}
  studio=(await import('/portal/studio.js')).studio
  document.title='우리 가게 · Answerly'
- try{await refreshMe();business(location.hash.startsWith('#weekly')?'상담 성장':'홈')}catch(e){if(e.status!==401)throw e;account(new URLSearchParams(location.search).has('join'))}
+ try{await refreshMe();business(location.hash==='#usage'?'요금제·사용량':location.hash.startsWith('#monthly')?'성과 분석':location.hash.startsWith('#weekly')?'상담 성장':'홈')}catch(e){if(e.status!==401)throw e;account(new URLSearchParams(location.search).has('join'))}
 }
 window.addEventListener('hashchange',()=>{
+ if(location.pathname==='/leads'&&(['#billing','#conversion','#retention','#executive','#forecast'].includes(location.hash)||$('billingPanel')||$('conversion')||$('retention')||$('executive')||$('forecast')))return leads()
+ if(location.pathname==='/app' && location.hash.startsWith('#monthly') && me?.profile)business('성과 분석')
  if(location.pathname==='/app' && location.hash.startsWith('#weekly') && me?.profile)business('상담 성장')
 })
 start().catch(e=>root.textContent=e.message)

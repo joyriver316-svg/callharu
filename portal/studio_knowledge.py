@@ -160,12 +160,18 @@ def lookup(docs,question):
 
 def install(portal):
     studio_questions.install(portal,sys.modules[__name__])
+    def audit(db,uid,profile,docs):
+        from portal import studio_learning as learning
+        learned=learning.read(db,uid,learning.version(profile,docs))
+        return studio_gaps.audit(portal,profile,docs,studio_questions.load(db,uid),learned)
+
     @portal.app.post('/api/studio-guide')
     def guide(request:Request):
         with portal.database() as db:
             uid,profile=portal.current(db,request)
             docs=sources(db,uid)
-        return studio_gaps.prioritize(portal,profile,docs)
+            report=audit(db,uid,profile,docs)
+        return studio_gaps.prioritize(portal,profile,docs,report)
 
     @portal.app.post('/api/studio-answer')
     def answer(request:Request,data:dict):
@@ -175,10 +181,14 @@ def install(portal):
         with portal.database(True) as db:
             uid,profile=portal.current(db,request)
             docs=sources(db,uid)
-            fact=studio_gaps.supplement(profile,docs,topic,text,method)
+            fact=studio_gaps.supplement(profile,docs,topic,text,method,audit(db,uid,profile,docs))
             db.execute('INSERT INTO studio_sources(uid,name,kind,created,facts) VALUES(?,?,?,?,?)',
                        (uid,'보완 · '+topic,'보완',portal.now(),json.dumps([fact],ensure_ascii=False)))
-        return dict(topic=topic)
+            portal.studio_conversion.mark(db,uid,'policy',portal.now())
+            check=audit(db,uid,profile,sources(db,uid))
+            if not any(x['topic']==topic and key(text) in key(x['answer']) for x in check['passed']):
+                raise HTTPException(422,'다른 정책과 겹쳐 이 답변을 확인하지 못했습니다. 등록한 자료와 학습 이력을 확인하세요.')
+        return dict(topic=topic,check=check)
 
     @portal.app.post('/api/knowledge')
     def save(request:Request,data:dict):
@@ -205,6 +215,7 @@ def install(portal):
                 raise HTTPException(422,'자료는 계정당 최대 30개입니다.')
             db.execute('INSERT INTO studio_sources(uid,name,kind,created,facts) VALUES(?,?,?,?,?)',
                        (uid,name,kind,portal.now(),json.dumps(facts,ensure_ascii=False)))
+            portal.studio_conversion.mark(db,uid,'policy',portal.now())
         return dict(count=len(facts))
 
     @portal.app.post('/api/knowledge/{sid}')

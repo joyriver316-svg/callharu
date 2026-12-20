@@ -5,9 +5,14 @@ export function studio(body,p,docs,target=null){
  const labels=[...new Set([...facts.map(f=>f.subject),...p.rules.map(r=>r[0])])].slice(0,5)
  const modeBtn=(mode,label)=>`<button type="button" data-mode="${mode}">${label}</button>`
  body.innerHTML=`<div id="studio">
+ <section id="guidePanel" class="launchCheck">
+  <div id="launchScore" role="status">AI 정책 완성도 점검 중…</div>
+  <div id="guideQueue"><small>업종별로 빠진 정책을 찾고 있습니다.</small></div>
+ <div id="rehearsal"></div>
+ </section>
  <section class="card stack knowledge">
   <div class="between"><h2>상담 지식 등록</h2><span class="tag">자료 ${docs.filter(d=>d.kind!=='보완').length} / 30</span></div>
-  ${ready?'<div id="guidePanel"><small role="status">상담 지식을 점검하고 있습니다…</small></div>':''}
+
   <div class="studioModes">${modeBtn('문서','문서 업로드')}${modeBtn('텍스트','직접 입력')}${modeBtn('음성','음성 입력')}</div>
   <form class="stack tight" id="knowledgeForm">
    <div id="studioEntry"></div>
@@ -57,11 +62,13 @@ export function studio(body,p,docs,target=null){
   list.innerHTML=docs[list.dataset.index].facts.map(f=>`<article><b>${esc(f.subject)}</b> <em>${esc(f.predicate)}</em> ${esc(f.object)}
   <small>${esc(f.place)}${f.aliases.length?' · 관련 표현 '+esc(f.aliases.join(', ')):''}</small></article>`).join('')
  })
- async function rebuild(msg){
+ async function rebuild(msg,check,retry){
   await refreshMe()
   if(!box.isConnected)return
   const score=$('prepPercent')?.textContent.replace('%','')
-  business()
+  const previous=$('launchPercent')?.textContent.replace('%','')
+  business('홈',retry||check?{launchAudit:check,retry}:null)
+  if(previous && $('launchScore'))$('launchScore').dataset.previous=previous
   if(score && $('expectedPanel'))$('expectedPanel').dataset.previous=score
   if(msg)toast(msg)
  }
@@ -126,17 +133,47 @@ export function studio(body,p,docs,target=null){
    state.textContent='다음 질문을 입력하거나 말해 주세요.'
    if(r.audio)play(r.audio)
    await refreshMe()
+   $('trialSteps')?.dispatchEvent(new Event('update'))
   }catch(e){state.textContent=e.message}finally{busy=false}
  }
+ let audit,documentItems=docs.some(d=>d.kind==='문서')?null:[],answerDocument
+ function updateCheck(){
+  if(!box.isConnected||!audit)return
+  const panel=$('launchScore')
+  const rehearsal=$('rehearsal')
+  if(documentItems!==null&&!rehearsal.hasChildNodes()){
+   import('/portal/rehearsal.js').then(m=>m.mount(rehearsal,on=>{
+    if(on&&busy)return false
+    busy=on
+    return true
+   },{listen,rebuild,retry:target?.retry})).catch(()=>{rehearsal.textContent='리허설을 불러올 수 없습니다. 새로고침해 주세요.'})
+  }
+  const {items,total,passed}=audit
+  const waiting=documentItems===null
+  const list=documentItems||[],open=list.filter(x=>x.review)
+  const size=total+list.length,done=size-items.length-open.length
+  const pct=done===size?100:Math.min(99,Math.round(100*done/size))
+  const delta=pct-Number(panel.dataset.previous)
+  const change=delta&&!waiting?`<span class="scoreDiff">${delta>0?'+':''}${delta}%p</span>`:''
+  panel.innerHTML=`<div class="between"><b>AI 정책 완성도 점검</b><small>${esc(p.sector)}</small></div>
+   <div class="launchLine">상담 준비도 ${change}<strong id="launchPercent">${waiting?'점검 중':pct+'%'}</strong></div>
+   <progress aria-label="통합 상담 준비도" max="${size}" value="${done}"></progress>
+   <small>업종 기본 ${passed.length}/${total} · 문서 질문 ${waiting?'분석 중':list.length?(list.length-open.length)+'/'+list.length:docs.some(d=>d.kind==='문서')?'질문 없음':'등록 전'}</small>
+   <small>${waiting?'문서 분석 후 최종 비율을 표시합니다.':done===size?'점검 완료 · 실제 음성으로 확인하세요.':`답변 가능 ${done}개 · 보완 필요 ${size-done}개`}</small>
+   ${open.length?'<button type="button" id="launchDoc">문서 질문 보완 · '+open.length+'개</button>':''}
+   <details><summary>점검 기준과 확인한 답변</summary><small>업종별 대표 문의와 문서 예상 질문 중 근거가 있는 답변을 찾은 비율입니다. 실제 통화 정확도는 음성 검증에서 확인하세요.</small>
+   ${passed.map(x=>`<p><b>${esc(x.topic)}</b> ${esc(x.answer)}<br><small>${esc(x.source)}</small></p>`).join('')}</details>`
+  if(open.length)$('launchDoc').onclick=()=>busy?toast('상담이 끝난 후 다시 시도하세요.'):answerDocument(open[0])
+ }
  async function guide(){
-  const panel=$('guidePanel')
+  const panel=$('guideQueue')
   if(!panel)return
   try{
-   const {items,total,model}=await api('studio-guide',{})
+   audit=await (target?.launchAudit||api('studio-guide',{}))
    if(!panel.isConnected)return
-   const count=total-items.length
-   panel.innerHTML=`<div class="between"><b>${model?'AI 추천 질문':'업종별 지식 점검'}</b><small>${esc(p.sector)} · ${count}/${total} 확인</small></div>
-    <progress aria-label="상담 지식 확인" value="${count}" max="${total}"></progress>`
+   const {items,model}=audit
+   updateCheck()
+   panel.innerHTML=''
    if(!items.length){
     panel.insertAdjacentHTML('beforeend','<small>기본 항목을 모두 확인했습니다. 상담 테스트에서 답변을 확인하세요.</small>')
     return
@@ -146,6 +183,7 @@ export function studio(body,p,docs,target=null){
     <small id="gapReason"></small></div>
     <label id="guideQuestion" for="guideAnswer"></label>
     <textarea id="guideAnswer" rows="2" maxlength="250" required placeholder="상담사가 안내할 답변을 입력하거나 말해 주세요."></textarea>
+    <button id="fixExisting" type="button" hidden>학습 이력에서 수정</button>
     <div id="guideReview" hidden></div><small id="guideHint" role="status"></small><div class="error" role="alert"></div>
     <div class="guideActions"><button type="button" id="guideNext" ${items.length<2?'hidden':''}>다음 질문</button>
     <button type="button" id="guideMic">${svg('mic')} 말하기</button><button type="submit" class="primary">답변 적용</button></div>
@@ -170,12 +208,16 @@ export function studio(body,p,docs,target=null){
     index=n;choice.selectedIndex=index
     answer.value=drafts.get(n)?.value||''
     answer.dataset.spoken=drafts.get(n)?.spoken||''
-    $('gapReason').textContent=items[n].partial?'조건을 더 알려 주세요':'등록 자료에서 찾지 못했어요'
+    const existing=!!items[n].existing
+    $('gapReason').textContent=existing?'저장한 답변을 다시 확인하세요':items[n].partial?'조건 보완 필요':model&&!n?'AI 추천 · 우선 확인':'미등록'
+    for(const el of [answer,$('guideMic'),$('guideForm').querySelector('[type=submit]')])el.hidden=el.disabled=existing
+    $('fixExisting').hidden=!existing
     $('guideQuestion').textContent=items[n].question
     hint.textContent=''
     compareVoice()
     $('guideForm').querySelector('.error').textContent=''
    }
+   $('fixExisting').onclick=()=>business('학습 이력')
    change(0,true)
    choice.onchange=()=>change(choice.selectedIndex)
    $('guideNext').onclick=()=>change((index+1)%items.length)
@@ -186,16 +228,17 @@ export function studio(body,p,docs,target=null){
     busy=true
     const item=items[index]
     try{
-     await api('studio-answer',{topic:item.topic,answer:answer.value.trim(),method:answer.dataset.spoken?'음성':'텍스트'})
-     await rebuild(item.topic+' 답변을 적용했습니다.')
+     const {check}=await api('studio-answer',{topic:item.topic,answer:answer.value.trim(),method:answer.dataset.spoken?'음성':'텍스트'})
+     await rebuild(item.topic+' 답변을 적용했습니다.',check)
      if($('question')){
       $('question').value=item.topic+'에 대해 알려 주세요.'
       $('studioState').textContent='보완한 내용으로 바로 질문해 보세요.'
-      if(innerWidth<750)document.querySelector('#studio .practice').scrollIntoView({block:'start'})
+      $('guidePanel').scrollIntoView({block:'nearest'})
      }
     }finally{busy=false}
    })
   }catch(e){
+   if(box.isConnected)$('launchScore').textContent='정책 점검을 완료하지 못했습니다.'
    panel.innerHTML='<small>'+esc(e.message)+'</small><button id="retryGuide">다시 확인</button>'
    panel.querySelector('button').onclick=guide
   }
@@ -211,7 +254,10 @@ export function studio(body,p,docs,target=null){
     if(!panel.isConnected)return
    }while(result.more)
    const items=result.items
-   if(!items.length){panel.textContent='상담 준비도 산정 대기 · 예상 질문을 만들 수 있도록 정책 내용을 추가해 주세요.';return}
+   documentItems=items
+   answerDocument=openAnswer
+   updateCheck()
+   if(!items.length){panel.textContent='문서에서 예상 질문을 만들지 못했습니다. 구체적인 정책을 추가해 주세요.';return}
    const gaps=items.filter(x=>x.review).length
    function row(x,i){
     return `<div class="expRow"><div><small>${esc(x.name)} · ${esc(x.aspect)}</small>
@@ -225,7 +271,7 @@ export function studio(body,p,docs,target=null){
    const change=gain>0?'<span class="gain">+'+gain+'%p</span>':''
    const status=gaps?'보완 필요 '+gaps+'개':'모두 답변 가능'
    panel.innerHTML=`<div class="prep" role="status" aria-atomic="true">
-     <div class="between"><b>상담 준비도</b><div class="prepScore">${change}<strong id="prepPercent">${percent}%</strong></div></div>
+     <div class="between"><b>문서 질문 준비도</b><div class="prepScore">${change}<strong id="prepPercent">${percent}%</strong></div></div>
      <progress aria-label="예상 고객 질문 답변 가능 비율" value="${percent}" max="100"></progress>
      <div class="between"><small>예상 고객 질문 ${items.length}개 중 ${count}개 답변 가능</small><small class="prepStatus">${status}</small></div>
     </div>
@@ -257,7 +303,7 @@ export function studio(body,p,docs,target=null){
      if($('question')){
       $('question').value=variant||x.question
       $('studioState').textContent='답변을 적용했습니다. 전송을 눌러 확인해 보세요.'
-      $('studioState').scrollIntoView({block:'center'})
+      $('guidePanel').scrollIntoView({block:'nearest'})
      }
     })
    }
@@ -316,7 +362,7 @@ export function studio(body,p,docs,target=null){
     }catch(e){note.textContent=e.message}
     finally{running=busy=false;choice.disabled=run.disabled=false;run.textContent='다시 검증'}
    }
-   if(target){
+   if(target&&!target.launchAudit&&!target.retry){
     const index=items.findIndex(x=>x.ref===target.ref)
     if(index>=0)choice.value=String(index)
     $('practiceBox').scrollIntoView({block:'center'})
@@ -325,6 +371,7 @@ export function studio(body,p,docs,target=null){
     else run.focus({preventScroll:true})
    }
   }catch(e){
+   if(box.isConnected&&documentItems===null)$('launchScore').textContent='문서 질문 점검을 마치지 못했습니다. 문서 질문에서 다시 확인해 주세요.'
    panel.innerHTML='<small>'+esc(e.message)+'</small> <button>다시 확인</button>'
    panel.querySelector('button').onclick=expected
   }

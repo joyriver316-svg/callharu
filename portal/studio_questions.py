@@ -149,7 +149,7 @@ def resolve(item,docs,profile):
 
 
 def blocked(sector,q):
-    return bool(re.search('승인해|확정해|처리해|입금해|결제해',q) or
+    return bool(re.search('(승인|확정|처리|입금|결제)(을|를)?(해|주세요|부탁)',key(q)) or
                 sector=='병원' and re.search('치료|응급|약물|증상|처방|통증|아파|복용|수술|약을|진단해|먹어',q))
 
 def ensure(portal,uid,sector,doc):

@@ -40,12 +40,19 @@ def address(portal,data,ch):
     return v
 
 
-def sender(portal,db,ch,addr,verify=False):
+def sender(portal,db,ch,addr,verify=False,monthly=False,activation=False):
     prefs=portal.lead_alerts.settings(db)
     prefs.update(recipient=addr,phone=addr)
     if ch=='kakao':
         ids=db.execute('SELECT weekly,verify FROM report_templates').fetchone()
-        if not ids or not all(ids):raise HTTPException(409,'관리자에게 리포트와 인증용 알림톡 템플릿 등록을 요청하세요.')
+        if activation and not verify:
+            row=db.execute('SELECT template FROM activation_template WHERE id=1').fetchone()
+            if not row or not row[0]:raise HTTPException(409,'관리자에게 체험 진행 안내 알림톡 템플릿 등록을 요청하세요.')
+            ids=(row[0],)
+        if monthly and not verify:
+            row=db.execute("SELECT template FROM monthly_template WHERE id=1").fetchone()
+            ids=(row[0],) if row else None
+        if not ids or not ids[int(verify)]:raise HTTPException(409,'관리자에게 리포트와 인증용 알림톡 템플릿 등록을 요청하세요.')
         prefs['template']=ids[int(verify)]
     try:
         state,_,cfg=portal.lead_alerts.target(portal.ADMIN,prefs,ch,db,True)
@@ -169,6 +176,14 @@ def tick(portal,stop):
 
 def worker(portal,stop):
     while not stop.wait(30):
+        try:
+            from portal import studio_monthly
+            studio_monthly.tick(portal,stop)
+        except Exception:logging.exception('Monthly report check failed')
+        try:
+            from portal import studio_activation
+            studio_activation.tick(portal,stop)
+        except Exception:logging.exception('Trial reminder check failed')
         try:tick(portal,stop)
         except Exception:logging.exception('Growth schedule check failed')
 
@@ -180,11 +195,13 @@ def install(portal):
             uid,_=portal.current(db,request)
             now=datetime.fromtimestamp(portal.now(),growth.KST)
             end=int(now.replace(hour=0,minute=0,second=0,microsecond=0).timestamp())-1
-            runs=[dict(r) for r in db.execute('SELECT kind,started,state,detail FROM owner_runs WHERE uid=? ORDER BY started DESC LIMIT 9',(uid,))]
+            runs=[dict(r) for r in db.execute("SELECT kind,started,state,detail FROM owner_runs WHERE uid=? AND kind IN ('voice','email','kakao') ORDER BY started DESC LIMIT 9",(uid,))]
             return dict(settings=settings(db,uid),preview=build(db,uid,end),runs=runs)
 
     @portal.app.post('/api/automation/code')
     def issue(request:Request,data:dict):
+        if data.get('activation') and getattr(portal,'MONTHLY_OFFLINE',False):
+            raise HTTPException(409,'로컬 환경에서는 외부 인증이 중지됩니다.')
         ch=portal.field(data,'channel',8,choices=CHANNELS)
         addr=address(portal,data,ch)
         if not addr:raise HTTPException(422,'수신처를 입력하세요.')
@@ -198,7 +215,7 @@ def install(portal):
             db.execute('REPLACE INTO owner_codes VALUES(?,?,?,?,?,0)',(uid,ch,addr,ts,portal.digest(code)))
         delivery=portal.lead_alerts.delivery
         try:
-            if ch=='email':delivery.mail(addr,code,'리포트 수신 인증',cfg,receipt=('[Answerly] 리포트 수신 인증',f'인증번호 {code} · 10분 안에 입력하세요.'))
+            if ch=='email':delivery.mail(addr,code,'리포트 수신 인증',cfg,receipt=('[Answerly] 체험 안내 수신 인증' if data.get('activation') else '[Answerly] 리포트 수신 인증',f'인증번호 {code} · 10분 안에 입력하세요.'))
             else:delivery.kakao(addr,code,'리포트 수신 인증',cfg)
         except Exception:
             with portal.database(True) as db:
@@ -208,25 +225,42 @@ def install(portal):
 
     @portal.app.post('/api/automation')
     def save(request:Request,data:dict):
+        from portal import studio_monthly
+        from portal import studio_activation
+        activation=data.get('activation') is True
+        monthly=data.get('monthly') is True
+        if activation and (monthly or type(data.get('days'))!=int or data['days'] not in (7,14,30)):
+            raise HTTPException(422,'미접속 기간을 선택하세요.')
         cfg=dict(daily=int(data.get('daily') is True))
         for k,limit in [('hour',23),('weekday',6),('sendhour',23)]:
-            v=data.get(k)
+            v=0 if monthly or activation else data.get(k)
             if type(v)!=int or not 0<=v<=limit:raise HTTPException(422,'요일과 시간을 확인하세요.')
             cfg[k]=v
         for ch in CHANNELS:cfg[ch]=address(portal,data,ch)
         error=None
         with portal.database(True) as db:
             uid,_=portal.current(db,request)
-            old=settings(db,uid)
+            if activation and any(cfg[k] for k in CHANNELS) and data.get('consent') is not True:
+                raise HTTPException(422,'체험 진행 안내 수신에 동의해 주세요.')
+            old=studio_activation.settings(db,uid) if activation else studio_monthly.settings(db,uid) if monthly else settings(db,uid)
             for ch in CHANNELS:
                 if cfg[ch] and cfg[ch]!=old[ch]:
                     code=portal.field(data,ch+'Code',6,True)
                     r=db.execute('SELECT * FROM owner_codes WHERE uid=? AND ch=?',(uid,ch)).fetchone()
-                    if not r or r['addr']!=cfg[ch] or r['issued']<=portal.now()-600 or r['tries']>=5 or not secrets.compare_digest(r['token'],portal.digest(code)):
+                    if not code.isascii() or not code.isdigit() or not r or r['addr']!=cfg[ch] or r['issued']<=portal.now()-600 or r['tries']>=5 or not secrets.compare_digest(r['token'],portal.digest(code)):
                         db.execute('UPDATE owner_codes SET tries=tries+1 WHERE uid=? AND ch=?',(uid,ch))
                         error=('이메일' if ch=='email' else '카카오톡')+' 인증번호를 확인하세요.'
                         break
-            if not error:
+            if not error and activation:
+                if cfg['email'] or cfg['kakao']:
+                    db.execute('REPLACE INTO trial_reminders VALUES(?,?,?,?,?)',(uid,cfg['email'],cfg['kakao'],data['days'],portal.now()))
+                else:db.execute('DELETE FROM trial_reminders WHERE uid=?',(uid,))
+                db.execute('DELETE FROM owner_codes WHERE uid=?',(uid,))
+            elif not error and monthly:
+                changed=any(old[k]!=cfg[k] for k in CHANNELS)
+                db.execute('REPLACE INTO owner_monthly VALUES(?,?,?,?)',(uid,cfg['email'],cfg['kakao'],portal.now() if changed else old['changed']))
+                db.execute('DELETE FROM owner_codes WHERE uid=?',(uid,))
+            elif not error:
                 changed=any(old[k]!=cfg[k] for k in ('email','kakao','weekday','sendhour'))
                 cfg.update(uid=uid,changed=portal.now() if changed else old['changed'])
                 db.execute('REPLACE INTO owner_schedule VALUES(:uid,:daily,:hour,:weekday,:sendhour,:email,:kakao,:changed)',cfg)
