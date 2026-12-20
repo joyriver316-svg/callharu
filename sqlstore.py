@@ -79,7 +79,7 @@ REWRITES=[(re.compile(p,re.I|re.S),r) for p,r in (
     (r"\bLIMIT\s+-1\b","LIMIT 18446744073709551615"),
 )]
 UPSERT=re.compile(r"\bON\s+CONFLICT\s*\([^)]*\)\s*DO\s+UPDATE\s+SET\b",re.I)
-SKIP=re.compile(r"\bINSERT\s+INTO\b(.*?)\bON\s+CONFLICT\s+DO\s+NOTHING\b",re.I|re.S)
+SKIP=re.compile(r"\bINSERT\s+INTO\b(.*?)\bON\s+CONFLICT\s*(?:\([^)]*\)\s*)?DO\s+NOTHING\b",re.I|re.S)
 LITERAL=re.compile(r"('(?:[^']|'')*')")
 NAMED=re.compile(r"(?<![\w:]):([A-Za-z_]\w*)")   # :name parameters
 
@@ -173,6 +173,9 @@ def create(name,parts,keyed):
             kind="VARCHAR(190)" if inline or column.lower() in keyed else "LONGTEXT"
         elif kind.upper()=="INTEGER" and re.search(r"\bPRIMARY\s+KEY\b",rest,re.I):
             kind,numbered="BIGINT",column
+            # A key that points at another table's row (PRIMARY KEY REFERENCES t(id)): SQLite does
+            # not enforce the reference here, and MariaDB accepts nothing after it.
+            rest=re.sub(r"\s*\bREFERENCES\s+\w+\s*\([^)]*\)(?:\s+ON\s+(?:DELETE|UPDATE)\s+(?:CASCADE|RESTRICT|SET\s+NULL|NO\s+ACTION))*","",rest,flags=re.I)
             rest=re.sub(r"\s*\bAUTOINCREMENT\b","",rest,flags=re.I)+" AUTO_INCREMENT"
         else:
             kind=TYPES.get(kind.upper(),kind)
