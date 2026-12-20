@@ -45,6 +45,25 @@ services:
       timeout: 10s
       retries: 5
     networks: [platform]
+  # Development only: joins calls sent to /phone-dev/stream to a developer's PC that connected
+  # through SSH (Open-Answerly-DevPhone.cmd). Idle, and refusing those calls, while no PC is.
+  answerly-dev:
+    image: answerly-phone:server
+    user: "${ANSWERLY_USER}"
+    command: ["python", "infra/dev_relay.py"]
+    volumes:
+      - ${ANSWERLY_HOME}/dev:/run/answerly-dev   # the socket the PC's SSH connection ends at
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    init: true
+    mem_limit: 64m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options: { max-size: "1m", max-file: "2" }
+    networks: [platform]
 networks:
   platform:
     external: true

@@ -77,6 +77,19 @@ server {
         proxy_read_timeout 900s;
         proxy_send_timeout 900s;
     }
+    # Development: these calls go to a developer's PC that connected through SSH
+    # (Open-Answerly-DevPhone.cmd), by way of the relay container. 502/503 while no PC is connected.
+    location /phone-dev/ {
+        set $answerly_dev http://answerly-dev:8017;
+        rewrite ^/phone-dev/(.*)$ /phone/$1 break;
+        proxy_pass $answerly_dev;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 900s;
+        proxy_send_timeout 900s;
+    }
     # Management pages. The app requires sign-in and accepts them only on this host name.
     location / {
         proxy_pass $answerly;
@@ -97,3 +110,4 @@ code() { curl -s -o /dev/null -w '%{http_code}' --max-time 10 --retry 4 --retry-
 echo "https://$domain/ answers $(code $domain /) (307 expected), /phone/stream $(code $domain /phone/stream) (426 expected)"
 echo "https://map.knowlearn.kr/ still answers $(code map.knowlearn.kr /)"
 echo "In the KAT console, send the number's calls to: wss://$domain/phone/stream"
+echo "To answer on a developer's PC instead: wss://$domain/phone-dev/stream (Open-Answerly-DevPhone.cmd)"

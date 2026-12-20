@@ -7,7 +7,7 @@ src=$base/deploy/src
 secrets=$base/secrets
 rel=$base/releases/$(date +%Y%m%d-%H%M%S)
 umask 077
-mkdir -p "$base/releases" "$secrets" "$base/data" "$base/models" "$rel"
+mkdir -p "$base/releases" "$secrets" "$base/data" "$base/models" "$base/dev" "$rel"
 chmod 755 "$base" "$base/releases" "$base/models" "$rel"
 exec 9>"$base/.lock"
 flock -n 9
@@ -119,6 +119,8 @@ if ! healthy "$rel"; then
   exit 1
 fi
 ln -sfn "$rel" "$base/current"
+# The relay for calls sent to /phone-dev/stream (Open-Answerly-DevPhone.cmd). Not needed to answer the phone.
+compose "$rel" up -d --force-recreate answerly-dev || echo "The development relay did not start. The phone service is not affected."
 ls -1d "$base"/releases/* | head -n -3 | xargs -r rm -rf   # keep the three newest releases
 
 if [ -f "$HOME/project/config/nginx/conf.d/answerly.conf" ]; then

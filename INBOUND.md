@@ -61,6 +61,8 @@ KAT Cloud의 미디어 스트림을 쓰면 Asterisk 없이 전화번호로 걸�
 | 2 | `Setup-Answerly-HTTPS.cmd` | 한 번만 실행합니다. 서버의 `~/answerly-cert`에 올려 둔 `dplab.co.kr` 인증서를 설치하고 nginx에 `conf.d/answerly.conf`를 추가합니다. |
 | 3 | `Open-Answerly-Admin.cmd` | 처음 한 번, SSH 터널로 `http://127.0.0.1:8017/`을 열어 관리자 계정(비밀번호 12자 이상)을 등록합니다. 이후에는 `https://answerly.dplab.co.kr/`에서 로그인해 프로젝트와 정책을 관리합니다. |
 
+서버 대신 개발 PC에서 전화를 받아 시험하려면 KAT 콘솔의 주소를 `wss://answerly.dplab.co.kr/phone-dev/stream`으로 두고, PC에서 Answerly(8017 포트, `CG_KAT_SECRET`에 같은 서명 비밀값)를 띄운 뒤 `Open-Answerly-DevPhone.cmd`를 실행합니다. PC가 SSH로 서버의 중계 컨테이너(`answerly-dev`)에 먼저 접속해 두고 통화를 그 연결로 받으므로, 사무실 공유기나 방화벽은 열지 않습니다. 창을 닫으면 이 주소는 통화를 거절하며, `/phone/stream`으로 오는 운영 통화는 영향받지 않습니다. 다른 포트는 `Open-Answerly-DevPhone.cmd 8020`처럼 지정합니다.
+
 서버는 `knowlearn@175.126.146.186`이고 sudo 없이 설치합니다(인증서를 nginx 폴더에 넣을 때만 필요). 자료는 `~/answerly/data`(정책 DB, 통화 이력, 녹음)와 `~/answerly/secrets`(비밀값)에 있습니다.
 
 KAT 연결에는 통화를 넘겨받을 교환기가 없습니다. 상담원 요청이나 직원 확인이 필요한 문의는 담당자 번호 설정과 관계없이 확인 요청으로 기록하고 통화를 마칩니다. 동시 상담 한도는 Asterisk 수신과 합산합니다. 네이버 인식을 쓰면 로컬 모델의 용어 보정과 숫자 재확인용 두 번째 인식은 적용되지 않습니다.
