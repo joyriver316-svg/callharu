@@ -6,6 +6,7 @@ import policy_workflow as flow
 import answer_design as design
 from customer_memory import Memory
 import policy_terms
+import policy_designer
 import policy_travel
 import speech_learning
 import supervisor
@@ -85,7 +86,7 @@ def connection(write=False):
     db=sqlstore.connect(DB, timeout=10)
     db.row_factory=sqlite3.Row
     try:
-        db.executescript(ai_gateway.SCHEMA+comparison_history.SCHEMA+customer_calls.SCHEMA+voice_trials.SCHEMA+supervisor.SCHEMA+speech_learning.SCHEMA+access.SCHEMA+flow.SCHEMA+dictionary.SCHEMA+service_codes.SCHEMA+"""
+        db.executescript(policy_designer.SCHEMA+ai_gateway.SCHEMA+comparison_history.SCHEMA+customer_calls.SCHEMA+voice_trials.SCHEMA+supervisor.SCHEMA+speech_learning.SCHEMA+access.SCHEMA+flow.SCHEMA+dictionary.SCHEMA+service_codes.SCHEMA+"""
         CREATE TABLE IF NOT EXISTS projects(
           id INTEGER PRIMARY KEY, company TEXT, site TEXT, category TEXT, greeting TEXT,
           active INTEGER DEFAULT 1, revision INTEGER DEFAULT 1, UNIQUE(company,site,category));
@@ -256,17 +257,20 @@ def register(pid,name,kind,data):
 
 def store_doc(pid,name,kind,data,clauses):
     with connection(True) as db:
-        project(db,pid)
-        access.require(db,pid,"editor")
-        if kind not in kinds(db,pid):
-            raise HTTPException(422,"등록된 분류를 선택하세요.")
-        version=db.execute("SELECT coalesce(max(version),0)+1 FROM documents WHERE project=? AND name=? AND kind=?",(pid,name,kind)).fetchone()[0]
-        key=db.execute("INSERT INTO documents(project,name,kind,version,original,clauses) VALUES(?,?,?,?,?,?)",
-                  (pid,name,kind,version,data,json.dumps(clauses,ensure_ascii=False))).lastrowid
-        policy_terms.build(db,key,clauses)
-        access.authored(db,pid,key,"정책 등록",count=len(clauses))
-        activate_new(db,pid,key,len(clauses))
-        return {"id":key,"count":len(clauses)}
+        return store_in(db,pid,name,kind,data,clauses)
+
+def store_in(db,pid,name,kind,data,clauses):
+    project(db,pid)
+    access.require(db,pid,"editor")
+    if kind not in kinds(db,pid):
+        raise HTTPException(422,"등록된 분류를 선택하세요.")
+    version=db.execute("SELECT coalesce(max(version),0)+1 FROM documents WHERE project=? AND name=? AND kind=?",(pid,name,kind)).fetchone()[0]
+    key=db.execute("INSERT INTO documents(project,name,kind,version,original,clauses) VALUES(?,?,?,?,?,?)",
+              (pid,name,kind,version,data,json.dumps(clauses,ensure_ascii=False))).lastrowid
+    policy_terms.build(db,key,clauses)
+    access.authored(db,pid,key,"정책 등록",count=len(clauses))
+    activate_new(db,pid,key,len(clauses))
+    return {"id":key,"count":len(clauses)}
 
 def docrow(db,pid,did):
     project(db,pid)
@@ -345,6 +349,10 @@ def active_index(db,p):
     index=dictionary.attach(db,pid,policy_terms.index(p,refs,entries),positions)
     if p["category"]=="여행사":
         index.travel=policy_travel.compile_terms(refs,positions)
+    topics=dict(db.execute("""SELECT d.id,t.topic FROM documents d
+        LEFT JOIN revisions r ON r.document=d.id JOIN designed_clauses t ON t.document=coalesce(r.source,d.id)
+        WHERE d.project=? AND d.state='적용 중'""",(pid,)))
+    index.designed=[(topics[r["document"]],r) for r in refs if r["document"] in topics]
     index.speech=build(p["category"],index)
     import coach_learning
     index.patterns=coach_learning.load(db,p)
@@ -374,6 +382,12 @@ INTENTS={"요금":"요금|가격|얼마|비용|주차비","할인":"할인|감�
 def answer(p,refs,question,previous="",attempts=0,context=None):
     return design.design_answer(_answer,p,refs,question,previous,attempts,context)
 
+def outside_admin_scope(p,q):
+    return re.search("병원|의원|의료|치과|한의원",p["category"]) and (
+        not re.search("예약|접수|서류|주차|진료시간|운영시간|몇시|영업시간|환불",q)
+        or re.search("처방|복용|증상|진단|통증|치료|약물|아파|응급|수술|투약",q))
+
+
 def _answer(p,refs,question,previous,attempts,context):
     profile=p.get("profile",DEFAULT_PROFILE)
     allowed=profile["permissions"]
@@ -384,7 +398,9 @@ def _answer(p,refs,question,previous,attempts,context):
     if restricted:
         result=dict(reason="안내 권한 외",evidence=[])
     else:
-        result=policy_travel.respond(getattr(refs,"travel",None),question,context)
+        result=None if outside_admin_scope(p,q) else policy_designer.lookup(p,refs,question)
+        if result is None:
+            result=policy_travel.respond(getattr(refs,"travel",None),question,context)
         if result is None:
             result=lookup(p,refs,question,previous,q)
         if "permission" in result and result["permission"] not in allowed:
@@ -427,8 +443,7 @@ def lookup(p,refs,question,previous='',q=None):
             and not re.search("환불|할인|예약|취소",q)):
         q="추가요금"+re.sub("기본|최초","",q)
     default=dict(text="정확한 안내를 위해 담당 직원의 확인이 필요합니다.",evidence=[],reason="근거 부족")
-    if re.search("병원|의원|의료|치과|한의원",p["category"]) and (not re.search("예약|접수|서류|주차|진료시간|운영시간|몇시|영업시간|환불",q)
-                            or re.search("처방|복용|증상|진단|통증|치료|약물|아파|응급|수술|투약",q)):
+    if outside_admin_scope(p,q):
         return dict(default,reason="행정 안내 범위 외")
     if not q:
         return default
@@ -930,6 +945,8 @@ def install(app,manager=False):
         else:
             result["analysis"]=await scan(pid,result["id"])
         return result
+
+    policy_designer.install(app,reviewer,analyzed)
 
     @app.post(prefix+"/notes")
     async def manual(pid:int,body:dict,tasks:BackgroundTasks):

@@ -311,7 +311,7 @@ main .layout{display:block}#directory{margin-bottom:12px}
 <button type="button" id="revealLogin" aria-pressed="false">비밀번호 보기</button>
 <button class="primary space" id="loginSubmit">계속</button><p id="loginError" role="alert"></p></form><button hidden id="forgotBtn">비밀번호 찾기</button></section>
 <div hidden id="desk">
-<div id="system"><h2 id="systemTitle" hidden>시스템 설정</h2><div class="row" id="sessionBar"><small id="who"></small><div class="row"><button id="deliveryBtn">알림 설정</button><button hidden id="providerBtn">발송 서버 설정</button><button id="accounts">계정 관리</button><button id="passwordBtn">비밀번호 변경</button><button id="logout">로그아웃</button></div></div></div>
+<div id="system"><h2 id="systemTitle" hidden>시스템 설정</h2><div class="row" id="sessionBar"><small id="who"></small><div class="row"><button id="deliveryBtn">알림 설정</button><button hidden id="campaignSettings">홍보 사이트 설정 ↗</button><button hidden id="providerBtn">발송 서버 설정</button><button id="accounts">계정 관리</button><button id="passwordBtn">비밀번호 변경</button><button id="logout">로그아웃</button></div></div></div>
 <section id="sysPanel" hidden>
 <p id="sysMsg" role="status"></p>
 <div id="sysContent" hidden>
@@ -355,7 +355,7 @@ main .layout{display:block}#directory{margin-bottom:12px}
 <div class="row space"><h2>상담 AI 설정</h2><button id="listen">▷ 첫 안내 듣기</button></div>
 <p id="persona"></p><small id="rights"></small>
 <div class="links space"><small id="status"></small><a id="call">로컬 통화 ↗</a><a id="liveLink">실시간 통화 ↗</a><a class="primary" id="compareLink">네 엔진 비교 ↗</a></div></section>
-<section class="card"><div class="row"><h2>정책 등록</h2><small>PDF · XLSX · DOCX / 파일당 12MB</small></div>
+<section class="card"><div class="row"><h2>정책 등록</h2><button type="button" id="designLaunch" disabled>AI 정책 설계</button><small>PDF · XLSX · DOCX / 파일당 12MB</small></div>
 <p>등록한 모든 문구가 새 통화에 바로 반영됩니다. 개인정보와 내부용 내용은 제외하세요.</p>
 <div class="row space"><div class="row"><select id="kind" aria-label="정책 분류"></select><button id="newKind">＋ 분류</button></div>
 <div class="row switches"><button id="fileMode" aria-pressed="true">파일</button><button id="noteMode" aria-pressed="false">텍스트 · 마이크</button></div></div>
@@ -481,7 +481,7 @@ main .layout{display:block}#directory{margin-bottom:12px}
 <details hidden id="approvalHistory"></details><div id="analysis" role="status"></div><label id="ackRow" hidden><input type="checkbox" id="ack"> 제안과 별개로 아래에서 선택한 원문을 적용할 조건을 확인했습니다.</label>
 <label><input id="all" type="checkbox"> 전체 선택</label><div id="clauses"></div><p id="warning" role="alert"></p>
 <div class="row space"><button data-close>닫기</button><button id="archive">보관</button><button class="primary" id="publish">선택 항목 적용</button></div></dialog>
-<script src="/system-panel.js"></script>
+<script src="/policy-designer.js"></script><script src="/system-panel.js"></script>
 <script>
 const $=id=>document.getElementById(id), base='/project-options'
 const node=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
@@ -1186,6 +1186,8 @@ function systemView(){
  $('systemTitle').textContent=location.hash==='#accounts'?'계정 및 권한':'시스템 설정'
  const systemOnly=location.hash==='#system'
  $('desk').classList.toggle('systemMode',systemOnly)
+ $('campaignSettings').hidden=!(systemOnly&&me?.admin)
+ $('campaignSettings').onclick=()=>window.open('http://'+location.hostname+':8020/leads#settings','_blank','noopener')
  if(typeof SystemPanel!=='undefined')SystemPanel.show(systemOnly,me?.admin)
  else{
   $('sysPanel').hidden=!systemOnly
@@ -1216,6 +1218,17 @@ async function init(){
  $('who').textContent=me.name+' · '+me.login+(me.admin?' · 시스템 관리자':'')
  for(const id of ['accounts','create','trash','first','providerBtn'])$(id).hidden=!me.admin
  await industries();await refresh();systemView()
+ const dest=Number(new URLSearchParams(location.search).get('project'))
+ if(Number.isSafeInteger(dest)&&dest>0&&!location.hash&&!$('projectWindow').open){
+  const result=await api('/directory?size=10&page=1&q=PRJ-'+String(dest).padStart(6,'0'))
+  const match=result.items.find(p=>p.id===dest)
+  if(match){await openDetail(match);const topic=new URLSearchParams(location.search).get('designer');if(topic&&editor()&&window.openDesigner&&!$('policyWizard').open){
+   const url=new URL(location.href);url.searchParams.delete('designer')
+   window.history.replaceState(null,'',url)
+   await window.openDesigner(topic)
+  }}
+  else notice('선택한 프로젝트에 접근할 수 없습니다.')
+ }
 
 }
 const loginWaits=new Map()

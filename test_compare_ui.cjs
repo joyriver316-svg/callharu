@@ -11,7 +11,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.route('**/project-options',r=>r.fulfill({json:['주차장','여행사','병원','미용실','호텔'].map(project)}))
  await p.route('**/policy-auth/status',r=>r.fulfill({json:{user:{id:3}}}))
  await p.route('**/cases/state',r=>r.fulfill({json:{policy:{version:2,auto:100,manager:200},cases:[{id:31,n:2,title:'할인',snapshot:{scenario:'discount',form:{site:'테스트',transaction:'ABC',customer:'C2',amount:8000,verified:true,proof:false}}}]}}))
- const messages=[],saved=new Map()
+ const messages=[],saved=new Map(),diagnoses=[]
+ await p.route('**/project-options/*/diagnosis',r=>{diagnoses.push(r.request().postDataJSON());return r.fulfill({json:{saved:true}})})
  await p.route('**/project-options/*/test-history',route=>{
   const id=route.request().url().split('/').at(-2)
   return route.fulfill({json:saved.get(id)||[]})
@@ -87,6 +88,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.waitForFunction(()=>document.querySelector('#practiceState').textContent.includes('완료'))
  const batch=messages.slice(-8).map(m=>m.config)
  assert.equal(new Set(batch.map(c=>c.test.id)).size,4)
+ assert.equal(diagnoses.length,8)
+ assert.equal(new Set(diagnoses.map(x=>x.series)).size,1)
+ assert.ok(diagnoses.every(x=>!x.turns&&!x.question&&x.targeted))
  for(let i=0;i<8;i++){
   const c=batch[i]
   assert.equal(c.phase,i%4<2?'before':'after')
@@ -114,6 +118,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  for(const {config} of messages.slice(-20)){
   if(config.persona!=='benefit')assert.deepEqual(config.drills,[])
  }
+ await p.goto(url+'?project=2&persona=proof#personaBox');await ready()
+ assert.equal(await p.inputValue('#persona'),'proof')
  assert.deepEqual(errors,[])
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

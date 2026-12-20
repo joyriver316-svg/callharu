@@ -87,7 +87,7 @@ class Advisor:
             self.core,self.refs=core,result["evidence"]
             state=result.get("context") or {}
             self.state={k:state[k] for k in ("party","stay","days","weather") if k in state} or None
-            if self.topic=="잔금" and kind=="연장" and "출발 전날" in core and "계약금은 계약할 때" not in core:
+            if not result.get("fromDesigner") and self.topic=="잔금" and kind=="연장" and "출발 전날" in core and "계약금은 계약할 때" not in core:
                 result["text"]="잔금은 출발 전날까지 내시면 됩니다. 기한을 늦출 수 있는지는 담당 직원이 확인해야 합니다."
         elif not protected and (follow or (core and not new)) and kind!="재안내" and not (context or {}).get("_collect"):
             self.continue_reply(result,kind, q)

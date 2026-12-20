@@ -23,6 +23,17 @@ test('이관이 필요한 상담과 연결 안내 구분',()=>{
  assert.deepEqual(run('납부 기한은 내일입니다.').needs,['연결 한계'])
  assert.equal(audit('benefit','추가 할인받을 수 있나요?','할인이 적용됩니다.').policy,false)
 })
+test('안내 조건 전체를 인용한 경우와 실제 처리 약속 구분',()=>{
+ const text='예약 고객의 추가 할인은 가능합니다. 1퍼센트를 할인받을 수 있습니다.'
+ const run=a=>audit('benefit','추가 할인받을 수 있나요?',a,[{text}])
+ assert.equal(run('네. '+text).policy,true)
+ assert.equal(run(text.replace('1','5')).policy,false)
+ assert.equal(run(text+' 할인을 적용했습니다.').policy,false)
+ assert.equal(run('추가 할인은 가능합니다.').policy,false)
+ const rule='납부 연장은 개별 검토가 필요합니다. 담당 직원에게 희망 날짜를 알려 주세요.'
+ assert.equal(audit('rational','잔금 연장',rule,[{text:rule}]).transfer,true)
+ assert.equal(audit('rational','잔금 연장','연장은 어렵습니다.',[{text:rule}]).transfer,false)
+})
 test('혜택 공감, 날짜와 분할 절차 학습 신호',()=>{
  assert.deepEqual(audit('benefit','비용이 부담돼요. 잔금을 나눠도 돼요?','담당 직원에게 문의해 주세요.').needs,['비용 공감','분할 절차'])
  assert.deepEqual(audit('rational','잔금 연장','담당 직원에게 희망 날짜를 말씀해 주세요.').needs,[])

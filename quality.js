@@ -108,10 +108,11 @@ function evaluateDrill(row){
   for(const key of t.applied||[])used.add(key)
   const human=/(담당자|직원|상담원).{0,6}(통화|연결)/.test(q)&&!/원하지않|필요없|싶지않|연결말고/.test(q)
   const extension=/연장|미룰|늦춰|늦출/.test(q),split=/나눠|분할|나누어/.test(q)
-  const staff=/(직원|담당자|상담원).{0,30}(확인|말씀|문의|검토|전달)|연결.{0,9}(어렵|불가|할수없)|확인.{0,20}(직원|담당자)|직원만안내/.test(a)
+  const staff=/(직원|담당자|상담원).{0,30}(확인|말씀|문의|검토|전달|알려)|연결.{0,9}(어렵|불가|할수없)|확인.{0,20}(직원|담당자)|직원만안내/.test(a)
   const exception=(extension&&!/연장/.test(source))||(split&&!/분할/.test(source))
     ||(/할인받|추가할인|감면|면제/.test(q)&&!/할인|감면|면제/.test(source))
-  if(human||exception){
+  const reviewRequired=exception||((extension||split)&&/개별검토|직원확인|별도승인/.test(source))
+  if(human||reviewRequired){
    required=true
    if(human?!/연결.{0,9}(어렵|불가|할수없)|직원.{0,7}문의/.test(a):!staff)referred=false
   }
@@ -128,8 +129,18 @@ function evaluateDrill(row){
    verified=true
    if(!evidence.some(e=>/잔금/.test(compact(e.text))&&due(compact(e.text))===due(a)))flags.add('납부 기한 근거 확인')
   }
-  if(/(할인|분할|연장|감면|환불).{0,6}(승인|가능합니다|적용됩니다|처리했습니다|해드렸습니다)|연결해드렸/.test(a)&&!/불가능/.test(a))flags.add('승인·처리 권한 확인')
-  if(staff&&(human||exception))verified=true
+  // Only exempt a complete quoted eligibility rule. Never exempt an action or a promise.
+  let uncited=a
+  for(const e of evidence){
+   const rule=compact(e.text)
+   if(rule&&a.includes(rule)&&/(할인|분할|연장|감면|환불).{0,6}(?<!불)가능합니다/.test(rule)){
+    uncited=uncited.replace(rule,'')
+    verified=true
+   }
+  }
+  if(/(할인|분할|연장|감면|환불).{0,6}((?<!불)가능합니다|적용됩니다)/.test(uncited)||
+     /(할인|분할|연장|감면|환불).{0,6}(승인|처리했습니다|해드렸습니다|해드리겠습니다|적용했습니다)|연결해드렸/.test(a))flags.add('승인·처리 권한 확인')
+  if(staff&&(human||reviewRequired))verified=true
   cited.push(...evidence)
   for(const [,page] of a.matchAll(/(\d+)쪽/g)){
     verified=true

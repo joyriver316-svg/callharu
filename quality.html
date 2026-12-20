@@ -181,7 +181,7 @@ function render(){
  $('filter').value=prev
  const rows=all.filter(r=>(!$('filter').value||r.project===+$('filter').value)&&(!$('issue').value||r.issues.some(t=>t.type===$('issue').value)))
  const count=t=>rows.flatMap(x=>x.issues).filter(x=>x.type===t).length
- $('stats').replaceChildren(...[['평균 문맥 점수',rows.length?Math.round(rows.reduce((v,r)=>v+r.score,0)/rows.length)+'점':'—'],['분석 통화',rows.length+'건'],['재질문 · 모순',count('재질문')+' · '+count('답변 모순 의심')+'건'],['인식 · 질문 누락',count('인식 누락 의심')+' · '+count('질문 누락 의심')+'건']].map(([label,value])=>{const d=node('div',label);d.append(node('strong',value));return d}))
+ $('stats').replaceChildren(...[['평균 문맥 점수',rows.length?Math.round(rows.reduce((v,r)=>v+r.score,0)/rows.length)+'점':'—'],['분석 통화',rows.length+'건'],['재질문 · 모순',count('재질문')+' · '+count('답변 모순 의심')+'건'],['인식 · 질문 누락',count('인식 누락 의심')+' · '+count('질문 누락 의심')+'건']].map(([label,value])=>{const d=node('div',''),title=node('span',label);title.dataset.helpMetric='';d.append(title,node('strong',value));return d}))
  const judged=rows.filter(r=>r.complete&&r.outcome&&['해결 수용','담당자 연결 요청'].includes(r.outcome.action))
  const solved=judged.filter(r=>r.outcome.action==='해결 수용').length
  $('outcomeStats').textContent=judged.length?'모의 해결률 '+Math.round(100*solved/judged.length)+'% ('+solved+'/'+judged.length+'건)　·　담당자 요청 '+(judged.length-solved)+'건　·　추가 협상 진행 '+judged.filter(r=>r.negotiated).length+'건　｜　선택한 브라우저 이력 중 고객 AI가 최종 판단한 통화 기준':'고객 AI가 최종 판단을 내린 통화부터 모의 해결률을 표시합니다.'
@@ -359,7 +359,8 @@ let studySeq=0
 function tiles(values){
  const panel=node('div','','tiles')
  for(const [label,value,hot] of values){
-  const cell=node('div',label,hot?'attention':'')
+  const cell=node('div','',hot?'attention':''),title=node('span',label)
+  title.dataset.helpMetric='';cell.append(title)
   cell.append(node('strong',String(value)));panel.append(cell)
  }
  return panel
@@ -449,4 +450,4 @@ async function loadHistory(){
 window.addEventListener('storage',()=>render())
 window.addEventListener('pageshow',loadHistory)
 showExamples()
-</script></html>
+</script><script src="/feature-help.js"></script></html>

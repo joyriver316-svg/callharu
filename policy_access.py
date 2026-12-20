@@ -148,11 +148,13 @@ def install(app,manager):
                         if request.method=="POST" and tail!="/search":
                             if immediate() and (tail.endswith(("/submit","/reject","/decision"))):
                                 raise HTTPException(410,"즉시 적용 방식입니다. 관리센터를 새로고침하세요.")
-                            if tail=="/customer-calls" or tail.startswith("/customer-calls/"):
+                            if tail=="/diagnosis":
+                                require(db,pid,*ROLES)  # own completed comparison only
+                            elif tail=="/customer-calls" or tail.startswith("/customer-calls/"):
                                 require(db,pid,"editor","approver")
                             elif tail=="/trash" or tail=="/members":
                                 require(db,pid)
-                            elif tail in ("/notes","/docs","/kinds","/dictate") or tail=="/dictionary/propose" or tail.endswith(("/edit","/submit")):
+                            elif tail in ("/notes","/docs","/kinds","/dictate","/designer/review","/designer/apply") or tail=="/dictionary/propose" or tail.endswith(("/edit","/submit")):
                                 require(db,pid,"editor")
                             elif immediate() and re.fullmatch(r"/docs/[0-9]+(?:/proposal/[^/]+)?",tail):
                                 require(db,pid,"editor","approver")

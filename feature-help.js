@@ -1,9 +1,35 @@
 (() => {
  const topics={
+ '분석 통화':['현재 화면에 집계된 상담 건수입니다. 한 통화에 점검 항목이 여러 개여도 한 건으로 셉니다.','통화 검토에서는 선택한 프로젝트의 감독관 검토 결과를, 모의 통화 이력에서는 필터에 맞는 분석 결과를 확인하세요.'],
+ '자체 해결률':['고객 AI가 안내를 수용하고 정책 준수로 판정된 통화 중 직원 확인이 필요 없었던 건을 전체 모의 통화 수로 나눕니다.','만족률보다 낮다면 담당자 검토가 필요한 요청이나 근거 확인이 어려운 답변이 있었는지 살펴보세요.'],
+ '고객 만족률':['고객 AI가 해결을 수용한 통화의 비율입니다. 실제 고객 설문 결과와 구분해 보세요.','같은 고객 유형의 신규 상담과 재문의를 나눠 보세요. 담당자 요청형에서는 이관 안내가 적절해도 수용률이 낮을 수 있습니다.'],
+ '정책 준수율':['납부 기한과 인용 위치, 권한을 넘는 처리 약속 등 확인 가능한 항목에서 위반 신호가 없었던 비율입니다.','평가 가능한 통화만 분모에 포함됩니다. 미평가 건과 원문도 함께 확인하세요. 모든 약관을 검증한 결과는 아닙니다.'],
+ '적정 이관 안내율':['직원 확인이 필요하거나 담당자와 통화를 요청한 경우, 상담 AI가 확인 절차나 연결 한계를 안내한 비율입니다.','대상 통화가 없으면 대시로 표시합니다. 안내 여부를 평가하므로 실제 직원과 통화했는지는 통화 이력에서 확인하세요.'],
+ '미처리 상담':['선택한 기간에 접수된 건 중 현재 확인 필요 또는 처리 중인 상담입니다.','요청 유형을 선택하고 통화 이력을 열어 담당자와 다음 조치를 확인하세요.'],
+ 'AI 안내 완료':['AI가 안내를 마친 상담 건수입니다. 고객이 만족했는지는 이 상태만으로 알 수 없습니다.','관련 주제의 재문의와 담당자 처리 기록을 함께 확인하세요.'],
+ '평균 문맥 점수':['선택한 모의 통화의 문맥 점수를 평균한 값입니다. 질문 누락, 모순, 불필요한 재질문을 찾는 데 씁니다.','감점된 상담을 펼쳐 의도적인 재확인인지 비교하세요. 높은 점수만으로 해결이나 정책 준수를 판단하기 어렵습니다.'],
+ '재질문 · 모순':['왼쪽은 이미 들은 조건을 다시 물은 신호, 오른쪽은 같은 조건에 다른 답을 한 신호입니다.','결과 필터에서 항목을 고르고 이전 답변과 대조하세요. 고객이 조건을 바꾼 경우에는 모순이 아닐 수 있습니다.'],
+ '인식 · 질문 누락':['왼쪽은 인식 과정에서 중요한 말이 빠진 경우, 오른쪽은 상담 답변에서 고객이 물어본 내용을 빠뜨린 경우를 추정합니다.','고객 발화와 인식문이 다르면 음성 사전을 점검하세요. 인식이 맞았다면 관련 정책과 답변을 확인하세요.'],
+ '검토 필요':['감독관이 문제를 발견했거나 담당자 연결을 권한 통화입니다. 두 신호가 모두 있어도 한 통으로 셉니다.','먼저 고객의 마지막 요청을 확인하고 당시 답변의 근거와 개선 제안을 대조하세요.'],
+ '연결 권고':['고객의 불만이나 요청 흐름을 토대로 담당자 개입이 필요한 것으로 평가한 통화입니다.','실제로 연결됐다는 의미는 아닙니다. 고객 통화 이력에서 처리 상태와 후속 조치를 확인하세요.'],
+ '학습 적용':['현재 켜져 있는 답변 보완 지침 수입니다. 같은 지침이 여러 통화에 사용될 수 있습니다.','지침과 근거를 확인하고 학습 전후 음성 비교로 효과를 점검하세요. 정책 버전이 변경되면 이전 지침은 적용되지 않습니다.'],
+ 'AI 상담 역량 진단':['어떤 고객 요청에서 해결이 막히는지 찾고 보완할 정책의 순서를 정합니다.','기업과 프로젝트를 선택한 뒤 실제 상담과 모의 시험을 구분해 보세요. 유형별 행을 눌러 사례를 확인하고, 미해결 원인과 정책 보완 추천을 함께 살펴보세요.'],
+ '유형별 결과':['실제 상담은 고객 발화로 요청 유형을 추정합니다. 미처리율은 해당 유형의 전체 상담 중 확인 필요 또는 처리 중인 비율입니다.','모의 시험에서는 학습 전후를 비교합니다. 고객 만족은 고객 AI가 해결을 수용한 경우이고, 자체 해결은 수용과 정책 준수를 충족하고 직원 확인이 필요 없었던 경우입니다. 유형을 눌러 개별 결과를 보세요.'],
+ '개선 추이':['한 번의 점수로 판단하기 어려운 변화를 확인합니다. 실제 상담은 접수일별로 현재 미처리 비율을 보여 줍니다.','모의 시험은 회차별로 지표를 바꿔 보세요. 정책 준수와 적정 이관 안내는 판정 가능한 통화만 집계합니다. 대시는 평가 대상이 없다는 뜻입니다. 건수가 적을 때는 개별 통화도 확인하세요.'],
+ '미해결 원인 후보':['해결되지 않은 상담에서 반복되는 신호를 찾습니다. 한 통화에 여러 원인이 있을 수 있습니다.','항목을 눌러 사례를 살펴보세요. 음성 인식 차이와 정책 누락을 구분하고 실제 고객이 말한 조건이 맞는지 확인한 뒤 조치하세요.'],
+ '정책 보완 추천':['미해결 문의의 주제와 등록된 문구를 비교해 우선 점검할 정책을 제안합니다.','기존 점검은 관련 문구를 확인하고, 추가 검토는 빠진 기준이 있는지 살펴보세요. 등록 권한이 있으면 AI 정책 설계에서 대상과 절차를 입력하고 충돌 검사 후 적용할 수 있습니다.'],
+ '상담 품질 평가':['한 통화에서 AI가 무엇을 잘못 듣거나 답했는지 찾습니다. 유형별 추이는 AI 상담 역량 진단에서 비교할 수 있습니다.','통화 검토에서 프로젝트와 상담을 고르고 고객 질문, AI 답변, 근거 정책을 차례로 확인하세요. 모의 통화 이력에서는 이미 답한 내용을 다시 묻거나 앞뒤 답변이 다른 부분을 찾을 수 있습니다.'],
+ 'AI 상담 품질 감독관':['고객이 한 질문, AI가 인식한 내용과 당시 적용된 정책을 비교해 잘못된 안내 후보를 찾습니다.','검토가 필요한 통화를 펼쳐 근거와 제안을 읽어 보세요. 자동 판단은 의도적인 재확인을 오류로 볼 수 있습니다. 정책 변경이 필요하면 상담 AI 관리에서 원문을 검토하세요.'],
+ '검토가 필요한 통화 우선':['점검할 내용이 있는 상담을 먼저 보여 줍니다. 통화가 끝난 직후에는 분석이 진행 중일 수 있습니다.','통화를 펼쳐 실제 질문과 인식된 질문을 먼저 비교하세요. 인식이 정확했다면 답변에 빠진 조건과 인용 문구를 확인하세요.'],
+ '모의 통화 이력':['문맥 점수는 100점에서 재질문은 15점, 모순 의심은 25점, 인식 또는 질문 누락 의심은 각각 10점씩 차감합니다. 100점이어도 해결 여부와 정책 근거는 별도 확인이 필요합니다.','프로젝트와 평가 결과를 선택해 감점된 대화를 펼쳐 보세요. 저장한 모의 통화 JSON을 불러와 분석할 수도 있습니다.'],
+ '관리자 답변 학습':['추천 답변과 담당자가 사용한 표현을 비교해 어떤 설명과 공감이 문제 해결에 도움이 됐는지 살펴봅니다.','적용된 표현과 검토 대상을 구분해 확인하세요. 금액, 기한, 승인 조건이 달라지는 제안은 근거를 확인한 뒤 적용하세요.'],
+ '학습 전후 음성 비교':['같은 음성 질문에 대한 답변을 비교해 보완한 내용이 실제 응답에 반영됐는지 확인합니다.','질문을 펼쳐 두 답변의 녹음과 근거를 확인하세요. 제외된 사례는 통과율을 해석할 때 따로 살펴보세요.'],
+ '주차장 협상 평가 예시':['주차장 모의 민원으로 엔진별 응대와 협상 평가 방식을 익힙니다.','각 엔진의 평가 근거를 펼쳐 빠진 안내나 위험 표현을 확인하세요. 예시 점수와 선택한 기업의 실제 상담 성과는 따로 보세요.'],
+ '주차장 민원 이력':['같은 고객이 같은 거래로 여러 번 문의한 상황을 묶어서 확인합니다.','거래별 요청과 처리 흐름을 확인하세요. 실제 고객 상담은 고객 통화 이력에서 조회하세요.'],
  '상담 AI 설정':['권한과 협상 한도를 정하면 예외 요청을 언제 직원 확인으로 넘길지 실험할 수 있습니다.','상담 AI 설정에서 안내할 문서 분류와 말투, 음성을 정하세요. 친절도와 말투는 첫 인사와 정책 원문을 제외한 안내 표현에 적용됩니다. 저장한 목소리와 속도는 첫 안내 듣기로 확인하세요.'],
  '상담 AI 관리':['기업과 업무별로 프로젝트를 만들어 서로 다른 정책과 상담 설정을 관리합니다.','계정 관리에서 계정을 추가하고, 프로젝트를 선택해 담당자 권한을 지정하세요. 등록 및 수정 내역은 변경 이력에서 확인합니다. 사전의 음성 인식 탭에서 프로젝트에 적용된 업종 기본 용어와 정책 용어를 확인하세요.'],
  '정책 목록':['등록 시 적용 중인 문구와 자동 비교합니다. 관리자는 ‘확인 필요’로 목록을 좁히고 ‘중복·충돌’에서 근거를 볼 수 있습니다.','후보는 오류로 확정된 내용이 아닙니다. 적용 항목을 확인하고 필요한 경우에만 수정하세요. 통화 중에는 이 분석을 실행하지 않습니다.'],
- '정책 등록':['파일, 텍스트, 마이크로 등록한 문구가 새 통화에 바로 적용됩니다. 개인정보와 내부 지침은 등록하지 마세요. 추가 분류는 상담 AI 설정에서 별도 권한을 켜세요.','같은 분류와 파일명으로 다시 등록하면 새 버전이 됩니다. 기존 버전은 보관됩니다. 원문 보기에서 적용할 문구를 변경할 수 있습니다.'],
+ '정책 등록':['파일, 텍스트, 마이크로 등록하면 새 통화에 바로 적용됩니다. 같은 분류와 파일명으로 등록하면 새 버전이 됩니다. 개인정보와 내부 지침은 등록하지 마세요.','먼저 검토하려면 AI 정책 설계를 선택하세요. 적용 대상과 조건, 절차를 입력해 문구를 만들고 기존 정책과 비교합니다. 중복이나 충돌이 있으면 문구를 고쳐 다시 검사하세요.'],
  '상담 답변 미리보기':['통화 전에 실제로 검색되는 근거를 점검합니다.','검색은 한국어 키워드와 유사 표현을 사용합니다. 음성 인식 결과에 따라 실제 통화 답변은 달라질 수 있습니다.'],
  '상담 AI 대응 기준':['같은 환불 요청이라도 결제자 확인과 증빙 여부에 따라 안내가 달라집니다.','문의 유형을 고르면 기본 대응을 볼 수 있습니다. 기업 정책 연결을 켜면 비교실에 저장한 한도와 모의 확인 상태를 반영합니다. 실제 승인이나 환불은 실행하지 않습니다.'],
  '생성형 AI 통화 실험실':['고객의 재요청에 상담 AI가 어떻게 대처하는지 실제 전화 없이 확인합니다.','문의 유형과 협상 한도를 정한 뒤 통화를 시작하세요. 프로젝트를 고르면 등록한 첫 안내와 정책으로 상담합니다.'],
@@ -40,8 +66,17 @@
  }
  const style=document.createElement('style')
  style.textContent=`
- button.cg-why{display:inline-grid;place-items:center;vertical-align:middle;min-width:20px;width:20px;height:20px;min-height:0;padding:0;margin:0 0 2px 7px;font:700 13px/1 Arial;color:#315fa7;border:1px solid #afc5e5;background:#f2f7ff;border-radius:50%;cursor:pointer;box-shadow:none}
- button.cg-why:hover,button.cg-why:focus-visible{color:#fff;background:#2457bc;border-color:#2457bc}
+ button.cg-why,#supervisor button.cg-why{
+  position:relative;display:inline-grid;place-items:center;vertical-align:middle;box-sizing:border-box;
+  flex:0 0 18px;width:18px;height:18px;min-width:18px;min-height:18px;padding:0;margin:0 0 2px 6px;
+  font:600 12px/1 Arial,sans-serif;letter-spacing:0;color:#50698a;background:transparent;
+  border:1.25px solid #a6b8cf;border-radius:50%;cursor:pointer;box-shadow:none;
+ }
+ button.cg-why::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+ button.cg-why:is(:hover,:focus-visible),#supervisor button.cg-why:is(:hover,:focus-visible){
+  color:#1454c5;background:#eaf2ff;border-color:#5889d7;
+ }
+ button.cg-why:focus-visible{outline:2px solid #8fb6f5;outline-offset:2px}
  #cgHelp{background:#fff;color:#19324c;border:0;padding:24px;border-radius:18px;width:min(420px,90vw);max-height:88vh;box-shadow:0 20px 75px #10294d40;text-align:left;font-size:15px;line-height:1.65}
  #cgHelp::backdrop{background:#10274466}
  #cgHelp h2{font-size:21px;color:#172d50;margin:0 0 14px}
@@ -60,7 +95,7 @@
   if(e.target===dlg&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dlg.close()
  }
  const bind=(host,name)=>{
-  if(!topics[name])return
+  if(!topics[name]||host.querySelector(".cg-why"))return
   if(host.matches('h1,h2')&&!host.id)host.setAttribute('aria-label',name)
   const b=document.createElement('button')
   b.type='button';b.className='cg-why';b.textContent='?';b.title=name+' 도움말'
@@ -79,7 +114,27 @@
   if(host.id==='ruleCount')host.after(b)
   else host.append(b)
  }
- document.querySelectorAll('main h1,main h2, #caseForm > .row > b').forEach(x=>bind(x,x.id==='ruleCount'?'로컬 교정 사전':x.textContent.trim()))
+ const heading=x=>bind(x,x.dataset.helpTopic||(x.id==='ruleCount'?'로컬 교정 사전':x.textContent.trim()))
+ document.querySelectorAll('main h1,main h2, #caseForm > .row > b').forEach(heading)
+ for(const id of ['kpis','stats','svStats']){
+  const panel=document.getElementById(id)
+  if(!panel||!document.querySelector('#trendMetric,#svProject'))continue
+  const attach=()=>{
+   for(const host of panel.querySelectorAll('h3, [data-help-metric]'))bind(host,host.firstChild?.textContent.trim())
+  }
+  attach()
+  new MutationObserver(attach).observe(panel,{childList:true})
+ }
+ // Supervisor results are rendered asynchronously when the selected project changes.
+ for(const id of ['study','trials']){
+  const block=document.getElementById(id)
+  if(block)new MutationObserver(()=>{
+   block.querySelectorAll('h2').forEach(x=>{
+    if(x.textContent.startsWith('관리자 참여 결과'))bind(x,'관리자 답변 학습')
+    else heading(x)
+   })
+  }).observe(block,{childList:true,subtree:true})
+ }
  document.querySelectorAll('main label').forEach(label=>{
   const text=label.firstChild
   if(text?.nodeType!==3)return

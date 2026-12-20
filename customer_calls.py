@@ -254,7 +254,7 @@ def install(app):
     @app.get("/project-customer-options")
     def options():
         with c.connection() as db:
-            return [dict(id=p["id"],label=p["label"],admin=c.access.role(db,p["id"])=="owner",active=p["active"],published=p["published"])
+            return [dict(id=p["id"],label=p["label"],company=p["company"],projectName=p["projectName"],category=p["category"],admin=c.access.role(db,p["id"])=="owner",active=p["active"],published=p["published"])
                     for p in c.projects() if c.access.role(db,p["id"]) in ("owner","editor","approver")]
 
     @app.get(prefix)

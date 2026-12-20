@@ -33,3 +33,5 @@ parking_noise_samples/
 
 # TLS certificate and private key: never commit
 인증서/
+/tmp/pdfs/
+/output/pdf/Answerly-plan.pdf
