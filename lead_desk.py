@@ -4,6 +4,7 @@ from http.client import HTTPConnection, HTTPException as HTTPError
 import json
 import re
 import sqlite3
+import sqlstore
 from fastapi import HTTPException,Request
 from fastapi.responses import JSONResponse
 
@@ -22,15 +23,15 @@ END;
 
 def bind(db,admin,lid,owner):
     uid=None
-    if owner and admin.exists():
-        with closing(sqlite3.connect(admin.as_uri()+'?mode=ro',uri=True)) as users:
+    if owner and sqlstore.present(admin):
+        with closing(sqlstore.reader(admin)) as users:
             r=users.execute('SELECT id FROM accounts WHERE login COLLATE BINARY=? AND enabled=1',(owner,)).fetchone()
             if r:uid=r[0]
     db.execute('REPLACE INTO lead_assignment VALUES(?,?)',(lid,uid))
 
 
 def backfill(db,admin):
-    if not admin.exists():return
+    if not sqlstore.present(admin):return
     for lid,owner in db.execute("SELECT id,owner FROM leads WHERE owner!='' AND id NOT IN (SELECT lead FROM lead_assignment)").fetchall():
         bind(db,admin,lid,owner)
 

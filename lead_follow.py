@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 import logging
 import re
 import sqlite3
+import sqlstore
 import time
 from fastapi import HTTPException, Request
 import policy_delivery as delivery
@@ -38,9 +39,9 @@ def settings(db):
 
 
 def accounts(portal):
-    with closing(sqlite3.connect(portal.ADMIN.as_uri()+'?mode=ro',uri=True)) as users:
+    with closing(sqlstore.reader(portal.ADMIN)) as users:
         users.row_factory=sqlite3.Row
-        has=users.execute("SELECT 1 FROM sqlite_master WHERE name='delivery_preferences'").fetchone()
+        has=sqlstore.has(users,'delivery_preferences')
         result={}
         for row in users.execute('SELECT id,login,name FROM accounts WHERE enabled=1 ORDER BY name'):
             p=delivery.prefs(users,row['id']) if has else {}

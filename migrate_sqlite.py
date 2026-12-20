@@ -18,7 +18,8 @@ def main(path):
     source=sqlite3.connect(Path(path).resolve().as_uri()+"?mode=ro",uri=True)
     with c.connection():   # creates the tables
         pass
-    db=sqlstore.Maria(cfg)
+    prefix=sqlstore.PREFIXES.get(Path(c.DB).name,"")
+    db=sqlstore.Maria(dict(cfg,prefix=prefix))
     try:
         db.execute("BEGIN IMMEDIATE")
         known={r[0] for r in db.run("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE()")}
@@ -27,9 +28,9 @@ def main(path):
             count=source.execute(f'SELECT count(*) FROM "{name}"').fetchone()[0]
             if not count:
                 continue
-            if name not in known:
+            if prefix+name not in known:
                 print(f"skipped {name}: {count} rows, no such table in MariaDB")
-            elif db.run(f"SELECT 1 FROM `{name}` LIMIT 1").fetchone():
+            elif db.run(f"SELECT 1 FROM `{prefix}{name}` LIMIT 1").fetchone():
                 sys.exit(f"{name} already has rows in MariaDB. Nothing was copied.")
             else:
                 work.append(name)
@@ -37,7 +38,7 @@ def main(path):
             columns=[r[1] for r in source.execute(f'PRAGMA table_info("{name}")')]
             rows=source.execute(f'SELECT * FROM "{name}"').fetchall()
             marks=",".join(["%s"]*len(columns))
-            db.run(f"INSERT INTO `{name}`({','.join('`'+k+'`' for k in columns)}) VALUES({marks})",rows,True)
+            db.run(f"INSERT INTO `{prefix}{name}`({','.join('`'+k+'`' for k in columns)}) VALUES({marks})",rows,True)
             print(f"copied {name}: {len(rows)} rows")
         db.commit()
     finally:

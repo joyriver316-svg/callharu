@@ -3,6 +3,7 @@ import lead_calendar as calendar
 from contextlib import closing
 from datetime import datetime, timedelta
 import sqlite3
+import sqlstore
 from fastapi import HTTPException
 import lead_follow
 import lead_routing as routing
@@ -13,7 +14,7 @@ SCHEMA = "CREATE TABLE IF NOT EXISTS booking_staff(login TEXT PRIMARY KEY,uid IN
 
 def staff(portal):
     try:
-        with closing(sqlite3.connect(portal.ADMIN.as_uri()+'?mode=ro',uri=True)) as users:
+        with closing(sqlstore.reader(portal.ADMIN)) as users:
             return dict(users.execute('SELECT login,id FROM accounts WHERE enabled=1'))
     except sqlite3.Error:
         return {}

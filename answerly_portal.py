@@ -11,6 +11,7 @@ import threading
 import time
 import wave
 from collections import defaultdict, deque
+import sqlstore
 import studio_knowledge
 import studio_questions
 import studio_learning
@@ -89,7 +90,7 @@ def now():
 
 @contextmanager
 def database(write=False):
-    with closing(sqlite3.connect(DB,timeout=6)) as db:
+    with closing(sqlstore.connect(DB,timeout=6)) as db:
         db.row_factory=sqlite3.Row
         with db:
             if write:
@@ -224,8 +225,8 @@ def apply(data:dict):
 
 def identity(req):
     token=req.cookies.get('cg_policy_session','')
-    if token and ADMIN.exists():
-        with closing(sqlite3.connect(ADMIN.as_uri()+'?mode=ro',uri=True)) as db:
+    if token and sqlstore.present(ADMIN):
+        with closing(sqlstore.reader(ADMIN)) as db:
             db.row_factory=sqlite3.Row
             row=db.execute("""SELECT a.login,a.admin,a.name,a.id FROM accounts a JOIN sessions s ON s.user=a.id
                 WHERE a.enabled=1 AND s.token=? AND s.expires>?""",(digest(token),time.time())).fetchone()
@@ -331,7 +332,7 @@ def password(pw,salt):
 
 def current(db,req):
     r=db.execute("""SELECT b.id,b.profile FROM businesses b JOIN sessions s ON s.uid=b.id
-        WHERE key=? AND expires>?""",(digest(req.cookies.get(COOKIE,'')),now())).fetchone()
+        WHERE `key`=? AND expires>?""",(digest(req.cookies.get(COOKIE,'')),now())).fetchone()
     if not r:raise HTTPException(401,'고객 계정으로 로그인해 주세요.')
     return r[0],json.loads(r[1])
 
@@ -366,7 +367,7 @@ def login(request:Request,response:Response,data:dict):
 @app.post('/api/logout')
 def logout(request:Request,response:Response):
     with database(True) as db:
-        db.execute('DELETE FROM sessions WHERE key=?',(digest(request.cookies.get(COOKIE,'')),))
+        db.execute('DELETE FROM sessions WHERE `key`=?',(digest(request.cookies.get(COOKIE,'')),))
     response.delete_cookie(COOKIE)
     return {'ok':True}
 

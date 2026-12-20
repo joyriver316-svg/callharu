@@ -3,6 +3,7 @@ from contextlib import closing
 import logging
 import re
 import sqlite3
+import sqlstore
 import threading
 import time
 from fastapi import HTTPException, Request
@@ -48,14 +49,14 @@ def registered(db,ch):
 
 def target(path,pref,ch,local,testing=False):
     if not testing and not pref[ch]:return '수신 꺼짐',None,None
-    with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as db:
+    with closing(sqlstore.reader(path)) as db:
         db.row_factory=sqlite3.Row
         row=db.execute("SELECT id FROM accounts WHERE login=? AND admin=1 AND enabled=1",(pref['actor'],)).fetchone()
         if not row:return '관리자 확인 필요',None,None
         address=pref['recipient' if ch=='email' else 'phone']
         if not address:return '수신처 미등록',None,None
         source=local if registered(local,ch) else db
-        if not source.execute("SELECT 1 FROM sqlite_master WHERE name='provider_settings'").fetchone():
+        if not sqlstore.has(source,'provider_settings'):
             return '발송 서버 미설정',None,None
         cfg,enabled,_=providers.config(source,ch)
         if ch=='kakao':
