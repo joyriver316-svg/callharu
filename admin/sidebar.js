@@ -46,7 +46,7 @@
   ["/calls", "고객 통화 이력", "M12 3a9 9 0 1 1-9 9 9 9 0 0 1 9-9 M12 7v5l4 2"],
   ["/pending", "미처리 상담", "M4 3h16v14H9l-5 4z M12 6v5m0 2v1"],
   ["/#budget", "운영 비용", "M3 5h18v14H3z M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"],
-  ["/policies", "상담 AI 관리", "M4 21V4h11v17M15 9h5v12M2 21h20M8 8h3M8 12h3M8 16h3"],
+  ["/admin", "상담 AI 관리", "M4 21V4h11v17M15 9h5v12M2 21h20M8 8h3M8 12h3M8 16h3"],
   ["/stream?mode=direct", "내 목소리로 상담 테스트", "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-6 4z M8 9h8m-8 4h5"],
   ["/stream", "AI 모의 통화", "M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"],
   ["http://127.0.0.1:8016", "로컬 모의 통화 ↗", "M6 3H3c0 10 8 18 18 18v-5l-5-2-2 2a17 17 0 0 1-6-6l2-2-2-5z"],
@@ -55,8 +55,8 @@
   ["/training", "협상 자동 훈련", "M3 18l6-6 4 4 8-10m-7 0h7v7"],
   ["/recordings", "녹음 분석", "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4m-4 0h8"],
   ["/", "AI 엔진 비교", "M3 9v6m4-10v14m5-17v20m5-16v12m4-9v6"],
-  ["/policies#accounts", "계정 및 권한", "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-2a8 6 0 0 1 16 0v2"],
-  ["/policies#system", "시스템 설정", "M3 7h8m4 0h6M3 17h3m4 0h11M11 5h4v4h-4zM6 15h4v4H6z"]]
+  ["/admin#accounts", "계정 및 권한", "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-2a8 6 0 0 1 16 0v2"],
+  ["/admin#system", "시스템 설정", "M3 7h8m4 0h6M3 17h3m4 0h11M11 5h4v4h-4zM6 15h4v4H6z"]]
  const side=document.createElement('aside'),open=document.createElement('button'),veil=document.createElement('div')
  side.className='cg-side';side.id='cg-navigation';side.setAttribute('aria-label','주요 메뉴')
  open.className='cg-launch';open.type='button';open.setAttribute('aria-label','메뉴 열기');open.setAttribute('aria-controls',side.id)

@@ -53,7 +53,7 @@ local_models()
 
 @app.get("/")
 def home():
-    return RedirectResponse("/app")   # the customer portal; the management pages are at /policies
+    return RedirectResponse("/app")   # the customer portal; the management pages are at /admin
 
 
 # Files the management pages load, served by the labs in the full application.

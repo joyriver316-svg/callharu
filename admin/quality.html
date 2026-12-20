@@ -202,7 +202,7 @@ function render(){
   }
   if(r.turns){const log=node('details','');log.append(node('summary','통화 원문과 인식 결과'));r.turns.forEach((t,j)=>{log.append(node('p',(j+1)+' · '+(t.role?'고객':'상담')+'　'+t.text));const input=t.input_used??t.policy?.input_used;if(!t.role&&input)log.append(node('small','상담 입력　'+input))});d.append(log)}
   const retry=node('a','다시 비교 →');retry.href=r.project?'/?project='+r.project:'/'
-  const manage=node('a','상담 AI 관리 →');manage.href='/policies'
+  const manage=node('a','상담 AI 관리 →');manage.href='/admin'
   d.append(manage,retry);list.append(d)
  })
 }
@@ -419,7 +419,7 @@ async function studyView(){
     text.placeholder='관리자가 확인한 정책 문구만 입력하세요. 한 줄 180자 이내'
     text.maxLength=180;text.setAttribute('aria-label','최종 정책 문구')
     const tools=node('div','','tools')
-    const check=node('a','기존 정책 확인 ↗');check.href='/policies?project='+id;check.target='_blank'
+    const check=node('a','기존 정책 확인 ↗');check.href='/admin?project='+id;check.target='_blank'
     tools.append(kind,approve,reject,check)
     d.append(node('p','현재 정책 v'+data.revision+'과 대조하세요. 승인하면 새 문서로 즉시 적용됩니다.','hot'),text,tools,msg)
     async function decide(decision){

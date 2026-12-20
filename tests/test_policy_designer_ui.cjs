@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),cryp
   }
   await post('/policy-auth/setup',{login:'author',name:'담당자',password:crypto.randomBytes(15).toString('hex')})
   await post('/project-options',{company:'시험',category:'주차장',active:true,greeting:'안녕하세요'})
-  await page.goto(origin+'/policies?project=1&designer=분할%20납부')
+  await page.goto(origin+'/admin?project=1&designer=분할%20납부')
   const loc=id=>page.locator('#pw'+id)
   await loc('Scope').fill('월 정기권 고객')
   assert.equal(await loc('Topic').inputValue(),'분할 납부')

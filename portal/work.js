@@ -4,7 +4,7 @@ const stamp=t=>new Date(t*1000).toLocaleString('ko-KR',{month:'short',day:'numer
 const link=(s,t)=>'<a href="'+esc(s)+'">'+esc(t)+'</a>'
 const stats=items=>'<div class="stats">'+items.map(([k,v])=>'<div class="card"><small>'+k+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div>'
 function account(join){
- $('actions').innerHTML=link('/','홈페이지')
+ $('actions').innerHTML=link('/portal','홈페이지')
  root.innerHTML=`<section class="card auth stack"><span><span class="tag">사업자 무료 체험</span></span><h1>${join?'우리 가게 등록':'고객 로그인'}</h1>
  <p>가입 후 매장 정보를 등록하고 바로 상담을 테스트하세요.</p>
  <form id="account" class="stack">
@@ -351,7 +351,7 @@ function staffDesk(data){
 
 async function leads(){
  calendarRestore=$('calendar')&&!$('calendar').hidden?$('calendar').dataset.start:''
- const origin=location.protocol+'//'+location.hostname+':8017'
+ const origin=location.port==='8020'?location.protocol+'//'+location.hostname+':8017':location.origin   // the management pages: same address, unless the portal runs alone
  $('actions').innerHTML=''
  let account,data,alerts
  try{
@@ -365,7 +365,7 @@ async function leads(){
    ${submit('로그인')}</form><small>기존 관리자 화면과 로그인 상태를 공유합니다.</small></section>`
   form('deskLogin',async d=>{await api('desk/login',d);await leads()});return
  }
- $('actions').innerHTML=(account.admin?link(origin+'/policies','기존 관리자 ↗'):'')+'<button id="signOut">로그아웃</button>'
+ $('actions').innerHTML=(account.admin?link(origin+'/admin','기존 관리자 ↗'):'')+'<button id="signOut">로그아웃</button>'
  $('signOut').onclick=async()=>{
   try{await api('desk/logout',{});location.replace('/leads')}catch(e){toast(e.message)}
  }
@@ -655,7 +655,7 @@ async function leads(){
    <label>담당자용 알림톡 템플릿 ID<input name="template" value="${esc(settings.template)}" placeholder="SOLAPI 승인 템플릿" maxlength="100"></label>
    <small>알림톡 변수는 #{상태}와 #{관리번호}입니다. 발송 서버는 사이트 · 알림 설정에서 등록하세요.</small>
    <div class="guide">서버가 실행 중일 때 다음 연락일에 담당자별로 신청 한 건당 채널별 1회 발송합니다. 설정 시각 후 배정하거나 알림을 켜면 당일 건부터 발송합니다. 완료·도입 확정 건은 제외합니다.</div>
-   <div class="prefLine"><strong>계정별 수신처</strong>${link(origin+'/policies#accounts','계정 및 권한 ↗')}</div>
+   <div class="prefLine"><strong>계정별 수신처</strong>${link(origin+'/admin#accounts','계정 및 권한 ↗')}</div>
    <small>각 담당자의 알림 설정에 등록된 주소와 번호를 사용합니다. 담당자에는 계정 아이디를 선택하세요.</small>
    <div class="deliveryRows">${workload.map(({id})=>`<div><b>${esc(staffName(id)||'미배정')} ${id&&staff(id)?'('+esc(id)+')':''}</b><span>${readyFor(id)}</span></div>`).join('')}</div>
    <details><summary>최근 발송 기록 · ${data.jobs.length}건</summary><div class="deliveryRows">${data.jobs.map(j=>`<div><span>${stamp(j.changed)} · A-${String(j.lead).padStart(6,'0')}<br>${esc(staffName(j.owner))} · ${names[j.channel]}</span><b>${esc(j.state)}</b></div>`).join('')||'발송 기록이 없습니다.'}</div></details>

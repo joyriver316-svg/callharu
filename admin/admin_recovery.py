@@ -50,7 +50,7 @@ def change():
     except OSError:
         pass
     root.destroy()
-    webbrowser.open(url+"/policies")
+    webbrowser.open(url+"/admin")
 
 if __name__=="__main__":
     root=tk.Tk()

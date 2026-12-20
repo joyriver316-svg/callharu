@@ -230,7 +230,7 @@ function recommendations(rows){
    catch{copy.textContent='위 문구를 선택해 복사하세요'}
   })
   row.append(button('관련 상담 '+s.items.length+'건',()=>detail(s.key,s.items)),copy)
-  if(!offline)row.append(link('정책 관리 ↗','/policies?project='+s.p.id),link('AI 정책 설계 ↗','/policies?project='+s.p.id+'&designer='+encodeURIComponent(s.key)))
+  if(!offline)row.append(link('정책 관리 ↗','/admin?project='+s.p.id),link('AI 정책 설계 ↗','/admin?project='+s.p.id+'&designer='+encodeURIComponent(s.key)))
   d.append(title,el('p',s.p.label+' · '+grounds),el('div',text,'note'),row)
   list.append(d)
  }
@@ -287,7 +287,7 @@ function failure(e){
  data=null
  $('status').textContent=''
  $('info').hidden=$('rules').hidden=$('filters').hidden=true
- empty(e.message,'시스템 관리자 또는 프로젝트 담당자 계정으로 접속하세요.','상담 AI 관리로 이동','/policies')
+ empty(e.message,'시스템 관리자 또는 프로젝트 담당자 계정으로 접속하세요.','상담 AI 관리로 이동','/admin')
 }
 async function load(){
  const ticket=++serial
@@ -297,7 +297,7 @@ async function load(){
  data=null
  $('status').textContent='진단 집계 중…'
  const pid=activePid(),all=!$('project').value
- $('policies').href=all?'/policies':'/policies?project='+pid
+ $('policies').href=all?'/admin':'/admin?project='+pid
  $('training').hidden=all
  $('training').href='/?project='+pid+'#personaBox'
  try{
@@ -337,7 +337,7 @@ async function init(){
   const requested=Number(params.get('project'))
   const selected=requested?directory.find(x=>x.id===requested):directory[0]
   if(requested&&!selected){empty('프로젝트를 열 수 없습니다.','선택한 프로젝트의 담당 권한을 확인하세요.','내 프로젝트 보기','/diagnosis');return}
-  if(!selected){empty('진단할 프로젝트가 없습니다.','상담 AI 관리에서 프로젝트를 등록하거나 담당자 권한을 확인하세요.','상담 AI 관리','/policies');return}
+  if(!selected){empty('진단할 프로젝트가 없습니다.','상담 AI 관리에서 프로젝트를 등록하거나 담당자 권한을 확인하세요.','상담 AI 관리','/admin');return}
   for(const name of new Set(directory.map(p=>p.company)))$('enterprise').append(new Option(name,name))
   $('enterprise').value=selected.company;projects(requested)
   $('filters').hidden=false

@@ -854,7 +854,7 @@ def install(app,manager=False):
     def industry(body:dict):
         return add_category(body)
 
-    @app.get("/policies")
+    @app.get("/admin")
     def page():
         return FileResponse(Path(__file__).with_name("policy_center.html"))
 
