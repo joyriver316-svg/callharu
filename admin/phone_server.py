@@ -53,7 +53,7 @@ local_models()
 
 @app.get("/")
 def home():
-    return RedirectResponse("/policies")
+    return RedirectResponse("/app")   # the customer portal; the management pages are at /policies
 
 
 # Files the management pages load, served by the labs in the full application.
@@ -61,3 +61,22 @@ for name, file, kind in (("sidebar.js", "sidebar.js", "text/javascript"),
                          ("feature-help.js", "feature-help.js", "text/javascript"),
                          ("PretendardVariable.woff2", "../web/fonts/PretendardVariable.woff2", "font/woff2")):
     app.get("/" + name)(lambda file=file, kind=kind: FileResponse(HERE / file, media_type=kind))
+
+
+def customer_portal():
+    """The customer portal on the same address: /portal, /app, /leads and /api. Whatever the
+    management pages above do not answer goes to it, with its own request checks."""
+    from portal import answerly_portal as portal
+    running = portal.lifespan(portal.app)   # a mounted application is not started for us
+
+    async def start():
+        await running.__aenter__()
+
+    async def stop():
+        await running.__aexit__(None, None, None)
+    app.router.add_event_handler("startup", start)
+    app.router.add_event_handler("shutdown", stop)
+    app.mount("", portal.app)
+
+
+customer_portal()   # last: routes are tried in order

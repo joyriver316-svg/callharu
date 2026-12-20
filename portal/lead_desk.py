@@ -39,7 +39,7 @@ def backfill(db,admin):
         bind(db,admin,lid,owner)
 
 
-def account_request(request,action,body):
+def account_request(portal,request,action,body):
     # The destination is fixed. Never forward other browser cookies or follow redirects.
     token=request.cookies.get('cg_policy_session','')
     # It takes sign-ins that do not come through its public address only under its local name.
@@ -67,7 +67,7 @@ def account_request(request,action,body):
         match=re.match(r'cg_policy_session=([a-zA-Z0-9_-]{32,128});',cookie)
         if not match:raise HTTPException(503,'로그인 정보를 확인하지 못했습니다.')
         res.set_cookie('cg_policy_session',match[1],max_age=28800,httponly=True,
-                       secure=request.url.scheme=='https',samesite='strict')
+                       secure=portal.online(request) or request.url.scheme=='https',samesite='strict')
     return res
 
 
@@ -83,11 +83,11 @@ def results(db,uid=None):
 def install(portal):
     @portal.app.post('/api/desk/login')
     def login(request:Request,data:dict):
-        return account_request(request,'login',dict(login=portal.field(data,'login',48),password=data.get('password')))
+        return account_request(portal,request,'login',dict(login=portal.field(data,'login',48),password=data.get('password')))
 
     @portal.app.post('/api/desk/logout')
     def logout(request:Request):
-        return account_request(request,'logout',{})
+        return account_request(portal,request,'logout',{})
 
     @portal.app.get('/api/desk')
     def desk(request:Request):

@@ -35,7 +35,7 @@ function rule(topic='',a=''){
 function business(tab='홈'){
  cleanup();view=tab
  const p=me.profile
- $('actions').innerHTML='<a href="/">홈페이지</a><button id="logout">로그아웃</button>'
+ $('actions').innerHTML='<a href="/portal">홈페이지</a><button id="logout">로그아웃</button>'
  $('logout').onclick=async()=>{await api('logout',{});location.replace('/app')}
  root.innerHTML=`<div class="between"><h1>${esc(p.shop)}</h1><span class="tag">${esc(p.sector)} · 무료 체험</span></div>
  <div class="tabs">${['홈','상담 규정','상담 이력','확인할 상담'].map(t=>'<button data-view="'+t+'" class="'+(t===tab?'active':'')+'">'+t+'</button>').join('')}</div>
@@ -735,7 +735,7 @@ async function leads(){
 }
 async function start(){
  config=await api('options');sectors=Object.keys(config.examples)
- if(location.pathname==='/')return landing()
+ if(['/','/portal'].includes(location.pathname))return landing()
  document.body.classList.add('private')
  if(location.pathname==='/leads'){document.title='신청자 관리 · Answerly';return leads()}
  studio=(await import('/portal/studio.js')).studio

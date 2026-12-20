@@ -9,8 +9,9 @@ services:
     env_file: ${ANSWERLY_HOME}/secrets/env   # Naver keys and CG_KAT_PROJECT, written by install.sh
     environment:
       CG_KAT_SECRET_FILE: /run/answerly/kat-secret
-      # The one address nginx serves the management pages on. Sign-in is required there, and
-      # the first administrator can only be registered through the local port below.
+      # The one address nginx serves the management pages and the customer portal (/portal, /app,
+      # /leads) on. Sign-in is required there, and the first administrator can only be registered
+      # through the local port below.
       CG_PUBLIC_HOST: answerly.dplab.co.kr
       # The reasoner behind policy checks and live monitoring: Qwen3 4B. Remove for Qwen3 1.7B.
       CALLBOT_REASONER_MODEL: large
@@ -63,42 +64,6 @@ services:
     logging:
       driver: json-file
       options: { max-size: "1m", max-file: "2" }
-    networks: [platform]
-  # The customer portal (answerlyapp.dplab.co.kr): sign-up, the try-it pages and the request desk.
-  # Its tables are the portal_ ones in the same database. Staff sign in through answerly-phone.
-  answerly-portal:
-    image: answerly-phone:server
-    user: "${ANSWERLY_USER}"
-    # nginx is the only caller: it names the visitor's address and the scheme in X-Forwarded-*.
-    command: ["python", "-W", "ignore::DeprecationWarning", "-m", "uvicorn", "portal.answerly_portal:app", "--host", "0.0.0.0",
-              "--port", "8020", "--no-access-log", "--proxy-headers", "--forwarded-allow-ips", "*"]
-    env_file: ${ANSWERLY_HOME}/secrets/env   # the database password
-    environment:
-      CG_PORTAL_HOST: answerlyapp.dplab.co.kr
-      CG_PORTAL_AUTH_HOST: answerly-phone
-      CG_DB_HOST: mariadb
-      CG_DB_PORT: "3306"
-      CG_DB_NAME: answerly
-      CG_DB_USER: answerly
-    volumes:
-      # The try-it pages speak and listen with the local models. llama.cpp logs here too.
-      - ${ANSWERLY_HOME}/models:/srv/answerly/.models
-    read_only: true
-    tmpfs: [/tmp, /srv/answerly/data]   # nothing is kept in files: the data is in MariaDB
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    restart: unless-stopped
-    init: true
-    mem_limit: 5g
-    cpus: 4
-    logging:
-      driver: json-file
-      options: { max-size: "10m", max-file: "3" }
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8020/api/options', timeout=5)"]
-      interval: 15s
-      timeout: 10s
-      retries: 5
     networks: [platform]
 networks:
   platform:

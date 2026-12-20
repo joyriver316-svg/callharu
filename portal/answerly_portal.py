@@ -132,8 +132,20 @@ async def lifespan(app):
 
 
 app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
-# On the server nginx serves the portal under one host name (CG_PORTAL_HOST, infra/compose.yaml).
-app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','testserver',*filter(None,[os.getenv('CG_PORTAL_HOST','').strip().lower()])])
+# The phone service serves these pages too (admin/phone_server.py), on the one HTTPS address nginx
+# gives it (CG_PUBLIC_HOST). Run alone, this is the portal by itself on a developer's PC.
+HOST=os.getenv('CG_PUBLIC_HOST','').strip().lower()
+app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','testserver',*filter(None,[HOST])])
+
+
+def online(req):
+    # nginx ends HTTPS; behind it the request itself looks like plain HTTP from nginx.
+    return bool(HOST) and req.headers.get('host','').lower()==HOST
+
+
+def caller(req):
+    # nginx sets X-Forwarded-For itself (infra/setup-nginx.sh), so a browser cannot choose it.
+    return req.headers.get('x-forwarded-for','') if online(req) else req.client.host
 lead_alerts.install(sys.modules[__name__])
 lead_follow.install(sys.modules[__name__])
 lead_desk.install(sys.modules[__name__])
@@ -148,13 +160,14 @@ mutex=threading.Lock()
 @app.middleware('http')
 async def private(req:Request,call_next):
     if req.method=='POST':
-        if req.headers.get('origin')!=str(req.base_url).rstrip('/') or req.headers.get('x-answerly')!='1':
+        site='https://'+HOST if online(req) else str(req.base_url).rstrip('/')
+        if req.headers.get('origin')!=site or req.headers.get('x-answerly')!='1':
             return JSONResponse({'detail':'같은 사이트에서 다시 시도해 주세요.'},403)
         size=req.headers.get('content-length','')
         max_body=17*1024*1024 if req.url.path=='/api/knowledge' else 560000
         if not size.isdigit() or len(size)>9 or int(size)>max_body:
             return JSONResponse({'detail':'요청이 너무 큽니다.'},413)
-        key=(req.client.host,req.url.path)
+        key=(caller(req),req.url.path)
         cap={'/api/practice':12,'/api/expected':40,'/api/expected-answer':25,'/api/studio-guide':15,'/api/studio-answer':20,'/api/read-trial':45,'/api/knowledge':12,'/api/appointment':40,'/api/desk/login':12,'/api/login':12,'/api/apply':12,'/api/join':8,'/api/speak':45,'/api/listen':30}.get(key[1])
         if cap:
             with mutex:
@@ -170,6 +183,7 @@ async def private(req:Request,call_next):
 
 
 @app.get('/')
+@app.get('/portal')
 @app.get('/app')
 @app.get('/leads')
 def home():
@@ -362,7 +376,7 @@ def login(request:Request,response:Response,data:dict):
             uid=r['id']
         token=secrets.token_urlsafe(32)
         db.execute('INSERT INTO sessions VALUES(?,?,?)',(digest(token),uid,now()+28800))
-    response.set_cookie(COOKIE,token,max_age=28800,httponly=True,samesite='strict',secure=request.url.scheme=='https')
+    response.set_cookie(COOKIE,token,max_age=28800,httponly=True,samesite='strict',secure=online(request) or request.url.scheme=='https')
     return {'ok':True}
 
 
