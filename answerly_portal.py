@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import io
 import json
+import os
 import re
 import secrets
 import sqlite3
@@ -131,7 +132,8 @@ async def lifespan(app):
 
 
 app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
-app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','testserver'])
+# On the server nginx serves the portal under one host name (CG_PORTAL_HOST, infra/compose.yaml).
+app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','testserver',*filter(None,[os.getenv('CG_PORTAL_HOST','').strip().lower()])])
 lead_alerts.install(sys.modules[__name__])
 lead_follow.install(sys.modules[__name__])
 lead_desk.install(sys.modules[__name__])

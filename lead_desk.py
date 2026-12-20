@@ -2,6 +2,7 @@
 from contextlib import closing
 from http.client import HTTPConnection, HTTPException as HTTPError
 import json
+import os
 import re
 import sqlite3
 import sqlstore
@@ -9,6 +10,8 @@ from fastapi import HTTPException,Request
 from fastapi.responses import JSONResponse
 
 AUTH_PORT=8017
+# The account service: this PC, or on the server the container that runs it (infra/compose.yaml).
+AUTH_HOST=os.getenv('CG_PORTAL_AUTH_HOST','127.0.0.1')
 SCHEMA="""
 CREATE TABLE IF NOT EXISTS lead_assignment(lead INTEGER PRIMARY KEY,uid INTEGER);
 CREATE TABLE IF NOT EXISTS lead_results(
@@ -39,10 +42,11 @@ def backfill(db,admin):
 def account_request(request,action,body):
     # The destination is fixed. Never forward other browser cookies or follow redirects.
     token=request.cookies.get('cg_policy_session','')
-    headers={'Origin':f'http://127.0.0.1:{AUTH_PORT}','X-CG-Policy':'1','Content-Type':'application/json'}
+    # It takes sign-ins that do not come through its public address only under its local name.
+    headers={'Host':f'127.0.0.1:{AUTH_PORT}','Origin':f'http://127.0.0.1:{AUTH_PORT}','X-CG-Policy':'1','Content-Type':'application/json'}
     if re.fullmatch(r'[a-zA-Z0-9_-]{1,128}',token):
         headers['Cookie']='cg_policy_session='+token
-    conn=HTTPConnection('127.0.0.1',AUTH_PORT,timeout=10)
+    conn=HTTPConnection(AUTH_HOST,AUTH_PORT,timeout=10)
     try:
         conn.request('POST','/policy-auth/'+action,json.dumps(body).encode(),headers)
         reply=conn.getresponse()

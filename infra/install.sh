@@ -121,6 +121,18 @@ fi
 ln -sfn "$rel" "$base/current"
 # The relay for calls sent to /phone-dev/stream (Open-Answerly-DevPhone.cmd). Not needed to answer the phone.
 compose "$rel" up -d --force-recreate answerly-dev || echo "The development relay did not start. The phone service is not affected."
+# The customer portal. The phone lines and the management pages do not depend on it.
+if compose "$rel" up -d --force-recreate answerly-portal; then
+  state=starting
+  for _ in $(seq 30); do
+    state=$(docker inspect -f '{{.State.Health.Status}}' "$(compose "$rel" ps -q answerly-portal)" 2>/dev/null || true)
+    [ "$state" = healthy ] && break
+    sleep 3
+  done
+  [ "$state" = healthy ] || { echo "answerly-portal is $state. Last log lines:"; compose "$rel" logs --tail 20 answerly-portal || true; }
+else
+  echo "The portal did not start. The phone service is not affected."
+fi
 ls -1d "$base"/releases/* | head -n -3 | xargs -r rm -rf   # keep the three newest releases
 
 if [ -f "$HOME/project/config/nginx/conf.d/answerly.conf" ]; then
@@ -128,6 +140,13 @@ if [ -f "$HOME/project/config/nginx/conf.d/answerly.conf" ]; then
   code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --retry 5 --retry-delay 2 --retry-all-errors \
     --resolve answerly.dplab.co.kr:443:127.0.0.1 https://answerly.dplab.co.kr/phone/stream || true)
   echo "https://answerly.dplab.co.kr/phone/stream answers $code through nginx (426 is correct)."
+  if grep -q answerlyapp "$HOME/project/config/nginx/conf.d/answerly.conf"; then
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --retry 5 --retry-delay 2 --retry-all-errors \
+      --resolve answerlyapp.dplab.co.kr:443:127.0.0.1 https://answerlyapp.dplab.co.kr/api/options || true)
+    echo "https://answerlyapp.dplab.co.kr/ answers $code through nginx (200 is correct)."
+  else
+    echo "The portal is not connected to nginx yet. Run Setup-Answerly-HTTPS.cmd once."
+  fi
 else
   echo "nginx is not connected yet. Run Setup-Answerly-HTTPS.cmd once."
 fi

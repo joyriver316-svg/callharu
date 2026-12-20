@@ -97,6 +97,37 @@ server {
         proxy_set_header Host $host;
     }
 }
+
+# The customer portal. Upstream: container answerly-portal:8020, looked up per request.
+server {
+    listen 80;
+    server_name answerlyapp.dplab.co.kr;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name answerlyapp.dplab.co.kr;
+    client_max_body_size 18m;   # a document for the studio is at most 17 MB
+
+    ssl_certificate /etc/nginx/ssl/dplab.co.kr.crt;
+    ssl_certificate_key /etc/nginx/ssl/dplab.co.kr.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    resolver 127.0.0.11 valid=30s;
+    set $answerly_portal http://answerly-portal:8020;
+
+    location / {
+        proxy_pass $answerly_portal;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # The portal limits requests by visitor and marks its cookies by scheme: say both, and
+        # replace whatever the visitor sent under these names.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 120s;
+    }
+}
 CONF
 mv "$conf.new" "$conf"
 if ! nginx -t; then
@@ -108,6 +139,7 @@ fi
 nginx -s reload
 code() { curl -s -o /dev/null -w '%{http_code}' --max-time 10 --retry 4 --retry-delay 2 --resolve "$1:443:127.0.0.1" "https://$1$2" || true; }
 echo "https://$domain/ answers $(code $domain /) (307 expected), /phone/stream $(code $domain /phone/stream) (426 expected)"
+echo "https://answerlyapp.dplab.co.kr/ answers $(code answerlyapp.dplab.co.kr /api/options) (200 expected; 502 until the portal is deployed)"
 echo "https://map.knowlearn.kr/ still answers $(code map.knowlearn.kr /)"
 echo "In the KAT console, send the number's calls to: wss://$domain/phone/stream"
 echo "To answer on a developer's PC instead: wss://$domain/phone-dev/stream (Open-Answerly-DevPhone.cmd)"
