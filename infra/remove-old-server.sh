@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run as administrator on the old shared server 1.234.5.214 (Remove-Old-Server.cmd).
+# Run as administrator on the old shared server 1.234.5.214 (scripts\Remove-Old-Server.cmd).
 # Removes Answerly and Pickin for good: containers, images, files, nginx blocks, deploy key,
 # and both names from the shared certificate. answerly.dplab.co.kr now points at another
 # server, so a certificate that still lists it could never renew, for any site here.

@@ -7,7 +7,7 @@
 PowerShell에서 프로젝트 루트로 이동해 `./Start-AnswerlyPortal.ps1`을 실행합니다. 상세 오류는 portal-server.log에서 확인합니다. 서버를 포그라운드에서 실행하려면 다음 명령을 사용합니다.
 
 ```powershell
-.venv\Scripts\python.exe -B -m uvicorn answerly_portal:app --host 127.0.0.1 --port 8020 --no-access-log
+.venv\Scripts\python.exe -B -m uvicorn portal.answerly_portal:app --host 127.0.0.1 --port 8020 --no-access-log
 ```
 
 - http://127.0.0.1:8020/ 에서 샘플 매장 8곳의 규정을 질문합니다. 마이크를 누르고 말한 뒤 다시 누르면 전송됩니다. 질문은 최대 12초입니다. 유입 경로는 utm_source를 사용합니다.
@@ -17,6 +17,6 @@ PowerShell에서 프로젝트 루트로 이동해 `./Start-AnswerlyPortal.ps1`�
 
 ## 검증 및 운영 범위
 
-Node에서 Playwright와 Chromium을 사용할 수 있는 상태에서 `.venv\Scripts\python.exe -B verify_portal.py`를 실행합니다. 별도 임시 DB와 포트에서 실제 음성 합성, 고객 정보 분리, 관리자 권한과 신청 처리 흐름을 시험합니다.
+Node에서 Playwright와 Chromium을 사용할 수 있는 상태에서 `.venv\Scripts\python.exe -B -m tests.verify_portal`를 실행합니다. 별도 임시 DB와 포트에서 실제 음성 합성, 고객 정보 분리, 관리자 권한과 신청 처리 흐름을 시험합니다.
 
 개발 PC의 루프백 전용입니다. 모바일 크기는 브라우저 기기 모드로 확인하세요. 공개 광고 전에 전용 HTTPS 호스트, 관리자와 고객 인증 분리, 개인정보 처리 안내 및 삭제 요청 창구, 보관 기한 정리 작업, 인증 복구, 서버 자원 한도 및 동시 사용자 검증을 준비하세요. 내부 서버나 개발 PC를 인터넷에 직접 노출하지 마세요. 실제 전화 회선 연결, 예약 실행, 광고 집행, 문자 발송 및 결제는 포함하지 않습니다.

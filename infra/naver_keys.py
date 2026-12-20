@@ -1,4 +1,4 @@
-"""Prints this PC's Naver voice keys for Setup-Answerly-Server.cmd to pipe to the server over SSH."""
+"""Prints this PC's Naver voice keys for scripts\Setup-Answerly-Server.cmd to pipe to the server over SSH."""
 import json
 from pathlib import Path
 

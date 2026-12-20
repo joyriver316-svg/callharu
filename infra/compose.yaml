@@ -70,7 +70,7 @@ services:
     image: answerly-phone:server
     user: "${ANSWERLY_USER}"
     # nginx is the only caller: it names the visitor's address and the scheme in X-Forwarded-*.
-    command: ["python", "-W", "ignore::DeprecationWarning", "-m", "uvicorn", "answerly_portal:app", "--host", "0.0.0.0",
+    command: ["python", "-W", "ignore::DeprecationWarning", "-m", "uvicorn", "portal.answerly_portal:app", "--host", "0.0.0.0",
               "--port", "8020", "--no-access-log", "--proxy-headers", "--forwarded-allow-ips", "*"]
     env_file: ${ANSWERLY_HOME}/secrets/env   # the database password
     environment:

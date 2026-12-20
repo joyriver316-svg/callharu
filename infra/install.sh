@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run as knowlearn on 175.126.146.186 whenever the code or its keys change (Setup-Answerly-Server.cmd).
+# Run as knowlearn on 175.126.146.186 whenever the code or its keys change (scripts\Setup-Answerly-Server.cmd).
 # Builds and starts the answerly-phone container. Touches only ~/answerly; no sudo.
 set -Eeuo pipefail
 base=$HOME/answerly
@@ -32,7 +32,7 @@ os.close(fd)
 os.replace(path + ".new", path)' "$secrets/env" "$1"
 }
 has() { grep -q "^$1=." "$secrets/env" 2>/dev/null; }
-sent=$base/deploy/naver.env   # written by Setup-Answerly-Server.cmd from the PC's own key file
+sent=$base/deploy/naver.env   # written by scripts\Setup-Answerly-Server.cmd from the PC's own key file
 trap 'rm -f "$sent"' EXIT
 
 if [ ! -s "$secrets/kat-secret" ]; then
@@ -119,7 +119,7 @@ if ! healthy "$rel"; then
   exit 1
 fi
 ln -sfn "$rel" "$base/current"
-# The relay for calls sent to /phone-dev/stream (Open-Answerly-DevPhone.cmd). Not needed to answer the phone.
+# The relay for calls sent to /phone-dev/stream (scripts\Open-Answerly-DevPhone.cmd). Not needed to answer the phone.
 compose "$rel" up -d --force-recreate answerly-dev || echo "The development relay did not start. The phone service is not affected."
 # The customer portal. The phone lines and the management pages do not depend on it.
 if compose "$rel" up -d --force-recreate answerly-portal; then
@@ -145,14 +145,14 @@ if [ -f "$HOME/project/config/nginx/conf.d/answerly.conf" ]; then
       --resolve answerlyapp.dplab.co.kr:443:127.0.0.1 https://answerlyapp.dplab.co.kr/api/options || true)
     echo "https://answerlyapp.dplab.co.kr/ answers $code through nginx (200 is correct)."
   else
-    echo "The portal is not connected to nginx yet. Run Setup-Answerly-HTTPS.cmd once."
+    echo "The portal is not connected to nginx yet. Run scripts\Setup-Answerly-HTTPS.cmd once."
   fi
 else
-  echo "nginx is not connected yet. Run Setup-Answerly-HTTPS.cmd once."
+  echo "nginx is not connected yet. Run scripts\Setup-Answerly-HTTPS.cmd once."
 fi
 setup=$(docker exec "$(compose "$rel" ps -q answerly-phone)" python -c "import json,urllib.request; print(json.load(urllib.request.urlopen('http://127.0.0.1:8017/policy-auth/status',timeout=5))['setup'])" 2>/dev/null || true)
 if [ "$setup" = True ]; then
-  echo "answerly-phone is running. No administrator yet: run Open-Answerly-Admin.cmd to register one."
+  echo "answerly-phone is running. No administrator yet: run scripts\Open-Answerly-Admin.cmd to register one."
 else
   echo "answerly-phone is running. Sign in at https://answerly.dplab.co.kr/"
 fi

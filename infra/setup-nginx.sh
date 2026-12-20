@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run as knowlearn on 175.126.146.186 (Setup-Answerly-HTTPS.cmd). Installs the dplab.co.kr certificate
+# Run as knowlearn on 175.126.146.186 (scripts\Setup-Answerly-HTTPS.cmd). Installs the dplab.co.kr certificate
 # from ~/answerly-cert (asks for the sudo password once: the nginx ssl folder belongs to root) and adds
 # conf.d/answerly.conf. No other site's file is touched.
 set -Eeuo pipefail
@@ -78,7 +78,7 @@ server {
         proxy_send_timeout 900s;
     }
     # Development: these calls go to a developer's PC that connected through SSH
-    # (Open-Answerly-DevPhone.cmd), by way of the relay container. 502/503 while no PC is connected.
+    # (scripts\Open-Answerly-DevPhone.cmd), by way of the relay container. 502/503 while no PC is connected.
     location /phone-dev/ {
         set $answerly_dev http://answerly-dev:8017;
         rewrite ^/phone-dev/(.*)$ /phone/$1 break;
@@ -142,4 +142,4 @@ echo "https://$domain/ answers $(code $domain /) (307 expected), /phone/stream $
 echo "https://answerlyapp.dplab.co.kr/ answers $(code answerlyapp.dplab.co.kr /api/options) (200 expected; 502 until the portal is deployed)"
 echo "https://map.knowlearn.kr/ still answers $(code map.knowlearn.kr /)"
 echo "In the KAT console, send the number's calls to: wss://$domain/phone/stream"
-echo "To answer on a developer's PC instead: wss://$domain/phone-dev/stream (Open-Answerly-DevPhone.cmd)"
+echo "To answer on a developer's PC instead: wss://$domain/phone-dev/stream (scripts\Open-Answerly-DevPhone.cmd)"

@@ -1,4 +1,4 @@
-"""Runs on a developer's PC (Open-Answerly-DevPhone.cmd): receives the phone calls KAT sends to
+"""Runs on a developer's PC (scripts\Open-Answerly-DevPhone.cmd): receives the phone calls KAT sends to
 wss://answerly.dplab.co.kr/phone-dev/stream and hands them to the Answerly running here.
 
 It opens one SSH connection to the server and, through it, keeps a few connections waiting at

@@ -9,4 +9,4 @@ COPY requirements-server.txt .
 RUN pip install --no-cache-dir -r requirements-server.txt
 COPY . .
 USER 10002:10002
-CMD ["python", "-W", "ignore::DeprecationWarning", "-m", "uvicorn", "phone_server:app", "--host", "0.0.0.0", "--port", "8017"]
+CMD ["python", "-W", "ignore::DeprecationWarning", "-m", "uvicorn", "admin.phone_server:app", "--host", "0.0.0.0", "--port", "8017"]

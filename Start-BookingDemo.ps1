@@ -1,3 +1,0 @@
-$ErrorActionPreference='Stop'
-if(Get-NetTCPConnection -State Listen -LocalPort 8022 -ErrorAction SilentlyContinue){throw 'Port 8022 in use'}
-Start-Process -WindowStyle Hidden -WorkingDirectory $PSScriptRoot -FilePath (Join-Path $PSScriptRoot '.venv\Scripts\python.exe') -ArgumentList '-B booking_demo.py' -RedirectStandardError (Join-Path $PSScriptRoot 'data\booking-demo.log') -PassThru | Select-Object Id
