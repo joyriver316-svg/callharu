@@ -35,3 +35,6 @@ parking_noise_samples/
 인증서/
 /tmp/pdfs/
 /output/pdf/Answerly-plan.pdf
+
+# Office lock files
+~$*
