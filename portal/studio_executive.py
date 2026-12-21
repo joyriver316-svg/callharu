@@ -11,7 +11,7 @@ def rate(n, d):
     return round(100*n/d, 2) if d else None
 
 
-def report(db, now):
+def report(db, now, cohort=None, movements=None):
     periods = billing.months(now)[::-1]
     users = {r[0] for r in db.execute('SELECT id FROM businesses')}
     joined = {}
@@ -42,6 +42,7 @@ def report(db, now):
             usage[month][uid] = (calls, (ms+59999)//60000, answers)
 
     rows = []
+    previous_revenue = {}
     paid = {uid for uid, tier in tiers.items() if tier}
     for month in periods:
         known = {uid for uid in users if first.get(uid, periods[-1]) <= month}
@@ -51,7 +52,9 @@ def report(db, now):
         totals = [0, 0, 0]
         entered_sales = estimated_sales = entered_cost = estimated_cost = 0
         estimates = paid_cost = 0
+        revenues = {}
         for uid in known:
+            before_sales = entered_sales + estimated_sales
             tier, revenue, cost = accounts[month].get(uid, (tiers.get(uid, 0), None, None))
             tiers[uid] = tier
             units = usage[month].get(uid, (0, 0, 0))
@@ -61,6 +64,8 @@ def report(db, now):
                 entered_sales += revenue
             elif tier:
                 estimated_sales += billing.quote(cfg['plans'], units, tier)['prices'][tier]
+            if movements is not None:
+                revenues[uid] = entered_sales + estimated_sales - before_sales
             if cost is not None:
                 entered_cost += cost
             else:
@@ -70,19 +75,36 @@ def report(db, now):
             estimates += int((tier and revenue is None) or (any(units) and cost is None))
 
         paid = {uid for uid in known if tiers[uid]}
+        if movements is not None:
+            # Partition the complete sales delta, including manual entries on free accounts.
+            change = dict(new=0, returned=0, lost=0, continuing=0, other=0)
+            for uid in revenues.keys() | previous_revenue.keys():
+                if uid in paid and uid not in prior:
+                    group = 'returned' if uid in ever_paid else 'new'
+                elif uid in prior and uid not in paid:
+                    group = 'lost'
+                else:
+                    group = 'continuing' if uid in paid else 'other'
+                change[group] += revenues.get(uid,0) - previous_revenue.get(uid,0)
+            movements[month] = change
+            previous_revenue = revenues
         converted = len(paid - ever_paid)
         lost = len(prior - paid)
         kept = len(paid & prior)
         sales, cost = entered_sales + estimated_sales, entered_cost + estimated_cost
-        rows.append(dict(month=month,total=len(known),joined=sum(joined.get(u)==month for u in known),
+        first_month_paid = sum(joined.get(u)==month for u in paid-ever_paid)
+        rows.append(dict(month=month,firstMonthPaid=first_month_paid,total=len(known),joined=sum(joined.get(u)==month for u in known),
             unknown=sum(u not in joined for u in known),free=len(known-paid),trial=len(eligible-paid),
             paid=len(paid),converted=converted,eligible=len(eligible),conversion=rate(converted,len(eligible)),
             returned=len((paid-prior)&ever_paid),prior=len(prior),lost=lost,kept=kept,
             churn=rate(lost,len(prior)),retention=rate(kept,len(prior)),
             sales=sales,cost=cost,profit=sales-cost,margin=rate(sales-cost,sales),
+            complete=all(accounts[month].get(uid,(None,None))[1] is not None for uid in paid),
             enteredSales=entered_sales,enteredCost=entered_cost,estimatedSales=estimated_sales,
             estimatedCost=estimated_cost,estimates=estimates,example=not revision,
             units=totals,unitRates=cfg['unit'],paidCost=paid_cost))
+        if cohort is not None and month==periods[-1]:
+            cohort.update(paid=sorted(paid),trial=sorted(eligible-paid),joined=sorted(joined))
         ever_paid.update(paid)
     # Exclude the partial current month from trend estimates.
     recent = [r for r in rows[-4:-1] if r['total']]
@@ -91,7 +113,10 @@ def report(db, now):
     cost_rows = [rows[-1]] if partial_cost else recent
     paid_months = sum(r['paid'] for r in cost_rows)
     cost = sum(r['paidCost'] for r in cost_rows)
-    base = dict(month=periods[-1], history=[r['month'] for r in recent],
+    signups = sum(r['joined'] for r in recent)
+    same_month = sum(r['firstMonthPaid'] for r in recent)
+    base = dict(signups=signups,sameMonth=same_month,signupRate=rate(same_month,signups),
+                month=periods[-1], history=[r['month'] for r in recent],
                 plans=billing.NAMES[1:], prices=[plan[0] for plan in cfg['plans'][1:]],
                 mix=[sum(tiers[u]==k for u in paid) for k in range(1,len(billing.NAMES))],
                 example=not revision, paid=len(paid),

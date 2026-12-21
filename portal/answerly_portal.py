@@ -17,7 +17,7 @@ from portal import studio_knowledge
 from portal import studio_questions
 from portal import studio_learning
 from portal import studio_growth
-from portal import studio_automation, studio_monthly, studio_coach, studio_profit, studio_billing, studio_conversion, studio_activation, studio_retention, studio_followup, studio_executive
+from portal import studio_automation, studio_monthly, studio_coach, studio_profit, studio_billing, studio_conversion, studio_activation, studio_retention, studio_followup, studio_executive, studio_targets, studio_briefing, studio_advisor, studio_watch
 from portal import studio_weekly
 from portal import studio_history, studio_service, studio_operations, studio_performance
 from portal import lead_alerts
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS businesses(id INTEGER PRIMARY KEY,login TEXT UNIQUE,s
 CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY,uid INTEGER,expires INTEGER);
 CREATE TABLE IF NOT EXISTS trials(id INTEGER PRIMARY KEY,uid INTEGER,created INTEGER,question TEXT,answer TEXT,
  topic TEXT,review INTEGER,done INTEGER DEFAULT 0);
-"""+studio_activation.SCHEMA+studio_conversion.SCHEMA+studio_billing.SCHEMA+studio_profit.SCHEMA+studio_coach.SCHEMA+studio_monthly.SCHEMA+studio_weekly.SCHEMA+studio_automation.SCHEMA+studio_growth.SCHEMA+studio_learning.SCHEMA+studio_knowledge.SCHEMA+studio_history.SCHEMA+studio_service.SCHEMA+studio_operations.SCHEMA+studio_performance.SCHEMA+lead_follow.SCHEMA+lead_desk.SCHEMA+lead_routing.SCHEMA+lead_calendar.SCHEMA+lead_appointments.SCHEMA
+"""+studio_watch.SCHEMA+studio_briefing.SCHEMA+studio_targets.SCHEMA+studio_activation.SCHEMA+studio_conversion.SCHEMA+studio_billing.SCHEMA+studio_profit.SCHEMA+studio_coach.SCHEMA+studio_monthly.SCHEMA+studio_weekly.SCHEMA+studio_automation.SCHEMA+studio_growth.SCHEMA+studio_learning.SCHEMA+studio_knowledge.SCHEMA+studio_history.SCHEMA+studio_service.SCHEMA+studio_operations.SCHEMA+studio_performance.SCHEMA+lead_follow.SCHEMA+lead_desk.SCHEMA+lead_routing.SCHEMA+lead_calendar.SCHEMA+lead_appointments.SCHEMA
 def now():
     return int(time.time())
 
@@ -125,6 +125,8 @@ async def lifespan(app):
     notices=threading.Thread(target=lead_appointments.worker,args=(sys.modules[__name__],stop),daemon=True)
     checks=threading.Thread(target=studio_automation.worker,args=(sys.modules[__name__],stop),daemon=True)
     followups=threading.Thread(target=studio_followup.worker,args=(sys.modules[__name__],stop),daemon=True)
+    briefings=threading.Thread(target=studio_briefing.worker,args=(sys.modules[__name__],stop),daemon=True)
+    briefings.start()
     followups.start()
     checks.start()
     notices.start()
@@ -140,6 +142,7 @@ async def lifespan(app):
         router.join(timeout=2)
         notices.join(timeout=2)
         checks.join(timeout=5)
+        briefings.join(timeout=5)
         followups.join(timeout=5)
         if speech.model:
             speech.model.close()
@@ -207,7 +210,7 @@ def home():
 @app.get('/portal/{file}')
 def asset(file:str):
     if file=='font.woff2':return FileResponse(ROOT/'web/fonts/PretendardVariable.woff2',media_type='font/woff2')
-    if file not in ('site.css','site.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js'):raise HTTPException(404)
+    if file not in ('site.css','site.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
     return FileResponse(WEB/file,media_type='text/css' if file.endswith('css') else 'text/javascript')
 
 
@@ -476,7 +479,7 @@ def matched_rule(industry,rules,question):
 
 
 class Speech:
-    model=tts=asr=travel_asr=None
+    model=tts=asr=travel_asr=business_asr=None
 
     def choose(self,industry,rules,question):
         if not rules:return None
@@ -540,15 +543,65 @@ class Speech:
 
     def listen(self,pcm,kind):
         from shared.voice import make_zipformer,replay_complete_zipformer
+        if kind=="경영":
+            if self.business_asr is None:
+                import tempfile
+                words=['광고비','광고비를','매출','영업이익','고객 이탈률','이탈률이','유료 전환율','전환율','획득 단가','집행액','영업 원가']
+                with tempfile.TemporaryDirectory() as directory:
+                    hints=Path(directory)/'words.txt'
+                    hints.write_text('\n'.join(word+' :2.5' for word in words),'utf8')
+                    self.business_asr=make_zipformer(travel=True,beams=8,hotwords_path=hints)
+            return replay_complete_zipformer(self.business_asr,pcm).strip()
         if kind=="여행사":
             if self.travel_asr is None:
                 import tempfile
                 from shared.voice import policy_hotword_lines
                 with tempfile.TemporaryDirectory() as directory:
                     hints=Path(directory)/'words.txt'
-                    hints.write_text('\n'.join(policy_hotword_lines(['여행 계약금','계약금은','여행 요금의','주차 요금','조식','조식은','예약이 필수','예약이','이용료','이용료가'])),'utf8')
-                    self.travel_asr=make_zipformer(travel=True,beams=6,hotwords_path=hints)
-            return replay_complete_zipformer(self.travel_asr,pcm).strip()
+                    hints.write_text('\n'.join(policy_hotword_lines(['여행 계약금','계약금은','위약금은','계약금 관련','위약금 관련','여행 요금의','주차 요금','조식','조식은','예약이 필수','예약이','이용료','이용료가'])+['위약금과 계약금 :3','계약금과 위약금 :3','여행 약관 :3']),'utf8')
+                    self.travel_asr=make_zipformer(travel=True,beams=9,hotwords_path=hints)
+            # VAD can start on a consonant. Supply missing context to the decoder only.
+            import numpy as np
+            early=np.any(np.abs(np.frombuffer(pcm[:3200],dtype='<i2').astype('i4'))>650)
+            heard=replay_complete_zipformer(self.travel_asr,(bytes(5120) if early else b'')+pcm).strip()
+            # Only repair repeated labels in a comparison when two independent
+            # offsets agree and no date, price or other wording has changed.
+            if (re.search(r'(계약금|위약금)\s*(?:과|와|하고|이랑)\s*\1',heard)
+                    and re.search('다른|달라|차이|비교',heard)):
+                choices=[replay_complete_zipformer(self.travel_asr,bytes(ms*32)+pcm).strip() for ms in (100,220)]
+                def skeleton(s):
+                    return re.sub(r'계약금|위약금','#',re.sub(r'\s','',s))
+                if (choices[0]==choices[1] and skeleton(choices[0])==skeleton(heard)
+                        and sorted(re.findall('계약금|위약금',choices[0]))==['계약금','위약금']):
+                    return choices[0]
+                raise HTTPException(422,'비교할 두 금액 항목을 다시 말씀해 주세요.')
+            if early and re.search(r'계약금|위약금',heard):
+                check=replay_complete_zipformer(self.travel_asr,bytes(3200)+pcm).strip()
+                first=re.findall('계약금|위약금',heard)
+                second=re.findall('계약금|위약금',check)
+                if first!=second and second:
+                    raise HTTPException(422,'계약금과 위약금 중 어떤 항목인지 다시 말씀해 주세요.')
+                if first!=second:
+                    third=re.findall('계약금|위약금',replay_complete_zipformer(self.travel_asr,bytes(10240)+pcm))
+                    if first!=third:
+                        raise HTTPException(422,'계약금과 위약금 중 어떤 항목인지 다시 말씀해 주세요.')
+            if early and re.fullmatch(r'(?:그|금은?\s*)?얼마를?\s*내야\s*(?:하나요|되나요)[?. ]*',heard):
+                passes=[replay_complete_zipformer(self.travel_asr,bytes(ms*32)+pcm).strip() for ms in (220,300)]
+                terms=[re.findall('계약금|위약금|잔금',s) for s in passes]
+                if (len(terms[0])==1 and terms[0]==terms[1]
+                        and all('얼마' in s and '내야' in s and not re.search(r'\d',s) for s in passes)):
+                    return passes[0]
+                raise HTTPException(422,'금액을 확인할 항목을 함께 말씀해 주세요.')
+            if early and not re.search(r'계약금|위약금|잔금|수[하화]물',heard) and re.search(r'얼마|내야|가격|킬로|키로|예외',heard):
+                retry=replay_complete_zipformer(self.travel_asr,bytes(10240)+pcm).strip()
+                # Never replace an amount or date if the two passes disagree.
+                if (re.search(r'계약금|위약금|잔금|수[하화]물',retry)
+                        and re.findall(r'\d+',heard)==re.findall(r'\d+',retry)
+                        and not re.search(r'예약금|여행금|환불금|보증금|취소금',heard)):
+                    if re.search(r'계약금|위약금',retry):
+                        raise HTTPException(422,'계약금과 위약금 중 어떤 항목인지 다시 말씀해 주세요.')
+                    heard=retry
+            return heard
         if self.asr is None:self.asr=make_zipformer(travel=True,beams=4,bias=False)
         return replay_complete_zipformer(self.asr,pcm).strip()
 
@@ -592,6 +645,16 @@ def recognize(data:dict):
     text=re.sub(r'(여행\s*요금|총\s*금액|이용\s*요금)에\s*(?=\d+(?:[.]\d+)?\s*(?:%|퍼센트))',r'\1의 ',text)
     text=re.sub(r'(여행|주차|이용)요금',r'\1 요금',text)
     if sector(data)=='여행사':text=text.replace('계악금','계약금').replace('여행장금','여행 잔금').replace('수화물','수하물')
+    if sector(data)=='여행사':
+        text=re.sub(r'여행\s*장금(?=은|을|이|\s*납부)','여행 잔금',text)
+        text=re.sub(r'여행\s*상금(?=은?\s*언제까지\s*(?:내|납부))','여행 잔금',text)
+        text=re.sub(r'(?:소(?:화|바)물|소바무(?=[를는]))(?=.{0,10}몇\s*(?:킬로|키로))','수하물',text)
+        text=re.sub(r'수하물([를는])(?=\s*몇\s*(?:키로|킬로))',lambda m:'수하물'+('을' if m[1]=='를' else '은'),text)
+        text=re.sub(r'예배(?=로\s*승인)','예외',text)
+        text=re.sub(r'(여행|취소|환불|국내여행)\s*약권',r'\1 약관',text)
+        text=re.sub(r'여행의(?=\s*취소되)','여행이',text)
+        if re.search(r'(계약금|위약금)\s*(?:과|와|하고|이랑)\s*\1',text) and re.search('다른|달라|차이|비교',text):
+            raise HTTPException(422,'비교할 두 금액 항목을 다시 말씀해 주세요.')
     if sector(data)=='여행사' and '수하물' in text:
         text=re.sub(r'몇\s*(?:키로|킬로)\s*(?:갈까)?까지','몇 킬로까지',text)
     return dict(text=text[:500] if data.get('dictating') is True else text[:160])
@@ -637,6 +700,10 @@ studio_practice.install(sys.modules[__name__])
 studio_growth.install(sys.modules[__name__])
 studio_activation.install(sys.modules[__name__])
 studio_followup.install(sys.modules[__name__])
+studio_advisor.install(sys.modules[__name__])
+studio_watch.install(sys.modules[__name__])
+studio_briefing.install(sys.modules[__name__])
+studio_targets.install(sys.modules[__name__])
 studio_executive.install(sys.modules[__name__])
 studio_retention.install(sys.modules[__name__])
 studio_conversion.install(sys.modules[__name__])

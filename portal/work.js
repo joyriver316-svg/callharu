@@ -378,6 +378,21 @@ async function leads(){
  let account,data,alerts
  try{
   account=await api('desk')
+  if(account.admin&&location.hash==='#briefing'){
+   $('actions').innerHTML='<a href="/leads#executive">경영 대시보드</a><a href="/leads#progress">목표 달성 현황</a>'
+   const briefing=await import('/portal/briefing.js')
+   return briefing.mount(root)
+  }
+  if(account.admin&&location.hash==='#progress'){
+   $('actions').innerHTML='<a href="/leads#executive">경영 대시보드</a>'
+   const progress=await import('/portal/progress.js')
+   return progress.mount(root)
+  }
+  if(account.admin&&location.hash==='#goals'){
+   $('actions').innerHTML='<a href="/leads#executive">경영 대시보드</a><a href="/leads#forecast">매출 예측</a>'
+   const goals=await import('/portal/goals.js')
+   return goals.mount(root)
+  }
   if(account.admin&&location.hash==='#forecast'){
    $('actions').innerHTML='<a href="/leads#executive">경영 대시보드</a><a href="/leads#billing">고객별 손익</a>'
    const forecast=await import('/portal/forecast.js')
@@ -412,7 +427,7 @@ async function leads(){
    ${submit('로그인')}</form><small>기존 관리자 화면과 로그인 상태를 공유합니다.</small></section>`
   form('deskLogin',async d=>{await api('desk/login',d);await leads()});return
  }
- $('actions').innerHTML=(account.admin?'<a href="/leads#executive">경영 대시보드</a><a href="/leads#retention">이탈 예방</a><a href="/leads#conversion">무료 체험 전환</a><button id="billingOpen">고객별 손익</button>'+link(origin+'/admin','기존 관리자 ↗'):'')+'<button id="signOut">로그아웃</button>'
+ $('actions').innerHTML=(account.admin?'<a href="/leads#briefing">대표이사 브리핑</a><a href="/leads#executive">경영 대시보드</a><a href="/leads#retention">이탈 예방</a><a href="/leads#conversion">무료 체험 전환</a><button id="billingOpen">고객별 손익</button>'+link(origin+'/admin','기존 관리자 ↗'):'')+'<button id="signOut">로그아웃</button>'
  $('signOut').onclick=async()=>{
   try{await api('desk/logout',{});location.replace('/leads')}catch(e){toast(e.message)}
  }
@@ -796,7 +811,7 @@ async function start(){
  try{await refreshMe();business(location.hash==='#usage'?'요금제·사용량':location.hash.startsWith('#monthly')?'성과 분석':location.hash.startsWith('#weekly')?'상담 성장':'홈')}catch(e){if(e.status!==401)throw e;account(new URLSearchParams(location.search).has('join'))}
 }
 window.addEventListener('hashchange',()=>{
- if(location.pathname==='/leads'&&(['#billing','#conversion','#retention','#executive','#forecast'].includes(location.hash)||$('billingPanel')||$('conversion')||$('retention')||$('executive')||$('forecast')))return leads()
+ if(location.pathname==='/leads'&&(['#billing','#conversion','#retention','#executive','#forecast','#goals','#progress','#briefing'].includes(location.hash)||$('billingPanel')||$('conversion')||$('retention')||$('executive')||$('forecast')||$('goals')||$('progress')||$('briefing')))return leads()
  if(location.pathname==='/app' && location.hash.startsWith('#monthly') && me?.profile)business('성과 분석')
  if(location.pathname==='/app' && location.hash.startsWith('#weekly') && me?.profile)business('상담 성장')
 })

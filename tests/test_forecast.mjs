@@ -34,3 +34,47 @@ assert.equal(no.cac,null)
 assert.equal(no.target,null)
 assert.equal(no.rows[11].profit,-110000*12)
 console.log('Forecast math PASS')
+
+const {reverseGoal}=await import('data:text/javascript;base64,'+source.toString('base64'))
+const goal={paid:10,target:200000,months:1,price:30000,cost:10000,fixed:0,freeCost:0,
+ organic:1,cpa:10000,churn:10,conversion:10,days:4}
+const g=reverseGoal(goal)
+assert.equal(g.added,1)
+assert.equal(g.required,10)
+assert.equal(g.trials,10)
+assert.equal(g.daily,3)
+assert.equal(g.limit,10)
+assert.equal(g.maxBudget,0)
+const paidGoal=reverseGoal({...goal,target:220000})
+assert.equal(paidGoal.added,3)
+assert.equal(paidGoal.budget,20000)
+assert.equal(paidGoal.required,12)
+assert.equal(paidGoal.path.at(-1).profit,220000)
+assert.equal(reverseGoal({...goal,target:10,conversion:0}).added,0)
+for(const change of [{cost:31000},{conversion:0},{target:220000,cpa:20000}]){
+ assert.ok(reverseGoal({...goal,...change}).error)
+}
+for(const months of [1,3,6,12]){
+ for(const churn of [0,.01,2.5,9,50,100]){
+  for(const cpa of [0,10000,40000]){
+   const v={...goal,months,churn,cpa,target:1234567,conversion:7.31}
+   const r=reverseGoal(v)
+   function forward(k,loss){
+    let clients=v.paid
+    for(let m=0;m<months;m++)clients=clients*(1-loss/100)+k
+    return clients*(v.price-v.cost)-v.fixed-v.freeCost-cpa*Math.max(0,k-v.organic)
+   }
+   if(r.error){
+    assert.ok(forward(100000,churn)<v.target)
+    continue
+   }
+   assert.ok(forward(r.added,churn)>=v.target-1e-6)
+   assert.ok(forward(r.added-1,churn)<v.target)
+   assert.ok(r.maxBudget>=r.budget)
+   assert.ok(r.trials*v.conversion/100>=r.added-1e-6)
+   assert.ok(forward(r.added,r.limit)>=v.target-1e-6)
+   if(r.limit<100)assert.ok(forward(r.added,r.limit+.01)<v.target)
+  }
+ }
+}
+console.log('Business goal reverse and forward checks PASS')

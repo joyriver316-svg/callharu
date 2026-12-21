@@ -31,7 +31,7 @@ export async function mount(root,selected='',key='sales'){
  if(!page.isConnected)return
  let index=rows.findIndex(r=>r.month===selected)
  if(index<0)index=rows.length-1
- page.innerHTML=`<div class="between"><h1>본사 경영 대시보드</h1><div class="hqTools"><a class="fcLink" href="/leads#forecast">매출 예측 ↗</a><select aria-label="기준 월" id="hqMonth">${opts(rows.map(r=>r.month).reverse(),rows[index].month)}</select><button id="hqRefresh">새로고침</button></div></div>
+ page.innerHTML=`<div class="between"><h1>본사 경영 대시보드</h1><div class="hqTools"><a class="fcLink" href="/leads#briefing">대표이사 브리핑 ↗</a><a class="fcLink" href="/leads#progress">목표 달성 현황 ↗</a><a class="fcLink" href="/leads#goals">목표 역산 ↗</a><a class="fcLink" href="/leads#forecast">매출 예측 ↗</a><select aria-label="기준 월" id="hqMonth">${opts(rows.map(r=>r.month).reverse(),rows[index].month)}</select><button id="hqRefresh">새로고침</button></div></div>
  <div id="hqStatus"></div><div id="hqCards"></div>
  <div class="hqSplit"><section class="card"><div class="between"><h3>월별 성장 추이</h3><select id="hqMetric" aria-label="추이 지표">${Object.entries(fields).map(([k,label])=>`<option value="${k}" ${k===key?'selected':''}>${label}</option>`).join('')}</select></div>
  <div id="hqTrend"></div></section><section class="card"><div class="between"><h3>수익성 분석</h3><a href="/leads#billing">고객별 손익 →</a></div><div id="hqBreak"></div></section></div>

@@ -103,6 +103,14 @@ def worker(portal,stop):
             sync(portal)
         except Exception:
             logging.exception('Retention follow-up failed')
+        try:
+            portal.studio_targets.sync(portal)
+        except Exception:
+            logging.exception('Business goal tracking failed')
+        try:
+            portal.studio_watch.sync(portal)
+        except Exception:
+            logging.exception('HQ risk checks failed')
         stop.wait(900)
 
 

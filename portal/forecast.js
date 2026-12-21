@@ -98,7 +98,7 @@ export async function mount(root){
  if(!d.paid)warnings.push('신규 고객 베이직 가정')
  if(d.example)warnings.push('예시 요금표')
  let n=12
- page.innerHTML=`<div class="between"><h1>매출 예측과 수익성 분석</h1><button id="fcReset">기본값 복원</button></div>
+ page.innerHTML=`<div class="between"><h1>매출 예측과 수익성 분석</h1><div class="hqTools"><a class="goalLink" href="/leads#goals">목표 역산 ↗</a><button id="fcReset">기본값 복원</button></div></div>
  <small>${d.month} 기준 · 유료 ${num(d.paid)}곳 · ${d.history.length?'최근 '+d.history.length+'개월 실적 기반':'실적 부족'} · 운영 요금과 청구에는 반영되지 않습니다.</small>
  <div class="fcLayout"><form id="fcForm" class="card">
  <h3>월별 가정</h3>
@@ -168,4 +168,56 @@ export async function mount(root){
  $('fcReset').onclick=()=>{form.reset();for(const el of fields)delete el.dataset.edited;draw()}
  $('fcPeriods').onclick=e=>{const btn=e.target.closest('button');if(btn){n=+btn.dataset.months;draw()}}
  draw()
+}
+
+
+// The chosen horizon targets that month's profit, not accumulated profit.
+// Each month's additions are constant. Organic acquisitions are used first.
+export function reverseGoal(v){
+ const {target,months,paid,price,cost,fixed,freeCost,organic,cpa,churn,conversion,days}=v
+ const margin=price-cost,overhead=fixed+freeCost
+ if(margin<=0)return {error:'유료 고객당 원가가 월 매출 이상입니다. 요금이나 원가를 먼저 조정하세요.'}
+ const ads=n=>Math.max(0,n-organic)*cpa
+ function ending(n,loss){
+  let customers=paid
+  for(let i=0;i<months;i++)customers=customers*(1-loss/100)+n
+  return customers
+ }
+ const reaches=(n,loss)=>ending(n,loss)*margin-overhead-ads(n)>=target-1e-6
+ // The slope changes only when the organic capacity has been exhausted.
+ let low=0,high=organic
+ if(!reaches(high,churn)){
+  if(ending(1,churn)-ending(0,churn)<=cpa/margin)
+   return {error:'광고로 유료 고객을 늘려도 목표 월의 추가 이익이 획득비를 넘지 못합니다. 기간을 늘리거나 광고 단가를 낮춰 보세요.'}
+  high=Math.max(1,organic)
+  while(!reaches(high,churn)){
+   if(high>=1e9)return {error:'필요한 월 신규 고객이 계산 범위를 넘습니다. 목표와 단가를 확인하세요.'}
+   high=Math.min(1e9,high*2)
+  }
+ }
+ while(low<high){
+  const mid=Math.floor((low+high)/2)
+  if(reaches(mid,churn))high=mid
+  else low=mid+1
+ }
+ const added=low
+ if(added&&!conversion)return {error:'신규 유료 고객이 필요합니다. 전환율이 0%이면 가입 목표를 계산할 수 없습니다.'}
+ const trials=added?Math.ceil(added*10000/Math.round(conversion*100)):0
+ const budget=ads(added),required=Math.ceil((target+overhead+budget)/margin)
+ if(![budget,required,trials,ending(added,churn)*price,months*budget].every(x=>Number.isSafeInteger(Math.ceil(x))))
+  return {error:'금액이 계산 범위를 넘습니다. 입력한 단가와 목표를 확인하세요.'}
+ let left=0,right=10001
+ while(left+1<right){
+  const m=Math.floor((left+right)/2)
+  if(reaches(added,m/100))left=m
+  else right=m
+ }
+ const path=[]
+ let active=paid
+ for(let i=1;i<=months;i++){
+  active=active*(1-churn/100)+added
+  path.push({active,revenue:active*price,profit:active*margin-overhead-budget})
+ }
+ return {added,required,trials,daily:Math.ceil(trials/days),budget,limit:left/100,
+  maxBudget:Math.floor(active*margin-overhead-target+1e-6),path}
 }

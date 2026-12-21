@@ -103,3 +103,15 @@ class Executive(TestCase):
         self.assertIsNone(f['churn'])
         self.assertIsNone(f['variable'])
         self.assertEqual(f['mix'],[0,0,0])
+
+    def test_same_month_signup_conversion(self):
+        self.add(1,'2025-12')
+        self.add(2,'2025-12')
+        self.add(3,'2026-02')
+        self.add(4,None)
+        self.plan(1,'2025-12',1)
+        self.plan(2,'2026-01',1)
+        self.plan(3,'2026-02',1)
+        self.plan(4,'2026-01',1)
+        f=hq.report(self.db,self.now)['forecast']
+        self.assertEqual((f['signups'],f['sameMonth'],f['signupRate']),(2,1,50))
