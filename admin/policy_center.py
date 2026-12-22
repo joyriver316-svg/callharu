@@ -829,7 +829,7 @@ def transcribe_policy(data):
     return {"text":text}
 
 
-def install(app,manager=False):
+def install(app,manager=False, *, page_path="/admin"):
     access.install(app,manager)
     if manager:
         from admin import system_settings
@@ -854,7 +854,7 @@ def install(app,manager=False):
     def industry(body:dict):
         return add_category(body)
 
-    @app.get("/admin")
+    @app.get(page_path)
     def page():
         return FileResponse(Path(__file__).with_name("policy_center.html"))
 

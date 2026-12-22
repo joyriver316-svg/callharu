@@ -146,6 +146,25 @@ export async function customer(access){
    turn.innerHTML=`<p class="svQ">${esc(r.question)}</p><p>${esc(r.answer)}</p>${r.audio?'<audio controls src="data:audio/wav;base64,'+r.audio+'"></audio>':''}`
    log.append(turn);log.scrollTop=log.scrollHeight
    if(r.audio){player=turn.querySelector('audio');player.play().catch(()=>{})}
+   root.querySelector('.si-public')?.remove()
+   if(r.booking){
+    const {intake}=await import('/portal/store_intake.js')
+    const box=document.createElement('section')
+    box.className='si-public'
+    const prompt=document.createElement('strong')
+    prompt.textContent=r.answer
+    const host=document.createElement('div')
+    const cancel=document.createElement('button')
+    cancel.type='button';cancel.textContent='상담으로 돌아가기'
+    box.append(prompt,host,cancel)
+    f.before(box)
+    log.hidden=f.hidden=true
+    cancel.onclick=()=>{box.remove();log.hidden=f.hidden=false;f.querySelector('input').focus()}
+    intake(host,r,fields=>api('service/booking',{access,conversation:r.conversation,...fields}),()=>{
+     prompt.textContent=''
+     turn.append(document.createTextNode(host.textContent))
+    })
+   }
    if(r.receipt)waitReply(turn,r.receipt)
    if(r.canResolve){
     const solved=document.createElement('button')
@@ -163,7 +182,7 @@ export async function customer(access){
     }
    }
    log.scrollTop=log.scrollHeight
-   f.reset();note.textContent='다음 질문을 입력하거나 말해 주세요.'
+   f.reset();note.textContent=r.booking?'':'다음 질문을 입력하거나 말해 주세요.'
   }catch(e){fail(e)}finally{busy(false)}
  }
  async function waitReply(turn,receipt){

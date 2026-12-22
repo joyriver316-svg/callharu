@@ -1,8 +1,5 @@
-"""Loopback development portal. Its data is the server's MariaDB (shared/sqlstore.py), its models the server's."""
+"""Loopback portal with isolated development MariaDB data and remote speech."""
 import base64
-from contextlib import contextmanager
-import socket
-import subprocess
 import http.client
 import json
 import os
@@ -14,43 +11,58 @@ import time
 root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root), str(root / 'scripts'), str(root / '.home')]
 for name in list(os.environ):
-    if not name.startswith('CG_DB_') and name.startswith(('CG_', 'OPENAI_', 'NAVER_', 'ANTHROPIC_', 'SOLAPI_', 'SMTP_', 'AWS_', 'LLAMA_')):
+    if name.startswith(('CG_', 'OPENAI_', 'NAVER_', 'ANTHROPIC_', 'SOLAPI_', 'SMTP_', 'AWS_', 'LLAMA_')):
         os.environ.pop(name)
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse, PlainTextResponse, JSONResponse, Response
 from portal import answerly_portal as p
 from shared import sqlstore
-from model_link import link
+import dev_maria
+from admin import policy_center
+from model_link import link, api as model_api
+import local_shop
+from dev_booking_sqlite import prepare_contacts
+from local_service import local_service, configure_phone
+import local_vectors
+from local_speech import spoken as spoken_korean
 import dev_desk
 import dev_outbound
 from shared_portal import upstream, headers
 
-marker = 'Answerly local development | MariaDB 175.126.146.186 | remote speech'
+marker = 'Answerly local development | MariaDB answerly_dev | remote speech'
 stop = root/'.home/stop.flag'
 
 
+directory = root / 'data' / 'development'
+p.DB = directory / 'answerly-beta.sqlite'
+p.ADMIN = policy_center.DB = directory / 'policy_center.sqlite'
+
+
 def prepare():
-    # The portal's own tables, the ones the server uses. The staff accounts stay out of reach here:
-    # a path outside data/ that is never created.
-    p.ADMIN = root/'data/development/disabled-admin.sqlite'
-    cfg = sqlstore.target(p.DB)
-    if not cfg or sqlstore.target(p.ADMIN) or p.HOST:
-        raise RuntimeError('The development portal must use the MariaDB database on the server')
-    if not cfg['password']:
-        raise RuntimeError('No database password: put CG_DB_PASSWORD=... in '+str(root/'.env'))
-    try:
-        with p.database() as db:
-            db.executescript(p.SCHEMA + p.lead_alerts.SCHEMA)
-            p.studio_history.migrate(db)
-            p.lead_alerts.lead_receipts.migrate(db)
-    except p.sqlite3.Error as exc:
-        raise RuntimeError(f"MariaDB {cfg['host']}:{cfg['port']} ({cfg['database']}) refused: {exc}") from exc
+    if p.HOST or not sqlstore.local_binding or any(not sqlstore.target(path)
+            for path in (p.DB,p.ADMIN,policy_center.DB)):
+        raise RuntimeError('Development MariaDB required')
+    with p.database() as db:
+        if not sqlstore.has(db,'businesses') or not sqlstore.has(db,'shop_data'):
+            raise RuntimeError('Development migration required')
+        db.executescript(p.SCHEMA + p.lead_alerts.SCHEMA)
+        prepare_contacts(db, root / '.home' / 'booking-sqlite.key')
+        p.studio_history.migrate(db)
+        p.lead_alerts.lead_receipts.migrate(db)
 
 
 def remote(path, payload):
     # No browser headers, session identifiers or user documents cross this boundary.
     if path not in ('/api/listen','/api/speak') or payload.get('personal') is not False:
         raise RuntimeError('Invalid speech request')
+    if dev_maria.PRIVATE:
+        try:
+            op='listen' if path=='/api/listen' else 'demo'
+            return json.loads(link.call(dict(op=op,**payload)))
+        except model_api.InvalidSpeech as exc:
+            raise HTTPException(422,'음성이나 질문을 다시 확인해 주세요.') from exc
+        except (RuntimeError,ValueError) as exc:
+            raise HTTPException(503,'개발 음성 모델 연결을 확인해 주세요.') from exc
     try:
         code, mime, raw, _ = upstream(path, 'POST', json.dumps(payload).encode(), '')
         if code == 422:
@@ -63,6 +75,23 @@ def remote(path, payload):
         return result
     except (OSError, ValueError, http.client.HTTPException) as exc:
         raise HTTPException(503, '서버 음성 서비스에 연결할 수 없습니다. 채팅으로 입력해 주세요.') from exc
+
+
+def agreement(a,b,sector):
+    """Accept punctuation and equivalent polite endings only on the soft ASR path."""
+    import local_experience as exp
+    import re
+    def clean(s):
+        return re.sub(r'[\s,，.?!？。]+','',s)
+    if not a or not b:
+        return False
+    if ''.join(a.split()).rstrip('?.!')==''.join(b.split()).rstrip('?.!'):
+        return True
+    if re.search(r'\d|(?:한|두|세|네|몇)(?:명|시|분|개|대|박)|불가|안돼|말고|취소|변경|예약|금액|환불|가격|결제|비용|아니|주문|전화번호|비밀번호|없|않|못|접수|신청',clean(a)+clean(b)):
+        return False
+    def canonical(t):
+        return exp.meaning(clean(exp.transcript(t,sector)))
+    return len(clean(a))>=7 and canonical(a)==canonical(b)
 
 
 def recognize(data, terms=()):
@@ -78,7 +107,22 @@ def recognize(data, terms=()):
     text = result.get('text')
     if not isinstance(text,str) or not text.strip():
         raise HTTPException(422,'다시 말씀해 주세요.')
-    return {'text':text[:500 if data.get('dictating') else 160], 'reason':result.get('reason','')}
+    reason=result.get('reason','')
+    alternate=''
+    # Use a third alignment only for soft disagreement. Never override
+    # warnings about numbers, conditions or transactional requests.
+    if (data.get('verify') is True and data.get('dictating') is True
+            and reason=='일부 단어가 다르게 들렸어요.' and len(pcm)<=380800):
+        try:
+            probe=remote('/api/listen',dict(personal=False,sector=p.sector(data),
+                         pcm=base64.b64encode(bytes(3200)+pcm).decode(),verify=False,dictating=True))
+            if not probe.get('reason') and isinstance(probe.get('text'),str):
+                alternate=probe['text'][:160]
+            if not probe.get('reason') and agreement(text,str(probe.get('text','')),p.sector(data)):
+                reason=''
+        except HTTPException:
+            pass
+    return {'text':text[:500 if data.get('dictating') else 160], 'reason':reason, 'alternate':alternate}
 
 
 class ServerSpeech(p.Speech):
@@ -130,7 +174,7 @@ class ServerSpeech(p.Speech):
         audio = ''
         if spoken:
             try:
-                audio = link.audio(answer, voice, speed)
+                audio = link.audio(spoken_korean(answer), voice, speed)
             except RuntimeError:
                 notice = (notice+' 서버 음성을 사용할 수 없어 글로 답변합니다.').strip()
         return answer, audio, dict(voiceAvailable=link.ready(), notice=notice)
@@ -141,7 +185,7 @@ class ServerSpeech(p.Speech):
 
     def audio(self, text, voice, speed):
         try:
-            return link.audio(text, voice, speed)
+            return link.audio(spoken_korean(text), voice, speed)
         except RuntimeError as exc:
             raise HTTPException(503,'개인 상담용 서버 음성 연결을 확인해 주세요.') from exc
 
@@ -156,34 +200,33 @@ class ServerSpeech(p.Speech):
 p.speech = ServerSpeech()
 p.recognize = recognize
 p.semantic_search.encoder = lambda: None
-p.COOKIE = 'answerly_local_dev_8030'
+p.LOCAL_BOOKING_TEST = True
+p.COOKIE = 'answerly_sqlite_dev_8030'
 p.MONTHLY_OFFLINE = True
-app = p.app
 dev_desk.install(p,link)
 dev_outbound.install(p)
+local_shop.install(p, directory)
 
 
-@app.middleware('http')
+@p.app.middleware('http')
 async def development(request, call_next):
     path = request.url.path
-    if request.headers.get('host') != '127.0.0.1:8030' or request.headers.get('origin','http://127.0.0.1:8030') != 'http://127.0.0.1:8030':
-        return PlainTextResponse('Invalid origin',403)
     if request.headers.get('x-answerly-mode') == 'shared':
-        return JSONResponse({'detail':'서버 DB 화면으로 전환했습니다. 새로고침하세요.'},409)
+        return JSONResponse({'detail':'개발 DB 화면으로 전환했습니다. 새로고침하세요.'},409)
     if path == '/__models':
-        return JSONResponse(dict(connected=link.ready(),state=link.state,transport='https' if link.state=='https' else 'ssh' if link.ready() else None),headers=headers)
+        return JSONResponse(dict(connected=link.ready(),state=link.state,transport=link.state if link.state in ('private','https') else 'ssh' if link.ready() else None),headers=headers)
     if path == '/__home':
         return PlainTextResponse(marker,headers=headers)
-    if path in ('/', '/portal', '/app') and request.method == 'GET':
-        html = (p.WEB/'index.html').read_text('utf8').replace('<title>','<title>[서버 DB] ')
-        html=html.replace('<script src="/portal/work.js"', '<link rel="stylesheet" href="/portal/dev_desk.css"><link rel="stylesheet" href="/portal/dev_outbound.css"><script defer src="/portal/dev_outbound.js"></script><script defer src="/portal/dev_desk.js"></script><script src="/portal/work.js"')
-        html = html.replace('</svg>Answerly','</svg>Answerly · 서버 DB')
+    if path in ('/portal', '/app') and request.method == 'GET':
+        html = (p.WEB/'index.html').read_text('utf8').replace('<title>','<title>[개발 DB] ')
+        html=html.replace('<script src="/portal/work.js"', '<link rel="stylesheet" href="/portal/local_shop.css"><script defer src="/portal/local_shop.js"></script><script defer src="/portal/local_materials.js"></script><link rel="stylesheet" href="/portal/dev_desk.css"><link rel="stylesheet" href="/portal/dev_outbound.css"><script defer src="/portal/dev_outbound.js"></script><script defer src="/portal/dev_desk.js"></script><script src="/portal/work.js"')
+        html = html.replace('</svg>Answerly','</svg>Answerly · 개발 DB')
         ready = link.ready()
-        html = html.replace('<html lang="ko">','<html lang="ko" data-voice="'+('on' if ready else 'off')+'">')
+        html = html.replace('<html lang="ko">','<html lang="ko" data-store-booking="local" data-voice="'+('on' if ready else 'off')+'">')
         mode = '서버 모델 연결됨' if ready else '채팅 가능 · 음성 답변 미연결'
-        html = html.replace('</header>','</header><details id="ownerDevNote"><summary>개발용 · '+mode+'</summary><p>자료는 서버 DB(175.126.146.186)에 저장되며 운영 포털과 같은 자료입니다. 마이크 입력은 서버로 전송됩니다. 모의 발신과 예약 연습에는 실제 전화나 문자가 발송되지 않습니다.</p></details>')
+        html = html.replace('</header>','</header><details id="ownerDevNote"><summary>개발용 · '+mode+'</summary><p>계정과 작업은 공유 개발 MariaDB에 저장합니다. 마이크 입력은 서버로 전송됩니다. 모의 발신과 예약 연습에는 실제 전화나 문자가 발송되지 않습니다.</p></details>')
         return HTMLResponse(html,headers=headers)
-    if path in ('/portal/dev_desk.js','/portal/dev_desk.css','/portal/dev_outbound.js','/portal/dev_outbound.css'):
+    if path in ('/portal/local_materials.js','/portal/local_shop.js','/portal/local_shop.css','/portal/dev_desk.js','/portal/dev_desk.css','/portal/dev_outbound.js','/portal/dev_outbound.css'):
         content=(p.WEB/path.split('/')[-1]).read_text('utf-8-sig')
         return Response(content,media_type='text/css' if path.endswith('.css') else 'text/javascript',headers=headers)
     if path == '/portal/studio.js' and not link.ready():
@@ -192,64 +235,37 @@ async def development(request, call_next):
         js = js.replace('마이크를 누르고 질문하세요. 입력한 질문에도 음성으로 답합니다.', '음성은 서버에서 인식하며 답변은 텍스트로 표시됩니다.')
         js = js.replace('답변과 음성을 준비하고 있습니다.', '등록한 자료를 확인하고 있습니다.')
         return Response(js,media_type='text/javascript',headers=headers)
-    if path.startswith(('/api/leads','/api/desk','/api/apply','/api/appointment','/api/lead-', '/leads')):
+    if (path.startswith(('/api/leads','/api/desk','/api/apply','/api/appointment','/api/lead-'))
+            and request.method != 'GET' and path not in ('/api/desk/login','/api/desk/logout')):
         return JSONResponse({'detail':'개발 환경에서는 실제 발송과 신청 처리를 사용할 수 없습니다.'},403)
     return await call_next(request)
 
 
-@contextmanager
-def database_tunnel():
-    cfg = sqlstore.settings()
-    if os.name != 'nt' or (cfg['host'], cfg['port']) != (sqlstore.SERVER, 3306):
-        yield None
-        return
-
-    # Give this portal its own loopback port. Never reuse another process's listener.
-    with socket.socket() as sock:
-        sock.bind(('127.0.0.1', 0))
-        port = sock.getsockname()[1]
-    ssh = Path(os.environ['SystemRoot']) / 'System32/OpenSSH/ssh.exe'
-    args = [str(ssh), '-N', '-T', '-i', str(Path.home()/'.ssh/id_rsa'),
-            '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes',
-            '-o', 'UserKnownHostsFile=.home/answerly_known_hosts',
-            '-o', 'StrictHostKeyChecking=yes', '-o', 'HostKeyAlgorithms=ssh-ed25519',
-            '-o', 'ExitOnForwardFailure=yes', '-o', 'ConnectTimeout=10',
-            '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=3',
-            '-L', f'127.0.0.1:{port}:127.0.0.1:3306', f'knowlearn@{sqlstore.SERVER}']
-    with subprocess.Popen(args, cwd=root, stdin=subprocess.DEVNULL,
-                          creationflags=subprocess.CREATE_NO_WINDOW) as tunnel:
-        try:
-            deadline = time.monotonic() + 15
-            while time.monotonic() < deadline:
-                if tunnel.poll() is not None:
-                    raise RuntimeError('DB SSH failed. Check id_rsa and .home/answerly_known_hosts.')
-                try:
-                    with socket.create_connection(('127.0.0.1', port), timeout=1) as db:
-                        if db.makefile('rb').read(5)[4:] == b'\x0a' and tunnel.poll() is None:
-                            break
-                except OSError:
-                    pass
-                time.sleep(.2)
-            else:
-                raise RuntimeError('Timed out waiting for MariaDB over SSH.')
-            os.environ.update(CG_DB_HOST='127.0.0.1', CG_DB_PORT=str(port))
-            print(f'MariaDB SSH tunnel ready on 127.0.0.1:{port}')
-            yield tunnel
-        finally:
-            if tunnel.poll() is None:
-                tunnel.terminate()
+app = local_service(p, root)
 
 
-def run(tunnel):
+def run():
     import uvicorn
+    dev_maria.ensure_server()
+    dev_maria.enable()
     prepare()
     if '--prepare' in sys.argv:
-        print('Server database ready')
+        print('Development MariaDB ready')
         sys.exit(0)
+    configure_phone(root)
     server=uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=8030,proxy_headers=False,
                                         access_log=False,lifespan='off'))
+    def keep_connection():
+        while not server.should_exit:
+            time.sleep(10)
+            try:
+                dev_maria.ensure_server()
+            except Exception:
+                print('Development DB offline, reconnecting')
+    if not dev_maria.PRIVATE:
+        threading.Thread(target=keep_connection,daemon=True).start()
     def watch():
-        while not stop.exists() and (tunnel is None or tunnel.poll() is None):
+        while not stop.exists():
             time.sleep(.3)
         server.should_exit=True
     stop.unlink(missing_ok=True)
@@ -259,8 +275,16 @@ def run(tunnel):
     if not (root/'.home/model-api.key').is_file() and (root/'.home/answerly_known_hosts').is_file():
         (root/'.home/models-connect.flag').touch()
     threading.Thread(target=link.watch,daemon=True).start()
-    server.run()
+    threading.Thread(target=local_vectors.encoder,daemon=True).start()
+    from portal.store_notifications import worker as message_worker
+    stop_messages=threading.Event()
+    messages=threading.Thread(target=message_worker,args=(p,stop_messages),daemon=True)
+    messages.start()
+    try:
+        server.run()
+    finally:
+        stop_messages.set()
+        messages.join(timeout=3)
 
 if __name__ == '__main__':
-    with database_tunnel() as tunnel:
-        run(tunnel)
+    run()

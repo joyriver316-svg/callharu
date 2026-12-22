@@ -23,7 +23,11 @@ def status():
         return None
     if message == shared + b' | server-only':
         return 'shared'
+    if message == b'Answerly local development | SQLite | remote speech':
+        return 'legacy'
     if message == b'Answerly local development | MariaDB 175.126.146.186 | remote speech':
+        return 'legacy'
+    if message == b'Answerly local development | MariaDB answerly_dev | remote speech':
         return 'client'
     raise SystemExit('Port 8030 is not the Answerly HTTPS portal. Stop the other service first.')
 
@@ -41,7 +45,7 @@ def main(action):
                     return
             raise SystemExit('Shutdown pending. Check .home/server.log.')
         return
-    if current == 'shared':
+    if current in ('shared','legacy'):
         main('stop')
         current = None
     if not current:

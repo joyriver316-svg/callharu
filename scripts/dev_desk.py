@@ -103,61 +103,68 @@ def install(p, link):
         action=p.field(data,'action',12,choices=('list','add','approve','move','cancel','finish'))
         with p.database(True) as db:
             uid,profile=p.current(db,request)
-            db.execute("""CREATE TABLE IF NOT EXISTS dev_tasks(
-                id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER NOT NULL,kind TEXT NOT NULL,
-                label TEXT NOT NULL,note TEXT NOT NULL,slot TEXT NOT NULL,minutes INTEGER NOT NULL,
-                state TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1,created INTEGER NOT NULL)""")
-            db.execute('CREATE INDEX IF NOT EXISTS dev_tasks_owner ON dev_tasks(uid,id)')
-            now=datetime.now(KST)
-            if action!='list':
-                if action=='add':
-                    kind=p.field(data,'kind',10,choices=('예약','다시 전화','직원 확인'))
-                    label=p.field(data,'label',32)
-                    note=p.field(data,'note',160)
-                    if re.search(r'\d{7,}|@',re.sub(r'[\s.-]','',label+note)):
-                        raise HTTPException(422,'테스트용 별칭을 쓰고 연락처와 이메일은 넣지 마세요.')
-                    state='대기'
-                else:
-                    if type(data.get('id')) is not int:
-                        raise HTTPException(422)
-                    row=db.execute('SELECT * FROM dev_tasks WHERE uid=? AND id=?',(uid,data['id'])).fetchone()
-                    if not row:
-                        raise HTTPException(404,'업무를 찾지 못했습니다.')
-                    kind,state,slot,minutes=(row[k] for k in ('kind','state','slot','minutes'))
-                    if row['revision']!=data.get('revision') or state in ('취소','완료'):
-                        raise HTTPException(409,'업무가 변경됐습니다. 목록을 새로고침해 주세요.')
-                    if action=='approve' and state!='대기' or action=='finish' and state!='승인':
-                        raise HTTPException(409,'처리 단계를 확인해 주세요.')
-                    if action=='move' and kind=='직원 확인':
-                        raise HTTPException(422)
-                    state={'approve':'승인','cancel':'취소','move':'대기','finish':'완료'}[action]
-                if action in ('add','move'):
-                    slot,minutes='',0
-                    if kind!='직원 확인':
-                        slot=p.field(data,'slot',16)
-                        minutes=data.get('minutes')
-                        if type(minutes) is not int or minutes not in (15,30,60,90):
-                            raise HTTPException(422,'소요 시간을 선택해 주세요.')
-                if slot and state in ('대기','승인'):
-                    try:
-                        start=datetime.strptime(slot,'%Y-%m-%dT%H:%M').replace(tzinfo=KST)
-                    except ValueError:
-                        raise HTTPException(422,'날짜와 시간을 확인해 주세요.')
-                    if start<=now:
-                        raise HTTPException(422,'현재보다 늦은 시간을 선택해 주세요.')
-                    slot=start.isoformat(timespec='minutes')[:16]
-                    end=(start+timedelta(minutes=minutes)).isoformat(timespec='minutes')[:16]
-                    other=db.execute("""SELECT id FROM dev_tasks WHERE uid=? AND id<>? AND state IN ('승인','대기')
-                      AND slot<>'' AND slot<? AND datetime(slot,'+'||minutes||' minutes')>datetime(?)""",
-                      (uid,-1 if action=='add' else row['id'],end,slot)).fetchone()
-                    if other:
-                        raise HTTPException(409,'대기 또는 승인된 모의 일정과 겹칩니다. 다른 시간을 선택해 주세요.')
-                if action=='add':
-                    db.execute('INSERT INTO dev_tasks(uid,kind,label,note,slot,minutes,state,created) VALUES(?,?,?,?,?,?,?,?)',
-                               (uid,kind,label,note,slot,minutes,state,p.now()))
-                else:
-                    db.execute('UPDATE dev_tasks SET slot=?,minutes=?,state=?,revision=revision+1 WHERE uid=? AND id=?',
-                               (slot,minutes,state,uid,row['id']))
-            rows=db.execute("""SELECT id,kind,label,note,slot,minutes,state,revision,created FROM dev_tasks WHERE uid=?
-              ORDER BY state IN ('완료','취소'),slot='',slot,id DESC""",(uid,))
-            return dict(items=[dict(r) for r in rows],today=now.date().isoformat())
+            return manage_tasks(p,db,uid,action,data)
+
+
+def manage_tasks(p,db,uid,action,data):
+    db.execute("""CREATE TABLE IF NOT EXISTS dev_tasks(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER NOT NULL,kind TEXT NOT NULL,
+        label TEXT NOT NULL,note TEXT NOT NULL,slot TEXT NOT NULL,minutes INTEGER NOT NULL,
+        state TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 1,created INTEGER NOT NULL)""")
+    db.execute('CREATE INDEX IF NOT EXISTS dev_tasks_owner ON dev_tasks(uid,id)')
+    now=datetime.now(KST)
+    if action!='list':
+        if action=='add':
+            kind=p.field(data,'kind',10,choices=('예약','다시 전화','직원 확인'))
+            label=p.field(data,'label',32)
+            note=p.field(data,'note',160)
+            if re.search(r'\d{7,}|@',re.sub(r'[\s.-]','',label+note)):
+                raise HTTPException(422,'테스트용 별칭을 쓰고 연락처와 이메일은 넣지 마세요.')
+            state='대기'
+        else:
+            if type(data.get('id')) is not int:
+                raise HTTPException(422)
+            row=db.execute('SELECT * FROM dev_tasks WHERE uid=? AND id=?',(uid,data['id'])).fetchone()
+            if not row:
+                raise HTTPException(404,'업무를 찾지 못했습니다.')
+            kind,state,slot,minutes=(row[k] for k in ('kind','state','slot','minutes'))
+            if row['revision']!=data.get('revision') or state in ('취소','완료'):
+                raise HTTPException(409,'업무가 변경됐습니다. 목록을 새로고침해 주세요.')
+            if action=='approve' and state!='대기' or action=='finish' and state!='승인':
+                raise HTTPException(409,'처리 단계를 확인해 주세요.')
+            if action=='move' and kind=='직원 확인':
+                raise HTTPException(422)
+            state={'approve':'승인','cancel':'취소','move':'대기','finish':'완료'}[action]
+        if action in ('add','move'):
+            slot,minutes='',0
+            if kind!='직원 확인':
+                slot=p.field(data,'slot',16)
+                minutes=data.get('minutes')
+                if type(minutes) is not int or minutes not in (15,30,60,90):
+                    raise HTTPException(422,'소요 시간을 선택해 주세요.')
+        if slot and state in ('대기','승인'):
+            try:
+                start=datetime.strptime(slot,'%Y-%m-%dT%H:%M').replace(tzinfo=KST)
+            except ValueError:
+                raise HTTPException(422,'날짜와 시간을 확인해 주세요.')
+            if start<=now:
+                raise HTTPException(422,'현재보다 늦은 시간을 선택해 주세요.')
+            slot=start.isoformat(timespec='minutes')[:16]
+            end=(start+timedelta(minutes=minutes)).isoformat(timespec='minutes')[:16]
+            from shared import sqlstore
+            overlap = ("DATE_ADD(CAST(slot AS DATETIME),INTERVAL minutes MINUTE)>CAST(? AS DATETIME)"
+                       if isinstance(db,sqlstore.Maria) else "datetime(slot,'+'||minutes||' minutes')>datetime(?)")
+            other=db.execute(f"""SELECT id FROM dev_tasks WHERE uid=? AND id<>? AND state IN ('승인','대기')
+              AND slot<>'' AND slot<? AND {overlap}""",
+              (uid,-1 if action=='add' else row['id'],end,slot)).fetchone()
+            if other:
+                raise HTTPException(409,'대기 또는 승인된 모의 일정과 겹칩니다. 다른 시간을 선택해 주세요.')
+        if action=='add':
+            db.execute('INSERT INTO dev_tasks(uid,kind,label,note,slot,minutes,state,created) VALUES(?,?,?,?,?,?,?,?)',
+                       (uid,kind,label,note,slot,minutes,state,p.now()))
+        else:
+            db.execute('UPDATE dev_tasks SET slot=?,minutes=?,state=?,revision=revision+1 WHERE uid=? AND id=?',
+                       (slot,minutes,state,uid,row['id']))
+    rows=db.execute("""SELECT id,kind,label,note,slot,minutes,state,revision,created FROM dev_tasks WHERE uid=?
+      ORDER BY state IN ('완료','취소'),slot='',slot,id DESC""",(uid,))
+    return dict(items=[dict(r) for r in rows],today=now.date().isoformat())

@@ -224,7 +224,8 @@ def test(url):
             shot('models')
             submit('#obPlan')
             page.wait_for_selector('#obStart')
-            assert page.input_value('#obModel')=='1'
+            assert not page.locator('#obModel').count()
+            assert post(session,'dev-outbound',action='open').json()['plan']['model']==1
             def reply(key):
                 page.click('[data-reply="'+key+'"]')
             def finish(result):
@@ -237,18 +238,17 @@ def test(url):
             shot('outbound')
             reply('change')
             finish('변경 요청')
-            page.click('#obActions button:has-text("모의 업무")')
+            page.click('#obResult button:has-text("대기 업무")')
             page.wait_for_selector('#ddTask')
-            assert '변경 요청' in page.input_value('#ddTask [name=note]')
+            page.wait_for_selector('#ddList:has-text("변경 요청")')
             page.click('#ddList [data-outbound]')
-            page.click('#discardSettings')
             page.wait_for_selector('#obStart')
             assert page.input_value('#obTask')==str(own['id'])
             page.click('#obStart')
             reply('pick')
             reply('stop')
             finish('수신 거부')
-            assert page.locator('#obActions button:has-text("모의 업무")').count()==0
+            assert page.locator('#obResult button').count()==0
             page.click('[data-case="2"]')
             page.click('#obStart')
             reply('pick')
@@ -265,7 +265,10 @@ def test(url):
             assert page.locator('#obHistory details').count()==4
             own_data=post(session,'dev-outbound',action='open').json()
             assert own_data['history'][0]['cost']==0 and own_data['plan']['rates'][1]==25
-            assert post(session,'dev-tasks',action='list').json()['items']==post_before
+            jobs=post(session,'dev-tasks',action='list').json()['items']
+            assert all(t in jobs for t in post_before)
+            added=[t for t in jobs if t not in post_before]
+            assert len(added)==3 and all(t['kind']=='직원 확인' and t['state']=='대기' for t in added)
             assert session.get(url+'/api/me').json()['profile']==profile
             assert not post(other.request,'dev-outbound',action='open').json()['history']
             import uuid

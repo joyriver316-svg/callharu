@@ -1,0 +1,26 @@
+.sb-inline .sm-root {display:grid;gap:12px;font-size:14px;line-height:1.5;min-width:0}
+.sm-root .sm-banner {padding:9px 12px;border-radius:9px;background:#eef5ff;color:#154ba2;font-weight:650}
+.sm-root .sm-live {background:#fff1da;color:#944800}
+.sm-root nav {display:grid;grid-template-columns:0.8fr 1.45fr 1fr 1fr;border-radius:10px;background:#f1f4f9;padding:3px}
+.sb-inline .sm-root nav button {padding:5px 2px;min-height:38px;background:none;border:none;font-size:13px}
+.sb-inline .sm-root nav button[aria-pressed=true] {background:white;color:#174ac8;box-shadow:0 1px 4px #19345b20}
+.sm-root :is(form,section):not([hidden]) {display:grid;gap:9px;min-width:0}
+.sm-root [hidden] {display:none}
+.sm-root h3 {margin:5px 0 0;padding-top:10px;border-top:1px solid #e1e8f2;font-size:15px}
+.sm-root small {display:block;color:#52647d;font-size:13px}
+.sm-root label {min-height:34px;font-size:14px}
+.sm-root .sm-line,.sm-root summary {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.sb-inline .sm-line select {width:auto;min-height:38px;padding:6px 9px;font-size:14px}
+.sm-root .sm-bubble {background:#edf4ff;border-radius:4px 14px 14px;padding:13px 15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+.sm-root summary {cursor:pointer;min-height:45px;font-weight:650}
+.sm-root details {border-bottom:1px solid #e1e8f2;padding-bottom:5px}
+.sm-root summary b {padding:3px 8px;font-size:12px;border-radius:6px;color:#405573;background:#f1f4f9}
+.sm-root summary b:is([data-state=accepted],[data-state=simulated]) {color:#076456;background:#ddf6ed}
+.sm-root summary b:is([data-state=unknown],[data-state=failed]) {color:#a33236;background:#ffedee}
+.sm-root [role=status] {color:#154ba2;overflow-wrap:anywhere}
+.sm-root [role=status]:empty {display:none}
+.sm-results article {padding:10px 3px;border-bottom:1px solid #e1e8f2;font-size:13px;overflow-wrap:anywhere}
+.sm-results article b {color:#b53520;background:#fff0eb;border-radius:6px;padding:3px 5px}
+.sm-results article div {white-space:pre-wrap;margin-top:4px;font-size:14px}
+.sm-results strong {color:#174bbb}
+@media(max-width:380px){.sb-inline .sm-root nav button{font-size:12px}}

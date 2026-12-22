@@ -1,0 +1,4 @@
+FROM answerly-phone:server
+USER root
+RUN pip install --no-cache-dir 'cryptography>=44,<50'
+USER 1000:1000

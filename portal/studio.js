@@ -69,10 +69,10 @@ function suggest(label){
  return label+' 안내 부탁드려요.'
 }
 
-export function studio(body,p,docs,target=null,page=''){
+export function studio(body,p,docs,target=null,page='',local=null){
  const facts=docs.flatMap(d=>d.facts)
  const ready=facts.length||p.rules.length
- const labels=docs.some(d=>d.salon)?['커트 가격','영업시간','휴무일','시술 예약','예약 변경','예약 취소','주차','할인']:[...new Set([...docs.flatMap(d=>d.suggestions?.length?d.suggestions:d.facts.map(f=>f.subject)),...p.rules.map(r=>r[0])])].slice(0,8)
+ const labels=local?local.prompts:docs.some(d=>d.salon)?['커트 가격','영업시간','휴무일','시술 예약','예약 변경','예약 취소','주차','할인']:[...new Set([...docs.flatMap(d=>d.suggestions?.length?d.suggestions:d.facts.map(f=>f.subject)),...p.rules.map(r=>r[0])])].slice(0,8)
  const modeBtn=(mode,label)=>`<button type="button" data-mode="${mode}">${label}</button>`
  body.innerHTML=`<div id="studio">
  <section id="guidePanel" class="launchCheck">
@@ -97,13 +97,14 @@ export function studio(body,p,docs,target=null,page=''){
   <button data-view="상담 규정">목소리 설정 · 자주 묻는 질문 ${p.rules.length}개</button>
  </section>
  <section class="card stack practice">
-  <div class="between"><h2>상담 테스트</h2><span class="tag">${ready?'사용 가능':'자료 등록 전'}</span></div>
-  <div class="studioModes"><button id="chatMode" aria-pressed="true">채팅</button><button id="voiceMode" aria-pressed="false">음성</button></div>
+  <div class="between testHead"><h2>${svg('mic')} AI 답변 테스트</h2><span class="tag">${ready?'사용 가능':'자료 등록 전'}</span></div>
   <div id="output" aria-live="polite"><div class="reply">${typeof devDesk!=='undefined'&&p.devStyle?.greeting?esc(p.devStyle.greeting):ready?'안녕하세요. '+esc(p.shop)+'입니다. 무엇을 도와드릴까요?':'자료를 등록하면 바로 질문할 수 있어요. 가격표나 영업시간부터 시작해 보세요.'}</div></div>
   <div id="chips">${labels.map(t=>'<button>'+esc(t)+'</button>').join('')}</div>
   <form id="studioAsk"><input aria-label="상담 질문" id="question" maxlength="160" required placeholder="예) 월요일에도 영업하나요?"><button id="mic" type="button" aria-label="마이크로 질문">${svg('mic')}</button><button class="primary">전송</button></form>
+  <div class="between testActions"><label><input type="checkbox" id="autoVoice" ${local?'checked':''}> 음성으로 듣기</label>
+   ${local?'<button type="button" id="endCall">통화 마치기</button>':''}</div>
   <button hidden type="button" id="goRehearsal" data-view="개통 전 리허설">개통 전 리허설로 이동 →</button>
-  <small id="studioState" role="status">마이크로 질문하면 음성으로 답합니다. 질문과 답변은 30일간 보관합니다.</small>
+  <small id="studioState" role="status">질문과 답변은 30일간 보관합니다.</small>
   ${docs.some(d=>d.kind==='문서')?'<div id="expectedPanel"><small role="status">문서로 예상 고객 질문을 만들고 있어요…</small></div>':''}
   <details id="voiceTerms"><summary>음성 인식 사전 <small id="termCount"></small></summary>
   <p>고객과 테스트 담당자가 서로 다른 녹음에서 같은 표현을 두 번 고치면 이 매장에만 적용합니다. 숫자·금액은 학습하지 않습니다.</p>
@@ -111,7 +112,7 @@ export function studio(body,p,docs,target=null,page=''){
   <details id="recentBox"><summary>최근 상담</summary><div id="recent">${historyList(me.rows.slice(0,4))}</div></details>
  </section></div>`
  const entry=$('studioEntry'),box=$('studio'),record=$('mic'),out=$('output'),state=$('studioState')
- let mode,voice=false,busy=false,draft='',source='',fileInput
+ let mode,busy=false,draft='',source='',fileInput
  box.dataset.modePage=page
  arrangeStudio(box,page,ready)
  body.draftLabel=p.sector==='미용실'?'추가 상담 자료':'상담 지식'
@@ -217,18 +218,15 @@ export function studio(body,p,docs,target=null,page=''){
    throw error
   }finally{busy=false;btn.textContent='등록하고 바로 적용'}
  })
- function setVoice(v){
-  voice=v
-  $('chatMode').setAttribute('aria-pressed',!v);$('voiceMode').setAttribute('aria-pressed',v)
-  state.textContent=v?'마이크를 누르고 질문하세요. 입력한 질문에도 음성으로 답합니다.':'질문을 입력하거나 마이크를 눌러 주세요.'
- }
- $('chatMode').onclick=()=>setVoice(false);$('voiceMode').onclick=()=>setVoice(true)
+ const autoVoice=$('autoVoice')
  const offline=document.documentElement.dataset.voice==='off'
- if(offline){
-  $('voiceMode').disabled=true
-  $('voiceMode').textContent='음성 답변 미연결'
-  $('voiceMode').title='모델 연결 후 새로고침하세요. 마이크로 질문할 수 있습니다.'
-  $('mic').title='음성을 서버로 보내 글자로 변환합니다.'
+ autoVoice.disabled=offline||!ready
+ if(offline)autoVoice.checked=false
+ autoVoice.onchange=()=>{
+  if(!autoVoice.checked){
+   playbackId++
+   player?.pause()
+  }
  }
  const q=$('question')
  if(target?.question){
@@ -242,8 +240,17 @@ export function studio(body,p,docs,target=null,page=''){
    requestAnimationFrame(()=>{if(q.isConnected&&q.getBoundingClientRect().bottom>innerHeight-82)q.scrollIntoView({block:'center'})})
   }else q.focus({preventScroll:true})
  }
- function play(audio){
+ let playbackId=0
+ function play(audio,started,tail=[]){
+  if(local){
+   cleanup()
+   const id=++playbackId
+   localSequence(audio,tail,local.audio,()=>box.isConnected&&id===playbackId,started)
+    .catch(()=>state.textContent='다시 듣기를 눌러 주세요.')
+   return
+  }
   cleanup();player=new Audio('data:audio/wav;base64,'+audio)
+  if(started)player.addEventListener('playing',started,{once:true})
   player.play().catch(()=>state.textContent='다시 듣기를 눌러 주세요.')
  }
  const dictionary=$('voiceTerms'),list=$('termList'),count=$('termCount')
@@ -265,44 +272,133 @@ export function studio(body,p,docs,target=null,page=''){
   }catch(e){if(version===revision){list.textContent=e.message;count.textContent='다시 열어 주세요'}}
  }
  dictionary.ontoggle=()=>{if(dictionary.open)loadTerms()}
- loadTerms()
+ let endedCall=false
+ let restartConversation
+ if(local){
+  box.querySelector('.practice .tag').remove()
+  state.textContent=offline?'음성 답변 미연결 · 글로 질문할 수 있어요.':'한 번에 여러 가지를 묻거나 이어서 질문해 보세요.'
+  q.placeholder='손님처럼 질문해 보세요'
+  q.form.querySelector('.primary').textContent='질문'
+  box.querySelector('.records').hidden=true
+  $('guidePanel').hidden=true
+  const edit=box.querySelector('.evidence button')
+  edit.textContent='홈에서 수정 →'
+  edit.dataset.view='시작 홈'
+  const first=out.firstElementChild.textContent
+  const end=$('endCall')
+  function greeting(text,label){
+   const node=document.createElement('div')
+   node.className='reply testGreeting'
+   node.innerHTML=`<small>${label}</small><span>${esc(text)}</span><button type="button">▶ 듣기</button>`
+   const button=node.querySelector('button')
+   button.hidden=offline
+   button.onclick=async()=>{
+    if(busy||stopMic)return
+    const id=++playbackId
+    cleanup()
+    button.disabled=true
+    try{
+     const r={answer:text}
+     const audio=await local.first(r)
+     if(node.isConnected&&id===playbackId)play(audio,null,r.tail)
+    }catch(e){if(id===playbackId)state.textContent=e.message}
+    finally{button.disabled=false}
+   }
+   return node
+  }
+  out.replaceChildren(greeting(first,'첫인사'))
+  const restart=document.createElement('button')
+  restart.type='button'
+  restart.textContent='새 대화'
+  restartConversation=()=>{
+   playbackId++;cleanup()
+   context=''
+   endedCall=false
+   end.disabled=false
+   out.replaceChildren(greeting(first,'첫인사'))
+   if($('answerSource'))$('answerSource').textContent='질문을 보내면 답변 근거가 표시됩니다.'
+   state.textContent='새 대화를 시작합니다.'
+  }
+  restart.onclick=()=>{
+   if(busy||stopMic)return toast('답변이나 녹음이 끝난 뒤 눌러 주세요.')
+   restartConversation()
+   q.value=''
+   q.focus()
+  }
+  end.onclick=()=>{
+   if(busy||stopMic)return toast('답변이나 녹음이 끝난 뒤 눌러 주세요.')
+   playbackId++;cleanup()
+   context='';endedCall=true;end.disabled=true;q.value=''
+   const last=greeting(local.last||'감사합니다. 좋은 하루 보내세요.','마지막 인사')
+   out.append(last);out.scrollTop=out.scrollHeight
+   state.textContent='통화를 마쳤습니다. 질문하면 새 대화가 시작됩니다.'
+   if(autoVoice.checked)last.querySelector('button').click()
+  }
+  box.querySelector('.practice .between').append(restart)
+ }else loadTerms()
  let context=''
- async function ask(reviewId){
+ async function ask(reviewId,fromMic=false,stopWaiting=null,startedAt=0,uncertain=false,recognition=null){
   const question=q.value.trim()
   if(busy||!question||!ready)return
-  busy=true;cleanup()
+  if(endedCall)restartConversation()
+  busy=true;playbackId++;cleanup()
   if(state.classList.contains('savedHint')){
    state.classList.remove('savedHint')
    $('goRehearsal').after(state)
   }
-  state.textContent=voice?'답변과 음성을 준비하고 있습니다.':'상담 지식을 확인하고 있습니다.'
-  const spoken=voice
+  const spoken=autoVoice.checked
+  state.textContent=spoken?'답변과 음성을 준비하고 있습니다.':'상담 지식을 확인하고 있습니다.'
   try{
-   const r=await api('speak',{personal:true,question,chat:!spoken,reviewId,context})
+   const r=local?await local.ask(question,spoken,context,fromMic,uncertain,recognition):await api('speak',{personal:true,question,chat:!spoken,reviewId,context})
    context=r.context||''
    if(!box.isConnected)return
    if(reviewId)loadTerms()
    const turn=document.createElement('div')
-   turn.innerHTML=`<div class="query">${esc(question)}</div><div class="reply">${esc(r.answer)}
-    <small>${r.review?'확인 필요':'근거'} · ${esc(r.source||r.topic)}</small><button>▷ ${r.audio?'다시 듣기':'답변 듣기'}</button></div>`
-   turn.querySelector('button').hidden=r.voiceAvailable===false
+   turn.innerHTML=`<div class="query">${esc(r.recognized||question)}</div><div class="reply">${esc(r.answer)}
+    <div class="testMeta"><small>${r.review?'확인 필요':'근거'} · ${esc(r.source||r.topic)}</small><button type="button">▶ 듣기</button></div></div>`
+   turn.querySelector('button').hidden=offline||r.voiceAvailable===false
    turn.querySelector('button').onclick=async e=>{
+    if(busy||stopMic)return
     const b=e.currentTarget;b.disabled=true
-    try{if(!r.audio)r.audio=(await api('read-trial',{id:r.id})).audio
-     if(box.isConnected)play(r.audio)
+    const id=++playbackId
+    try{if(!r.audio){
+      if(local)state.textContent='음성을 준비하고 있습니다.'
+      r.audio=local?await local.first(r):(await api('read-trial',{id:r.id})).audio
+      if(local)state.textContent='다음 질문을 입력하거나 말해 주세요.'
+     }
+     if(box.isConnected&&id===playbackId)play(r.audio,null,r.tail)
     }catch(e){state.textContent=e.message}finally{b.disabled=false}
    }
-   if(typeof devDesk!=='undefined')devDesk.turn(turn,question,r)
+   if(!local&&typeof devDesk!=='undefined')devDesk.turn(turn,question,r)
+   if(local&&r.pending)localReviewButton(turn,r.pending)
+   local?.feedback?.(turn,r)
    out.append(turn);out.scrollTop=out.scrollHeight;q.value=''
    if($('answerSource'))$('answerSource').textContent=r.review?'확인 필요 · '+(r.source||r.topic):r.source||r.topic
    state.textContent=r.notice||'다음 질문을 입력하거나 말해 주세요.'
-   if(r.audio){
-    play(r.audio)
-    $('goRehearsal').hidden=false
+   if(r.audio&&autoVoice.checked){
+    stopWaiting?.()
+    play(r.audio,local&&startedAt?()=>{
+     if(turn.isConnected){
+      const ended=performance.now()
+      const note=turn.querySelector('small')
+      note.append(' · 답변 시작 '+((ended-startedAt)/1000).toFixed(2)+'초')
+      if(r.timing){
+       const {received,resolved}=r.timing
+       const detail=document.createElement('details')
+       detail.innerHTML='<summary>음성 응답 시간</summary>'
+       const seconds=ms=>(ms/1000).toFixed(2)+'초'
+       detail.append('인식 '+seconds(received-startedAt)+' · 답변 검색 '+seconds(resolved-received)+' · 음성 준비 및 재생 시작 '+seconds(ended-resolved))
+       note.parentElement.after(detail)
+       out.scrollTop=out.scrollHeight
+      }
+     }
+    }:null,r.tail)
+    if(!local)$('goRehearsal').hidden=false
    }
+   if(local)return
    await refreshMe()
    $('trialSteps')?.dispatchEvent(new Event('update'))
-  }catch(e){state.textContent=e.message}finally{busy=false}
+  }catch(e){state.textContent=e.message}finally{stopWaiting?.();busy=false}
  }
  let audit,documentItems=docs.some(d=>d.kind==='문서')?null:[],answerDocument
  function updateCheck(){
@@ -361,7 +457,7 @@ export function studio(body,p,docs,target=null,page=''){
      button.className='primary'
      button.id='tryVoice'
      button.textContent=offline?'채팅으로 테스트 →':'음성 상담 테스트 →'
-     button.onclick=()=>{business('상담 테스트');if(!offline)$('voiceMode').click();$(offline?'question':'mic').focus({preventScroll:true})}
+     button.onclick=()=>{business('상담 테스트');$(offline?'question':'mic')?.focus({preventScroll:true})}
      panel.firstElementChild.append(button)
     }
     return
@@ -459,7 +555,7 @@ export function studio(body,p,docs,target=null,page=''){
    panel.querySelector('button').onclick=guide
   }
  }
- guide()
+ if(!local)guide()
  async function expected(){
   const panel=$('expectedPanel')
   if(!panel)return
@@ -601,17 +697,23 @@ export function studio(body,p,docs,target=null,page=''){
  function listen(button,dictating,field,hint){
   if(stopMic){if(button.classList.contains('recording'))stopMic(false);return}
   if(busy)return
-  busy=true;cleanup()
+  busy=true;playbackId++;cleanup()
   const note=hint||(dictating?$('dictationState'):state),original=button.innerHTML
-  if(!dictating)setVoice(true)
+  if(!dictating&&endedCall)restartConversation()
   button.textContent='중지';button.classList.add('recording')
   if(!dictating)button.setAttribute('aria-label','녹음 중지')
   note.textContent='듣고 있습니다. 말을 마치면 중지를 누르세요.'
   function reset(){busy=false;button.innerHTML=original;button.classList.remove('recording');if(!dictating)button.setAttribute('aria-label','마이크로 질문')}
   function fail(err){reset();note.textContent=err.message}
+  const live=!dictating&&local?.microphone?.(text=>{
+   if(button.isConnected&&button.classList.contains('recording'))note.textContent='듣는 중 · '+text
+  })||null
   capture(async pcm=>{
+   const startedAt=performance.now()
+   const finishWait=local&&!dictating&&autoVoice.checked?local.waiting(box):null
+   try{
    note.textContent='음성을 인식하고 있습니다.'
-   const r=await api('listen',{sector:p.sector,pcm,dictating,personal:true})
+   const r=(await live?.finish())||await api('listen',{sector:p.sector,pcm,verify:!!local&&!dictating,dictating:local?true:dictating,personal:true})
    if(!box.isConnected||!button.isConnected)return
    reset()
    if(dictating){
@@ -623,20 +725,21 @@ export function studio(body,p,docs,target=null,page=''){
     note.textContent='시간과 금액을 확인한 후 등록하세요.'
    }else if(r.confirm){
     busy=true
-    state.textContent='질문을 확인하면 음성으로 답합니다.'
+    state.textContent='인식한 질문을 확인해 주세요.'
     confirmVoice($('studioAsk'),r,text=>{
-     busy=false;setVoice(true);q.value=text;ask(r.reviewId)
+     busy=false;q.value=text;ask(r.reviewId,true)
     },()=>{busy=false;record.click()},()=>{
      busy=false;state.textContent='질문을 취소했습니다.';record.focus()
     })
-   }else{q.value=r.text;await ask()}
-  },fail,button).catch(fail)
+   }else{q.value=r.text;await ask(undefined,true,finishWait,startedAt,!!r.reason,r)}
+   }finally{finishWait?.()}
+  },fail,button,false,live).catch(fail)
  }
  record.onclick=()=>listen(record,false)
  $('studioAsk').onsubmit=e=>{e.preventDefault();ask()}
  for(const b of $('chips').children){
   const label=b.textContent
-  const prompt=p.rules.some(([t])=>t===label)&&!suggest(label).replace(/\s/g,'').includes(label.replace(/\s/g,''))?label+'에 대해 알려주세요':suggest(label)
+  const prompt=local?label:p.rules.some(([t])=>t===label)&&!suggest(label).replace(/\s/g,'').includes(label.replace(/\s/g,''))?label+'에 대해 알려주세요':suggest(label)
   if(page==='상담 테스트')b.textContent=prompt
   b.onclick=()=>{
    if(busy)return

@@ -298,6 +298,7 @@ const creator=(()=>{
 
 // Simple home shares the same profile, recognition and test endpoints as the studio.
 function storeHome(body,p,live){
+ if(typeof localShopHome==="function")return localShopHome(body,p)
  const {art,split,icon,prompts}=creator
  const dev=typeof devDesk!=='undefined'
  const ready=p.rules.length||me.sources?.some(d=>d.facts.length)

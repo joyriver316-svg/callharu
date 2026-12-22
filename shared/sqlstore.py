@@ -43,9 +43,18 @@ def testing():
     path=Path(main)
     return "pytest" in sys.modules or path.name.startswith("test_") or path.parent.name=="unittest"
 
+local_binding = None  # set only by the isolated local launcher
+
 def target(path):
     """Connection settings for this file's tables, or None when it stays a SQLite file."""
     path=Path(path)
+    if local_binding:
+        directory,cfg=local_binding
+        if path.parent.resolve()==directory and path.name in PREFIXES:
+            return dict(cfg,prefix=PREFIXES[path.name])
+        if path.parent.resolve()==DATA.resolve():
+            raise RuntimeError('Server storage blocked by local development mode')
+        return None
     scratch=os.environ.get("CG_DB_TEST_HOST")   # run the test suite against a throwaway MariaDB
     if scratch:
         host,_,port=scratch.partition(":")
@@ -66,7 +75,7 @@ def connect(path,timeout=10):
 
 def shared():
     """True when the data lives on the database server rather than in this machine's files."""
-    return bool(target(DATA/"policy_center.sqlite"))
+    return bool(local_binding) or bool(target(DATA/"policy_center.sqlite"))
 
 def present(path):
     """True when there is something to read: the database server, or the file itself."""

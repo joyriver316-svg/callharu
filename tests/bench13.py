@@ -1,0 +1,174 @@
+"""Benchmark isolated synthetic accounts, no real customer writes."""
+import sys,json,tempfile,contextlib,time,atexit,random
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(root/'scripts'),str(root)]
+import psutil,model_link
+before='before' in sys.argv
+if before:sys.path.insert(0,str(root/'.home/base18'))
+import local_shop,local_graph,local_materials as m,local_portal as lp
+from fastapi import FastAPI,Request
+p=lp.p
+p.app=FastAPI()
+p.database=contextlib.nullcontext
+p.current=lambda db,req:(uid,dict(sector=sector,shop='테스트',rules=[]))
+import local_vectors,local_semantic
+local_vectors.ROOT=root/'.models/policy-embed'
+assert ('base18' in local_shop.__file__)==before
+proc=psutil.Process()
+calls=[]
+if before:
+    assert all('base18' in sys.modules[k].__file__ for k in ('local_semantic','local_dialogue','local_learning','local_vectors'))
+if '--live' in sys.argv:
+    for attempt in range(3):
+        lp.link.connect()
+        if lp.link.ready(): break
+        time.sleep(3)
+    atexit.register(lp.link.close)
+    assert lp.link.ready()
+original=lp.link.complete
+def complete(payload):
+    calls.append(1)
+    start=time.perf_counter()
+    value=original(payload)
+    calls[-1]=(time.perf_counter()-start)*1000
+    return value
+lp.link.complete=complete
+req=Request(dict(type='http',headers=[(b'x-answerly',b'1')]))
+import base64,subprocess,io,wave,audioop,local_voice
+live='--live' in sys.argv
+folder=root/'.home'/'run13'
+folder.mkdir(exist_ok=True)
+out=folder/(('before' if before else 'after')+('' if live else '-offline')+'.json')
+fixture='calls13.json'
+if '--holdout' in sys.argv:
+    assert not live
+    fixture='holdout13.json'
+    out=folder/('validation-'+out.name)
+data=json.loads((root/'tests'/fixture).read_text('utf8'))
+records=[]
+audio=[]
+prep=[]
+def flush():
+    out.write_text(json.dumps(dict(rows=records,audio=audio,prep=prep),ensure_ascii=False),encoding='utf8')
+def now():
+    return time.perf_counter_ns()/1e6
+def setup(sector,uid):
+    values=dict(shop='테스트',sector=sector,first='안녕하세요',last='감사합니다',voice='F1')
+    (path/f'shop-{uid}.json').write_text(json.dumps(dict(values=values,rules=[],revision=1)),encoding='utf8')
+    rev=1
+    def call(action,**kw):
+        return endpoint(req,dict(action=action,account=uid,revision=rev,**kw))
+    all_answers=set()
+    bank={}
+    for i,t in enumerate(m.TYPES):
+        f=call('sample',name=t)
+        entries=call('preview',name=f['filename'],content=f['content'])['entries']
+        if sector=='병원' and i==1:
+            for j,e in enumerate(entries):
+                e['price']=str(1000*(j+1))
+        saved=call('publish',kind=t if i else '문서',entries=entries,title=m.config(sector)['titles'][i])
+        rev=saved['revision']
+        entries=saved['materials'][0]['entries']
+        all_answers.update(e['answer'] for e in entries)
+        for j,e in enumerate(entries[:6 if not i else 3]):
+            bank[[0,9,6][i]+j]=e['answer']
+    return call,bank,all_answers
+
+def grade(x,r):
+    ans=r['answer']
+    expected=[bank[i] for i in x['ids']]
+    right=[v for v in expected if v in ans]
+    wrong=[v for v in all_answers if v in ans and not any(v in e for e in expected)]
+    if wrong:status='오답'
+    elif len(right)==len(expected) and bool(r.get('review'))==x['missing'] and not r.get('clarify'):status='정확'
+    elif right:status='부분'
+    elif r.get('review') or r.get('clarify'):status='미답변'
+    else:status='오답'
+    return dict(question=x['question'],history=x['history'],kind=x['kind'],sector=sector,grade=status,expected=expected,missing=x['missing'],answer=ans,source=r.get('source',''))
+
+def waveform(i,j,question):
+    name=folder/f'input-{i}-{j}.pcm'
+    if not name.exists():
+        raw=base64.b64decode(lp.link.audio(question,'F2' if j==0 else 'M1',1.0))
+        with wave.open(io.BytesIO(raw)) as w:
+            assert w.getnchannels()==1 and w.getsampwidth()==2
+            pcm=audioop.ratecv(w.readframes(w.getnframes()),2,1,w.getframerate(),16000,None)[0]
+        if j:
+            pcm=audioop.ratecv(pcm,2,1,16000,8000,None)[0]
+            pcm=audioop.ratecv(audioop.ulaw2lin(audioop.lin2ulaw(pcm,2),2),2,1,8000,16000,None)[0]
+        name.write_bytes(pcm)
+    return base64.b64encode(name.read_bytes()).decode()
+
+def voice_case(x,pcm):
+    start=now()
+    stt=lp.recognize(dict(sector=sector,pcm=pcm,verify=True,dictating=True))
+    recognized=now()
+    nc=len(calls)
+    r=call('ask',question=stt['text'],spoken=True,uncertain=bool(stt.get('reason')))
+    resolved=now()
+    v=call('voice',voice='F1',text=local_voice.sentences(r['answer'])[0])
+    ready=now()
+    player.stdin.write(v['audio']+'\n')
+    player.stdin.flush()
+    event=float(player.stdout.readline())
+    played=now()
+    return dict(**grade(x,r),heard=stt['text'],warning=stt.get('reason'),stt=recognized-start,search=resolved-recognized,tts=ready-resolved,play=played-ready,ms=played-start,cache=v['cached'],calls=len(calls)-nc)
+
+with tempfile.TemporaryDirectory() as temp:
+    path=Path(temp)
+    local_shop.install(p,path)
+    endpoint=p.app.routes[-1].endpoint
+    try:
+        for i,(sector,items) in enumerate(data.items()):
+            uid=810+i
+            call,bank,all_answers=setup(sector,uid)
+            cases=items.copy()
+            random.Random(813).shuffle(cases)
+            for rep in range(2):
+                for x in cases:
+                    context=''
+                    for turn in x['history']:
+                        context=call('ask',question=turn,context=context,spoken=True).get('context','')
+                    nc=len(calls)
+                    cpu=time.process_time()
+                    start=now()
+                    r=call('ask',question=x['question'],spoken=True,context=context)
+                    ms=now()-start
+                    cpu=(time.process_time()-cpu)*1000
+                    mem=proc.memory_info()
+                    records.append(dict(**grade(x,r),rep=rep,ms=ms,cpu=cpu,rss=mem.rss/1048576,peak=mem.peak_wset/1048576,calls=len(calls)-nc,model_ms=sum(calls[nc:])))
+            flush()
+            print('text',sector,len(records),len(calls),flush=True)
+        if live:
+            player=subprocess.Popen(['node',str(root/'tests/play13.cjs')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
+            assert player.stdout.readline().strip()=='ready'
+            for i,(sector,items) in enumerate(data.items()):
+                uid=910+i
+                call,bank,all_answers=setup(sector,uid)
+                samples=[(items[j],waveform(i,j,items[j]['question'])) for j in (0,2)]
+                start=now()
+                call('load')
+                while True:
+                    warm=json.loads(call('warm').body)
+                    if warm['done']:break
+                    assert now()-start<120000
+                    time.sleep(.1)
+                prep.append(dict(sector=sector,ms=now()-start,**warm,bytes=sum(x.stat().st_size for x in (path/'voice-bank'/str(uid)).glob('*.wav'))))
+                for x,pcm in samples:
+                    for retry in range(2):
+                        try:
+                            audio.append(voice_case(x,pcm))
+                            break
+                        except Exception as e:
+                            print('audio error',sector,str(e)[:100],flush=True)
+                            if retry:audio.append(dict(sector=sector,question=x['question'],grade='실패',ms=None))
+                flush()
+                print('audio',sector,len(audio),flush=True)
+            player.stdin.close()
+            player.wait(timeout=15)
+    finally:
+        if local_graph._graph:
+            atexit.unregister(local_graph._graph.close)
+            local_graph._graph.close()
+

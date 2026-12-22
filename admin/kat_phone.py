@@ -123,9 +123,16 @@ def cloud():
 
 class Call(phone.Call):
     def voice(self, text, profile=None):
+        speech = getattr(self.app.state, 'portal_speech', None)
+        if speech:
+            return speech.synthesize(text, profile or self.project.p['profile'])
         return speak(text) if cloud() else super().voice(text)
 
     def answer(self, pcm, row):
+        speech = getattr(self.app.state, 'portal_speech', None)
+        if speech:
+            heard = speech.recognize(pcm, self.project.p['category'])
+            return speech.answer(self.project, heard, row)
         if not cloud():
             return super().answer(pcm, row)
         return phone.respond(self.project, pcm, row, heard=recognize(pcm))
@@ -256,7 +263,9 @@ async def stream(ws: WebSocket):
             return
         alaw = "alaw" in (start.get("mediaFormat") or {}).get("encoding", "")
         voice = "naver:" + os.getenv("CG_KAT_SPEAKER", "nara") if cloud() else "local"
-        chosen = await Gate(ws, start, sid, service, announce, voice, alaw).run()
+        speech = getattr(ws.app.state, 'portal_speech', None)
+        tts = speech.synthesize if speech else announce
+        chosen = await Gate(ws, start, sid, service, tts, 'portal' if speech else voice, alaw).run()
         if chosen:
             await HANDLERS[chosen["handler"]](ws, start, sid, chosen)
     except (asyncio.IncompleteReadError, WebSocketDisconnect, ConnectionError, TimeoutError, RuntimeError):
