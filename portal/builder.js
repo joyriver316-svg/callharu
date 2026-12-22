@@ -386,7 +386,7 @@ function storeHome(body,p,live){
   $('thTry').setAttribute('aria-pressed',String(on))
   send.innerHTML=(on?'질문하기':'확인하기')+icon('M4 12h16m-7-7 7 7-7 7')
   input.placeholder=on?'예) 주차는 몇 시간까지 무료인가요?':'예) 평일 오전 10시부터 오후 8시까지 열어요. 주차는 한 시간 무료예요.'
-  note.textContent=on?'실제 전화 없이 채팅으로 테스트해요. 마이크 음성은 서버에서 인식해요.':'저장 전에 내용을 확인할 수 있어요. 마이크 음성은 서버에서 인식해요.'
+  note.textContent=on?'실제 전화 없이 채팅으로 테스트해요. 마이크 음성은 서버에서 인식합니다.':'저장 전에 내용을 확인할 수 있어요. 마이크 음성은 서버에서 인식합니다.'
   const list=on&&p.rules.length?p.rules.slice(-4).map(([t])=>t):topics
   $('thIdeas').innerHTML=list.map((t,i)=>`<button>${icon(marks[topics.indexOf(t)]||marks[i])}${esc(t)}</button>`).join('')
   Array.from($('thIdeas').children).forEach((b,i)=>b.onclick=()=>{
@@ -457,7 +457,7 @@ function storeHome(body,p,live){
     result.querySelector('p').textContent='“'+q+'”에 어떻게 답할까요?'
     input.focus()
    }
-   note.textContent='이어서 질문하거나 가게 정보를 추가해 보세요. 마이크 음성은 서버에서 인식해요.'
+   note.textContent='이어서 질문하거나 가게 정보를 추가해 보세요. 마이크 음성은 서버에서 인식합니다.'
    if(spoken&&!r.audio)note.textContent=r.notice||'음성을 준비하지 못해 글로 답변했어요.'
    if(r.audio){
     const replay=document.createElement('button')

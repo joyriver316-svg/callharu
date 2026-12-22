@@ -1,5 +1,8 @@
 """Loopback development portal. Its data is the server's MariaDB (shared/sqlstore.py), its models the server's."""
 import base64
+from contextlib import contextmanager
+import socket
+import subprocess
 import http.client
 import json
 import os
@@ -194,7 +197,50 @@ async def development(request, call_next):
     return await call_next(request)
 
 
-if __name__ == '__main__':
+@contextmanager
+def database_tunnel():
+    cfg = sqlstore.settings()
+    if os.name != 'nt' or (cfg['host'], cfg['port']) != (sqlstore.SERVER, 3306):
+        yield None
+        return
+
+    # Give this portal its own loopback port. Never reuse another process's listener.
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        port = sock.getsockname()[1]
+    ssh = Path(os.environ['SystemRoot']) / 'System32/OpenSSH/ssh.exe'
+    args = [str(ssh), '-N', '-T', '-i', str(Path.home()/'.ssh/id_rsa'),
+            '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes',
+            '-o', 'UserKnownHostsFile=.home/answerly_known_hosts',
+            '-o', 'StrictHostKeyChecking=yes', '-o', 'HostKeyAlgorithms=ssh-ed25519',
+            '-o', 'ExitOnForwardFailure=yes', '-o', 'ConnectTimeout=10',
+            '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=3',
+            '-L', f'127.0.0.1:{port}:127.0.0.1:3306', f'knowlearn@{sqlstore.SERVER}']
+    with subprocess.Popen(args, cwd=root, stdin=subprocess.DEVNULL,
+                          creationflags=subprocess.CREATE_NO_WINDOW) as tunnel:
+        try:
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline:
+                if tunnel.poll() is not None:
+                    raise RuntimeError('DB SSH failed. Check id_rsa and .home/answerly_known_hosts.')
+                try:
+                    with socket.create_connection(('127.0.0.1', port), timeout=1) as db:
+                        if db.makefile('rb').read(5)[4:] == b'\x0a' and tunnel.poll() is None:
+                            break
+                except OSError:
+                    pass
+                time.sleep(.2)
+            else:
+                raise RuntimeError('Timed out waiting for MariaDB over SSH.')
+            os.environ.update(CG_DB_HOST='127.0.0.1', CG_DB_PORT=str(port))
+            print(f'MariaDB SSH tunnel ready on 127.0.0.1:{port}')
+            yield tunnel
+        finally:
+            if tunnel.poll() is None:
+                tunnel.terminate()
+
+
+def run(tunnel):
     import uvicorn
     prepare()
     if '--prepare' in sys.argv:
@@ -203,7 +249,7 @@ if __name__ == '__main__':
     server=uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=8030,proxy_headers=False,
                                         access_log=False,lifespan='off'))
     def watch():
-        while not stop.exists():
+        while not stop.exists() and (tunnel is None or tunnel.poll() is None):
             time.sleep(.3)
         server.should_exit=True
     stop.unlink(missing_ok=True)
@@ -214,3 +260,7 @@ if __name__ == '__main__':
         (root/'.home/models-connect.flag').touch()
     threading.Thread(target=link.watch,daemon=True).start()
     server.run()
+
+if __name__ == '__main__':
+    with database_tunnel() as tunnel:
+        run(tunnel)
