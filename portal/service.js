@@ -1,6 +1,6 @@
 const triggers=[['request','고객이 직원 연결 요청'],['unknown','답변 근거 부족'],['approval','승인·처리 권한 필요'],['complaint','불만·항의 접수']]
 const mark=x=>x?'checked':''
-export async function manage(body){
+export async function manage(body,inboxFirst=false,onStarted){
  const section=document.createElement('section')
  section.className='sv stack'
  body.replaceChildren(section)
@@ -12,7 +12,7 @@ export async function manage(body){
   section.innerHTML=`<div class="card svTop"><div><h2>AI 상담 서비스 <span class="tag">${label}</span></h2>
    <small>${d.valid?'음성 검증 통과 · '+stamp(d.checked):'현재 정책과 목소리로 음성 리허설을 통과하면 시작할 수 있습니다.'}</small></div>
    <div class="svButtons">${d.access?`<a class="btn" href="/app#call/${d.access}" target="_blank" rel="noopener">고객 상담 열기 ↗</a>`:''}
-   ${!d.valid?'<button data-view="홈">리허설로 이동</button>':`<button class="primary" id="toggleService" ${d.configured?'':'disabled'}>${d.running?'일시정지':d.access?'서비스 재개':'서비스 시작'}</button>`}</div></div>
+   ${!d.valid?'<button data-view="개통 전 리허설">리허설로 이동</button>':`<button class="primary" id="toggleService" ${d.configured?'':'disabled'}>${d.running?'일시정지':d.access?'서비스 재개':'서비스 시작'}</button>`}</div></div>
    <form id="serviceForm" class="card stack"><fieldset ${d.valid?'':'disabled'}>
    <div class="svGrid"><div class="stack tight"><div class="between"><h3>상담 운영시간</h3><small>한국 시간</small></div>
    <div class="svDays">${Array.from('월화수목금토일',(t,i)=>`<label><input type="checkbox" name="days" value="${i}" ${mark(c.days.includes(i))}><span>${t}</span></label>`).join('')}</div>
@@ -28,6 +28,7 @@ export async function manage(body){
    <section class="card" id="svInbox"><div class="between"><h3>담당자 요청 · ${d.pending.length}건</h3><button id="serviceReload">새로고침</button></div>
    <small>최근 30일 미답변 요청 중 오래된 순으로 최대 50건을 표시합니다.</small>
    ${d.pending.map(r=>`<details><summary>${esc(r.reason)} · ${stamp(r.created)}</summary><p>${esc(r.question)}</p><form class="svReply" data-id="${r.id}"><input aria-label="담당자 답변" required maxlength="300" placeholder="이 고객에게 보낼 답변"><button>답변 보내기</button></form></details>`).join('')||'<p>대기 중인 요청이 없습니다.</p>'}</section>`
+  if(inboxFirst)section.prepend($('svInbox'))
   const f=$('serviceForm'),toggle=$('toggleService')
   const times=()=>{
    const full=f.elements.allDay.checked
@@ -42,7 +43,9 @@ export async function manage(body){
    button.disabled=true
    try{
     state=action==='refresh'?await api('service'):await api('service',{action,revision:d.revision,...extra})
-    if(section.isConnected){render();$('trialSteps')?.dispatchEvent(new Event('update'))}
+    if(!section.isConnected)return
+    if(action==='start'&&state.running&&onStarted){onStarted(state);return}
+    render();$('trialSteps')?.dispatchEvent(new Event('update'))
     if(action==='save')section.querySelector('[role=status]').textContent='운영 설정을 저장했습니다.'
    }catch(e){toast(e.message)}finally{button.disabled=false}
   }
@@ -79,6 +82,41 @@ export async function manage(body){
  setTimeout(updateInbox,15000)
 }
 
+
+// Only the reviewed text may continue to the consultation endpoint.
+export function confirmVoice(form,result,accept,repeat,cancel){
+ cleanup()
+ const panel=document.createElement('form')
+ panel.className='voiceReview'
+ panel.innerHTML=`<div><strong>다시 확인할게요</strong><small>${esc(result.reason)}</small></div>
+ <label>질문을 확인하거나 고쳐 주세요
+ <textarea maxlength="160" rows="2" required></textarea></label>
+ <small class="termNotice">고친 표현은 이 매장의 음성 인식 개선에 사용됩니다.</small>
+ <div><button type="button" data-cancel>취소</button><button type="button" data-retry>다시 말하기</button>
+ <button class="primary" type="submit">확인 후 전송</button></div>`
+ const text=panel.querySelector('textarea')
+ text.value=result.text
+ const submit=panel.querySelector('[type=submit]')
+ text.oninput=()=>{submit.disabled=!text.value.trim()}
+ text.oninput()
+ form.hidden=true
+ form.before(panel)
+ const finish=cb=>{
+  if(!panel.isConnected)return
+  cleanup();panel.remove();form.hidden=false;cb()
+ }
+ panel.onsubmit=e=>{e.preventDefault();if(text.value.trim())finish(()=>accept(text.value.trim()))}
+ panel.querySelector('[data-retry]').onclick=()=>finish(repeat)
+ panel.querySelector('[data-cancel]').onclick=()=>finish(cancel)
+ panel.onkeydown=e=>{if(e.key==='Escape')finish(cancel)}
+ text.focus({preventScroll:true})
+ panel.scrollIntoView({block:'nearest'})
+ if(result.audio){
+  player=new Audio('data:audio/wav;base64,'+result.audio)
+  player.play().catch(()=>{})
+ }
+}
+
 export async function customer(access){
  const info=await api('service/chat',{access,info:true})
  document.title=info.shop+' · AI 상담'
@@ -95,6 +133,13 @@ export async function customer(access){
   busy(true);cleanup();note.textContent='답변 준비 중…'
   try{
    const r=await api('service/chat',{access,conversation,...data})
+   if(r.confirm){
+    note.textContent='확인 전에는 답변이나 담당자 접수가 진행되지 않습니다.'
+    confirmVoice(f,r,question=>send({question,voice:true,reviewId:r.reviewId}),()=>mic.click(),()=>{
+     note.textContent='질문을 취소했습니다.';mic.focus()
+    })
+    return
+   }
    log.querySelector('.svSolved')?.remove()
    conversation=r.receipt?'':r.conversation
    const turn=document.createElement('div')

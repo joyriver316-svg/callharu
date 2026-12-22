@@ -49,7 +49,7 @@ def sign(session,sector,plan):
     return hmac.new(_KEY,json.dumps([session,sector,plan],sort_keys=True).encode(),hashlib.sha256).hexdigest()
 
 
-def rehearse(portal,p,docs,items,rules,voice,plan=None,clips=None):
+def rehearse(portal,p,docs,items,rules,voice,plan=None,clips=None,terms=()):
     check=gaps.audit(portal,p,docs,items,rules)
     refs={x['topic']:x for x in check['passed']}
     topics=gaps.SECTORS[p['sector']]
@@ -79,13 +79,24 @@ def rehearse(portal,p,docs,items,rules,voice,plan=None,clips=None):
                 row['input']=clips[str(len(rows))]
             else:
                 with portal.engine():row['input']=portal.speech.audio(q,'M1',1.0)
-            try:
-                raw=portal.recognize(dict(sector=p['sector'],
-                     pcm=base64.b64encode(practice.pcm16(row['input'])).decode()))['text']
-            except HTTPException as exc:
-                if exc.status_code!=422:raise
-                raw=''
-            row['heard']=learning.correct(raw,rules)
+            def listen(clip):
+                pcm=base64.b64encode(practice.pcm16(clip)).decode()
+                return portal.voice_question(p,rules,pcm,terms)
+            result=listen(row['input'])
+            row['heard']=result['text']
+            if result.get('confirm'):
+                row.update(initial=row['heard'],confirmation=result['prompt'],promptAudio=result['audio'])
+                # Simulate the caller reading the transcript. A correction must
+                # pass through TTS and ASR again, never copy the test label.
+                def transcript(text):return re.sub(r'\s','',text).rstrip('.?!')
+                if not row['heard'] or transcript(row['heard'])!=transcript(q):
+                    with portal.engine():row['repeat']=portal.speech.audio(q,'M1',0.92)
+                    repeated=listen(row['repeat'])
+                    row['heard']=repeated['text']
+                row['confirmed']=bool(row['heard'] and transcript(row['heard'])==transcript(q))
+                if not row['confirmed']:
+                    row['unconfirmed']=row['heard']
+                    row['heard']=''
         heard=row['heard']
         if heard:
             target=learning.route(heard,items,rules)
@@ -148,7 +159,9 @@ def install(portal):
             raise HTTPException(409,'원본 고객 음성을 확인할 수 없습니다. 새 리허설을 시작하세요.')
         if plan is not None and (not isinstance(plan,dict) or data.get('signature')!=sign(session,sector,plan)):
             raise HTTPException(409,'이전 리허설을 불러올 수 없습니다. 새 리허설을 시작하세요.')
-        result=rehearse(portal,*state[1:],plan['voice'] if plan else data.get('voice') is True,plan,clips if plan else None)
+        with portal.database() as db:
+            terms=portal.studio_lexicon.active(db,state[0],sector)
+        result=rehearse(portal,*state[1:],plan['voice'] if plan else data.get('voice') is True,plan,clips if plan else None,terms)
         inputs={str(i):r['input'] for i,r in enumerate(result['rows']) if 'input' in r}
         result['plan']['audioHash']=hashlib.sha256(json.dumps(inputs,sort_keys=True).encode()).hexdigest()
         result['signature']=sign(session,sector,result['plan'])
@@ -157,7 +170,7 @@ def install(portal):
         with portal.database(True) as db:
             uid,p=portal.current(db,request)
             docs,rules,_=portal.studio_service.state(portal,db,uid,p)
-            if (uid,p,docs,rules)!=(state[0],state[1],state[2],state[4]):
+            if portal.studio_lexicon.active(db,uid,sector)!=terms or (uid,p,docs,rules)!=(state[0],state[1],state[2],state[4]):
                 raise HTTPException(409,'정책이 변경되었습니다. 다시 점검하세요.')
             portal.studio_service.record(db,uid,p,docs,rules,result,portal.now())
         return result

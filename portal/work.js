@@ -3,17 +3,34 @@ let me,studio,view='홈'
 const stamp=t=>new Date(t*1000).toLocaleString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
 const link=(s,t)=>'<a href="'+esc(s)+'">'+esc(t)+'</a>'
 const stats=items=>'<div class="stats">'+items.map(([k,v])=>'<div class="card"><small>'+k+'</small><strong>'+esc(v)+'</strong></div>').join('')+'</div>'
+function ownerTitle(label){
+ document.title=label+' · Answerly'
+}
 function account(join){
+ ownerTitle(join?'우리 가게 등록':'고객 로그인')
  $('actions').innerHTML=link('/portal','홈페이지')
  root.innerHTML=`<section class="card auth stack"><span><span class="tag">사업자 무료 체험</span></span><h1>${join?'우리 가게 등록':'고객 로그인'}</h1>
- <p>가입 후 매장 정보를 등록하고 바로 상담을 테스트하세요.</p>
+ <p>가게 안내 한 줄로 바로 상담을 테스트해 보세요.</p>
  <form id="account" class="stack">
  ${join?'<label>상호명<input name="shop" maxlength="50" required></label><label>업종<select name="sector">'+opts(sectors,new URLSearchParams(location.search).get('sector'))+'</select></label>':''}
  <label>아이디<input autocomplete="username" name="login" placeholder="영문 또는 숫자 4자 이상" required minlength="4" maxlength="50"></label>
  <label>비밀번호<input type="password" autocomplete="${join?'new':'current'}-password" name="password" placeholder="8자 이상" required minlength="8" maxlength="128"></label>
  ${submit(join?'무료 계정 만들기':'로그인')}</form><button id="switch">${join?'이미 계정이 있어요':'무료 체험 계정 만들기'}</button></section>`
+ if(join){
+  const login=$('account').elements.login
+  login.pattern='[a-zA-Z0-9_.@\\-]{4,50}'
+  login.title='영문, 숫자, 마침표, 밑줄, @, 하이픈으로 4~50자를 입력하세요.'
+  login.addEventListener('input',()=>login.setCustomValidity(login.validity.patternMismatch?login.title:''))
+  const sector=$('account').elements.sector
+  if(!sectors.includes(new URLSearchParams(location.search).get('sector'))){
+   sector.prepend(new Option('업종을 선택해 주세요','',true,true))
+   sector.value=''
+   sector.required=true
+  }
+ }
+ creator.login()
  $('switch').onclick=()=>account(!join)
- form('account',async d=>{await api(join?'join':'login',d);location.replace(/^#(weekly|monthly|usage|trial)/.test(location.hash)?'/app'+location.hash:'/app')})
+ form('account',async d=>{await api(join?'join':'login',d);location.replace(ownerRoute(location.hash)!=='내 홈'?'/app'+location.hash:'/app')})
 }
 async function refreshMe(){
  me=await api('me')
@@ -32,36 +49,307 @@ function rule(topic='',a=''){
  el.querySelector('button').onclick=()=>el.remove()
  $('rules').append(el)
 }
-function business(tab='홈',target=null){
- cleanup();view=tab
+const ownerArt=`<svg class="art" aria-hidden="true" viewBox="0 0 360 186">
+<circle cx="197" cy="150" r="142" fill="#d4e4ff"/><path fill="#b7d0f8" d="M23 170q-12-40 14-40t19 26q3-57 31-54t14 68m160 0q-15-50 13-48 27-2 24 26 24-29 38 22"/>
+<path d="M40 170h279" stroke="#a4bde8" stroke-width="2"/><path fill="#fdfbf5" d="M93 74h168v94H93z"/><path d="M93 80h168v15H93z" fill="#e4e8f3"/>
+<rect x="105" y="101" width="81" height="56" rx="2" fill="#9ac6f8" stroke="#204686" stroke-width="4"/><path d="M108 145l38-41h13l-48 51h-3m20 0 47-51h6l-47 51" fill="white" opacity=".5"/>
+<path d="M199 169v-68h49v68" fill="#214781"/><path fill="#aed7ff" d="M204 106h39v47h-39z"/><path d="M210 131v7" stroke="#1d4075" stroke-width="3" stroke-linecap="round"/>
+
+<rect x="95" y="46" width="165" height="20" fill="#143e9b" rx="6"/>
+${Array.from({length:9},(_,i)=>'<path d="M'+(98+18*i)+' 51h18l'+(i*3-9)+' 25q0 17-21 8v-8Z" fill="'+(i%2?'#fff':'#326af4')+'"/>').join('')}
+<rect x="75" y="162" width="202" height="8" rx="3" fill="#6584af"/>
+<path d="M73 158q-33-39-13-40t15 32q0-50 18-45t-15 51" fill="#258e89"/><path d="M59 147h33l-5 23H65z" fill="#fc9867"/>
+<path d="M251 15h52q15 0 15 15v23q0 14-15 14h-31l-17 13 3-13h-7q-15 0-15-14V30q0-15 15-15" fill="#2159eb"/>
+<path d="M257 38v7m9-13v19m10-27v34m10-27v20m10-14v8" stroke="white" stroke-width="4" stroke-linecap="round"/>
+<path d="M54 48l4 11 11 4-11 4-4 11-4-11-11-4 11-4zM311 86l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#ffbb43"/><circle cx="76" cy="34" r="4" fill="white"/></svg>`
+// Keep home selection separate from legacy studio deep links.
+let ownerState=null, homeRequest=0
+const ownerMenus=[
+ ['홈','내 홈',[]],
+ ['전화','상담 테스트',['상담 테스트','상담 이력','확인할 상담','개통 전 리허설','개통 관리']],
+ ['예약·업무','고객 문의함',['고객 문의함','운영 대시보드']],
+ ['리포트','성과 분석',['성과 분석','상담 성장','학습 이력']],
+ ['설정','계정과 알림',['계정과 알림','상담사 만들기','대화형 설정','상담 지식','요금제·사용량','상담 규정']]
+]
+const ownerRoutes=new Map([
+ ['builder','상담사 만들기'],
+ ['salon','미용실 간편 설정'],['knowledge','상담 지식'],['guide','대화형 설정'],
+ ['rules','상담 규정'],['test','상담 테스트'],['records','상담 이력'],['review','확인할 상담'],
+ ['rehearsal','개통 전 리허설'],['operations','운영 대시보드'],['inbox','고객 문의함'],
+ ['service','개통 관리'],['performance','성과 분석'],['growth','상담 성장'],
+ ['history','학습 이력'],['usage','요금제·사용량'],['account','계정과 알림']
+])
+if(typeof devDesk!=='undefined'){
+ const [quality,style,tasks,outbound,models]=devDesk.pages
+ ownerMenus[1][2].splice(1,0,outbound)
+ ownerMenus[2][1]=tasks
+ ownerMenus[2][2].unshift(tasks)
+ ownerMenus[3][2].splice(1,0,quality)
+ ownerMenus[4][2].splice(1,0,style)
+ ownerMenus[4][2].splice(-1,0,models)
+ ownerRoutes.set('quality',quality)
+ ownerRoutes.set('style',style)
+ ownerRoutes.set('tasks',tasks)
+ ownerRoutes.set('outbound',outbound)
+ ownerRoutes.set('models',models)
+}
+function ownerRoute(hash){
+ if(/^#weekly(\/|$)/.test(hash))return '상담 성장'
+ if(/^#monthly(\/|$)/.test(hash))return '성과 분석'
+ if(/^#trial(\/|$)/.test(hash))return '시작 홈'
+ return ownerRoutes.get(hash.slice(1))||'내 홈'
+}
+function ownerHash(tab){
+ const entry=[...ownerRoutes].find(([,name])=>name===tab)
+ return entry?'#'+entry[0]:''
+}
+function openOwnerRoute(){
+ const hash=location.hash
+ if(hash.startsWith('#call/'))return location.reload()
+ const tab=ownerRoute(hash)
+ if(modal.open)modal.close()
+ if(currentDraft()?.dirty?.()){
+  // The browser already moved. Keep the address on the draft until the user decides.
+  history.pushState(null,'',$('body').dataset.address)
+  if(guardSettings(()=>{history.pushState(null,'','/app'+hash);openOwnerRoute()}))return
+ }
+ if(tab==='시작 홈'&&me.profile.sector==='미용실')return ownerHome(true)
+ business(tab,null,true)
+}
+const ownerIcons=['M3 10 12 3l9 7v11h-6v-7H9v7H3Z','M3 9v6m5-11v16m5-13v10m5-13v16m4-11v6','M3 4h18v13H9l-6 4zM8 9h8M8 13h4','M3 3v18h18M7 16v-4m5 4V6m5 10V9','M12 3l3 2 4 .5.5 4 2 2.5-2 3-.5 4-4 .5-3 2-3-2-4-.5-.5-4-2-3 2-3 .5-4L9 5z M15.5 12a3.5 3.5 0 1 0-7 0a3.5 3.5 0 1 0 7 0']
+ownerIcons.splice(1,1,'M3 14V11a9 9 0 0 1 18 0v6a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zm18 0h-4v6h3')
+function ownerStatus({running,valid,opened,access}){
+ return {running,valid,opened,launched:Boolean(access||running),checked:Date.now()}
+}
+function lastServiceStatus(){
+ if(!ownerState)return '아직 확인된 운영 정보가 없습니다.'
+ const {launched,running,opened,valid,checked}=ownerState
+ const status=!launched?'개통 전':!valid?'리허설 필요':!running?'일시정지':opened?'상담 중':'운영시간 외'
+ const when=new Date(checked).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
+ return '마지막 확인 · '+when+' (한국 시간) · '+status
+}
+async function openReportSettings(button){
+ const weekly=button.dataset.report==='weekly'
+ const title=weekly?'주간 리포트 설정':'월간 리포트 설정'
+ show(title,'<p role="status">수신 설정을 불러오고 있습니다…</p>')
+ const loading=$('content').firstElementChild
+ const active=()=>button.isConnected&&modal.open&&loading.isConnected
+ try{
+  const [module,data]=await Promise.all([
+   weekly?import('/portal/growth.js'):import('/portal/monthly.js'),
+   api(weekly?'automation':'monthly')
+  ])
+  if(!active())return
+  if(weekly)module.weeklySettings(data.settings)
+  else module.configure(data.settings,()=>{},data.offline)
+ }catch(e){
+  if(!active())return
+  show(title,'<p role="alert">'+esc(e.message)+'</p><button id="retryReport">다시 시도</button>')
+  $('retryReport').onclick=()=>openReportSettings(button)
+ }
+}
+async function ownerHome(fromAddress=false){
+ const request=++homeRequest
+ try{
+  const state=await api('service')
+  if(request!==homeRequest)return
+  ownerState=ownerStatus(state)
+  if(ownerState.launched)return business('운영 홈',null,fromAddress)
+  let salon
+  if(location.hash.startsWith('#trial')&&me.profile.sector==='미용실'){
+   try{salon=await api('salon',{action:'get'})}
+   catch(e){
+    if(request!==homeRequest)return
+    if(e.status===401)return location.replace('/app')
+    return business('시작 홈',{statusError:'저장된 매장 정보를 확인하지 못했습니다.'},fromAddress)
+   }
+   if(request!==homeRequest)return
+  }
+  business('시작 홈',salon?{salon}:null,fromAddress)
+ }catch(e){
+  if(request!==homeRequest)return
+  if(e.status===401)return location.replace('/app')
+  business('시작 홈',{statusError:'상담 운영 상태를 확인하지 못했습니다.'},fromAddress)
+ }
+}
+function ownerLayout(tab,p,target){
+ const isSalon=p.sector==='미용실'
+ const salon=target?.salon
+ const home=['시작 홈','운영 홈'].includes(tab)
+ const group=home?0:tab==='미용실 간편 설정'?4:ownerMenus.findIndex(([, ,items])=>items.includes(tab))
+ const live=tab==='운영 홈', guided=tab==='대화형 설정'
+ const labels={'상담 이력':'테스트 기록','확인할 상담':'확인할 테스트','상담 규정':'상세 정책 (선택)','상담사 만들기':'업종별 설정','상담 지식':'매장 자료','상담 테스트':'고객처럼 질문하기','개통 전 리허설':'전화 연결 전 점검','모의 업무':'예약·업무 연습'}
+ if(isSalon)Object.assign(labels,{'미용실 간편 설정':'매장 정보 등록','상담 지식':'추가 상담 자료'})
+ ownerTitle(tab==='시작 홈'?'내 홈':labels[tab]||tab)
+ const nav=(key,label,on)=>`<button data-view="${key}" ${on?'aria-current="page"':''}>${label}</button>`
+ const menus=ownerMenus.map(([name,key],i)=>nav(key,`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ownerIcons[i]}"/></svg>${name}`,group===i)).join('')
+ const subs=[...(ownerMenus[group]?.[2]||[])]
+ if(group===4&&p.sector==='미용실')subs.splice(1,0,'미용실 간편 설정')
+ document.body.classList.add('owner')
+ document.body.dataset.layout=guided?'guided':ownerState?.launched?'live':'setup'
+ const brand=document.querySelector('header .brand')
+ brand.href='/app'
+ brand.onclick=e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();ownerHome()}}
+ $('actions').innerHTML='<button id="ownerAccount">'+esc(p.shop)+'</button><button id="logout">로그아웃</button>'
+ $('ownerAccount').onclick=()=>business('계정과 알림')
+ const logout=async()=>{await api('logout',{});location.replace('/app')}
+ $('logout').onclick=()=>{if(!guardSettings(logout))logout()}
+ const ready=p.rules.length||me.sources?.some(d=>d.facts.length)
+ const policy=me.sources?.find(d=>d.salon)
+ const resume=salon&&(salon.version?salon.changes.length:salon.revision)
+ const tested=me.rows.some(row=>!policy||row.created>=policy.created)
+ const step=resume||!ready?1:tested?3:2
+ const conversation=home&&!target?.statusError&&!location.hash.startsWith('#trial')
+ const registering=isSalon&&tab==='시작 홈'&&step===1&&!conversation&&!target?.statusError
+ const titles=['',resume?'매장 정보 등록을 이어가세요':'우리 매장 정보를 등록하세요','고객처럼 질문해 보세요','개통 전에 점검해 보세요']
+ const hints=['','위치부터 시술 가격까지 입력하고, 미리보기에서 확인한 뒤 적용하세요.','등록한 내용으로 AI가 어떻게 답하는지 확인하세요.','반복 문의와 예외 상황까지 확인할 수 있어요.']
+ const status=!ownerState?.valid?'리허설 필요':ownerState.running?(ownerState.opened?'상담 중':'운영시간 외'):'일시정지'
+ if(target?.statusError)ownerTitle('홈 상태 확인 필요')
+ const hero=target?.statusError?`<section class="ownerIntro" role="alert"><h1>홈을 불러오지 못했습니다</h1>
+ <p>${esc(target.statusError)}</p><small class="lastStatus">${esc(lastServiceStatus())}</small>
+ ${nav('내 홈','다시 시도')}</section>`:live?`<section class="ownerLive"><div><small>${esc(p.sector)} · ${status}</small><h1>${esc(p.shop)}</h1></div>
+ <div>${nav('상담 테스트','상담 테스트')}${ownerState?.valid?nav('개통 관리','운영 설정'):nav('개통 전 리허설','다시 점검하기')}</div></section>`:home?`
+ <section class="ownerIntro"><div><small>${esc(p.sector)} · ${esc(me.plan||'무료 체험')} · 상담 준비 ${step}/3</small>
+ <h1>${isSalon?titles[step]:['','첫 답변을 만들어 보세요','고객처럼 질문해 보세요','개통 전에 점검해 보세요'][step]}</h1>
+ <p>${!isSalon&&step===1?'가격 한 줄로 바로 테스트해 보세요.':hints[step]}</p>
+ ${registering?'':nav('대화형 설정','질문에 답하며 설정')}</div>${ownerArt}</section>
+ <div class="ownerSteps" role="navigation" aria-label="상담 준비 단계">${[isSalon?'미용실 간편 설정':'상담 지식','상담 테스트','개통 전 리허설'].map((t,i)=>nav(t,(i+1)+'　'+[isSalon?'매장 정보':'안내 등록','상담 테스트',isSalon?'개통 전 점검':'리허설'][i],step===i+1)).join('')}</div>`:''
+ const extras=registering?`<section class="card salonExtras"><div><h2>추가 상담 자료 <small>선택</small></h2>
+  <p>자주 묻는 질문이나 별도 안내문이 있다면 문서, 글 또는 음성으로 추가하세요.</p></div>
+  <div>${nav('상담 지식','자료 추가하기')}${nav('대화형 설정','질문에 답하며 설정')}</div></section>`:''
+ root.innerHTML=`<div class="ownerNav" role="navigation" aria-label="주 메뉴">${menus}</div>
+ <div class="ownerPage${registering?' salonHome':''}">${conversation?'':hero}${home?'':`<div class="ownerTitle"><h1>${labels[tab]||tab}</h1><small>${esc(p.sector)} · ${esc(me.plan||'무료 체험')}</small></div>
+ <div class="subMenu">
+ <div class="ownerSub" id="subItems" role="navigation" aria-label="세부 메뉴">${subs.map(k=>nav(k,labels[k]||k,tab===k)).join('')}</div>
+ ${subs.length>3?'<button id="subToggle" aria-controls="subItems" aria-expanded="false">전체 보기</button>':''}</div>`}
+
+ ${home&&!conversation&&!target?.statusError?creator.summary(p):''}
+ ${live&&!conversation&&!target?.statusError&&typeof devDesk!=='undefined'?devDesk.shortcuts():''}
+ <div id="body" data-conversation="${conversation}"></div>${extras}<div id="trialSteps" hidden></div></div>`
+ const current=root.querySelector('.ownerSub [aria-current]')
+ if(current){
+  const list=current.parentElement,toggle=$('subToggle')
+  const reveal=()=>{
+   if(!list.isConnected||list.parentElement.classList.contains('expanded'))return
+   const left=current.offsetLeft-4
+   list.scrollLeft=Math.max(0,left)
+  }
+  reveal()
+  document.fonts.ready.then(reveal)
+  if(toggle){
+   list.onfocusin=e=>{
+    if(!list.parentElement.classList.contains('expanded')){
+     const item=e.target
+     if(item.offsetLeft<list.scrollLeft||item.offsetLeft+item.offsetWidth>list.scrollLeft+list.clientWidth)
+      list.scrollLeft=item.offsetLeft-4
+    }
+   }
+   const expand=on=>{
+    list.parentElement.classList.toggle('expanded',on)
+    toggle.setAttribute('aria-expanded',String(on))
+    toggle.textContent=on?'접기':'전체 보기'
+    if(on){list.scrollLeft=0;current.focus({preventScroll:true})}
+    else{reveal();toggle.focus({preventScroll:true})}
+   }
+   toggle.onclick=()=>expand(toggle.getAttribute('aria-expanded')!=='true')
+   list.parentElement.onkeydown=e=>{
+    if(e.key==='Escape'&&toggle.getAttribute('aria-expanded')==='true')expand(false)
+   }
+  }
+ }
+ root.tabIndex=-1
+ root.focus({preventScroll:true})
+ window.scrollTo({top:0,behavior:'instant'})
+ return step
+}
+function currentDraft(){
+ return $('settings')||$('body')
+}
+function guardSettings(leave){
+ const draft=currentDraft()
+ if(draft?.saving?.()){toast('저장 중입니다. 잠시만 기다려 주세요.');return true}
+ if(!draft?.dirty)return false
+ const canSave=Boolean(draft.saveAndLeave)
+ if(canSave&&draft.querySelector('[type=submit]').disabled){
+  toast('저장 중입니다. 잠시만 기다려 주세요.')
+  return true
+ }
+ if(!draft.dirty())return false
+ const message=canSave?'변경 내용을 저장하고 이동할까요?':draft.draftLabel+' 화면에서 작성한 내용은 이동하면 사라집니다.'
+ show(canSave?'저장하지 않은 규정이 있어요':'작성 중인 내용이 있어요',`<p>${esc(message)}</p>
+  <div class="row"><button id="keepEditing">계속 편집</button>
+  <button id="discardSettings" class="danger">변경 버리기</button>
+  ${canSave?'<button id="saveSettings" class="primary">저장하고 이동</button>':''}</div>`)
+ $('keepEditing').onclick=()=>modal.close()
+ $('discardSettings').onclick=()=>{modal.close();draft.dirty=null;leave()}
+ if(canSave)$('saveSettings').onclick=()=>{modal.close();draft.saveAndLeave(leave)}
+ $('keepEditing').focus()
+ return true
+}
+window.addEventListener('beforeunload',e=>{
+ if(currentDraft()?.dirty?.()){e.preventDefault();e.returnValue=true}
+})
+function business(tab='홈',target=null,fromAddress=false){
+ if(tab==='내 홈')return ownerHome()
+ if(guardSettings(()=>business(tab,target,fromAddress)))return
+ ++homeRequest
+ if(tab==='홈')tab=target?.launchAudit||target?.retry?'개통 전 리허설':'상담 테스트'
+ if(tab==='미용실 간편 설정'&&me.profile.sector!=='미용실'){
+  tab='상담 지식'
+  history.replaceState(null,'','/app#knowledge')
+ }
+ const hash=ownerHash(tab)
+ if(!fromAddress&&location.hash!==hash)history.pushState(null,'','/app'+hash)
+ cleanup();$('toast').hidden=true;view=tab
  const p=me.profile
- $('actions').innerHTML='<a href="/portal">홈페이지</a><button id="logout">로그아웃</button>'
- $('logout').onclick=async()=>{await api('logout',{});location.replace('/app')}
- root.innerHTML=`<div class="between"><h1>${esc(p.shop)}</h1><span class="tag">${esc(p.sector)} · ${esc(me.plan||'무료 체험')}</span></div>
- <div class="tabs">${['홈','운영 대시보드','성과 분석','요금제·사용량','개통 관리','상담 성장','학습 이력','상담 규정','상담 이력','확인할 상담'].map(t=>'<button data-view="'+t+'" class="'+(t===tab?'active':'')+'">'+t+'</button>').join('')}</div>
- <div id="trialSteps" hidden></div><div id="body"></div>`
+ const step=ownerLayout(tab,p,target)
  const bar=$('trialSteps')
- if(tab==='홈'||tab==='개통 관리')import('/portal/activation.js').then(m=>{if(bar.isConnected)m.mount(bar,tab)}).catch(e=>toast(e.message))
+ const isStudio=['시작 홈','상담 지식','상담 테스트','대화형 설정','개통 전 리허설'].includes(tab)
+ if($('body').dataset.conversation!=='true'&&!target?.statusError&&(isStudio||['운영 홈','개통 관리','계정과 알림'].includes(tab)))import('/portal/activation.js').then(m=>{if(bar.isConnected)m.mount(bar,isStudio?'홈':tab)}).catch(e=>toast(e.message))
  const body=$('body')
- if(tab==='홈'){
-  studio(body,p,me.sources||[],target)
+ body.dataset.address=location.pathname+location.search+location.hash
+ if(target?.statusError){
+  body.hidden=true
+ }else if(body.dataset.conversation==='true'){
+  storeHome(body,p,tab==='운영 홈')
+ }else if(typeof devDesk!=='undefined'&&devDesk.pages.includes(tab)){
+  devDesk.mount(body,tab,p,target)
+ }else if(tab==='상담사 만들기'){
+  creator.mount(body,p)
+ }else if(tab==='미용실 간편 설정'||(tab==='시작 홈'&&step===1&&p.sector==='미용실')){
+  body.innerHTML='<p role="status">매장 정보를 불러오고 있습니다…</p>'
+  import('/portal/salon.js').then(m=>m.mount(body,p,target?.salon)).catch(()=>{
+   if(body.isConnected)body.innerHTML='<div class="card" role="alert">매장 정보를 불러오지 못했습니다. <button data-view="미용실 간편 설정">다시 시도</button></div>'
+  })
+ }else if(isStudio){
+  const mode=tab==='시작 홈'?['','상담 지식','상담 테스트','개통 전 리허설'][step]:tab
+  studio(body,p,me.sources||[],target?.salon?null:target,mode)
+  const box=$('studio')
+  if(mode==='상담 지식'&&(p.sector==='미용실'||step===1))box.querySelector('[data-mode="텍스트"]').click()
+  if(p.sector==='미용실'&&mode==='개통 전 리허설')box.prepend($('guidePanel'))
+  if(tab==='대화형 설정')creator.guide(box,p)
+  if(mode==='상담 테스트'&&typeof devDesk!=='undefined')box.insertAdjacentHTML('afterend',devDesk.shortcuts())
+  if(tab==='대화형 설정')box.insertAdjacentHTML('beforebegin','<p class="ownerHint">질문에 답하고 ‘답변 적용’을 누르세요. 모르는 항목은 ‘다음 질문’으로 건너뛸 수 있습니다.</p>')
+ }else if(tab==='계정과 알림'){
+  body.innerHTML='<section class="card stack"><h2>'+esc(p.shop)+'</h2><p>'+esc(p.sector)+' · '+esc(me.plan||'무료 체험')+'</p><div class="row"><button data-view="상담 규정">상호명·목소리 변경</button><button data-report="weekly">주간 리포트 설정</button><button data-report="monthly">월간 리포트 설정</button><a class="btn" href="/portal">홈페이지 ↗</a></div><small>체험 알림은 아래 진행 안내에서 설정하세요.</small></section>'
+
  }else if(tab==='요금제·사용량'){
-  import('/portal/billing.js').then(m=>m.mount(body)).catch(e=>body.textContent=e.message)
+  import('/portal/billing.js').then(m=>body.isConnected&&m.mount(body)).catch(e=>body.textContent=e.message)
  }else if(tab==='성과 분석'){
   body.textContent='상담 성과 집계 중…'
-  import('/portal/performance.js').then(m=>m.mount(body)).catch(e=>body.textContent=e.message)
- }else if(tab==='운영 대시보드'){
+  import('/portal/performance.js').then(m=>body.isConnected&&m.mount(body)).catch(e=>body.textContent=e.message)
+ }else if(tab==='운영 대시보드'||tab==='운영 홈'){
   body.textContent='상담 현황을 불러오는 중…'
-  import('/portal/operations.js').then(m=>m.mount(body)).catch(e=>body.textContent=e.message)
- }else if(tab==='개통 관리'){
+  import('/portal/operations.js').then(m=>body.isConnected&&m.mount(body)).catch(e=>body.textContent=e.message)
+ }else if(tab==='개통 관리'||tab==='고객 문의함'){
   body.textContent='운영 상태 확인 중…'
-  import('/portal/service.js').then(m=>m.manage(body)).catch(e=>body.textContent=e.message)
+  import('/portal/service.js').then(m=>body.isConnected&&m.manage(body,tab==='고객 문의함',state=>{ownerState=ownerStatus(state);business('운영 홈')})).catch(e=>body.textContent=e.message)
  }else if(tab==='상담 성장'){
   body.innerHTML='<p role="status">상담 성장 기록을 확인하고 있습니다…</p>'
-  import('/portal/growth.js').then(m=>m.growth(body)).catch(()=>{body.textContent='성장 기록을 불러오지 못했습니다.'})
+  import('/portal/growth.js').then(m=>body.isConnected&&m.growth(body)).catch(()=>{body.textContent='성장 기록을 불러오지 못했습니다.'})
  }else if(tab==='학습 이력'){
   body.innerHTML='<small>학습 이력을 불러오고 있습니다…</small>'
-  import('/portal/history.js').then(m=>m.timeline(body)).catch(()=>{body.textContent='이력을 열지 못했습니다.'})
+  import('/portal/history.js').then(m=>body.isConnected&&m.timeline(body)).catch(()=>{body.textContent='이력을 열지 못했습니다.'})
  }else if(tab==='상담 규정'){
   body.innerHTML=`<form id="settings" class="stack"><section class="card stack"><h2>상담사 설정</h2>
   <label>상호명<input required name="shop" value="${esc(p.shop)}" maxlength="50"></label>
@@ -78,10 +366,29 @@ function business(tab='홈',target=null){
   }
   const settings=$('settings')
   const draftRules=()=>Array.from(settings.querySelectorAll('.rule'),el=>({topic:el.querySelector('input').value,answer:el.querySelector('textarea').value}))
+  const snapshot=()=>JSON.stringify([settings.elements.shop.value,settings.elements.voice.value,settings.elements.speed.value,draftRules()])
+  let initial=snapshot()
+  settings.dirty=()=>snapshot()!==initial
+  let destination
+  settings.saveAndLeave=leave=>{
+   if(!settings.reportValidity())return
+   destination=leave
+   settings.requestSubmit()
+  }
   import('/portal/simulation.js').then(m=>m.attach(settings,()=>({rules:draftRules()})))
   form('settings',async d=>{
    d.speed=Number(d.speed);d.rules=draftRules()
-   await api('profile',d);await refreshMe();business();toast('저장했습니다. 새 규정으로 질문해 보세요.')
+   const leave=destination,submitted=snapshot()
+   destination=null
+   await api('profile',d)
+   await refreshMe()
+   if(!settings.isConnected)return
+   initial=submitted
+   if(snapshot()!==submitted){toast('저장 중 추가로 변경한 내용이 있습니다. 다시 저장해 주세요.');return}
+   settings.dirty=null
+   if(leave)leave()
+   else business('상담 테스트')
+   toast(leave?'저장했습니다.':'저장했습니다. 새 규정으로 질문해 보세요.')
   })
  }else{
   const rows=me.rows.filter(r=>tab==='상담 이력'||r.review&&!r.done)
@@ -90,7 +397,12 @@ function business(tab='홈',target=null){
  root.onclick=async e=>{
   const b=e.target.closest('button')
   if(!b)return
-  if(b.dataset.view)business(b.dataset.view)
+  if(b.dataset.report)return openReportSettings(b)
+  if(b.dataset.view){
+   const dest=b.dataset.view
+   if(dest==='개통 관리'&&b.closest('.opsGrid'))business('고객 문의함')
+   else business(dest)
+  }
   if(b.dataset.done){
    try{await api('trials/'+b.dataset.done,{});await refreshMe();business(view)}catch(e){toast(e.message)}
   }
@@ -808,11 +1120,10 @@ async function start(){
  if(location.pathname==='/leads'){document.title='신청자 관리 · Answerly';return leads()}
  studio=(await import('/portal/studio.js')).studio
  document.title='우리 가게 · Answerly'
- try{await refreshMe();business(location.hash==='#usage'?'요금제·사용량':location.hash.startsWith('#monthly')?'성과 분석':location.hash.startsWith('#weekly')?'상담 성장':'홈')}catch(e){if(e.status!==401)throw e;account(new URLSearchParams(location.search).has('join'))}
+ try{await refreshMe();openOwnerRoute()}catch(e){if(e.status!==401)throw e;account(new URLSearchParams(location.search).has('join'))}
 }
 window.addEventListener('hashchange',()=>{
  if(location.pathname==='/leads'&&(['#billing','#conversion','#retention','#executive','#forecast','#goals','#progress','#briefing'].includes(location.hash)||$('billingPanel')||$('conversion')||$('retention')||$('executive')||$('forecast')||$('goals')||$('progress')||$('briefing')))return leads()
- if(location.pathname==='/app' && location.hash.startsWith('#monthly') && me?.profile)business('성과 분석')
- if(location.pathname==='/app' && location.hash.startsWith('#weekly') && me?.profile)business('상담 성장')
+ if(location.pathname==='/app'&&me?.profile)openOwnerRoute()
 })
 start().catch(e=>root.textContent=e.message)

@@ -38,3 +38,15 @@ parking_noise_samples/
 
 # Office lock files
 ~$*
+
+/.home/*.key
+!/Answerly-Install-Model-API.cmd
+
+# Keep local portal state and SSH material out of source control.
+/.home/*
+!/.home/control.py
+!/.home/shared_portal.py
+!/.home/test_switch.py
+/Answerly-SSH-register.cmd
+!/Answerly-Models.cmd
+/docs/local-reports/

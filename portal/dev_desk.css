@@ -1,0 +1,108 @@
+.dd{display:grid;gap:16px;margin:14px 0 32px}
+.ddIntro,.ddCard,.ddStats>div,.ddEmpty,.ddSuccess{background:#fff;border:1px solid #dfe6f1;border-radius:18px;padding:22px;min-width:0}
+.ddIntro{display:flex;justify-content:space-between;align-items:center;gap:15px;background:linear-gradient(110deg,#e8efff,#e0f5f4)}
+.ddIntro span{color:#2051b4;font-size:13px;font-weight:700}
+.owner #root .ddIntro h2{font-size:25px;margin:6px 0}
+.ddIntro p,.ddCard p,.ddSuccess p{font-size:15px;color:#415574}
+.ddIntro button{flex:none;color:#1852bf}
+.ddStats,.ddGrid,.ddTones{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.ddStats>div{font-size:14px;color:#4b6381;padding:16px}
+.ddStats strong{display:block;font-size:25px;color:#15325b}
+.ddStats>div:nth-child(3) strong{color:#aa4c1e}
+.ddGrid,.ddTones{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.ddTasks{grid-template-columns:minmax(0,.87fr) minmax(0,1.13fr)}
+.ddCard,.ddTime{display:grid;gap:14px}
+.ddCard h3{font-size:18px}
+.ddCard textarea,.ddCard input,.ddCard select,.ddTime input{font-size:15px;min-width:0;width:100%;max-width:100%}
+.ddCard>*{min-width:0}
+.ddCard label,.ddTime label{font-weight:600;font-size:14px}
+.ddCard small,.ddTime small{font-size:13px}
+.ddCard button,.ddLinks button{font-size:14px}
+.ddList{display:grid;gap:8px;max-height:520px;overflow:auto}
+.ddList button{justify-content:space-between;text-align:left;min-height:56px;padding:12px}
+.ddList span{flex:none;color:#2456b1}
+.ddList b{overflow-wrap:anywhere;min-width:0}
+.ddBubble,.ddCustomer{padding:15px;border-radius:4px 15px 15px;background:#edf4ff;color:#193a6f;font-size:15px;white-space:pre-line}
+.ddCustomer{justify-self:end;border-radius:15px 4px 15px 15px;background:#2259da;color:white}
+.ddTones{gap:8px}
+.ddTones label{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 9px;padding:13px 10px;border:1px solid #dfe5f0;border-radius:12px;cursor:pointer}
+.ddTones small{grid-column:2;font-weight:400}
+.ddTones input{width:16px;height:16px;min-height:0;accent-color:#2159eb}
+.ddTones label:has(:checked),.ddList button[aria-pressed=true],.ddFilters button[aria-pressed=true]{border-color:#4677ed;background:#eef4ff;color:#1649bf}
+.ddEmpty{text-align:center;padding:40px 16px;color:#526580}
+.ddSuccess{background:#e5f8ef;color:#006043}
+.ddLinks,.ddFilters{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ddLinks{margin:12px 0}
+.ddLinks button,.ddFilters button,#ddList button,#ddReload{min-height:34px;font-size:13px;padding:7px 12px}
+.ddLinks button{color:#204daa}
+#ddList article{border-top:1px solid #dfe6ef;padding:15px 0}
+#ddList p,#ddList .row{margin-top:8px}
+#ddResult:empty,.ddTime[hidden]{display:none}
+#ddResult{color:#844114;font-size:14px}
+#ddListen:disabled{cursor:not-allowed}
+@media(max-width:840px){
+ .ddStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .ddGrid{grid-template-columns:minmax(0,1fr)}
+ .ddIntro{flex-direction:column;align-items:start}
+ .ddIntro,.ddCard{padding:16px}
+ .ddLinks button,.ddFilters button{font-size:12px;padding:7px 8px}
+ .ddList{max-height:240px}
+ .owner #root .ddIntro h2{font-size:21px}
+ .ddTones small{grid-column:1/-1}
+ .ddStats>div{padding:12px}}
+
+.journey{display:grid;gap:18px;margin:12px 0 26px}
+.journeyTop{display:flex;align-items:center;justify-content:space-between;gap:20px;background:linear-gradient(110deg,#e7efff,#e1f2fa);border:1px solid #d2e4fa;border-radius:20px;padding:26px 30px}
+.journeyTop small{font-weight:700;color:#204cac}
+.owner #root .journeyTop h1{font-size:clamp(24px,2.5vw,30px);margin:8px 0}
+.journeyTop p{color:#435976;font-size:15px}
+.journeyTop button{margin-top:18px}
+.journeyTop .art{width:31%;height:auto;max-height:160px;flex:none}
+.journey .acSummary{margin:0}
+.journeyGroups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.journeyCard{border-radius:16px;background:white;border:1px solid var(--line);padding:18px 12px 8px;min-width:0}
+.owner #root .journeyCard h2{font-size:18px;margin:0 7px 12px;display:flex;align-items:center;gap:8px}
+.journeyCard h2:before{content:"";width:5px;height:15px;border-radius:3px;background:#3064dc}
+.journeyCard:nth-child(2) h2:before{background:#198778}
+.journeyCard:nth-child(3) h2:before{background:#8360d9}
+.journeyCard button{width:100%;text-align:left;justify-content:space-between;padding:15px 8px;border:none;border-top:1px solid #e9edf5;border-radius:0}
+.journeyCard button small{display:block;margin-top:4px;font-weight:450;font-size:13px}
+.journeyCard button span:last-child{color:#637697;font:20px sans-serif}
+.owner .ddLinks{justify-content:flex-start;gap:6px}
+.owner .ddLinks button{font-size:13px}
+.owner #root .ddLinks button:hover{background:#e8efff}
+#ownerDevNote{text-align:center;padding:6px 10px;background:#e5f4ef;color:#145842;font-size:13px}
+#ownerDevNote summary{cursor:pointer}
+#ownerDevNote p{margin:6px 0}
+#ddSlots{display:flex;gap:6px;flex-wrap:wrap}
+#ddSlots button{font-size:13px;min-height:34px}
+#ddTaskJump{display:none}
+#ddGuideNote{color:#195082;font-size:14px}
+.ddSuccess button{margin-top:10px}
+@media(max-width:1040px){.journeyGroups{grid-template-columns:1fr}.journeyCard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.owner #root .journeyCard h2{grid-column:1/-1;margin-bottom:2px}}
+@media(max-width:760px){
+ .journey{gap:12px;margin:3px 0 12px}
+ .journeyTop{padding:18px}
+ .journeyTop .art{display:none}
+ .journeyCard{display:block;padding:16px 10px 6px}
+ .owner #root .journeyCard h2{margin-bottom:10px}
+ .journeyCard button{padding:12px 8px}
+ .journey #body{min-width:0}
+ #ownerDevNote{font-size:12px}
+ .owner #root #studio[data-mode-page="상담 테스트"] #output{height:clamp(125px,22dvh,190px)}
+ .owner .ddLinks button{font-size:12px}
+ #ddTaskJump{display:block}
+ .owner #root .dd .ddIntro{padding:14px}
+ .owner #root .dd .ddIntro h2{font-size:20px}
+ .owner #root .dd .ddIntro p{font-size:14px}
+}
+.ddEmpty button{margin-top:14px}
+#obAdvice:empty{display:none}
+#obAdvice{font-size:14px;color:#89401e}
+#obAdvice button{background:#f4f7ff;color:#164bb0;min-height:34px;padding:7px 10px}
+#obCreate{justify-self:start;padding:6px 10px;min-height:34px;font-size:13px}
+#obCreate[hidden]{display:none}
+#ddSlots:empty{display:none}
+#ddSlots button{color:#204daa;background:#f2f6ff}
+#ddTaskJump{color:#2456bc}
+.ddTasks section{scroll-margin-top:68px}

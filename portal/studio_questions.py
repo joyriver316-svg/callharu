@@ -4,6 +4,7 @@ import re
 import threading
 from fastapi import HTTPException,Request
 from admin.policy_ontology import key
+from portal import policy_search
 
 LOCK=threading.Lock()
 # Customer wording and evidence in the answer are checked independently.
@@ -29,6 +30,12 @@ def intent(q):
     return '안내'
 
 
+def qualifier_set(text):
+    # Child and infant eligibility must stay distinct.
+    normalized = key(text).replace('아동','어린이')
+    return {w for w in QUALIFIERS if w in normalized}
+
+
 def relevant(topic,text):
     return any(key(w) in key(text) for w in [topic,*EXTRA.get(topic,[])])
 
@@ -43,25 +50,78 @@ def evidence(topic,aspect,question,text):
         if aspect=='시간' and '몇시' in key(question) and not re.search(r'\d+시|\d+:\d+|[한두세네섯곱덟홉열]시',value):return False
         if aspect=='신청 방법' and '예약' in key(question) and '예약' not in v:return False
         if '환불' in key(question) and not re.search('환불|환급|돌려',v):return False
-    for w in QUALIFIERS:
-        if w in key(question) and w not in v and not (w=='무료' and re.search('유료|원',v)):return False
+    for missing in qualifier_set(question) - qualifier_set(v):
+        if missing != '무료' or not re.search('유료|원',v):
+            return False
     return True
+
+
+
+def usable(name):
+    return not policy_search.metadata(name) and not re.search(
+        '미용실표준$|헤어전문$|개인정보|상담운영정책|미등록|중복불가|^두기장|제품구매',key(name)) and key(name) not in ('demo','상호')
 
 
 def candidates(doc):
     seen=set()
     for f in doc['facts']:
-        name=f['subject'].strip(' .:-')
+        if policy_search.metadata(f['text']):continue
+        labels=policy_search.classify(f['text'])
+        from portal.semantic_search import title
+        name=title(f)
+        if name==f['subject'] and labels and not re.match(r'^[^:：]{2,32}[:：]',f['text']):
+            name=labels[0]
+        if not usable(name):continue
         if not re.fullmatch(r'[가-힣a-zA-Z0-9 &()/·_-]+',name) or not 2<=len(key(name))<=18 or key(name) in seen:continue
         if not re.search('[가-힣a-zA-Z]',name):continue
         seen.add(key(name))
         yield (name,f)
 
 
+def coverage(doc):
+    """One source-backed probe per topic before checking missing information."""
+    anchors=list(candidates(doc))
+    if len(anchors)>12:
+        anchors=[anchors[i*(len(anchors)-1)//11] for i in range(12)]
+    primary=[]
+    gaps=[]
+    for topic,f in anchors:
+        text=f['text']
+        if re.search(r'개인정보|AI상담|프롬프트|미등록|임의로|다른고객|비밀번호',key(text)):
+            continue
+        if topic in ('휴무일','영업시간','공휴일','임시휴무'):
+            prompts=['언제인가요?','주말에도 같은 시간인가요?']
+        elif '취소' in topic or '환불' in topic:
+            prompts=['어떻게 되나요?','당일에도 가능한가요?']
+        elif '주소' in topic or '위치' in topic:
+            prompts=['어디인가요?']
+        elif topic in ('잔금','계약금','예약금','수강료'):
+            prompts=['언제까지 내야 하나요?','얼마인가요?','카드 결제 되나요?']
+        elif policy_search.MONEY.search(text) or '무료' in text:
+            prompts=['요금은 얼마인가요?','이용 시간은 어떻게 되나요?']
+        elif policy_search.TIME.search(text) or '요일' in text:
+            prompts=['이용 시간은 어떻게 되나요?','비용은 얼마인가요?']
+        else:
+            prompts=['어떻게 되나요?']
+            if re.search('수업|체험|대여|투어|시설|이용|강좌',topic):
+                prompts.append('미리 예약해야 하나요?')
+        for i,prompt in enumerate(prompts):
+            q=topic+' '+prompt
+            (gaps if i else primary).append(dict(topic=topic,question=q,aspect=intent(q),model=False,place=f['place'],coverage=2))
+    return primary+gaps[:max(2,12-len(primary))]
+
+
+def merge_questions(doc,items):
+    # Never renumber earlier stored refs, including supplemented questions.
+    seen={(key(x['topic']),x['aspect']) for x in items}
+    return items+[x for x in coverage(doc) if (key(x['topic']),x['aspect']) not in seen]
+
+
 def generate(portal,sector,doc):
     anchors=list(candidates(doc))
     if not anchors:return []
     if len(anchors)>5:anchors=[anchors[i*(len(anchors)-1)//4] for i in range(5)]
+    if len(anchors)>=4:return coverage(doc)
     example=[(topic,f['text'][:140]) for topic,f in anchors]
     task=('한국어 상담 고객의 예상 질문 5개를 한 줄에 하나씩 작성하세요. 각 줄은 자료의 항목명을 그대로 포함한 자연스러운 존댓말 질문으로 물음표로 끝냅니다. '
           '자료에 답이 있는 질문과 자료만으로 답할 수 없는 구체적인 추가 질문을 섞으세요. 요금, 시간, 장소, 예약, 취소 등을 고려하세요. '
@@ -75,7 +135,7 @@ def generate(portal,sector,doc):
         aspect=intent(q)
         if aspect=='안내' and (model or any(x['topic']==topic for x in questions)):return
         if any(x['topic']==topic and x['aspect']==aspect and
-               set(w for w in QUALIFIERS if w in key(x['question']))==set(w for w in QUALIFIERS if w in key(q)) for x in questions):return
+               qualifier_set(x['question'])==qualifier_set(q) for x in questions):return
         questions.append(dict(topic=topic,question=q,aspect=aspect,model=model,place=f['place']))
     for line in raw.splitlines()[:8]:
         q=re.sub(r'^[\s\d.*•)-]+','',line).strip()
@@ -86,26 +146,22 @@ def generate(portal,sector,doc):
             if relevant(topic,q):
                 add(q,topic,f,True)
                 break
-    for topic,f in anchors:
-        particle='은' if '가'<=topic[-1]<='힣' and (ord(topic[-1])-44032)%28 else '는'
-        if topic in ('잔금','계약금','예약금','수강료'):
-            probes=['언제까지 내야 하나요?','얼마인가요?','카드로 결제할 수 있나요?']
-        elif topic in ('영업시간','휴무일','체크인','체크아웃'):
-            probes=['어떻게 되나요?','주말에도 같은 시간인가요?']
-        elif '취소' in topic or '환불' in topic:
-            probes=['어떻게 되나요?','당일에도 가능한가요?']
-        else:
-            probes=['어떻게 되나요?','얼마인가요?','미리 예약해야 하나요?']
-        for p in probes:
-            add(topic+particle+' '+p,topic,f,False)
-    return questions[:12]
+    return merge_questions(doc,questions)[:14]
 
 
 def load(db,uid):
-    rows=db.execute("""SELECT id,json_extract(facts,'$[0].expectedQuestions'),name FROM studio_sources
-        WHERE uid=? AND kind='문서' ORDER BY id DESC""",(uid,))
-    return [dict(item,ref=f'{sid}-{i}',sid=sid,name=name)
-            for sid,items,name in rows if items for i,item in enumerate(json.loads(items))]
+    rows=db.execute("SELECT id,facts,name FROM studio_sources WHERE uid=? AND kind='문서' ORDER BY id DESC",(uid,))
+    result=[]
+    for sid,raw,name in rows:
+        facts=json.loads(raw)
+        if not facts or 'expectedQuestions' not in facts[0]:continue
+        items=facts[0]['expectedQuestions']
+        if not any(x.get('coverage') for x in items):
+            known={key(x['topic']) for x in items}
+            items=items+[x for x in coverage(dict(facts=facts)) if key(x['topic']) not in known]
+        result.extend(dict(x,ref=f'{sid}-{i}',sid=sid,name=name)
+                      for i,x in enumerate(items) if usable(x['topic']))
+    return result
 
 
 def match_expected(q,items):
@@ -118,8 +174,7 @@ def match_expected(q,items):
     if not matches:return None
     topic=max(matches,key=lambda i:len(key(i['topic'])))['topic']
     for item in matches:
-        if item['topic']==topic and item['aspect']==aspect and relevant(item['topic'],q) and all(
-                (w in clean)==(w in key(item['question'])) for w in QUALIFIERS):return item
+        if item['topic']==topic and item['aspect']==aspect and relevant(item['topic'],q) and qualifier_set(clean)==qualifier_set(item['question']):return item
     return dict(topic=topic,aspect=aspect,question=q)
 
 
@@ -134,7 +189,7 @@ def resolve(item,docs,profile):
             if f.get('weekly') and f['expected']!=item.get('ref') and key(f['question'])!=key(q):continue
             if f.get('expected'):
                 if key(f['question'])==key(q) or (aspect!='안내' and f['subject']==topic and
-                        f['predicate']==aspect and all((w in key(q))==(w in key(f['question'])) for w in QUALIFIERS)):
+                        f['predicate']==aspect and qualifier_set(q)==qualifier_set(f['question'])):
                     return dict(review=False,topic=topic,answer=f['text'],source=doc['name']+' · '+f['place'])
                 continue
             if not relevant(topic,f['subject']+' '+f['text']):continue
@@ -180,7 +235,8 @@ def install(portal,knowledge):
         for item in items:
             if key(item['question']) in seen:continue
             seen.add(key(item['question']))
-            output.append(dict(item,**{k:v for k,v in resolve(item,docs,p).items() if k!='topic'}))
+            hit=portal.consult(p,docs,item,item['question'])
+            output.append(dict(item,**{k:v for k,v in hit.items() if k!='topic'}))
         output.sort(key=lambda x:not x['review'])
         return dict(items=output,more=len(todo)>1)
 

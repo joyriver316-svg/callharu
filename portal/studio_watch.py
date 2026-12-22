@@ -99,8 +99,14 @@ def sync(portal):
 def view(db,actor,ts,data=None):
     row=db.execute('SELECT checked,payload FROM hq_watch WHERE id=1').fetchone()
     day=datetime.fromtimestamp(ts,KST).date()
-    if data and data.get('action')=='done':
-        result=refresh(db,ts,(data.get('id'),actor))
+    if data and data.get('action') in ('done','plan'):
+        key,method=data.get('id'),data.get('method')
+        planning=data['action']=='plan'
+        tasks=jobs.listing(db,day)
+        if method is None and not planning:
+            method=next((t.get('plan',{}).get('method',t['action']) for t in tasks if t['id']==key),None)
+        jobs.forecast.freeze(db,tasks,day,key,method,data.get('preview'),planning)
+        result=refresh(db,ts,None if planning else (key,actor,method))
         data=None
     elif not row or datetime.fromtimestamp(row[0],KST).date()!=day or ts-row[0]>=900 or (data and data.get('action')=='refresh'):
         result=refresh(db,ts)
@@ -122,6 +128,11 @@ def view(db,actor,ts,data=None):
             h=h or critical_ack or critical_heard
         item.update(ack=bool(a),heard=bool(h))
     result["jobs"]=jobs.listing(db,day)
+    result["recommendations"]=jobs.learning.learn(result["jobs"])
+    for item in result['items']:
+        pick=result['recommendations'].get(item['kind'])
+        if pick:
+            item.update(action=pick['method'],evidence=pick)
     return result
 
 

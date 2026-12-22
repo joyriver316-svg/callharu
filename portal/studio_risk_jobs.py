@@ -2,8 +2,11 @@
 import json
 from datetime import date, timedelta
 from fastapi import HTTPException
+from portal import studio_risk_learning as learning
 
-SCHEMA="""
+from portal import studio_risk_forecast as forecast
+
+SCHEMA=forecast.SCHEMA+"""
 CREATE TABLE IF NOT EXISTS risk_jobs(
  id TEXT PRIMARY KEY, created TEXT, notice TEXT, done TEXT, actor TEXT, baseline TEXT);
 CREATE TABLE IF NOT EXISTS risk_daily(day TEXT PRIMARY KEY, snapshot TEXT);
@@ -48,9 +51,16 @@ def track(db,day,items,rows,paid,completion=None):
     db.execute('INSERT OR REPLACE INTO risk_daily VALUES(?,?)',(today,json.dumps(snapshot)))
     db.execute('DELETE FROM risk_daily WHERE day<?',((day-timedelta(days=30)).isoformat(),))
     if completion:
-        key,actor=completion
-        if not isinstance(key,str) or not db.execute('SELECT 1 FROM risk_jobs WHERE id=?',(key,)).fetchone():
+        key,actor,*selected=completion
+        row=db.execute('SELECT notice,done FROM risk_jobs WHERE id=?',(key,)).fetchone() if isinstance(key,str) else None
+        if not row:
             raise HTTPException(409,'개선 업무를 다시 확인하세요.')
+        notice=json.loads(row[0])
+        if not row[1] and selected and selected[0] is not None:
+            if selected[0] not in learning.options(notice['kind'],notice['action']):
+                raise HTTPException(422,'실행 방법을 다시 선택하세요.')
+            notice['action']=selected[0]
+            db.execute('UPDATE risk_jobs SET notice=? WHERE id=?',(json.dumps(notice),key))
         before={}
         for n in DAYS:
             old=db.execute('SELECT snapshot FROM risk_daily WHERE day=?',((day-timedelta(days=n)).isoformat(),)).fetchone()
@@ -89,7 +99,7 @@ def listing(db,day):
     jobs=[]
     for key,created,raw,done,actor in db.execute('SELECT id,created,notice,done,actor FROM risk_jobs ORDER BY done IS NULL DESC,done DESC,created DESC,id'):
         info=json.loads(raw)
-        job=dict(id=key,title=info['title'],reason=info['reason'],action=info['action'],
+        job=dict(id=key,kind=info['kind'],level=info.get('level',1),title=info['title'],reason=info['reason'],action=info['action'],
                  month=info['month'],created=created,done=done,actor=actor,checks=[])
         jobs.append(job)
         if not done:continue
@@ -99,11 +109,33 @@ def listing(db,day):
         for n in (*DAYS,0):
             due=start+timedelta(days=n) if n else (following.replace(day=28)+timedelta(days=4)).replace(day=1)
             job['checks'].append(dict(days=n,due=due.isoformat(),missed=day>due and n not in results,result=results.get(n)))
+    learning.prioritize(jobs)
+    forecast.attach(db,jobs,day)
     return jobs
 
 
 def briefing(db,day,question):
     tasks=listing(db,day)
+    if any(word in question for word in ('예상','예측','시뮬레이션','오차','얼마나줄','얼마나회복')):
+        return forecast.explain(tasks,day,question)
+    topics=[]
+    if '매출' in question:topics.append('sales')
+    if '이탈' in question:topics.append('churn')
+    if any(w in question for w in ('효과','추천','우선','방법','좋았','먼저')):
+        best=learning.learn(tasks)
+        lines=[]
+        details=[]
+        for kind in topics or ['sales','churn']:
+            title='매출 회복' if kind=='sales' else '이탈 방지'
+            pick=best.get(kind)
+            if pick:
+                lines.append(f"{title} 우선 추천입니다. {pick['method']} {pick['window']} 기준 {pick['count']}건 중 {pick['wins']}건에서 개선이 관측됐습니다.")
+                details.append(title+' · '+pick['note'])
+            else:
+                default=next((t['action'] for t in tasks if t['kind']==kind and not t['done']),learning.METHODS[kind][0])
+                lines.append(f'{title}에 일관된 개선 근거가 부족해 기본 방법을 안내합니다. '+default)
+        details.append('같은 유형과 비교 기간에서 실행일 2개 이상을 비교합니다. 다른 요인도 영향을 줍니다.')
+        return dict(text=' '.join(lines),month=day.strftime('%Y-%m'),context={},details=details,follow=['개선 업무 성과는?'])
     for word,kind in [('광고','ads'),('이탈방지','churn'),('매출급감','sales'),('고객이탈','churn')]:
         if word in question:
             tasks=[t for t in tasks if t['id'].endswith('-'+kind)]
@@ -135,4 +167,4 @@ def briefing(db,day,question):
             text+=' 아직 측정 결과가 없습니다.'
             if due:details.append('다음 비교 예정일 '+due)
     if pending:text+=' 다음 업무입니다. '+pending[0]['action']
-    return dict(text=text,month=day.strftime('%Y-%m'),context={},details=details,follow=['매출 변화 원인은?','이탈률은?'])
+    return dict(text=text,month=day.strftime('%Y-%m'),context={},details=details,follow=['매출 회복 방법 추천해 줘','이탈 방지 방법 추천해 줘','매출 변화 원인은?'])

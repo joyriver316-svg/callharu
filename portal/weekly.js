@@ -5,6 +5,14 @@ function summary({before:b,after:a}){
 }
 export async function weekly(info,refresh){
  cleanup()
+ if(!modal.open){
+  const previous=document.title
+  ownerTitle('주간 성장 리포트')
+  const reportTitle=document.title
+  modal.addEventListener('close',()=>{
+   if(document.title===reportTitle)document.title=previous
+  },{once:true})
+ }
  show('주간 성장 리포트','<div id="wrLoading">확인할 질문을 불러옵니다…</div>')
  const loading=$('wrLoading')
  try{

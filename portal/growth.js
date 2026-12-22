@@ -21,7 +21,7 @@ export async function growth(body,days=7){
     ${card('보완할 정책',total?gaps.length+'개':'—',total?'현재 예상 질문 '+total+'개 기준':'정책 문서 분석 후 표시')}
    </div>
    <section id="growthSchedule"></section>
-   <div class="growthGrid"><section><div class="between"><h3>날짜별 음성 검증</h3><button id="growthTest">${total?'음성 검증 열기':'상담 지식 등록'}</button></div>
+   <div class="growthGrid"><section><div class="between"><h3>날짜별 음성 검증</h3><button id="growthTest">${total?'음성 검증 열기':me.profile.sector==='미용실'?'추가 상담 자료 등록':'상담 지식 등록'}</button></div>
     <div class="dayList"><table><thead><tr><th>날짜</th><th>검증</th><th>개선 전 → 후</th><th>학습</th></tr></thead><tbody>
     ${daily.map((d,i)=>`<tr><td>${i?d.day.slice(5).replace('-','/'):'오늘'}</td><td>${d.trials||'—'}</td>
     <td>${d.trials?`<div>${pct(d.initial,d.trials)} → <b>${pct(d.correct,d.trials)}</b></div><progress aria-label="${d.day} 개선 후 정답 수" value="${d.correct}" max="${d.trials}"></progress>`:'—'}</td><td>${d.trials?d.learned:'—'}</td></tr>`).join('')}
@@ -37,7 +37,8 @@ export async function growth(body,days=7){
    <details><summary>집계 기준</summary>음성 검증에서 인식한 의도와 정책의 기준 답변이 모두 맞으면 정답입니다. 정확도는 기간 전체 발화를 기준으로 계산합니다. 한 발화에 여러 보완이 적용돼도 학습은 한 건입니다. 반복 오류는 같은 질문의 두 목소리에서 발생한 오류도 포함하며, 이후 정책을 보완해도 당시 기록은 유지됩니다. 보완할 정책은 현재 근거가 부족하거나 상충하는 예상 질문입니다.</details>`
   automation(el,info,days,body)
   el.querySelectorAll('[data-days]').forEach(b=>b.onclick=()=>growth(body,Number(b.dataset.days)))
-  el.querySelectorAll('[data-ref],#growthTest').forEach(b=>b.onclick=()=>business('홈',total?{ref:b.dataset.ref,fill:b.dataset.fill==='true'}:null))
+  el.querySelector('#growthTest').onclick=()=>total?business('상담 테스트',{}):business('상담 지식')
+  el.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>business('상담 테스트',{ref:b.dataset.ref,fill:b.dataset.fill==='true'}))
  }catch(e){
   el.innerHTML=esc(e.message)+' <button>다시 시도</button>'
   el.querySelector('button').onclick=()=>growth(body,days)
@@ -48,8 +49,6 @@ function automation(el,info,days,body){
  const period=location.hash.match(/^#weekly\/(\d{4}-\d{2}-\d{2})$/)?.[1]||''
  const week=['월','화','수','목','금','토','일']
  const time=n=>String(n).padStart(2,'0')+':00'
- const hours=Array.from({length:24},(_,i)=>time(i))
- const select=(name,title,list)=>`<label>${title}<select name="${name}">${list.map((v,i)=>'<option value="'+i+'" '+(s[name]===i?'selected':'')+'>'+v+'</option>').join('')}</select></label>`
  const active=['email','kakao'].filter(k=>s[k])
  const row=el.querySelector('#growthSchedule')
  row.innerHTML=`<div><b>자동 점검 · 주간 리포트</b><small>${s.daily?'매일 '+time(s.hour):'점검 꺼짐'} · ${active.length?'매주 '+week[s.weekday]+' '+time(s.sendhour)+' 발송':'수신 꺼짐'}</small></div>
@@ -59,14 +58,20 @@ function automation(el,info,days,body){
   catch(e){toast(e.message)}
  }
  if(period||location.hash==='#weekly'){
-  history.replaceState(null,'','/app')
+  history.replaceState(null,'','/app#growth')
   row.querySelector('#reportPreview').click()
  }
- row.querySelector('#scheduleEdit').onclick=()=>{
+ row.querySelector('#scheduleEdit').onclick=()=>weeklySettings(s,()=>growth(body,days))
+}
+export function weeklySettings(s,reload=()=>{}){
+ const week=['월','화','수','목','금','토','일']
+ const time=n=>String(n).padStart(2,'0')+':00'
+ const hours=Array.from({length:24},(_,i)=>time(i))
+ const select=(name,title,list)=>`<label>${title}<select name="${name}">${list.map((v,i)=>'<option value="'+i+'" '+(s[name]===i?'selected':'')+'>'+v+'</option>').join('')}</select></label>`
   const channel=(k,title,hint)=>`<div><label class="check"><input type="checkbox" data-enable="${k}" ${s[k]?'checked':''}>${title} 받기</label>
    <div id="group-${k}" ${s[k]?'':'hidden'}><div class="verify"><input aria-label="${title} 수신처" name="${k}" placeholder="${hint}" value="${esc(s[k])}"><button data-code="${k}" type="button">인증번호 받기</button></div>
    <input name="${k}Code" aria-label="${title} 인증번호" maxlength="6" inputmode="numeric" placeholder="인증번호 6자리 · 10분 이내" ${s[k]?'hidden':''}></div></div>`
-  show('자동 점검 및 리포트 설정',`<form id="autoForm" class="stack tight">
+  show('주간 리포트 및 자동 점검 설정',`<form id="autoForm" class="stack tight">
    <div class="autoTimes"><label class="check"><input name="daily" type="checkbox" ${s.daily?'checked':''}>매일 음성 점검</label>${select('hour','점검 시간',hours)}</div>
    <small>한국 시간 기준 · 서버가 켜져 있을 때 하루 최대 3개 질문을 두 가지 음성으로 검증합니다. 오늘 시간이 지났다면 저장 후 점검합니다.</small>
    <div class="autoTimes">${select('weekday','주간 리포트',week.map(d=>'매주 '+d+'요일'))}${select('sendhour','발송 시간',hours)}</div>
@@ -94,7 +99,6 @@ function automation(el,info,days,body){
     else if(!d[k].trim())throw Error('선택한 채널의 수신처를 입력하세요.')
    }
    await api('automation',{...d,daily:!!d.daily,hour:+d.hour,weekday:+d.weekday,sendhour:+d.sendhour})
-   modal.close();toast('자동 점검 및 리포트 설정을 저장했습니다.');growth(body,days)
+   modal.close();toast('자동 점검 및 리포트 설정을 저장했습니다.');reload()
   })
- }
 }

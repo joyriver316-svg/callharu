@@ -97,6 +97,9 @@ class LocalModel:
                 stdout=log, stderr=subprocess.STDOUT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         try:
+            if WINDOWS:
+                from shared.windows_model_job import attach
+                attach(self.process)
             deadline = time.monotonic() + startup_timeout
             while time.monotonic() < deadline and self.process.poll() is None:
                 try:

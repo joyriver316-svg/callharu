@@ -13,8 +13,8 @@ import time
 import wave
 from collections import defaultdict, deque
 from shared import sqlstore
-from portal import studio_knowledge
-from portal import studio_questions
+from portal import studio_knowledge, studio_lexicon, salon
+from portal import studio_questions, dialogue, semantic_search
 from portal import studio_learning
 from portal import studio_growth
 from portal import studio_automation, studio_monthly, studio_coach, studio_profit, studio_billing, studio_conversion, studio_activation, studio_retention, studio_followup, studio_executive, studio_targets, studio_briefing, studio_advisor, studio_watch
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS businesses(id INTEGER PRIMARY KEY,login TEXT UNIQUE,s
 CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY,uid INTEGER,expires INTEGER);
 CREATE TABLE IF NOT EXISTS trials(id INTEGER PRIMARY KEY,uid INTEGER,created INTEGER,question TEXT,answer TEXT,
  topic TEXT,review INTEGER,done INTEGER DEFAULT 0);
-"""+studio_watch.SCHEMA+studio_briefing.SCHEMA+studio_targets.SCHEMA+studio_activation.SCHEMA+studio_conversion.SCHEMA+studio_billing.SCHEMA+studio_profit.SCHEMA+studio_coach.SCHEMA+studio_monthly.SCHEMA+studio_weekly.SCHEMA+studio_automation.SCHEMA+studio_growth.SCHEMA+studio_learning.SCHEMA+studio_knowledge.SCHEMA+studio_history.SCHEMA+studio_service.SCHEMA+studio_operations.SCHEMA+studio_performance.SCHEMA+lead_follow.SCHEMA+lead_desk.SCHEMA+lead_routing.SCHEMA+lead_calendar.SCHEMA+lead_appointments.SCHEMA
+"""+studio_lexicon.SCHEMA+studio_watch.SCHEMA+studio_briefing.SCHEMA+studio_targets.SCHEMA+studio_activation.SCHEMA+studio_conversion.SCHEMA+studio_billing.SCHEMA+studio_profit.SCHEMA+studio_coach.SCHEMA+studio_monthly.SCHEMA+studio_weekly.SCHEMA+studio_automation.SCHEMA+studio_growth.SCHEMA+studio_learning.SCHEMA+studio_knowledge.SCHEMA+studio_history.SCHEMA+studio_service.SCHEMA+studio_operations.SCHEMA+studio_performance.SCHEMA+lead_follow.SCHEMA+lead_desk.SCHEMA+lead_routing.SCHEMA+lead_calendar.SCHEMA+lead_appointments.SCHEMA
 def now():
     return int(time.time())
 
@@ -181,11 +181,11 @@ async def private(req:Request,call_next):
         if req.headers.get('origin')!=site or req.headers.get('x-answerly')!='1':
             return JSONResponse({'detail':'같은 사이트에서 다시 시도해 주세요.'},403)
         size=req.headers.get('content-length','')
-        max_body={'/api/knowledge':17*1024*1024,'/api/rehearsal':6*1024*1024}.get(req.url.path,560000)
+        max_body={'/api/salon/import':17*1024*1024,'/api/knowledge':17*1024*1024,'/api/rehearsal':6*1024*1024}.get(req.url.path,560000)
         if not size.isdigit() or len(size)>9 or int(size)>max_body:
             return JSONResponse({'detail':'요청이 너무 큽니다.'},413)
         key=(caller(req),req.url.path)
-        cap={'/api/monthly/costs':20,'/api/monthly/policy':10,'/api/service/resolved':45,'/api/operations':20,'/api/service/chat':45,'/api/service/receipt':120,'/api/service':60,'/api/rehearsal':12,'/api/simulation':6,'/api/weekly/answer':8,'/api/automation/code':5,'/api/automation':15,'/api/practice':12,'/api/expected':40,'/api/expected-answer':25,'/api/studio-guide':15,'/api/studio-answer':20,'/api/read-trial':45,'/api/knowledge':12,'/api/appointment':40,'/api/desk/login':12,'/api/login':12,'/api/apply':12,'/api/join':8,'/api/speak':45,'/api/listen':30}.get(key[1])
+        cap={'/api/salon':90,'/api/salon/import':12,'/api/monthly/costs':20,'/api/monthly/policy':10,'/api/service/resolved':45,'/api/operations':20,'/api/service/chat':45,'/api/service/receipt':120,'/api/service':60,'/api/rehearsal':12,'/api/simulation':6,'/api/weekly/answer':8,'/api/automation/code':5,'/api/automation':15,'/api/practice':12,'/api/expected':40,'/api/expected-answer':25,'/api/studio-guide':15,'/api/studio-answer':20,'/api/read-trial':45,'/api/knowledge':12,'/api/appointment':40,'/api/desk/login':12,'/api/login':12,'/api/apply':12,'/api/join':8,'/api/speak':45,'/api/listen':30}.get(key[1])
         if cap:
             with mutex:
                 q=limits[key]
@@ -201,16 +201,21 @@ async def private(req:Request,call_next):
 
 @app.get('/')
 @app.get('/portal')
-@app.get('/app')
 @app.get('/leads')
 def home():
     return FileResponse(WEB/'index.html')
 
 
+@app.get('/app')
+def business_app():
+    # Keep the shared public landing document indexable.
+    return FileResponse(WEB/'index.html',headers={'X-Robots-Tag':'noindex'})
+
+
 @app.get('/portal/{file}')
 def asset(file:str):
     if file=='font.woff2':return FileResponse(ROOT/'web/fonts/PretendardVariable.woff2',media_type='font/woff2')
-    if file not in ('site.css','site.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
+    if file not in ('builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
     return FileResponse(WEB/file,media_type='text/css' if file.endswith('css') else 'text/javascript')
 
 
@@ -414,7 +419,7 @@ def me(request:Request):
         studio_conversion.mark(db,uid,'visit',now())
         rows=db.execute('SELECT * FROM trials WHERE uid=? AND created>? ORDER BY id DESC LIMIT 100',(uid,now()-2592000))
         plan=studio_billing.tier(db,uid,studio_billing.months(now())[0])
-        return dict(profile=p,plan=studio_billing.NAMES[plan],sources=studio_knowledge.sources(db,uid),rows=[dict(r) for r in rows])
+        return dict(profile=p,plan=studio_billing.NAMES[plan],sources=studio_knowledge.display_sources(db,uid),rows=[dict(r) for r in rows])
 
 
 def validate_rules(data):
@@ -432,6 +437,9 @@ def save(request:Request,data:dict):
     if data.get('speed') not in (.9,1,1.1):raise HTTPException(422,'속도를 선택해 주세요.')
     with database(True) as db:
         uid,p=current(db,request)
+        if 'baseRules' in data:
+            if data['baseRules']!=p['rules'] or any(data.get(k)!=p[k] for k in ('voice','shop','speed')):
+                raise HTTPException(409,'다른 화면에서 매장 설정이 변경됐습니다. 새로고침 후 다시 확인해 주세요.')
         if rules and rules!=p['rules']:studio_conversion.mark(db,uid,'policy',now())
         p.update(shop=field(data,'shop',50),voice=field(data,'voice',2,choices=['F1','M1','F2']),
                  speed=data['speed'],rules=rules)
@@ -543,10 +551,19 @@ class Speech:
 
     def listen(self,pcm,kind):
         from shared.voice import make_zipformer,replay_complete_zipformer
+        if kind=="미용실":
+            if getattr(self,'salon_asr',None) is None:
+                import tempfile
+                words=['커트','남자 커트','여자 커트','남성 커트','여성 커트','전체 염색','뿌리 염색','기장 추가금','다운펌','일반펌','재시술','디자이너','구분이']
+                with tempfile.TemporaryDirectory() as directory:
+                    hints=Path(directory)/'words.txt'
+                    hints.write_text('\n'.join(word+' :2' for word in words),'utf8')
+                    self.salon_asr=make_zipformer(travel=True,beams=7,hotwords_path=hints)
+            return replay_complete_zipformer(self.salon_asr,pcm).strip()
         if kind=="경영":
             if self.business_asr is None:
                 import tempfile
-                words=['광고비','광고비를','매출','영업이익','고객 이탈률','이탈률이','유료 전환율','전환율','획득 단가','집행액','영업 원가']
+                words=['광고비','광고비를','매출','영업이익','고객 이탈률','이탈률이','유료 전환율','전환율','획득 단가','집행액','영업 원가','이탈률 개선','매출 회복','개선 업무','업무는','예측 오차','오차를','매출 회복액','회복액이','예상 매출']
                 with tempfile.TemporaryDirectory() as directory:
                     hints=Path(directory)/'words.txt'
                     hints.write_text('\n'.join(word+' :2.5' for word in words),'utf8')
@@ -558,7 +575,7 @@ class Speech:
                 from shared.voice import policy_hotword_lines
                 with tempfile.TemporaryDirectory() as directory:
                     hints=Path(directory)/'words.txt'
-                    hints.write_text('\n'.join(policy_hotword_lines(['여행 계약금','계약금은','위약금은','계약금 관련','위약금 관련','여행 요금의','주차 요금','조식','조식은','예약이 필수','예약이','이용료','이용료가'])+['위약금과 계약금 :3','계약금과 위약금 :3','여행 약관 :3']),'utf8')
+                    hints.write_text('\n'.join(policy_hotword_lines(['여행 계약금','계약금은','위약금은','계약금 관련','위약금 관련','여행 요금의','주차 요금','조식','조식은','예약이 필수','예약이','이용료','이용료가'])+['위약금과 계약금 :3','계약금과 위약금 :3','여행 약관 :3','여행자 보험료 :3','보험료가 :3','보험료와 :3','납부 기한은 :4','잔금 납부 :3','취소 수수료 :3']),'utf8')
                     self.travel_asr=make_zipformer(travel=True,beams=9,hotwords_path=hints)
             # VAD can start on a consonant. Supply missing context to the decoder only.
             import numpy as np
@@ -623,17 +640,51 @@ def engine():
 
 @app.post('/api/listen')
 def listen(data:dict,request:Request):
-    result=recognize(data)
-    if data.get('personal') is True and not data.get('dictating'):
-        with database() as db:
-            uid,p=current(db,request)
-            docs=studio_knowledge.sources(db,uid)
-            rules=studio_learning.read(db,uid,studio_learning.version(p,docs))
-        result['text']=studio_learning.correct(result['text'],rules)
-    return result
+    if data.get('personal') is not True or data.get('dictating'):
+        return recognize(data)
+    with database() as db:
+        uid,p=current(db,request)
+        docs=studio_knowledge.sources(db,uid)
+        rules=studio_learning.read(db,uid,studio_learning.version(p,docs))
+        terms=studio_lexicon.active(db,uid,p['sector'])
+    result=voice_question(p,rules,data.get('pcm'),terms)
+    return studio_lexicon.issue(uid,p['sector'],digest(request.cookies[COOKIE]),data.get('pcm'),result)
 
 
-def recognize(data:dict):
+# Zipformer returns text here, not a calibrated probability. Never choose
+# between conflicting amounts or infer an approval from a fuzzy match.
+_CRITICAL=re.compile(r'계약금|위약금|잔금|선금|예약금|취소|환불|변경|불가|안돼|제외|승인|예외|'
+                     r'\d+(?:[.,:]\d+)*(?:만원|원|시|분|월|일|주|퍼센트|%)?|'
+                     r'[영일이삼사오육칠팔구십백천만억]+(?:원|퍼센트|일전|일후|월|시|분)')
+def critical_words(text):
+    return _CRITICAL.findall(re.sub(r'\s','',text).replace('퍼센트','%').replace('승인을','승인'))
+
+
+def voice_question(p,rules,pcm,terms=()):
+    try:
+        sample=dict(sector=p['sector'],pcm=pcm,verify=True)
+        result=recognize(sample,terms) if terms else recognize(sample)
+    except HTTPException as exc:
+        if exc.status_code!=422 or exc.detail in ('음성 형식을 확인해 주세요.','0.2~12초 동안 말해 주세요.'):raise
+        result=dict(text='',reason='음성을 다시 확인해 주세요.')
+    raw=result['text']
+    text=studio_learning.correct(raw,rules) if raw else ''
+    reason=result.get('reason')
+    if critical_words(raw)!=critical_words(text):
+        reason='중요한 조건의 인식 결과가 달라요.'
+        text=raw
+    if not reason:return dict(text=text)
+    prompt=('제가 들은 내용이 맞나요? '+text+' 맞으면 확인을 눌러 주세요.' if text else
+            '잘 듣지 못했어요. 질문을 다시 말하거나 입력해 주세요.')
+    try:
+        with engine():audio=speech.audio(prompt,p['voice'],p['speed'])
+    except HTTPException:
+        audio=''  # Text confirmation remains mandatory if playback is unavailable.
+    return dict(text=text,confirm=True,reason=reason,prompt=prompt,audio=audio)
+
+
+def recognize(data:dict,terms=()):
+    verify=data.get('verify') is True
     try:
         pcm=base64.b64decode(data.get('pcm',''),validate=True)
     except (ValueError,TypeError):
@@ -641,6 +692,46 @@ def recognize(data:dict):
     if not 6400<=len(pcm)<=384000 or len(pcm)%2:raise HTTPException(422,'0.2~12초 동안 말해 주세요.')
     with engine():
         text=speech.listen(pcm,sector(data))
+        reason=''
+        if verify and text and terms:
+            from shared.voice import replay_complete_zipformer
+            kind=sector(data)
+            model=speech.travel_asr if kind=='여행사' else speech.salon_asr if kind=='미용실' else speech.asr
+            # Use a fresh stream per utterance. For sensitive terms compare against
+            # an independent, unbiased decode with a different audio alignment.
+            biased=studio_lexicon.StreamHints(model,terms)
+            alternative=replay_complete_zipformer(biased,pcm).strip()
+            change=studio_lexicon.candidate(kind,text,alternative)
+            if change in terms and critical_words(text)==critical_words(alternative):
+                text=alternative
+                reason='학습한 표현을 확인해 주세요.'
+            elif change in terms or any(' ' in t and t.split()[-1] in text for t in terms):
+                aligned=speech.listen(bytes(7040)+pcm,kind)
+                if studio_lexicon.candidate(kind,text,aligned) in terms:
+                    text=aligned
+                    reason='학습한 표현을 확인해 주세요.'
+                elif change in terms or critical_words(text)!=critical_words(aligned):
+                    reason='금액이나 조건이 다르게 들렸어요.'
+        if sector(data)=='미용실' and text and re.search(r'(남자|여자|남성|여성) *것도 *얼마',text):
+            text=re.sub(r'것도(?= *얼마)','커트',text)
+            reason='시술명을 확인해 주세요.'
+        if sector(data)=='미용실' and text and '커트' in text:
+            text=re.sub(r'9분위(?= *있으면)','구분이',text)
+        if verify and text:
+            compact=re.sub(r'\s','',text)
+            if re.search('예외|승인|대신처리|바로처리|환불해|취소해',compact):
+                reason='처리 요청이라 먼저 확인할게요.'
+            elif len(compact.rstrip('.?!'))<2 or len(text)>160:
+                reason='질문 전체를 확인해 주세요.'
+            elif not reason:
+                # A second alignment probes for unstable words without sending audio away.
+                other=speech.listen(bytes(7040)+pcm,sector(data))
+                if sector(data)=='미용실' and other and '커트' in other:
+                    other=re.sub(r'9분위(?= *있으면)','구분이',other)
+                if critical_words(text)!=critical_words(other):
+                    reason='금액이나 조건이 다르게 들렸어요.'
+                elif re.sub(r'[\s.,?!]','',other)!=re.sub(r'[\s.,?!]','',text):
+                    reason='일부 단어가 다르게 들렸어요.'
     if not text:raise HTTPException(422,'말씀이 잘 들리지 않았어요. 다시 말해 주세요.')
     text=re.sub(r'(여행\s*요금|총\s*금액|이용\s*요금)에\s*(?=\d+(?:[.]\d+)?\s*(?:%|퍼센트))',r'\1의 ',text)
     text=re.sub(r'(여행|주차|이용)요금',r'\1 요금',text)
@@ -652,11 +743,15 @@ def recognize(data:dict):
         text=re.sub(r'수하물([를는])(?=\s*몇\s*(?:키로|킬로))',lambda m:'수하물'+('을' if m[1]=='를' else '은'),text)
         text=re.sub(r'예배(?=로\s*승인)','예외',text)
         text=re.sub(r'(여행|취소|환불|국내여행)\s*약권',r'\1 약관',text)
-        text=re.sub(r'여행의(?=\s*취소되)','여행이',text)
+        text=re.sub(r'^복\s*살(?=\s*때문에\s*여행[이에의]\s*취소되)','폭설',text)
+        text=re.sub(r'여행[의에](?=\s*취소되)','여행이',text)
+        text=re.sub(r'보험료가(?=\s*취소\s*수수료를\s*알려)','보험료와',text)
+        text=re.sub(r'여행자\s*보험류(?=가\s*포함|는?\s*얼마)','여행자 보험료',text)
         if re.search(r'(계약금|위약금)\s*(?:과|와|하고|이랑)\s*\1',text) and re.search('다른|달라|차이|비교',text):
             raise HTTPException(422,'비교할 두 금액 항목을 다시 말씀해 주세요.')
     if sector(data)=='여행사' and '수하물' in text:
         text=re.sub(r'몇\s*(?:키로|킬로)\s*(?:갈까)?까지','몇 킬로까지',text)
+    if verify and reason:return dict(text=text if len(text)<=160 else '',reason=reason)
     return dict(text=text[:500] if data.get('dictating') is True else text[:160])
 
 
@@ -675,6 +770,12 @@ def consult(p,docs,expected,q,rules=None,kind=None):
     kind=kind or p['sector']
     if rules is None:rules=p['rules']
     guarded=studio_questions.blocked(kind,q)
+    if kind=='미용실' and docs:
+        policy=next((d for d in docs if d.get('salon')),None)
+        if policy:
+            response=salon.respond(policy,q)
+            if response:return response
+            docs=[d for d in docs if not d.get('salon')]
     hit=None
     if docs and not guarded:
         if expected and expected.get('ref'):
@@ -682,7 +783,19 @@ def consult(p,docs,expected,q,rules=None,kind=None):
                 for fact in doc['facts']:
                     if fact.get('expected')==expected['ref'] and fact.get('variant') and studio_questions.key(fact['variant'])==studio_questions.key(q):
                         return dict(topic=fact['subject'],answer=fact['text'],source=doc['name']+' · '+fact['place'],review=False)
-        hit=studio_questions.resolve(expected,docs,p) if expected else studio_knowledge.lookup(docs,q)
+        if expected:
+            hit=studio_questions.resolve(expected,docs,p)
+            if hit['review'] and kind=='미용실' and not rules:
+                hit=studio_knowledge.policy_search.search(docs,q) or hit
+        else:
+            if kind!='병원' and not any(d.get('kind')=='보완' for d in docs):
+                hit=semantic_search.retrieve(docs,q,direct=True)
+            if not hit:
+                hit=studio_knowledge.lookup(docs,q)
+                if hit and kind not in ('미용실','병원') and not rules and not semantic_search.compatible(q,hit):
+                    hit=None
+    if not hit and not guarded and kind!='병원' and not expected:
+        hit=semantic_search.retrieve(docs,q)
     if hit:
         topic,a,source=hit['topic'],hit['answer'],hit['source']
         selected=not hit['review']
@@ -718,6 +831,8 @@ studio_simulation.install(sys.modules[__name__])
 from portal import studio_rehearsal
 studio_rehearsal.install(sys.modules[__name__])
 studio_service.install(sys.modules[__name__])
+salon.install(sys.modules[__name__])
+studio_lexicon.install(sys.modules[__name__])
 studio_operations.install(sys.modules[__name__])
 studio_performance.install(sys.modules[__name__])
 
@@ -726,30 +841,40 @@ studio_performance.install(sys.modules[__name__])
 def speak(request:Request,data:dict):
     q=field(data,'question',160)
     personal=data.get('personal') is True
+    if not personal and hasattr(speech,'public_demo'):
+        return speech.public_demo(data)
     if personal:
         with database() as db:
             uid,p=current(db,request)
             docs=studio_knowledge.sources(db,uid)
-            learned=studio_learning.read(db,uid,studio_learning.version(p,docs))
-            expected=studio_learning.route(q,studio_questions.load(db,uid),learned)
+            revision=studio_learning.version(p,docs)
+            scope=(uid,digest(request.cookies[COOKIE]),revision)
+            query=dialogue.expand(q,dialogue.previous(scope,data.get('context')))
+            learned=studio_learning.read(db,uid,revision)
+            expected=studio_learning.route(query,studio_questions.load(db,uid),learned)
         kind=p['sector']
         rules=p['rules']
     else:
         kind=sector(data)
         rules=[[topic+' · '+sample,answer] for topic,sample,answer in EXAMPLES[kind][1]]
         p=dict(voice='F1',speed=1.0)
-    result=consult(p,docs if personal else [],expected if personal else None,q,rules,kind)
+    result=consult(p,docs if personal else [],expected if personal else None,query if personal else q,rules,kind)
     topic,a,source=result['topic'],result['answer'],result['source']
     selected=not result['review']
     if not personal:source=''
     audio=''
-    text_only=personal and data.get('chat') is True
-    if not text_only:
+    extra={}
+    if personal and hasattr(speech,'personal_reply'):
+        a,audio,extra=speech.personal_reply(query,dict(result,devStyle=p.get('devStyle',{})),p['voice'],p['speed'],data.get('chat') is not True)
+    elif not personal or data.get('chat') is not True:
         with engine():audio=speech.audio(a,p['voice'],p['speed'])
     if personal:
         with database(True) as db:
             if current(db,request)[0]!=uid:raise HTTPException(401)
+            studio_lexicon.record(db,uid,p['sector'],digest(request.cookies[COOKIE]),data.get('reviewId'),q,now())
             studio_conversion.mark(db,uid,'test',now())
             trial=db.execute('INSERT INTO trials(uid,created,question,answer,topic,review) VALUES(?,?,?,?,?,?)',
                        (uid,now(),q,a,topic,int(not selected)))
-    return dict(id=trial.lastrowid if personal else None,answer=a,source=source,topic=topic.split(' · ')[0],audio=audio,review=not selected)
+    context=secrets.token_urlsafe(24) if personal else ''
+    if personal:dialogue.remember(scope,context,result)
+    return dict(context=context,id=trial.lastrowid if personal else None,answer=a,source=source,topic=topic.split(' · ')[0],audio=audio,review=not selected,**extra)

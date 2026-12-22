@@ -27,7 +27,7 @@ export function assistantPanel(){
   past.textContent=open?'이전 대화 접기':'이전 대화 '+(log.children.length-1)+'건 보기'
   log.scrollTop=0
  }
- const starters=['매출과 영업이익이 왜 변했어?','광고비 100만 원 더 쓰면?','어떻게 개선할까?','개선 업무 성과는?']
+ const starters=['매출과 영업이익이 왜 변했어?','광고비 100만 원 더 쓰면?','어떻게 개선할까?','개선 업무 성과는?','매출 회복 방법 추천해 줘','예상 매출 회복액은?']
  let context={},busy=false,listening=false
  const voice=voiceController(panel,()=>form.requestSubmit(),()=>busy||listening)
  const watcher=watchPanel(panel,voice,item=>{context={risk:item.kind,month:item.month}})

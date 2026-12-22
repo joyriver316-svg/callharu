@@ -4,9 +4,13 @@ function result(d,comparison,ask,base){
   return `<div>${kind}<b>${part.filter(r=>!r.reason).length} / ${part.length}</b></div>`
  }).join('')
  const sound=(name,audio)=>audio?`<label>${name}<audio preload="none" controls src="data:audio/wav;base64,${audio}"></audio></label>`:''
- return `<div class="between"><b class="${d.fixes.length?'needs':''}">${d.verdict}</b><small>통과 ${d.rows.length-d.failed}/${d.rows.length} · 음성 ${d.rows.filter(r=>r.input).length}건</small></div>
+ return `<div class="between"><b class="${d.fixes.length?'needs':''}">${d.verdict}</b><small>통과 ${d.rows.length-d.failed}/${d.rows.length} · 음성 ${d.rows.filter(r=>r.input).length}건 · 재확인 ${d.rows.filter(r=>r.confirmation).length}건</small></div>
  ${d.verdict==='개통 가능'?'<button type="button" data-view="개통 관리" class="primary">운영 설정 · 개통 관리 →</button>':''}
  ${comparison}<div class="rhStats">${metrics}</div>${ask}
+ ${d.rows.filter(r=>r.input&&r.reason?.includes('인식')).map(r=>`<section class="rhMismatch">
+ <strong>질문과 음성 인식 결과가 달라요</strong><p>질문 · ${esc(r.question)}</p>
+ <p>인식 · ${esc(r.heard||r.unconfirmed||'인식 실패')}</p>${sound('질문 듣기',r.input)}
+ <small>발음을 확인하고 새 리허설을 시작하세요. 같은 문제가 반복되면 음성 인식 사전을 점검하세요.</small></section>`).join('')}
  ${d.fixes.length?`<details ${ask?"":"open"}><summary>보완할 항목 ${d.fixes.length}개</summary>
  <div class="rhFixes">${d.fixes.map(([k,v])=>`<p><strong>${esc(k)}</strong> · ${esc(v)}</p>`).join('')}</div>
  <button type="button" class="rhEdit">정책 점검으로 이동 ↑</button></details>`:''}
@@ -14,6 +18,9 @@ function result(d,comparison,ask,base){
  ${d.rows.map((r,i)=>`<details><summary><span class="${r.reason?'needs':''}">${r.reason?'확인':'통과'}</span> ${r.kind} · ${esc(r.topic)}${r.input?' · 음성':''}</summary>
  ${r.reason?`<p class="needs">${esc(r.reason)}</p>`:''}
  <p>고객 · ${esc(r.question)}</p>
+ ${r.confirmation?`<div class="rhReview"><b>${r.confirmed?'고객 AI 확인 완료':'재확인 실패 · 답변 보류'}</b>
+ <p>최초 인식 · ${esc(r.initial||'인식 실패')}</p>
+ ${sound('확인 안내',r.promptAudio)}${sound('다시 말한 질문',r.repeat)}</div>`:''}
  ${r.input?`<small>인식 · ${esc(r.heard||'실패')}</small>`:''}
  ${base?`<p>최초 · ${esc(base.rows[i].answer||'응답 없음')}</p>${sound('최초 답변',base.rows[i].output)}`:''}
  <p>상담 · ${esc(r.answer||'응답 없음')}</p>
@@ -27,6 +34,12 @@ export function mount(panel,lock,{listen,rebuild,retry}){
  <div class="rhOutput" role="status"></div>
  <details><summary>개통 판단 기준</summary><p>업종별 대표 질문과 문서 점검에 빠진 정책이 없고, 일반 문의와 재문의는 근거 문구와 일치하며 예외 승인은 담당자 확인으로 넘겨야 합니다. 음성은 유형별 1건씩 시험합니다. 표현 차이도 확인 대상으로 잡힐 수 있습니다. 모의 결과이며 실제 회선은 연결되지 않습니다.</p></details>`
  const button=panel.querySelector('button'),voice=panel.querySelector('input'),out=panel.querySelector('.rhOutput')
+ const offline=document.documentElement.dataset.voice==='off'
+ if(offline){
+  voice.checked=false;voice.disabled=true
+  voice.closest('label').append(' · 서버 연결 필요')
+  button.textContent='글로 리허설 시작'
+ }
  voice.onchange=()=>{out.replaceChildren();button.textContent='리허설 시작'}
  const total=d=>d.rows.length-d.failed
  function compare(old,d){
@@ -102,10 +115,10 @@ export function mount(panel,lock,{listen,rebuild,retry}){
     again.onclick=()=>run(prev)
     out.append(again)
    }
-  }finally{lock(false);button.disabled=voice.disabled=false;button.textContent='새 리허설'}
+  }finally{lock(false);button.disabled=false;voice.disabled=offline;button.textContent='새 리허설'}
  }
  button.onclick=()=>run(null)
- if(retry){
+ if(retry&&!(offline&&retry.plan.voice)){
   voice.checked=retry.plan.voice
   panel.scrollIntoView({block:'center'})
   run(retry)

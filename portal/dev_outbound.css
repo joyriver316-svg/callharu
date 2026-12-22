@@ -1,0 +1,46 @@
+.ob .ddIntro svg,.obChoices svg{flex:none}
+.ob .ddIntro{background:linear-gradient(112deg,#e5eeff,#e4f6fa)}
+.ob .ddIntro h2{letter-spacing:-.04em}
+.obGrid{grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr)}
+.ob fieldset{border:0;margin:0;padding:0;display:grid;gap:12px;min-width:0}
+.ob fieldset:disabled button,.ob fieldset:disabled select{opacity:1;cursor:default}
+.ob .obChoices{display:grid;gap:8px}
+.obChoices button{justify-content:start;text-align:left;gap:13px;min-width:0;padding:13px}
+.obChoices button[aria-pressed=true]{color:#1650c2;border-color:#6f9bef;background:#eef4ff}
+.obChoices svg{width:24px;height:24px;margin:0 3px}
+.obChoices small{display:block;font-weight:450;margin-top:3px}
+.obPhone{align-self:stretch;grid-template-rows:auto minmax(160px,1fr) auto auto auto}
+#obThread{display:flex;flex-direction:column;gap:12px;background:#f5f8fd;border-radius:16px;padding:16px;min-height:250px;max-height:420px;overflow:auto}
+.obReady{display:grid;gap:10px;text-align:center;justify-items:center;margin:auto}
+.obReady svg{width:58px;height:58px;padding:16px;background:#deebff;color:#2458cd;border-radius:20px}
+.obReady b{font-size:19px}
+.obLine{align-self:flex-start;max-width:88%;width:fit-content}
+.obLine p{margin:3px 0 0;background:white;padding:11px 14px;border:1px solid #e4ebf7;border-radius:4px 16px 16px;white-space:pre-line}
+.obRight{align-self:flex-end;margin-left:auto;text-align:right}
+.obRight p{background:#2458db;border:0;color:white;border-radius:16px 4px 16px 16px;text-align:left}
+#obResult{font-size:14px;color:#415574}
+#obResult .ddSuccess{padding:14px}
+#obActions{display:flex;flex-wrap:wrap;gap:7px}
+#obActions button{font-size:13px;padding:8px 12px;min-height:36px}
+#obError,.ob .obOver{color:#a13920}
+#obError:empty,#obResult:empty,#obActions:empty{display:none}
+#obHistory details{border-top:1px solid var(--line);padding:12px 0}
+#obHistory summary{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;flex-wrap:wrap}
+#obHistory summary:before{content:'＋';color:#2159eb}
+#obHistory details[open] summary:before{content:'−'}
+#obHistory summary small{margin-left:auto}
+#obHistory details .obLine{margin-top:10px}
+.obTriple{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.obUnit{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px;color:#516582}
+.obUnit input{flex:1;font-variant-numeric:tabular-nums}
+.obModel{border:1px solid var(--line);padding:18px;display:grid;gap:10px;border-radius:16px;min-width:0}
+.obModel:has(:checked){background:#f0f6ff;border-color:#5b8cec}
+.obModel label:first-child{display:flex;align-items:center;gap:9px;cursor:pointer;color:#516582;font-weight:500}
+.obModel label:first-child b{display:block;font-size:18px;color:#122643}
+.obModel input[type=radio]{width:18px;height:18px;min-height:0;accent-color:#1f59ed}
+.obModel output{font-size:20px;font-weight:750;color:#163a75}
+.obMeter{background:#dce7fa;border-radius:20px;overflow:hidden}
+.obMeter i{display:block;background:#85a4de;height:7px;border-radius:20px}
+.obModel:has(:checked) i{background:#2458db}
+#obPlan [type=submit]{justify-self:end}
+@media(max-width:840px){.obGrid,.obTriple{grid-template-columns:minmax(0,1fr)}.obTriple{gap:9px}#obHistory summary small{margin:0}.obModel{padding:14px}.obPhone{scroll-margin-top:68px}.ob .ddIntro button{font-size:14px}}

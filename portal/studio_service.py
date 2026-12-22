@@ -107,14 +107,18 @@ def serve(portal,data):
         cfg=json.loads(row['config'])
         docs,rules,version=state(portal,db,uid,p)
         items=sq.load(db,uid)
+        terms=portal.studio_lexicon.active(db,uid,p["sector"]) if "pcm" in data else ()
     active=bool(row['running'] and row['verified']==version)
     opened=active and is_open(cfg,portal.now())
     if data.get('info') is True:return dict(shop=p['shop'],active=active,opened=opened)
     if not active:raise HTTPException(409,'현재 상담이 일시정지되었습니다.')
     if 'pcm' in data:
-        raw=portal.recognize(dict(pcm=data['pcm'],sector=p['sector']))['text']
-        q=learn.correct(raw,rules)
+        heard=portal.voice_question(p,rules,data['pcm'],terms)
+        if heard.get('confirm'):return portal.studio_lexicon.issue(uid,p['sector'],portal.digest(token),data['pcm'],heard)
+        q=heard['text']
     else:q=portal.field(data,'question',160)
+    from portal import dialogue
+    scope=('service',uid,version)
     consulted=False
     reason=''
     if not opened:
@@ -125,10 +129,17 @@ def serve(portal,data):
         answer=''
         if not reason:
             consulted=True
-            hit=portal.consult(p,docs,learn.route(q,items,rules),q)
+            query=dialogue.expand(q,dialogue.previous(scope,data.get('conversation')))
+            hit=portal.consult(p,docs,learn.route(query,items,rules),query)
             answer=hit['answer']
             reason=handoff(cfg,p['sector'],q,hit['review'])
-    if reason:answer=('' if opened else answer+' ')+'담당자에게 문의를 남겼습니다. 이 창에서 답변을 확인해 주세요.'
+    if p['sector']=='미용실' and any(d.get('salon') for d in docs) and not (data.get('pcm') and not opened):
+        from portal import salon
+        safety=salon.respond(next(d for d in docs if d.get('salon')),q)
+        if safety and safety['topic']=='긴급 확인':
+            reason='긴급 확인'
+            answer=safety['answer']
+    if reason:answer=('' if opened and reason!='긴급 확인' else answer+' ')+'담당자에게 문의를 남겼습니다. 이 창에서 답변을 확인해 주세요.'
     audio=''
     if data.get('voice') is True:
         with portal.engine():audio=portal.speech.audio(answer,p['voice'],p['speed'])
@@ -140,6 +151,8 @@ def serve(portal,data):
                 or opened!=is_open(cfg,portal.now())):
             raise HTTPException(409,'상담 상태가 변경됐습니다. 다시 문의해 주세요.')
         now=portal.now()
+        if 'pcm' not in data:
+            portal.studio_lexicon.record(db,uid,p['sector'],portal.digest(token),data.get('reviewId'),q,now)
         outcome='transfer' if reason else 'away' if not opened else 'review' if hit['review'] else 'ai'
         portal.studio_performance.record(db,uid,now,p['sector'],q,reason,outcome)
         previous=data.get('conversation')
@@ -156,6 +169,7 @@ def serve(portal,data):
             receipt=secrets.token_urlsafe(32)
             db.execute('INSERT INTO studio_requests(uid,created,receipt,reason,question) VALUES(?,?,?,?,?)',
                        (uid,now,portal.digest(receipt),reason,q))
+    if outcome=='ai':dialogue.remember(scope,conversation,hit)
     return dict(question=q,answer=answer,receipt=receipt,audio=audio,opened=opened,
                 conversation=conversation,canResolve=outcome=='ai')
 

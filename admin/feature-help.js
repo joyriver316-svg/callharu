@@ -69,7 +69,7 @@
  button.cg-why,#supervisor button.cg-why{
   position:relative;display:inline-grid;place-items:center;vertical-align:middle;box-sizing:border-box;
   flex:0 0 18px;width:18px;height:18px;min-width:18px;min-height:18px;padding:0;margin:0 0 2px 6px;
-  font:600 12px/1 Arial,sans-serif;letter-spacing:0;color:#50698a;background:transparent;
+  font:600 12px/1 Pretendard,sans-serif;letter-spacing:0;color:#50698a;background:transparent;
   border:1.25px solid #a6b8cf;border-radius:50%;cursor:pointer;box-shadow:none;
  }
  button.cg-why::after{content:"";position:absolute;inset:-4px;border-radius:50%}

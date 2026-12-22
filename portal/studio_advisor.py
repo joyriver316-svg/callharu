@@ -228,7 +228,7 @@ def ask(portal,data):
     q=re.sub(r'\s','',q)
     if context.get('budget') and re.search('그광고비|아까금액|그예산|아까광고|아까그금액',q):
         prior='ads'
-    if re.search('개선업무|개선작업|실행한업무|실행성과|남은업무',q):
+    if re.search('예측오차|예상이탈률|이탈률.*(?:예상|예측|얼마나줄)|매출.*얼마나회복|개선업무|개선작업|실행한업무|실행성과|남은업무|매출회복|이탈(?:률)?(?:방지|개선).*(?:효과|방법|추천|우선|좋았)|(?:매출|이탈).*(?:좋았|방법추천)|효과가좋았던',q):
         from datetime import datetime
         from portal import studio_watch
         with portal.database() as db:
@@ -251,7 +251,7 @@ def ask(portal,data):
             advice={'sales':'결제 실패와 해지를 구분하고 기존 고객의 요금제 변경 기록을 대조하세요.',
                     'churn':'이탈 고객의 최근 문의와 응답 품질을 확인하고, 같은 불편을 겪는 고객에게 먼저 해결책을 안내하세요.',
                     'ads':'광고 채널마다 집행액을 유료 전환 수로 나눠 보세요. 전환이 늦은 고객을 반영한 뒤 목표 단가를 넘긴 채널부터 조정하세요.'}
-            return dict(text=item['reason']+' '+advice[risk],details=[status['checked']+' 점검',item['action']],
+            return dict(text=item['reason']+' '+(item['action'] if item.get('evidence') else advice[risk]),details=[status['checked']+' 점검',item['action']],
                         month=item['month'],context=dict(risk=risk,month=item['month']),
                         follow=['매출 변화 원인은?','이탈률은?','광고비 50만 원 더 쓰면?'])
         if risk=='ads':
@@ -277,6 +277,10 @@ def transcribe(portal,data):
     text=re.sub(r'영업\s*이익','영업이익',heard)
     text=re.sub(r'이탈(?:율|리(?=를|가|는))','이탈률',text)
     text=re.sub(r'전환(?:률|리(?=를|가|는))','전환율',text)
+    text=re.sub(r'추천해조(?=[?.! ]*$)','추천해 줘',text)
+    text=re.sub(r'이탈리(?=\s*(개선|감소|증가|하락|상승))','이탈률',text)
+    text=re.sub(r'((?:매출\s*회복과|고객)\s*)이탈리아(?=\s*개선)',r'\1이탈률',text)
+    text=re.sub(r'개선\s*업무에(?=\s*예측\s*오차)','개선 업무의',text)
     text=text.replace('이탈률를','이탈률을').replace('전환율를','전환율을')
     text=re.sub(r'광고\s*비','광고비',text)
     if not text:raise HTTPException(422,'질문을 다시 말씀해 주세요.')

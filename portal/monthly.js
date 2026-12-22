@@ -29,7 +29,10 @@ export async function mount(page,period=location.hash.match(/^#monthly\/(\d{4}-\
     ${a.tab==='상담 규정'&&a.topic!=='기타'?'<button class="primary" data-draft="'+i+'">효과 시뮬레이션</button>':'<button data-view="'+a.tab+'">'+a.tab+' →</button>'}</div>`).join('')||'<p>보완 항목이 없습니다. 진행 중인 달도 선택할 수 있습니다.</p>'}</div>
   <small>상담 품질은 고객이 해결을 확인한 ${m.solved}건을 전체 상담으로 나눈 비율입니다. 불만은 불만 접수로 분류된 질문만 셉니다. ${d.profit?'':'절감액은 현재 시급 '+format(m.wage)+'원과 건당 '+m.minutes+'분을 적용한 추정치입니다.'}</small>
   <details><summary>월간 발송 이력</summary>${d.runs.map(r=>`<p>${esc(r.period)} · ${channels[r.kind.slice(6)]} · ${esc(r.state)} · ${esc(r.detail)}</p>`).join('')||'<p>아직 발송 이력이 없습니다.</p>'}</details></section>`
- if(location.hash.startsWith('#monthly'))history.replaceState(null,'',location.pathname)
+ ownerTitle('월간 경영 리포트 · '+d.period)
+ const address='/app#monthly/'+d.period
+ if(location.hash.startsWith('#monthly'))history.replaceState(null,'',address)
+ else history.pushState(null,'',address)
  $('costEdit').onclick=()=>editCosts(d,()=>mount(page,d.period))
  $('ccReload').onclick=()=>mount(page,d.period)
  $('mrPeriod').onchange=e=>mount(page,e.target.value)
@@ -60,7 +63,7 @@ export async function mount(page,period=location.hash.match(/^#monthly\/(\d{4}-\
   }catch(e){toast(e.message)}finally{btn.disabled=false;btn.textContent='효과 시뮬레이션'}
  })
 }
-function configure(s,reload,offline){
+export function configure(s,reload,offline){
  show('월간 리포트 수신 설정',`<form id="mrForm" class="stack">
  ${offline?'<strong>로컬 환경에서는 외부 인증과 발송이 중지됩니다.</strong>':''}<small>주간 리포트와 별도로 매월 1일 오전 9시에 지난달 실적을 발송합니다. 수신을 중지하려면 주소를 지우고 저장하세요.</small>
  ${Object.entries(channels).map(([k,name])=>`<div><label>${name}</label><div class="verify"><input name="${k}" aria-label="${name}" value="${esc(s[k])}" placeholder="${k==='email'?'이메일 주소':'휴대폰 번호'}"><button type="button" data-verify="${k}">인증번호 받기</button></div>

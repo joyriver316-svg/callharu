@@ -1,10 +1,16 @@
 const actions={policy:'정책 입력',test:'질문해 보기',rehearse:'리허설 보기',launch:'개통 설정',share:'상담 링크 보기',usage:'요금제 비교'}
 const channels={email:'이메일',kakao:'카카오톡'}
 function advance(g,tab){
+ if(me.profile.sector==='미용실'&&g.action==='policy'){
+  const box=document.querySelector('.salonBox')
+  if(box)box.scrollIntoView({block:'start'})
+  else business('미용실 간편 설정')
+  return
+ }
  if(g.action==='usage')return business('요금제·사용량')
  const service=['launch','share'].includes(g.action)
  const page=service?'개통 관리':'홈'
- if(tab!==page)business(page)
+ if(tab!==page||(!service&&!$('studio')))business(service?page:g.action==='rehearse'?'개통 전 리허설':'상담 테스트')
  const target=$(service?'serviceForm':g.action==='policy'?'knowledgeForm':g.action==='test'?'question':'rehearsal')
  if(!target)return
  if(g.action==='test'){
@@ -26,9 +32,9 @@ export function mount(bar,tab){
    bar.hidden=!tip&&!g&&!on&&!d.runs.length
    if(bar.hidden)return
    bar.innerHTML=`<div class="trialStrip">
-    <div>${g?`<div class="trialPath">${['정책 등록','상담 테스트','서비스 개통','유료 전환'].map((name,i)=>`<span class="${i+1===g.stage?'now':''}">${i+1<g.stage?'✓':i+1} ${name}</span>`).join('')}</div>
+    <div>${g?`<small>서비스 이용 절차</small><div class="trialPath">${['정책 등록','상담 테스트','서비스 개통','유료 전환'].map((name,i)=>`<span class="${i+1===g.stage?'now':''}">${i+1<g.stage?'✓':i+1} ${name}</span>`).join('')}</div>
     <strong>${esc(g.title)}</strong><small>${esc(g.body)}</small>`:'체험 진행 안내가 중지되었습니다.'}</div>
-    <div class="trialButtons"><button data-alert>체험 알림${on?' · 켜짐':''}</button>${g?`<button class="primary" data-next>${actions[g.action]} →</button>`:''}</div></div>`
+    <div class="trialButtons"><button data-alert>체험 알림${on?' · 켜짐':''}</button>${g?`<button class="primary" data-next>${g.action==='policy'&&me.profile.sector==='미용실'?'매장 정보 등록':actions[g.action]} →</button>`:''}</div></div>`
    if(tip){
     if(!g&&!on&&!d.runs.length)bar.replaceChildren()
     bar.insertAdjacentHTML('afterbegin',`<div class="rtOwner"><div><b>추천 점검 · ${esc(tip.reason)}</b>${esc(tip.text)}</div><button data-tip>${esc(tip.page==='홈'?'리허설 보기':tip.page)} →</button></div>`)
