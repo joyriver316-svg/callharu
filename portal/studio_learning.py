@@ -63,7 +63,12 @@ def propose(item,reference,text,heard,items,docs):
     if meaning(item,text)!=item['aspect']:return
     raw,clean=key(heard),key(text)
     patch=''
-    if raw!=clean and meaning(item,heard)!=item['aspect']:
+    # Only learn a homophone when the rest of the synthetic prompt matches exactly.
+    if raw!=clean and sq.intent(heard)=='안내' and any(
+        wrong in raw and raw.replace(wrong,right,1)==clean
+        for wrong,right in (('이야기필수','예약이필수'),('이용요가','이용료가'),('이용뇨가','이용료가'))):
+        patch=text
+    elif raw!=clean and meaning(item,heard)!=item['aspect']:
         # Don't infer absent policy conditions or change named subjects.
         if sq.intent(heard)!='안내' or len(raw)<7:return
         diff=SequenceMatcher(None,raw,clean,autojunk=False)
@@ -81,7 +86,7 @@ def propose(item,reference,text,heard,items,docs):
 
 
 def correct(text,rules):
-    matches={r['patch'] for r in rules if r['patch'] and key(r['heard'])==key(text)}
+    matches={r['patch'] for r in rules if not r.get('disabled') and r['patch'] and key(r['heard'])==key(text)}
     return next(iter(matches)) if len(matches)==1 and not RISK.search(text) else text
 
 
@@ -91,6 +96,7 @@ def route(q,items,rules):
     by_ref={i['ref']:i for i in items}
     hits=set()
     for r in rules:
+        if r.get('disabled'):continue
         item=by_ref.get(r['ref'])
         if not item or not eligible(item,q):continue
         exact=key(q)==key(r['patch'] or r['heard'])

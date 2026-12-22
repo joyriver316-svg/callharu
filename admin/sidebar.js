@@ -2,8 +2,13 @@
  const css=document.createElement('style')
  css.textContent=`
  body.cg-shell{--rail:224px;padding-left:var(--rail)}
- .cg-shell main{container-type:inline-size;min-width:0}
- .cg-side,.cg-launch,.cg-veil{font:15px/1.45 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;box-sizing:border-box}
+ .cg-shell main{container-type:inline-size;min-width:0;margin-block:16px 32px}
+ .cg-shell main h1{font-size:23px;letter-spacing:-.045em}
+ .cg-shell main .card{border-radius:12px;padding:16px;border-color:#dfe6f0}
+ .cg-shell main .layout{gap:12px;margin-block:12px}
+ .cg-shell main #loginBox{padding:16px;margin:4vh auto}
+ @media(max-width:640px){.cg-shell main .card{padding:12px}.cg-shell main h1{font-size:21px}}
+ .cg-side,.cg-launch,.cg-veil{font:15px/1.45 Pretendard,"Pretendard Variable","Malgun Gothic",sans-serif;box-sizing:border-box}
  .cg-side{position:fixed;z-index:90;inset:0 auto 0 0;width:var(--rail);background:white;border-right:1px solid #dae3ef;padding:14px 10px 10px;gap:0;display:flex;flex-direction:column;overflow:auto;color:#162d4e}
  .cg-side .cg-brand{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 4px 10px 8px;border-bottom:1px solid #e3eaf3;margin-bottom:3px;font-size:20px;letter-spacing:-.7px;font-weight:800;white-space:nowrap}
  .cg-side .cg-brand a.cg-home{display:inline;min-height:0;padding:0;margin:0;background:none;color:inherit;font:inherit;letter-spacing:inherit}

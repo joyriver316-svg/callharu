@@ -248,14 +248,20 @@ class Accounts(unittest.TestCase):
     def test_public_host(self):
         host="answerly.test"
         def call(path,data=None,origin="https://"+host,name=host):
-            req=Request(self.url+path,None if data is None else json.dumps(data).encode(),
-                        {"Host":name,"Content-Type":"application/json","X-CG-Policy":"1","Origin":origin})
+            # urllib forces Connection: close. On Windows an early 403 can reset
+            # the socket while the POST body is still being sent. Use HTTP/1.1
+            # keep-alive and consume the full response before closing it.
+            from http.client import HTTPConnection
+            conn=HTTPConnection(self.url.removeprefix("http://"),timeout=12)
             try:
-                r=urlopen(req,timeout=12)
-            except HTTPError as err:
-                r=err
-            with r:
-                return r.status,r.headers.get("set-cookie") or ""
+                conn.request("GET" if data is None else "POST",path,
+                             body=None if data is None else json.dumps(data).encode(),
+                             headers={"Host":name,"Content-Type":"application/json","X-CG-Policy":"1","Origin":origin})
+                with conn.getresponse() as r:
+                    r.read()
+                    return r.status,r.headers.get("set-cookie") or ""
+            finally:
+                conn.close()
         who=dict(login="owner",name="Owner",password="correct horse battery")
         self.assertEqual(call("/policy-auth/status")[0],403)  # no public address unless configured
         with patch.dict("os.environ",{"CG_PUBLIC_HOST":host}):

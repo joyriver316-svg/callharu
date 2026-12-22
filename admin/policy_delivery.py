@@ -168,7 +168,7 @@ def kakao(address,code,event,cfg=None,*,receipt=False,schedule=None):
         options["variables"]={"#{상태}":event,"#{관리번호}":code,"#{상담일시}":schedule[0],"#{일정링크}":schedule[1]}
     elif receipt:
         options["variables"]={"#{안내문구}":event,"#{접수번호}":code}
-    elif event=="비밀번호 재설정":
+    elif event in ("비밀번호 재설정","리포트 수신 인증"):
         options["variables"]={"#{인증번호}":code}
     body=json.dumps({"messages":[dict(to=address,type="ATA",kakaoOptions=options)]}).encode()
     conn=http.client.HTTPSConnection("api.solapi.com",timeout=10)

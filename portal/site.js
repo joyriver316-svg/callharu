@@ -95,9 +95,15 @@ function demo(personal=false){
  <span class="note">마이크를 다시 누르면 인식합니다 · 최대 12초 · 음성 원본 미저장</span>
  <span class="note">${personal?'질문과 답변은 30일간 저장됩니다.':'가상 매장 규정으로 답합니다.'} 개인정보는 입력하지 마세요.</span></div>`
 }
-async function capture(done,fail,control=$('mic')){
+async function capture(done,fail,control=$('mic'),dictation=false){
  if(!navigator.mediaDevices?.getUserMedia)throw Error('마이크는 HTTPS 또는 이 PC의 로컬 주소에서 사용할 수 있어요.')
- const ctx=new AudioContext(),stream=await navigator.mediaDevices.getUserMedia({audio:true}).catch(e=>{ctx.close();throw Error('마이크 사용 권한을 확인해 주세요.')})
+ // Match the recognition API's 16 kHz input for owner dictation. Avoid
+ // filtering soft syllables twice in browser and server preprocessing.
+ let ctx
+ try{ctx=dictation?new AudioContext({sampleRate:16000}):new AudioContext()}
+ catch{ctx=new AudioContext()}
+ const audio=dictation?{autoGainControl:false,noiseSuppression:false,echoCancellation:false}:true
+ const stream=await navigator.mediaDevices.getUserMedia({audio}).catch(e=>{ctx.close();throw Error('마이크 사용 권한을 확인해 주세요.')})
  if(!control?.isConnected){stream.getTracks().forEach(t=>t.stop());ctx.close();return}
  const source=ctx.createMediaStreamSource(stream),proc=ctx.createScriptProcessor(4096,1,1),chunks=[]
  proc.onaudioprocess=e=>chunks.push(e.inputBuffer.getChannelData(0).slice())

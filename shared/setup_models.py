@@ -1,3 +1,8 @@
+import sys
+
+if sys.platform == "win32":
+    raise RuntimeError("Model installation and inference are server-only. Use Answerly-start.cmd.")
+
 from pathlib import Path
 import argparse
 import sentencepiece

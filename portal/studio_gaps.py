@@ -78,8 +78,8 @@ def inspect(profile,docs):
     return dict(total=len(topics),items=missing)
 
 
-def prioritize(portal,profile,docs):
-    report=inspect(profile,docs)
+def prioritize(portal,profile,docs,report=None):
+    if report is None:report=inspect(profile,docs)
     items=report['items']
     report['model']=False
     if len(items)<2 or not (docs or profile['rules']):return report
@@ -98,12 +98,54 @@ def prioritize(portal,profile,docs):
     return report
 
 
-def supplement(profile,docs,topic,answer,method):
+def supplement(profile,docs,topic,answer,method,report=None):
     if topic not in SECTORS[profile['sector']]:raise HTTPException(422,'업종에 맞는 질문을 선택하세요.')
-    if not any(x['topic']==topic for x in inspect(profile,docs)['items']):
+    if report is not None and not sufficient(topic,answer):
+        raise HTTPException(422,'구체적인 조건을 알려 주세요. '+TOPICS[topic][1])
+    if not any(x['topic']==topic and not x.get('existing') for x in (report or inspect(profile,docs))['items']):
         raise HTTPException(409,'이미 보완한 항목입니다. 새로고침해 주세요.')
     if len(key(answer))<2 or key(answer) in ('몰라요','모름','미정','아니요','모르겠어요','아직미정') or answer.endswith('?'):
         raise HTTPException(422,'고객에게 안내할 구체적인 내용을 입력해 주세요.')
     predicate,question,_,_=TOPICS[topic]
     return dict(guide=topic,subject=topic,predicate=predicate,object=answer,aliases=phrases(topic)[1:],
                 text=answer,place=method+' 답변',question=question)
+
+# Validate a concrete answer, not just a topic mention or the presence of a guide.
+def sufficient(topic,answer):
+    value=re.sub(r'\s','',answer)
+    if not value or value.endswith('?') or re.search(
+            '모르겠|모릅니다|미정|추후공지|별도문의|확인필요|확인이필요|확인중|아직몰라|나중에|답변보류',value):
+        return False
+    if topic in ('계약금','커트 가격','수강료','기본 요금','추가 요금','주차'):
+        return bool(re.search(r'무료|무상|없|불가|안됩니다|받지않|[0-9일이삼사오육칠팔구십백천만](원|%|퍼센트|프로)|전액',value))
+    if topic in ('영업시간','체크인','체크아웃','마지막 주문','수업 시간'):
+        return bool(re.search(r'\d+시|\d+:\d+|[한두세네섯곱덟홉열]시|상시|종일|정오|자정',value))
+    if topic=='잔금':
+        return bool(re.search(r'\d+시|\d+:\d+|전날|전일|당일|[0-9일주개월]전|이내|출발전|예약시|계약시|잔금(은|이)?없|[0-9]일까지',value))
+    return bool(re.search(TOPICS[topic][3],value))
+
+
+def audit(portal,profile,docs,items,learned):
+    from portal import studio_learning as learning
+    topics=SECTORS[profile['sector']]
+    missing={x['topic']:x for x in inspect(profile,docs)['items']}
+    passed=[]
+    gaps=[]
+    for topic in topics:
+        question=TOPICS[topic][1]
+        probe=topic+'에 대해 알려 주세요.'
+        target=learning.route(probe,items,learned)
+        # Restrict the fallback to the same deterministic match used by live chat.
+        exact=portal.matched_rule(profile['sector'],profile['rules'],probe)
+        result=portal.consult(profile,docs,target,probe,rules=[])
+        if exact and not result['source'] and not target:
+            result=dict(topic=exact[0],answer=exact[1],review=False,source='상담 규정 · '+exact[0])
+        if (not result['review'] and result['source'] and sufficient(topic,result['answer'])
+                and any(t in key(result['topic']+result['answer']) for t in phrases(topic))):
+            passed.append(dict(topic=topic,answer=result['answer'],source=result['source']))
+            continue
+        row=missing.get(topic,dict(topic=topic,question=question,partial=True))
+        row['existing']=any(f.get('guide')==topic for d in docs for f in d['facts'])
+        gaps.append(row)
+    gaps.sort(key=lambda x:not x['partial'])
+    return dict(total=len(topics),items=gaps,passed=passed)

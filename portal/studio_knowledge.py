@@ -1,7 +1,7 @@
 """Customer-owned, source-linked facts for the Answerly studio."""
 import base64
-from portal import studio_gaps
-from portal import studio_questions
+from portal import studio_gaps, policy_search
+from portal import studio_questions, salon
 import sys
 import json
 import re
@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from fastapi import HTTPException, Request
 from admin.policy_ontology import PolicyOntology, key
 
-SCHEMA="""
+SCHEMA=salon.SCHEMA+"""
 CREATE TABLE IF NOT EXISTS studio_sources(
  id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER NOT NULL,name TEXT,kind TEXT,created INTEGER,facts TEXT);
 CREATE INDEX IF NOT EXISTS studio_owner ON studio_sources(uid,id);
@@ -40,7 +40,7 @@ def split_rows(rows):
 
 
 def build(rows):
-    parts=list(split_rows(rows))
+    parts=[r for r in split_rows(rows) if not policy_search.metadata(r["text"])]
     if not parts or len(parts)>2000:raise HTTPException(422,'내용을 확인하세요. 자료당 최대 2,000문장입니다.')
     chunks=[SimpleNamespace(id=i,text=r['text'],label=r['place'],page=None) for i,r in enumerate(parts)]
     graph=PolicyOntology(chunks,generic=True)
@@ -91,16 +91,37 @@ def sources(db,uid):
     result=[]
     for row in db.execute('SELECT id,name,kind,created,facts FROM studio_sources WHERE uid=? ORDER BY id DESC',(uid,)):
         result.append(dict(row,facts=json.loads(row['facts'])))
+    policy=salon.active(db,uid)
+    if policy:result.append(policy)
     return result
 
 
+def display_sources(db,uid):
+    docs=sources(db,uid)
+    for doc in docs:
+        if doc.get('salon') or doc['kind']=='보완':continue
+        doc['facts']=[f for f in doc['facts'] if not policy_search.metadata(f['text'])]
+        for f in doc['facts']:
+            labels=policy_search.classify(f['text'])
+            if labels:
+                f['subject']=' · '.join(labels)
+                f['predicate']='가격' if policy_search.MONEY.search(f['text']) else '안내'
+                f['object']=f['text']
+        doc['suggestions']=list(dict.fromkeys(label for f in doc['facts'] for label in policy_search.classify(f['text'])))
+    return docs
+
+
 def lookup(docs,question):
+    match=policy_search.search(docs,question)
+    if match:return match
     q=key(question)
     if not q:return None
+    normalized=policy_search.normalize(q)
     groups={}
     for doc in docs:
         for f in doc['facts']:
-            if f.get('variant'):continue
+            if f.get('variant') or policy_search.metadata(f['text']):continue
+            if not f.get('expected') and not f.get('guide') and policy_search.weak_match(normalized,f['text']):continue
             if f.get('expected'):
                 if key(f['question'])==q:return dict(review=False,answer=f['text'],source=doc['name'],topic=f['subject'])
                 continue
@@ -160,12 +181,18 @@ def lookup(docs,question):
 
 def install(portal):
     studio_questions.install(portal,sys.modules[__name__])
+    def audit(db,uid,profile,docs):
+        from portal import studio_learning as learning
+        learned=learning.read(db,uid,learning.version(profile,docs))
+        return studio_gaps.audit(portal,profile,docs,studio_questions.load(db,uid),learned)
+
     @portal.app.post('/api/studio-guide')
     def guide(request:Request):
         with portal.database() as db:
             uid,profile=portal.current(db,request)
             docs=sources(db,uid)
-        return studio_gaps.prioritize(portal,profile,docs)
+            report=audit(db,uid,profile,docs)
+        return studio_gaps.prioritize(portal,profile,docs,report)
 
     @portal.app.post('/api/studio-answer')
     def answer(request:Request,data:dict):
@@ -175,10 +202,14 @@ def install(portal):
         with portal.database(True) as db:
             uid,profile=portal.current(db,request)
             docs=sources(db,uid)
-            fact=studio_gaps.supplement(profile,docs,topic,text,method)
+            fact=studio_gaps.supplement(profile,docs,topic,text,method,audit(db,uid,profile,docs))
             db.execute('INSERT INTO studio_sources(uid,name,kind,created,facts) VALUES(?,?,?,?,?)',
                        (uid,'보완 · '+topic,'보완',portal.now(),json.dumps([fact],ensure_ascii=False)))
-        return dict(topic=topic)
+            portal.studio_conversion.mark(db,uid,'policy',portal.now())
+            check=audit(db,uid,profile,sources(db,uid))
+            if not any(x['topic']==topic and key(text) in key(x['answer']) for x in check['passed']):
+                raise HTTPException(422,'다른 정책과 겹쳐 이 답변을 확인하지 못했습니다. 등록한 자료와 학습 이력을 확인하세요.')
+        return dict(topic=topic,check=check)
 
     @portal.app.post('/api/knowledge')
     def save(request:Request,data:dict):
@@ -205,6 +236,7 @@ def install(portal):
                 raise HTTPException(422,'자료는 계정당 최대 30개입니다.')
             db.execute('INSERT INTO studio_sources(uid,name,kind,created,facts) VALUES(?,?,?,?,?)',
                        (uid,name,kind,portal.now(),json.dumps(facts,ensure_ascii=False)))
+            portal.studio_conversion.mark(db,uid,'policy',portal.now())
         return dict(count=len(facts))
 
     @portal.app.post('/api/knowledge/{sid}')

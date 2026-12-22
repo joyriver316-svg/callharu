@@ -9,7 +9,7 @@ from admin.stream_calls import voice
 
 class ProjectVoice(unittest.IsolatedAsyncioTestCase):
     async def test_generated(self):
-        p=dict(category="여행사",profile=DEFAULT_PROFILE,revision=7,greeting="안녕하세요.")
+        p=dict(id=2,category="여행사",profile=DEFAULT_PROFILE,revision=7,greeting="안녕하세요.")
         ws=AsyncMock()
         cfg=dict(projectId=2,revision=7,question="",limit=0,autonomous=True,mode="auto",fixedFirst=True)
         with patch("admin.policy_center.snapshot",return_value=(p,[dict(kind="요금",text="요금입니다.")])):

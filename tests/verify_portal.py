@@ -59,7 +59,7 @@ def run():
                     time.sleep(.05)
                 assert server.started
                 subprocess.run(['node',str(Path(__file__).with_name('test_portal.cjs'))],env=dict(os.environ,PORTAL_FIXTURE=url,STUDIO_DOC=str(folder/'sample.docx'),
-                       FIXTURE_PW=pw,PORTAL_FIXTURE_ADMIN=token),check=True,timeout=380)
+                       FIXTURE_PW=pw,PORTAL_FIXTURE_ADMIN=token),check=True,timeout=530)
                 assert mail.call_count==3
                 assert kakao.call_count==3
                 assert mail.call_args.args[3]['SMTP_PASSWORD']=='private-test-password'
@@ -68,6 +68,30 @@ def run():
                 assert kakao.call_args.args[3]['SOLAPI_TEMPLATE_ID']=='stage01'
                 assert kakao.call_args.kwargs['receipt'] is True
                 assert mail.call_args.args[0]=='guest@example.org'
+                from portal.studio_automation import tick
+                from portal.studio_growth import local_day
+                now=portal.now()
+                stop=threading.Event()
+                with portal.database(True) as db:
+                    uid=db.execute('SELECT uid FROM studio_growth LIMIT 1').fetchone()[0]
+                    db.execute("REPLACE INTO owner_schedule VALUES(?,1,0,0,9,'','',?)",(uid,now))
+                tick(portal,stop)
+                tick(portal,stop)
+                with portal.database(True) as db:
+                    rows=db.execute("SELECT state,detail FROM owner_runs WHERE uid=? AND kind='voice'",(uid,)).fetchall()
+                    print('Scheduled voice',list(map(tuple,rows)))
+                    assert len(rows)==1 and rows[0][0]=='완료' and '6건' in rows[0][1]
+                    tomorrow=portal.now()+86400
+                    db.execute("UPDATE owner_schedule SET daily=0,weekday=?,sendhour=0,email='owner@example.org',kakao='01000000000' WHERE uid=?",(local_day(tomorrow).weekday(),uid))
+                    db.execute("REPLACE INTO report_templates VALUES(1,'weekly01','verify01')")
+                with patch.object(portal,'now',return_value=tomorrow):
+                    tick(portal,stop)
+                    tick(portal,stop)
+                assert mail.call_count==4 and kakao.call_count==4
+                report=mail.call_args.kwargs['receipt'][1]
+                assert mail.call_args.args[0]=='owner@example.org'
+                assert kakao.call_args.args[2]==report and kakao.call_args.args[3]['SOLAPI_TEMPLATE_ID']=='weekly01'
+                print('Weekly mock report',report)
             finally:
                 server.should_exit=True
                 auth.should_exit=True

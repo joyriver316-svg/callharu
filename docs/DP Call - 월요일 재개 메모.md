@@ -2,34 +2,21 @@
 artifact_contract: "ce-handoff/v1"
 created_at: "2026-12-11T08:50:07.6060438Z"
 title: "DP Call 월요일 재개 메모"
-summary: "외장하드에서 데모를 시작하고 미용실 예약과 NOL 약관의 실제 마이크 성능을 이어서 확인하는 방법"
+summary: "이전 로컬 데모의 검증 기록과 현재 서버 전용 포털 실행 안내"
 keywords: ["DP Call", "외장하드", "미용실 예약", "NOL 약관", "Zipformer"]
-cwd: "F:/60_ServiceDev/02_Codex/05_callbot_test"
-resume_focus: "회사 PC에서 로컬 실행을 확인하고 같은 마이크 문장으로 인식과 재생 시간을 비교"
+cwd: "F:/60_ServiceDev/02_Codex/Answerly"
+resume_focus: "현재 실행 방법은 Answerly-사용방법.txt 참고"
 ---
 
 # DP Call 월요일 재개 메모
 
-## 회사 PC에서 열기
+## 현재 실행 방법
 
-1. 외장하드 T7을 연결하고 `60_ServiceDev/02_Codex/05_callbot_test` 폴더를 엽니다. 회사 PC에서는 드라이브 문자가 달라질 수 있습니다.
-2. Python 3.11이 설치된 Windows에서 [scripts\start-demo.cmd](../scripts/start-demo.cmd)를 실행합니다. 준비되면 [DP Call 데모](http://127.0.0.1:8000/) 또는 [NOL 약관 상담](http://127.0.0.1:8000/?topic=travel)을 엽니다.
-3. 가상환경의 실행 파일이 열리지 않으면 프로젝트 폴더의 PowerShell에서 아래 명령으로 회사 PC의 Python 3.11에 연결하고 필요한 패키지를 확인합니다.
+[Answerly-start.cmd](../Answerly-start.cmd)를 실행하고 [운영 포털](http://127.0.0.1:8030/app)을 엽니다. [사용 안내](../Answerly-사용방법.txt)에 서버 연결과 종료 방법이 있습니다.
 
-```powershell
-py -3.11 -m venv --upgrade .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
+아래 내용은 2026년 12월 11일 로컬 데모의 검증 기록입니다.
 
-모델은 외장하드의 `.models`에 있습니다. 모델·패키지가 로컬에서 사용 가능하고 시작 스크립트의 초기 확인에 네트워크가 필요할 경우, 다음 명령으로 바로 시작할 수 있습니다.
-
-```powershell
-.\.venv\Scripts\python.exe -B -m uvicorn labs.app:app --host 127.0.0.1 --port 8000
-```
-
-문서 선택, 음색, 속도, 시간 기록 설정은 브라우저에 저장됩니다. 회사 PC에서는 설정을 다시 확인합니다. [README](README.md)에 상세 설치와 테스트 방법이 있습니다.
-
-## 현재 상태
+## 데모 검증 당시 상태
 
 - DP Call의 미용실·약관 모드와 설정 기능을 적용했습니다. PDF 등록·선택, 문서별 사전 편집, 음색·속도 선택이 가능합니다.
 - 미용실은 “다음 날로”를 방금 제안한 날짜 기준으로 처리합니다. 합성 음성으로 13일 오후 1시 제안에서 14일 오후 1시로 바꾼 뒤 최종 확인한 예약 한 건만 저장되는 것을 확인했습니다.
