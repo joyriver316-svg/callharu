@@ -98,6 +98,7 @@ REWRITES=[(re.compile(p,re.I|re.S),r) for p,r in (
     (r"\bINSERT\s+OR\s+REPLACE\s+INTO\b","REPLACE INTO"),
     (r"\bINSERT\s+OR\s+IGNORE\s+INTO\b","INSERT IGNORE INTO"),
     (r"\bLIMIT\s+-1\b","LIMIT 18446744073709551615"),
+    (r"\bAS\s+TEXT\s*\)","AS CHAR)"),   # CAST(x AS TEXT)
     (r"\bCOLLATE\s+BINARY\b","COLLATE utf8mb4_bin"),
     (r"\bCOLLATE\s+NOCASE\b","COLLATE utf8mb4_general_ci"),
     (r"\brandomblob\(","RANDOM_BYTES("),

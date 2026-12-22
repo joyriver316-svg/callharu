@@ -83,7 +83,7 @@ def tick(portal,stop):
     if getattr(portal,'MONTHLY_OFFLINE',False) or not 10<=datetime.fromtimestamp(ts,service.KST).hour<18:return
     with portal.database() as db:
         ids=[r[0] for r in db.execute("""WITH inactivity AS (
-              SELECT r.uid,r.email,r.kakao,r.days,max(r.changed,coalesce(max(t.last_at),0)) AS since
+              SELECT r.uid,r.email,r.kakao,r.days,CASE WHEN coalesce(max(t.last_at),0)>r.changed THEN coalesce(max(t.last_at),0) ELSE r.changed END AS since
               FROM trial_reminders r LEFT JOIN trial_events t ON t.uid=r.uid
               AND t.kind IN ('visit','join','policy','test','open') GROUP BY r.uid)
              SELECT r.uid FROM inactivity r WHERE r.since+r.days*86400<=? AND (
