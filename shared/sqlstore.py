@@ -1,9 +1,10 @@
 """The one door to the database.
 
-The application is written against sqlite3. When CG_DB_HOST is set (environment, or a .env
-file next to this module) the files under data/ live in that MariaDB database instead, and
-this module turns the SQLite statements into MariaDB ones. Tests and any path outside data/
-keep using SQLite files.
+The application is written against sqlite3. The files under data/ live in one MariaDB
+database, on SERVER, wherever the program is started: on the server itself or on a developer's
+PC. This module turns the SQLite statements into MariaDB ones. CG_DB_* (environment, or the
+.env file of the repository) say how to reach it; only the password has no default. Tests and
+any path outside data/ keep using SQLite files.
 """
 import hashlib
 import os
@@ -19,6 +20,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]   # the repository: data/ and .env
 DATA=ROOT/"data"
 KEYS=("CG_DB_HOST","CG_DB_PORT","CG_DB_NAME","CG_DB_USER","CG_DB_PASSWORD")
+SERVER="175.126.146.186"   # the one MariaDB. On the server CG_DB_HOST names the same one from inside (compose.yaml)
 WRITER="answerly-writer"   # one writer at a time, as with SQLite's BEGIN IMMEDIATE
 IDLE=60                    # seconds a pooled connection is trusted without a ping
 # Files whose tables share names with another file's: in the one database each gets a prefix.
@@ -28,14 +30,12 @@ ADOPTS="admin_"   # tables created before prefixes existed carry none: they beco
 def settings():
     env={k:os.environ[k] for k in KEYS if os.environ.get(k)}
     file=ROOT/".env"
-    if "CG_DB_HOST" not in env and file.exists():
-        for line in file.read_text(encoding="utf-8").splitlines():
+    if file.exists():   # the environment wins over the file
+        for line in file.read_text(encoding="utf-8-sig").splitlines():
             key,_,value=line.strip().partition("=")
-            if key in KEYS and value:
-                env.setdefault(key,value)
-    if not env.get("CG_DB_HOST"):
-        return None
-    return dict(host=env["CG_DB_HOST"],port=int(env.get("CG_DB_PORT",3306)),database=env.get("CG_DB_NAME","answerly"),
+            if key.strip() in KEYS and value.strip():
+                env.setdefault(key.strip(),value.strip())
+    return dict(host=env.get("CG_DB_HOST",SERVER),port=int(env.get("CG_DB_PORT",3306)),database=env.get("CG_DB_NAME","answerly"),
                 user=env.get("CG_DB_USER","answerly"),password=env.get("CG_DB_PASSWORD",""))
 
 def testing():

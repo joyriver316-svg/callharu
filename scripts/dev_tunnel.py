@@ -65,7 +65,7 @@ def activate(port, ssh):
     except ConnectionRefusedError:
         active=None
     if active is not None:
-        if active not in (b'Answerly home - Shared HTTPS | answerly.dplab.co.kr | server-only', b'Answerly local development | SQLite | remote speech'):
+        if active not in (b'Answerly home - Shared HTTPS | answerly.dplab.co.kr | server-only', b'Answerly local development | MariaDB 175.126.146.186 | remote speech'):
             raise RuntimeError('Unexpected service on 8030')
         subprocess.run([sys.executable,'-I','-B',str(home/'control.py'),'stop'], check=True)
     flag.unlink(missing_ok=True)

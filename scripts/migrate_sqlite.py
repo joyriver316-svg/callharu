@@ -14,8 +14,8 @@ from shared import sqlstore
 
 def main(path):
     cfg=sqlstore.settings()
-    if not cfg:
-        sys.exit("CG_DB_HOST is not set: there is no MariaDB database to copy into.")
+    if not cfg["password"]:
+        sys.exit("CG_DB_PASSWORD is not set: put it in .env to reach the MariaDB database.")
     source=sqlite3.connect(Path(path).resolve().as_uri()+"?mode=ro",uri=True)
     with c.connection():   # creates the tables
         pass

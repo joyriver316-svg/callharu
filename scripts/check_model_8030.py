@@ -9,8 +9,8 @@ opener=urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({}))
 def local(path):
     with opener.open('http://127.0.0.1:8030/'+path,timeout=5) as r:
         return r.read()
-assert local('__home')==b'Answerly local development | SQLite | remote speech'
-assert '개발 DB'.encode() in local('app')
+assert local('__home')==b'Answerly local development | MariaDB 175.126.146.186 | remote speech'
+assert '서버 DB'.encode() in local('app')
 print('8030 development OK',local('__models'))
 def check_audio(encoded):
     raw=base64.b64decode(encoded,validate=True)
@@ -22,7 +22,10 @@ def check_audio(encoded):
         assert max(samples)>100 and min(samples)<-100
         print('WAV signal present',round(seconds,2),'s')
 
-import secrets,sqlite3,http.cookiejar
+import secrets,sys,http.cookiejar
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from shared import sqlstore
 for attempt in range(15):
     status=json.loads(local('__models'))
     if status.get('transport')=='https' and status['connected']:
@@ -38,7 +41,7 @@ opener=urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({}),
 def post(path,**body):
     req=urllib.request.Request('http://127.0.0.1:8030/api/'+path,json.dumps(body).encode(),{'Content-Type':'application/json','Origin':'http://127.0.0.1:8030','X-Answerly':'1'})
     with opener.open(req,timeout=255) as r:return json.load(r)
-db=sqlite3.connect('file:data/development/answerly-beta.sqlite?mode=rw',uri=True,timeout=10)
+db=sqlstore.connect(sqlstore.DATA/'answerly-beta.sqlite')   # the portal's tables on the server
 login='qa_'+secrets.token_hex(10)
 assert not db.execute("select id from businesses where login=?",(login,)).fetchone()
 answer='평일 영업시간은 오전 10시부터 오후 6시까지입니다.'

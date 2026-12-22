@@ -1,10 +1,9 @@
-"""Loopback development portal. Only public demo requests and audio go over HTTPS."""
+"""Loopback development portal. Its data is the server's MariaDB (shared/sqlstore.py), its models the server's."""
 import base64
 import http.client
 import json
 import os
 from pathlib import Path
-import sqlite3
 import sys
 import threading
 import time
@@ -12,7 +11,7 @@ import time
 root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root), str(root / 'scripts'), str(root / '.home')]
 for name in list(os.environ):
-    if name.startswith(('CG_', 'OPENAI_', 'NAVER_', 'ANTHROPIC_', 'SOLAPI_', 'SMTP_', 'AWS_', 'LLAMA_')):
+    if not name.startswith('CG_DB_') and name.startswith(('CG_', 'OPENAI_', 'NAVER_', 'ANTHROPIC_', 'SOLAPI_', 'SMTP_', 'AWS_', 'LLAMA_')):
         os.environ.pop(name)
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse, PlainTextResponse, JSONResponse, Response
@@ -21,38 +20,28 @@ from shared import sqlstore
 from model_link import link
 import dev_desk
 import dev_outbound
-from prepare_dev_portal import snapshot
 from shared_portal import upstream, headers
 
-directory = root/'data/development'
-marker = 'Answerly local development | SQLite | remote speech'
+marker = 'Answerly local development | MariaDB 175.126.146.186 | remote speech'
 stop = root/'.home/stop.flag'
 
 
 def prepare():
-    directory.mkdir(exist_ok=True)
-    p.DB = directory/'answerly-beta.sqlite'
-    p.ADMIN = directory/'disabled-admin.sqlite'
-    if sqlstore.target(p.DB) or sqlstore.target(p.ADMIN) or p.HOST:
-        raise RuntimeError('Refusing external storage')
-    if not p.DB.exists():
-        import tempfile
-        db = snapshot()
-        try:
-            with tempfile.NamedTemporaryFile(dir=directory,delete=False,suffix='.sqlite') as f:
-                f.write(db.serialize())
-                temp = Path(f.name)
-            temp.rename(p.DB)
-        finally:
-            db.close()
-    with sqlite3.connect(p.DB) as db:
-        if db.execute('pragma integrity_check').fetchall() != [('ok',)]:
-            raise RuntimeError('Invalid development DB')
-        db.executescript(p.SCHEMA + p.lead_alerts.SCHEMA)
-        p.studio_history.migrate(db)
-        p.lead_alerts.lead_receipts.migrate(db)
-        if db.execute("select count(*) from businesses where login in ('joy1','joy2')").fetchone()[0] != 2:
-            raise RuntimeError('Missing development users')
+    # The portal's own tables, the ones the server uses. The staff accounts stay out of reach here:
+    # a path outside data/ that is never created.
+    p.ADMIN = root/'data/development/disabled-admin.sqlite'
+    cfg = sqlstore.target(p.DB)
+    if not cfg or sqlstore.target(p.ADMIN) or p.HOST:
+        raise RuntimeError('The development portal must use the MariaDB database on the server')
+    if not cfg['password']:
+        raise RuntimeError('No database password: put CG_DB_PASSWORD=... in '+str(root/'.env'))
+    try:
+        with p.database() as db:
+            db.executescript(p.SCHEMA + p.lead_alerts.SCHEMA)
+            p.studio_history.migrate(db)
+            p.lead_alerts.lead_receipts.migrate(db)
+    except p.sqlite3.Error as exc:
+        raise RuntimeError(f"MariaDB {cfg['host']}:{cfg['port']} ({cfg['database']}) refused: {exc}") from exc
 
 
 def remote(path, payload):
@@ -177,19 +166,19 @@ async def development(request, call_next):
     if request.headers.get('host') != '127.0.0.1:8030' or request.headers.get('origin','http://127.0.0.1:8030') != 'http://127.0.0.1:8030':
         return PlainTextResponse('Invalid origin',403)
     if request.headers.get('x-answerly-mode') == 'shared':
-        return JSONResponse({'detail':'개발 DB로 전환했습니다. 새로고침하세요.'},409)
+        return JSONResponse({'detail':'서버 DB 화면으로 전환했습니다. 새로고침하세요.'},409)
     if path == '/__models':
         return JSONResponse(dict(connected=link.ready(),state=link.state,transport='https' if link.state=='https' else 'ssh' if link.ready() else None),headers=headers)
     if path == '/__home':
         return PlainTextResponse(marker,headers=headers)
     if path in ('/', '/portal', '/app') and request.method == 'GET':
-        html = (p.WEB/'index.html').read_text('utf8').replace('<title>','<title>[개발 DB] ')
+        html = (p.WEB/'index.html').read_text('utf8').replace('<title>','<title>[서버 DB] ')
         html=html.replace('<script src="/portal/work.js"', '<link rel="stylesheet" href="/portal/dev_desk.css"><link rel="stylesheet" href="/portal/dev_outbound.css"><script defer src="/portal/dev_outbound.js"></script><script defer src="/portal/dev_desk.js"></script><script src="/portal/work.js"')
-        html = html.replace('</svg>Answerly','</svg>Answerly · 개발 DB')
+        html = html.replace('</svg>Answerly','</svg>Answerly · 서버 DB')
         ready = link.ready()
         html = html.replace('<html lang="ko">','<html lang="ko" data-voice="'+('on' if ready else 'off')+'">')
         mode = '서버 모델 연결됨' if ready else '채팅 가능 · 음성 답변 미연결'
-        html = html.replace('</header>','</header><details id="ownerDevNote"><summary>개발용 · '+mode+'</summary><p>자료는 이 PC에 저장됩니다. 마이크 입력은 서버로 전송됩니다. 모의 발신과 예약 연습에는 실제 전화나 문자가 발송되지 않습니다.</p></details>')
+        html = html.replace('</header>','</header><details id="ownerDevNote"><summary>개발용 · '+mode+'</summary><p>자료는 서버 DB(175.126.146.186)에 저장되며 운영 포털과 같은 자료입니다. 마이크 입력은 서버로 전송됩니다. 모의 발신과 예약 연습에는 실제 전화나 문자가 발송되지 않습니다.</p></details>')
         return HTMLResponse(html,headers=headers)
     if path in ('/portal/dev_desk.js','/portal/dev_desk.css','/portal/dev_outbound.js','/portal/dev_outbound.css'):
         content=(p.WEB/path.split('/')[-1]).read_text('utf-8-sig')
@@ -209,7 +198,7 @@ if __name__ == '__main__':
     import uvicorn
     prepare()
     if '--prepare' in sys.argv:
-        print('Development DB ready')
+        print('Server database ready')
         sys.exit(0)
     server=uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=8030,proxy_headers=False,
                                         access_log=False,lifespan='off'))
@@ -219,5 +208,9 @@ if __name__ == '__main__':
         server.should_exit=True
     stop.unlink(missing_ok=True)
     threading.Thread(target=watch,daemon=True).start()
+    # The models are the server's too. With the signed key they answer over HTTPS; without it,
+    # ask for the SSH connection now rather than waiting for Answerly-Models.cmd.
+    if not (root/'.home/model-api.key').is_file() and (root/'.home/answerly_known_hosts').is_file():
+        (root/'.home/models-connect.flag').touch()
     threading.Thread(target=link.watch,daemon=True).start()
     server.run()

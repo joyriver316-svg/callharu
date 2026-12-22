@@ -2,6 +2,7 @@
 import json
 import re
 from fastapi import HTTPException, Request
+from shared import sqlstore
 
 MODELS = ['Qwen3 1.7B', 'Qwen3 4B', '외부 실시간 모델']
 SCENARIOS = ['예약 확인','상담 회신','만족도 조사']
@@ -115,7 +116,7 @@ def install(p):
                            (uid,json.dumps(plan)))
             if action=='open' or action=='settings':
                 tasks=[]
-                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dev_tasks'").fetchone():
+                if sqlstore.has(db,'dev_tasks'):
                     tasks=[dict(t) for t in db.execute("""SELECT id,kind,label,slot,revision FROM dev_tasks
                         WHERE uid=? AND state='승인' AND kind IN ('예약','다시 전화') ORDER BY slot""",(uid,))]
                 history=[dict(created=r[0],**json.loads(r[1])) for r in db.execute(
@@ -128,7 +129,7 @@ def install(p):
             task=None
             if data.get('task') is not None:
                 ident=number(data['task'],1,2**53-1)
-                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dev_tasks'").fetchone():
+                if sqlstore.has(db,'dev_tasks'):
                     task=db.execute("SELECT * FROM dev_tasks WHERE id=? AND uid=? AND state='승인'",(ident,uid)).fetchone()
                 if not task or task['revision']!=data.get('revision') or task['kind']!={'예약 확인':'예약','상담 회신':'다시 전화'}.get(scenario):
                     raise HTTPException(409,'승인된 일정이 변경됐습니다. 목록을 새로고침하세요.')

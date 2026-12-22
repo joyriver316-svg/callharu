@@ -23,7 +23,7 @@ def status():
         return None
     if message == shared + b' | server-only':
         return 'shared'
-    if message == b'Answerly local development | SQLite | remote speech':
+    if message == b'Answerly local development | MariaDB 175.126.146.186 | remote speech':
         return 'client'
     raise SystemExit('Port 8030 is not the Answerly HTTPS portal. Stop the other service first.')
 

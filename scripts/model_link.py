@@ -162,7 +162,7 @@ if __name__=='__main__':
     import urllib.request
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with opener.open('http://127.0.0.1:8030/__home',timeout=3) as r:
-        if r.read(200)!=b'Answerly local development | SQLite | remote speech':
+        if r.read(200)!=b'Answerly local development | MariaDB 175.126.146.186 | remote speech':
             sys.exit('Start the 8030 local development portal first.')
     if not api.KEY.exists() and not (HOME/'answerly_known_hosts').is_file():
         sys.exit('Missing pinned SSH host key.')
