@@ -1,5 +1,5 @@
 'use strict'
-// Local-only scenario UI. No microphone, telephony SDK, model calls or provider credentials.
+// Browser rehearsal only. No dialer or messaging integration.
 const outboundLab=(()=>{
  const labels=['AI 발신 연습','모델 비교']
  const names=['경량형','일반형','실시간형']
@@ -93,104 +93,155 @@ const outboundLab=(()=>{
  }
  const renderLines=lines=>lines.map(([role,t])=>`<div class="obLine ${role==='고객'?'obRight':''}"><small>${esc(role)}</small><p>${esc(t)}</p></div>`).join('')
  function calls(body,p,data,target){
-  let scenario=target?.scenario||data.scenarios[0],path=[],token='',running=false,busy=false
-  const {tasks,models,plan}=data
-  body.innerHTML=`<div class="dd ob">${head(0,'고객에게 먼저 전화해 보세요','전화를 건 뒤 고객의 응답을 선택하며 연습합니다. 실제 전화, 음성 생성, 문자 발송과 예약 변경은 없습니다.')}
+  let scenario=target?.scenario||data.scenarios[0],path=[],token='',running=false,busy=false,serial=0
+  const {tasks,plan}=data
+  body.innerHTML=`<div class="dd ob obLab">
    <div class="ddGrid obGrid">
-    <section class="ddCard"><h3>발신 목적</h3>
-     <fieldset id="obSetup"><div class="obChoices">${data.scenarios.map((name,i)=>`<button data-case="${i}">${scenarios[i][0]}<span><b>${esc(name)}</b><small>${scenarios[i][1]}</small></span></button>`).join('')}</div>
-     <label>연습 대상<select id="obTask"></select></label>
-     <small id="obTarget"></small>
-     <button type="button" id="obCreate">모의 일정 만들기 →</button>
-     <label>비용 계산용 모델<select id="obModel">${models.map((m,i)=>`<option value="${i}" ${plan.model===i?'selected':''}>${esc(m)} · ${money(plan.rates[i])}/분</option>`).join('')}</select></label>
-     <small>예시 단가로 계산합니다. 대화는 모델 선택과 관계없이 같은 규칙으로 진행됩니다.</small></fieldset>
-     <button class="primary" id="obStart">${phone} 모의 발신 시작</button>
-    </section>
-    <section class="ddCard obPhone"><div class="between"><h3>${esc(p.shop)}</h3><span id="obState" class="tag">준비</span></div>
+    <section class="ddCard obPhone">
+     <div class="between"><h2>${phone} AI 발신 연습</h2><span id="obState" class="tag">준비</span></div>
      <div id="obThread" role="log" aria-label="발신 대화"></div>
-     <div id="obResult" role="status"></div><div id="obActions"></div><div id="obError" role="alert"></div>
+     <div id="obActions" aria-label="고객 응답"></div>
+     <form id="obAsk" hidden><input id="obText" aria-label="고객으로 답변" required maxlength="160" placeholder="고객처럼 답해 보세요">
+      <button type="button" id="obMic" aria-label="말로 답변">${svg('mic')}</button><button class="primary">전송</button></form>
+     <div class="between obBar"><label><input id="obVoice" type="checkbox" checked> 음성으로 듣기</label>
+      <button type="button" class="primary" id="obStart">모의 발신 시작</button></div>
+     <div id="obResult" role="status"></div><div id="obError" role="alert"></div>
     </section>
+    <aside class="ddCard obConfig"><h3>발신 목적</h3>
+     <fieldset id="obSetup"><div class="obChoices">${data.scenarios.map((name,i)=>`<button data-case="${i}">${scenarios[i][0]}<span><b>${esc(name)}</b><small>${scenarios[i][1]}</small></span></button>`).join('')}</div>
+      <label>연습 대상<select id="obTask"></select></label>
+      <small id="obTarget"></small>
+      <button type="button" id="obCreate">모의 일정 만들기 →</button></fieldset>
+     <small class="obSafe">실제 전화·문자 발송이나 예약 변경은 없습니다. 연락처는 입력하지 마세요.</small>
+    </aside>
    </div>
-   <section class="ddCard"><div class="between"><h3>모의 발신 기록</h3><small>계정별 최근 30건 · 실제 과금 없음</small></div><div id="obHistory"></div></section>
+   <section class="ddCard obLog"><div class="between"><h3>모의 발신 기록</h3><small>최근 30건 · 실제 과금 없음</small></div><div id="obHistory"></div></section>
   </div>`
-  const setup=$('obSetup'),task=$('obTask'),start=$('obStart'),model=$('obModel'),thread=$('obThread'),status=$('obState'),actions=$('obActions'),result=$('obResult'),error=$('obError')
+  const setup=$('obSetup'),task=$('obTask'),start=$('obStart'),thread=$('obThread'),status=$('obState'),actions=$('obActions'),result=$('obResult'),error=$('obError')
+  const voice=$('obVoice'),form=$('obAsk'),input=$('obText'),mic=$('obMic')
   body.saving=()=>busy;body.dirty=()=>running;body.draftLabel='진행 중인 모의 통화'
   function history(){
-   $('obHistory').innerHTML=data.history.map(r=>`<details><summary><span>${stamp(r.created)} · ${esc(r.scenario)}${r.task?' #'+r.task:''}</span><b>${esc(r.result)}</b><small>${esc(r.model)} · 약 ${r.seconds}초 · ${money(r.cost)}</small></summary>
-    ${renderLines(r.lines)||'<small>통화 연결 전 종료</small>'}<small>발신 당시 가정 단가 · ${money(r.rate)}/분</small></details>`).join('')||'<small>모의 통화를 끝내면 대화와 결과가 여기에 남습니다.</small>'
+   $('obHistory').innerHTML=data.history.map(r=>`<details><summary><span>${stamp(r.created)} · ${esc(r.scenario)}</span><b>${esc(r.result)}</b><small>약 ${r.seconds}초 · 예상 ${money(r.cost)}</small></summary>
+    <p>${esc(r.summary||r.result)}${r.job?' · 대기 업무 생성 #'+r.job:''}</p>
+    ${renderLines(r.lines)||'<small>통화 연결 전 종료</small>'}</details>`).join('')||'<small>연습을 마치면 대화와 요약이 여기에 남습니다.</small>'
   }
+  function silence(){serial++;player?.pause()}
+  const clips=new Map()
+  async function speak(text,button){
+   if(stopMic||!thread.isConnected)return
+   silence()
+   const id=serial
+   button.disabled=true;button.textContent='준비 중…'
+   try{
+    if(!clips.has(text))clips.set(text,(await post({action:'voice',text})).audio)
+    if(id!==serial||!button.isConnected)return
+    player=new Audio('data:audio/wav;base64,'+clips.get(text))
+    await player.play()
+   }catch(e){if(id===serial)error.textContent='음성을 재생하지 못했습니다. 듣기를 다시 눌러 주세요.'}
+   finally{button.disabled=false;button.textContent='▶ 듣기'}
+  }
+  voice.onchange=()=>{if(!voice.checked)silence()}
   function ready(){
-   thread.innerHTML=`<div class="obReady">${phone}<b>${esc(scenario)}</b><p>모의 발신을 시작한 뒤 고객의 응답을 골라 보세요.</p><small>연결 → 통화 의사 확인 → 상담 → 결과</small></div>`
-   status.textContent='준비';result.innerHTML=actions.innerHTML=error.textContent=''
-   start.classList.add('primary');start.innerHTML=phone+' 모의 발신 시작'
+   silence();path=[];input.value='';form.hidden=true;actions.replaceChildren()
+   status.textContent='준비';start.classList.add('primary');start.textContent='모의 발신 시작'
+   thread.innerHTML=`<div class="obLine"><small>${esc(data.shop||p.shop)} · ${esc(scenario)}</small><p>${esc(task.selectedOptions[0].textContent)}<br>모의 발신을 시작한 뒤 ‘전화 받기’를 누르면 AI가 먼저 인사합니다.</p></div>`
+   result.textContent='고객 역할로 말하거나 입력하고, 빠른 응답을 선택할 수도 있어요.'
+   error.textContent=''
   }
   function choose(i){
    scenario=data.scenarios[i]
-   setup.querySelectorAll('[data-case]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.case===i)))
+   setup.querySelectorAll('[data-case]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.case===i))
    const available=tasks.filter(t=>t.kind===['예약','다시 전화'][i])
-   const demo=i===0?'예시 예약 · 방문자 A':i===1?'예시 문의 · 이용자 B':'예시 고객 C'
-   task.innerHTML='<option value="">'+demo+'</option>'+available.map(t=>`<option value="${t.id}">#${t.id} · ${esc(t.label)} · ${esc(t.slot.replace('T',' '))}</option>`).join('')
+   const demo=['예시 예약 · 방문자 A','예시 문의 · 이용자 B','예시 고객 C'][i]
+   task.innerHTML=`<option value="">${demo}</option>`+available.map(t=>`<option value="${esc(t.id)}">${esc(t.label)} · ${esc(t.slot.replace('T',' '))}</option>`).join('')
+   $('obTarget').textContent=i===2?'가상 고객과 연습합니다.':i===0?'확정된 매장 예약과 승인된 모의 일정을 선택할 수 있습니다.':'승인된 다시 전화 업무를 선택할 수 있습니다.'
    $('obCreate').hidden=i===2
    $('obCreate').onclick=()=>business('모의 업무',{kind:i===0?'예약':'다시 전화'})
-   $('obTarget').textContent=i===2?'가상의 고객으로 진행합니다.':available.length?'모의 업무에서 승인한 일정 '+available.length+'건을 선택할 수 있습니다.':'연습할 일정이 없으면 예시 고객으로 바로 시작하세요.'
    ready()
   }
-  function render(state){
+  function render(state,prior){
    const ended=!!state.result
    running=!ended
-   setup.disabled=running
-   status.textContent=ended?'종료':!path.length?'연결 중':path.length===1?'통화 의사 확인':'상담 중'
-   start.textContent=ended?'같은 설정으로 다시 연습':'연습 중단'
+   status.textContent=ended?'연습 완료':state.lines.length?'대화 중':'연결 대기'
+   start.textContent=ended?'다시 연습':'연습 중단'
    start.classList.toggle('primary',ended)
-   thread.innerHTML=renderLines(state.lines)||`<div class="obReady">${phone}<b>${ended?esc(state.result):'연결을 기다리고 있습니다'}</b><small>${esc(task.selectedOptions[0].textContent)}</small></div>`
+   thread.innerHTML=renderLines(state.lines)||`<div class="obReady">${phone}<b>${ended?esc(state.result):'고객의 응답을 선택하세요'}</b><small>${esc(task.selectedOptions[0].textContent)}</small></div>`
+   const replay=[]
+   thread.querySelectorAll('.obLine').forEach((node,i)=>{
+    const [role,text]=state.lines[i]
+    if(role!=='상담사')return
+    const b=document.createElement('button')
+    b.className='obPlay';b.textContent='▶ 듣기';b.onclick=()=>speak(text,b)
+    node.querySelector('small').append(b)
+    if(i>=prior)replay.push([text,b])
+   })
    thread.scrollTop=thread.scrollHeight
-   actions.innerHTML=''
+   if(voice.checked&&replay.length)speak(replay.map(x=>x[0]).join(' '),replay[0][1])
+   actions.replaceChildren();actions.scrollTop=0
+   form.hidden=ended||!state.lines.length||Object.keys(state.options).length<=1
    if(ended){
-    result.innerHTML=`<div class="ddSuccess"><b>${esc(state.result)}</b><p>예상 ${state.seconds}초 · 모델 비용 ${money(state.cost)}</p>
-     <small>대화 글자 5자당 1초, 초 단위 비례 후 원 단위 올림</small></div>`
-    if(state.follow){
-     const button=document.createElement('button')
-     button.textContent='모의 업무에 '+state.follow+' 작성 →'
-     button.onclick=()=>business('모의 업무',{kind:state.follow,question:state.scenario+(state.task?' #'+state.task:'')+' · '+state.result})
-     actions.append(button)
-    }
-    const compareButton=document.createElement('button')
-    compareButton.dataset.view=labels[1]
-    compareButton.textContent='모델별 비용 비교 →'
-    actions.append(compareButton)
+    result.innerHTML=`<div class="ddSuccess"><b>${esc(state.result)}</b> · 약 ${state.seconds}초<p>${esc(state.summary)}</p>
+     ${state.job?'<button data-view="모의 업무">대기 업무 #'+state.job+' 확인 →</button>':''}</div>`
     data.history.unshift({...state,created:Math.floor(Date.now()/1000)})
-    data.history.length=Math.min(data.history.length,30)
-    history()
+    data.history.length=Math.min(30,data.history.length);history()
    }else{
-    result.textContent='고객 역할 · 응답을 선택하세요'
+    result.textContent=form.hidden?'고객 응답을 선택하세요.':'마이크로 말한 내용은 확인 후 전송하세요.'
     for(const [key,text] of Object.entries(state.options)){
      const btn=document.createElement('button')
      btn.dataset.reply=key;btn.textContent=text
-     if(!actions.childElementCount)btn.className='primary'
+     if(key==='pick'||state.path?.at(-1)?.key==='suggest:'+key)btn.className='primary'
      if(key==='stop')btn.className='danger'
      btn.onclick=()=>step([...path,key])
      actions.append(btn)
     }
    }
   }
-  async function step(next){
+  function lock(value){
+   busy=value;start.disabled=value;setup.disabled=value||running;actions.inert=value
+   input.disabled=value;form.querySelector('.primary').disabled=value
+   mic.disabled=value&&!mic.classList.contains('recording')
+  }
+  async function step(next,text){
    if(busy)return
-   busy=true
-   error.textContent='';start.disabled=true;setup.disabled=true;actions.inert=true
-   const selected=tasks.find(t=>t.id===+task.value)
+   silence();lock(true);error.textContent=''
+   const prior=next.length||text?thread.querySelectorAll('.obLine').length:0
+   const selected=tasks.find(t=>String(t.id)===task.value)
+   const old=status.textContent
+   status.textContent='응답 준비 중'
    try{
-    const state=await post({action:'simulate',scenario,path:next,model:+model.value,task:selected?.id,revision:selected?.revision,token})
+    const state=await post({action:'simulate',scenario,path:next,text,model:plan.model,task:selected?.id,revision:selected?.revision,token})
     if(!body.isConnected)return
-    path=next;render(state)
+    path=state.path||next;input.value='';render(state,prior)
     if(!next.length&&innerWidth<=840)thread.closest('section').scrollIntoView({block:'start'})
-   }catch(e){error.textContent=e.message}
-   finally{busy=false;start.disabled=false;setup.disabled=running;actions.inert=false}
+   }catch(e){error.textContent=e.message;status.textContent=old}
+   finally{lock(false)}
+  }
+  form.onsubmit=e=>{e.preventDefault();if(input.value.trim())step(path,input.value.trim())}
+  mic.onclick=()=>{
+   if(stopMic){stopMic(false);return}
+   if(busy)return
+   silence();error.textContent=''
+   mic.classList.add('recording');mic.textContent='중지';mic.setAttribute('aria-label','녹음 중지');lock(true)
+   result.textContent='듣고 있어요. 말한 뒤 중지를 눌러 주세요.'
+   function reset(){
+    mic.classList.remove('recording');mic.innerHTML=svg('mic');mic.setAttribute('aria-label','말로 답변');lock(false)
+    result.textContent='인식한 내용을 확인한 뒤 전송하세요.'
+   }
+   function fail(e){reset();error.textContent=e.message}
+   capture(async pcm=>{
+    mic.disabled=true;result.textContent='음성을 인식하고 있어요.'
+    const r=await post({action:'listen',pcm})
+    if(!body.isConnected)return
+    reset();input.value=r.text.slice(0,160);input.focus()
+    if(r.text.length>160)result.textContent='160자까지만 입력했어요. 내용을 확인한 뒤 전송하세요.'
+    if(r.reason)result.textContent=r.reason+' 확인 후 전송하세요.'
+   },fail,mic).catch(fail)
   }
   setup.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>choose(+b.dataset.case))
-  task.onchange=model.onchange=()=>{ready();start.classList.add('primary')}
+  task.onchange=ready
   start.onclick=()=>{
    if(running){
-    running=false;setup.disabled=false;start.classList.add('primary');ready()
+    running=false;setup.disabled=false;ready()
     result.textContent='중단한 연습은 기록하지 않았습니다.'
     return
    }
@@ -198,7 +249,7 @@ const outboundLab=(()=>{
    step([])
   }
   choose(Math.max(0,data.scenarios.indexOf(scenario)))
-  if(target?.task&&tasks.some(t=>t.id===target.task))task.value=String(target.task)
+  if(target?.task&&tasks.some(t=>t.id===target.task)){task.value=String(target.task);ready()}
   history()
  }
  async function mount(body,tab,p,target){

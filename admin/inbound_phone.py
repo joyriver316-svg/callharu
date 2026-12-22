@@ -32,6 +32,24 @@ def synth(text,profile):
     x=np.frombuffer(raw,dtype="<i2")
     return x[:len(x)//3*3].reshape(-1,3).mean(axis=1).astype("<i2").tobytes()
 
+def booking_turn(call,row,heard='',keys=''):
+    booking=getattr(call,'booking',None)
+    if not booking:
+        return None
+    try:
+        result=booking.turn(call.booking_turn,heard or '',keys=keys)
+    except Exception:
+        log.warning('Phone booking unavailable for project %s',call.p['id'])
+        result=dict(step='handoff',answer='')
+    if not result:
+        return None
+    row.update(text='[전화 예약]',booking=result['step'])
+    call.evidence=[]
+    call.plan='전화 예약'
+    call.result=''
+    return result['answer']
+
+
 def respond(call,pcm,row,heard=None):
     # heard: text from an outside recognizer; the local second passes are skipped for it.
     local=heard is None
@@ -39,6 +57,8 @@ def respond(call,pcm,row,heard=None):
         from admin.adaptive_stream import decode
         raw=decode(bytes(4800)+pcm+bytes(4800))
         heard=call.recognize(raw,pcm,24000)
+    answer=booking_turn(call,row,heard)
+    if answer is not None:return answer
     if local and call.p["category"]=="여행사" and re.search("언제내|언제까지|납부|입금|연결",heard):
         from admin.parking_asr import decode_extra
         from shared.travel_stt import PAYMENT
@@ -69,6 +89,13 @@ class Call:
     def __init__(self,app,reader,writer,project,key):
         self.app,self.reader,self.writer=app,reader,writer
         self.project,self.key=project,key
+        state=getattr(app,'state',None)
+        portal=getattr(state,'booking_portal',None) or getattr(getattr(state,'portal_speech',None),'portal',None)
+        self.digits=''
+        self.keypad=''
+        if portal:
+            from admin.store_booking_bridge import BookingCall
+            project.booking=BookingCall(portal,project.p['id'],key,project.p.get('revision'))
         self.transfer=None
         self.misses=0
         self.started=datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -145,7 +172,18 @@ class Call:
             kind,data=await asyncio.wait_for(frame(self.reader),60)
             if kind in (0,255):return
             if kind==3:
-                if data==b"0":self.queue.put_nowait(None)
+                if self.keypad=='phone':
+                    if data==b'#':
+                        self.queue.put_nowait(self.digits+'#')
+                        self.keypad=self.digits=''
+                    elif data==b'*':
+                        self.queue.put_nowait(None)
+                    elif data.isdigit():
+                        self.digits=(self.digits+data.decode())[:12]
+                elif data==b"0":self.queue.put_nowait(None)
+                elif self.keypad=='review' and data in (b'1',b'2'):
+                    self.queue.put_nowait(data.decode())
+                    self.keypad=''
                 continue
             if kind!=16 or len(data)%2:raise ValueError("expected slin8")
             if self.room.peer:
@@ -189,23 +227,41 @@ class Call:
         notice="이 통화는 녹음되고 상담 기록으로 저장됩니다." if recorded else "상담 내용은 문자로 저장됩니다."
         await self.say(self.project.p["greeting"]+" "+notice+" "+NOTICE)
         self.room.line("상담 AI",self.project.p["greeting"])
-        for _ in range(24):
+        for turn in range(1,25):
+            self.project.booking_turn=turn
             self.room.ready=True
             while True:
                 try:
                     raw=await asyncio.wait_for(self.queue.get(),50)
                     break
                 except asyncio.TimeoutError:
-                    if not self.room.peer:raise
+                    if not self.room.peer:
+                        if getattr(getattr(self.project,'booking',None),'step',''):
+                            return await self.escalate('예약 응답 시간 초과')
+                        raise
             self.room.ready=False
             if raw is None:
                 self.append(1,"[0번 · 상담원 연결 요청]",bytes(9600))
                 self.room.exchange("상담원 연결 요청","")
                 return await self.escalate("고객 요청")
-            pcm=upsample(raw)
-            row=self.append(1,"[미인식]",pcm)
+            sensitive=self.keypad in ('phone','review')
+            self.keypad=self.digits=''
+            keypad=isinstance(raw,str)
+            pcm=b'' if keypad else upsample(raw)
+            row=self.append(1,"[미인식]",bytes(len(pcm)) if sensitive else pcm)
             self.pcm.extend(bytes(9600))
-            text=await asyncio.to_thread(self.answer,pcm,row)
+            if keypad:
+                text=await asyncio.to_thread(booking_turn,self.project,row,'',raw)
+            else:
+                text=await asyncio.to_thread(self.answer,pcm,row)
+            if row.get('booking'):
+                if row['booking']=='handoff':
+                    return await self.escalate('예약 직원 확인')
+                self.room.exchange(row['text'],text)
+                await self.say(text)
+                if row['booking'] in ('done','cancel'):return
+                self.keypad=row['booking']
+                continue
             self.misses=self.misses+1 if row["text"]=="[미인식]" else 0
             reason=handoff.decision(row["text"],text,self.project,self.misses)
             if reason:
@@ -243,8 +299,8 @@ class Call:
             await self.room.close()
             while not self.queue.empty():
                 remaining=self.queue.get_nowait()
-                if remaining:self.append(1,"[미인식]",upsample(remaining))
-            if len(self.pending)>3200:self.append(1,"[미인식]",upsample(self.pending))
+                if remaining and not isinstance(remaining,str) and not self.keypad:self.append(1,"[미인식]",upsample(remaining))
+            if not self.keypad and len(self.pending)>3200:self.append(1,"[미인식]",upsample(self.pending))
             if not any(t["role"] for t in self.turns):
                 self.append(1,"[고객 발화 없이 종료]",bytes(9600))
             p=self.project.p

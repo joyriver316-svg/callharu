@@ -1,0 +1,222 @@
+.sb-form.sb-settings { gap: 9px; }
+.sb-settings .sb-field { gap: 3px; }
+.sb-inline .sb-settings :is(input:not([type=checkbox]), select) {
+  min-height: 36px;
+  padding-inline: 9px;
+  font-size: 14px;
+  padding-block: 5px;
+}
+.sb-settings :is(section, details, label, .sbs-range, .sbs-week, input) {
+  min-width: 0;
+}
+.sb-settings :is(h3, .sbs-date) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+}
+.sb-settings h3 { font-size: 16px; }
+.sb-settings small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.sb-settings :is([data-tip], p) { margin: -5px 0 0; }
+.sb-settings p {
+  background: #eff6ff;
+  color: #25466f;
+  font-size: 14px;
+  line-height: 1.6;
+  border-radius: 12px;
+  padding: 12px;
+}
+.sb-settings details {
+  border: 1px solid #dce3ed;
+  border-radius: 12px;
+  padding: 0 12px;
+}
+.sb-settings details[open] { padding-bottom: 12px; }
+.sb-settings details > * + *,
+.sb-settings section > div > * { margin-top: 6px; }
+.sb-settings summary {
+  padding-block: 8px;
+  cursor: pointer;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.sb-settings summary::marker { color: #517197; }
+.sb-settings summary + * { margin-top: 0; }
+.sb-settings .sbs-shift {
+  padding-inline: 0;
+  border: 0;
+  border-top: 1px solid #dce3ed;
+  border-radius: 0;
+}
+.sb-inline .sb-settings button:is([data-add], [data-remove]) {
+  width: auto;
+  flex: none;
+  min-height: 36px;
+  font-size: 13px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: #edf4ff;
+  color: #234e99;
+}
+.sb-inline .sb-settings button[data-remove] { color: #ac3038; background: #fff3f2; }
+.sb-settings .sbs-week { container-type: inline-size; }
+.sb-settings [data-day] {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  font-size: 14px;
+  text-align: center;
+}
+.sb-settings [data-day] + [data-day] { border-top: 1px solid #edf1f7; }
+.sb-settings [data-day="5"] strong { color: #2359bf; }
+.sb-settings [data-day="6"] strong { color: #bf3943; }
+.sb-settings [data-day]:has(.sbs-range) > span { display: none; }
+.sb-settings [data-add="range"] { grid-area: 1 / 3; }
+.sb-settings .sbs-range {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) 32px;
+  gap: 4px;
+  align-items: center;
+  color: #8090a7;
+}
+.sb-inline .sb-settings [data-day] button {
+  padding: 0;
+  min-height: 32px;
+  border-radius: 7px;
+  font-size: 18px;
+  font-weight: 500;
+}
+.sb-inline .sb-settings [data-day] button[data-remove] { background: #f3f6fa; color: #526783; }
+.sb-inline .sb-settings [data-day] button[data-remove]:hover { background: #fff1ef; color: #b42a32; }
+.sb-inline .sb-settings .sbs-range input[type=time] {
+  width: 100%;
+  min-height: 32px;
+  padding: 2px 6px;
+  border-radius: 7px;
+  font-size: 14px;
+  color: var(--ink);
+}
+@container (max-width: 350px) {
+  .sb-settings [data-day] { grid-template-columns: 18px minmax(0,1fr) 30px; gap: 2px; }
+  .sb-settings .sbs-range { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) 30px; gap: 2px; }
+  .sb-inline .sb-settings .sbs-range input[type=time] { padding-inline: 1px; font-size: 12px !important; }
+  .sbs-range input::-webkit-calendar-picker-indicator { margin: 0; padding: 0; }
+}
+@container (max-width: 275px) {
+  .sb-settings [data-day] { grid-template-columns: 16px minmax(0,1fr) 26px; }
+  .sb-settings .sbs-range { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 26px; }
+  .sb-settings .sbs-range span { display: none; }
+}
+.sb-settings .sbs-date input { flex: 1; }
+.sb-settings .sbs-assign {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sb-settings .sbs-assign:empty::after {
+  content: '예약 항목을 먼저 추가해 주세요.';
+  color: #576578;
+}
+.sb-settings label:has(input[type=checkbox]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 9px;
+  background: #f4f7fb;
+  border-radius: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.sb-settings label input[type=checkbox] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  flex: none;
+}
+.sb-settings [role=alert] { color: #ac3038; }
+.sb-settings [role=alert]:empty { display: none; }
+
+.sb-sections:not([hidden]) {
+  display: flex;
+  border-bottom: 1px solid #d5deeb;
+  margin-bottom: 9px;
+}
+.sb-sections button {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 0;
+  padding: 7px 16px;
+  min-height: 38px;
+  color: #526783;
+  font-size: 14px;
+}
+.sb-sections button[aria-pressed=true] { color: var(--blue); border-color: currentColor; }
+.sb-sections button:hover { background: #edf4ff; }
+.sb-inline { font-size: 14px; min-width: 0; }
+.sb-inline :is(input, select, textarea) { min-width: 0; max-width: 100%; }
+.sb-inline .sb-primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+  min-height: 38px;
+  padding: 7px 24px;
+  font-size: 14px;
+}
+.sb-inline .sb-primary:hover { background: #1143cc; }
+.sb-inline :is(.sbs-col, .sm-root, .si-pair) {
+  min-width: 0;
+  border-radius: 13px;
+  background: white;
+  border: 1px solid var(--line);
+  padding: 14px 16px;
+}
+.sb-inline .sm-root { max-width: 720px; margin-inline: auto; }
+.sbs-col { display: grid; align-content: start; gap: 9px; }
+.sbs-col small { color: #526783; line-height: 1.4; }
+.sbs-col h3 { font-size: 15px; }
+.sbs-col summary { font-size: 14px; }
+.sbs-col .sb-industry { margin: 6px 0; padding: 6px 10px; }
+.sbs-save {
+  grid-column: 1 / -1;
+  position: sticky;
+  bottom: 0;
+  background: #f5f8fc;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 6px 0;
+  gap: 8px;
+  z-index: 2;
+}
+.sbs-save button { flex: none; }
+.sb-board .sb-tools { margin: 6px 0; }
+.sb-board .sb-tools button { min-height: 36px; padding-block: 5px; }
+.sb-board .sb-totals { padding-block: 5px; }
+@media (min-width: 850px) {
+  .sb-form.sb-settings { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 4px 12px; }
+}
+@media (max-width: 960px) {
+  .owner .sbs-save { bottom: calc(61px + env(safe-area-inset-bottom)); }
+  .sb-inline :is(input, select, button, summary) { scroll-margin-bottom: 130px; }
+}
+@media (max-width: 600px) {
+  .sb-sections button { flex: 1 0 auto; padding: 6px 1px; font-size: clamp(11px,3.3vw,13px); }
+  .sb-inline :is(.sbs-col, .sm-root, .si-pair) { padding: 10px; }
+  .sbs-col, .sb-form.sb-settings { gap: 7px; }
+  .sbs-col .sb-field { font-size: 13px; }
+  .sbs-save { flex-direction: column; padding-bottom: 6px; }
+  .sbs-save .sb-primary { width: 100%; }
+}

@@ -20,7 +20,7 @@ from portal import studio_growth
 from portal import studio_automation, studio_monthly, studio_coach, studio_profit, studio_billing, studio_conversion, studio_activation, studio_retention, studio_followup, studio_executive, studio_targets, studio_briefing, studio_advisor, studio_watch
 from portal import studio_weekly
 from portal import studio_history, studio_service, studio_operations, studio_performance
-from portal import lead_alerts
+from portal import store_booking, lead_alerts
 from portal import lead_follow
 from portal import lead_desk
 from portal import lead_routing
@@ -50,6 +50,9 @@ EXAMPLES = {
   ['가격','커트 비용은 얼마인가요?','커트는 이만 원, 샴푸를 포함하면 이만 오천 원입니다.'],
   ['예약 변경','예약 시간을 바꿀 수 있나요?','예약 전날까지 시간을 바꿀 수 있어요. 당일 변경은 담당 디자이너 확인이 필요합니다.'],
   ['취소·환불','오늘 취소하면 예약금을 돌려받나요?','당일 취소 시 예약금 환불은 어렵습니다. 예외 사유는 담당자에게 말씀해 주세요.']]],
+ '네일아트': ['봄네일', [
+  ['예약','젤 네일 예약하고 싶어요','기존 젤 제거 여부와 방문 시간을 알려 주세요.'],
+  ['소요 시간','얼마나 걸리나요?','디자인과 젤 제거 여부에 따라 달라집니다.']]],
  '병원': ['온유의원', [
   ['진료 시간','토요일에도 진료하나요?','토요일은 오전 아홉 시부터 오후 한 시까지 진료합니다. 접수는 열두 시 반에 마감합니다.'],
   ['주차','주차는 어디에 하나요?','건물 지하 주차장을 이용하세요. 접수처에 차량 번호를 알려 주시면 한 시간 무료입니다.'],
@@ -78,7 +81,7 @@ EXAMPLES = {
   ['환불','대신 전화했는데 바로 환불해 주세요.','환불은 구매자 본인 또는 위임 여부를 확인해야 합니다. 주문 내역과 함께 고객센터에 접수해 주세요.'],
   ['배송','주문한 물건은 어디까지 왔나요?','주문 내역의 배송 조회에서 현재 위치를 확인하실 수 있어요.'],
   ['상담원','상담원은 언제 연결되나요?','상담원은 평일 오전 아홉 시부터 오후 여섯 시까지 근무합니다.']]]}
-SCHEMA = """
+SCHEMA_WITHOUT_STORE_BOOKING = """
 CREATE TABLE IF NOT EXISTS leads(
  id INTEGER PRIMARY KEY,created INTEGER,shop TEXT,sector TEXT,contact TEXT,phone TEXT,volume TEXT,
  needs TEXT,channel TEXT,stage TEXT,owner TEXT DEFAULT '',memo TEXT DEFAULT '',follow TEXT DEFAULT '',
@@ -89,6 +92,7 @@ CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY,uid INTEGER,expires INT
 CREATE TABLE IF NOT EXISTS trials(id INTEGER PRIMARY KEY,uid INTEGER,created INTEGER,question TEXT,answer TEXT,
  topic TEXT,review INTEGER,done INTEGER DEFAULT 0);
 """+studio_lexicon.SCHEMA+studio_watch.SCHEMA+studio_briefing.SCHEMA+studio_targets.SCHEMA+studio_activation.SCHEMA+studio_conversion.SCHEMA+studio_billing.SCHEMA+studio_profit.SCHEMA+studio_coach.SCHEMA+studio_monthly.SCHEMA+studio_weekly.SCHEMA+studio_automation.SCHEMA+studio_growth.SCHEMA+studio_learning.SCHEMA+studio_knowledge.SCHEMA+studio_history.SCHEMA+studio_service.SCHEMA+studio_operations.SCHEMA+studio_performance.SCHEMA+lead_follow.SCHEMA+lead_desk.SCHEMA+lead_routing.SCHEMA+lead_calendar.SCHEMA+lead_appointments.SCHEMA
+SCHEMA = SCHEMA_WITHOUT_STORE_BOOKING + store_booking.SCHEMA
 def now():
     return int(time.time())
 
@@ -185,14 +189,24 @@ async def private(req:Request,call_next):
         if not size.isdigit() or len(size)>9 or int(size)>max_body:
             return JSONResponse({'detail':'요청이 너무 큽니다.'},413)
         key=(caller(req),req.url.path)
-        cap={'/api/salon':90,'/api/salon/import':12,'/api/monthly/costs':20,'/api/monthly/policy':10,'/api/service/resolved':45,'/api/operations':20,'/api/service/chat':45,'/api/service/receipt':120,'/api/service':60,'/api/rehearsal':12,'/api/simulation':6,'/api/weekly/answer':8,'/api/automation/code':5,'/api/automation':15,'/api/practice':12,'/api/expected':40,'/api/expected-answer':25,'/api/studio-guide':15,'/api/studio-answer':20,'/api/read-trial':45,'/api/knowledge':12,'/api/appointment':40,'/api/desk/login':12,'/api/login':12,'/api/apply':12,'/api/join':8,'/api/speak':45,'/api/listen':30}.get(key[1])
+        cap={'/api/salon':90,'/api/salon/import':12,'/api/monthly/costs':20,'/api/monthly/policy':10,'/api/service/resolved':45,'/api/operations':20,'/api/service/booking':45,'/api/service/chat':45,'/api/service/receipt':120,'/api/service':60,'/api/rehearsal':12,'/api/simulation':6,'/api/weekly/answer':8,'/api/automation/code':5,'/api/automation':15,'/api/practice':12,'/api/expected':40,'/api/expected-answer':25,'/api/studio-guide':15,'/api/studio-answer':20,'/api/read-trial':45,'/api/knowledge':12,'/api/appointment':40,'/api/desk/login':12,'/api/login':12,'/api/apply':12,'/api/join':8,'/api/speak':45,'/api/listen':30}.get(key[1])
         if cap:
             with mutex:
                 q=limits[key]
                 while q and q[0]<time.monotonic()-60:q.popleft()
                 if len(q)>=cap:return JSONResponse({'detail':'잠시 후 다시 시도해 주세요.'},429)
                 q.append(time.monotonic())
-    res=await call_next(req)
+    # A different tab may have replaced the cookie since this owner opened the form.
+    if req.url.path.startswith('/api/store-booking/') and 'x-booking-session' in req.headers:
+        if req.headers['x-booking-session'] != booking_session(req):
+            return JSONResponse({'detail':'로그인 정보가 변경되었습니다.'},401,headers={'Cache-Control':'no-store'})
+    try:
+        res=await call_next(req)
+    except sqlite3.OperationalError as error:
+        if not req.url.path.startswith('/api/store-booking/') or str(error) != 'database is locked':
+            raise
+        res=JSONResponse({'detail':'예약 처리 중입니다. 같은 요청 키로 다시 시도하세요.'},
+                         status_code=503, headers={'Retry-After':'2'})
     res.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
         'Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'",
         'Referrer-Policy':'no-referrer'})
@@ -215,7 +229,8 @@ def business_app():
 @app.get('/portal/{file}')
 def asset(file:str):
     if file=='font.woff2':return FileResponse(ROOT/'web/fonts/PretendardVariable.woff2',media_type='font/woff2')
-    if file not in ('builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
+    if file not in ('store_messages.js','store_industry.js','store_intake.js','store_booking.js','store_booking_actions.js','store_booking_settings.js',
+                    'store_messages.css','store_booking.css','store_booking_settings.css','builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
     return FileResponse(WEB/file,media_type='text/css' if file.endswith('css') else 'text/javascript')
 
 
@@ -412,6 +427,10 @@ def logout(request:Request,response:Response):
     return {'ok':True}
 
 
+def booking_session(request):
+    return digest('booking-ui:' + request.cookies.get(COOKIE, ''))
+
+
 @app.get('/api/me')
 def me(request:Request):
     with database(True) as db:
@@ -419,7 +438,7 @@ def me(request:Request):
         studio_conversion.mark(db,uid,'visit',now())
         rows=db.execute('SELECT * FROM trials WHERE uid=? AND created>? ORDER BY id DESC LIMIT 100',(uid,now()-2592000))
         plan=studio_billing.tier(db,uid,studio_billing.months(now())[0])
-        return dict(profile=p,plan=studio_billing.NAMES[plan],sources=studio_knowledge.display_sources(db,uid),rows=[dict(r) for r in rows])
+        return dict(bookingSession=booking_session(request),profile=p,plan=studio_billing.NAMES[plan],sources=studio_knowledge.display_sources(db,uid),rows=[dict(r) for r in rows])
 
 
 def validate_rules(data):
@@ -831,6 +850,9 @@ studio_simulation.install(sys.modules[__name__])
 from portal import studio_rehearsal
 studio_rehearsal.install(sys.modules[__name__])
 studio_service.install(sys.modules[__name__])
+store_booking.install(sys.modules[__name__])
+from admin import store_booking_bridge
+store_booking_bridge.install_test(sys.modules[__name__])
 salon.install(sys.modules[__name__])
 studio_lexicon.install(sys.modules[__name__])
 studio_operations.install(sys.modules[__name__])

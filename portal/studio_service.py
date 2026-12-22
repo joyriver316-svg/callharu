@@ -117,6 +117,16 @@ def serve(portal,data):
         if heard.get('confirm'):return portal.studio_lexicon.issue(uid,p['sector'],portal.digest(token),data['pcm'],heard)
         q=heard['text']
     else:q=portal.field(data,'question',160)
+    safety=None
+    if p['sector']=='미용실' and any(d.get('salon') for d in docs) and not (data.get('pcm') and not opened):
+        from portal import salon
+        safety=salon.respond(next(d for d in docs if d.get('salon')),q)
+    from portal import store_intake
+    if (opened and store_intake.intent(q) and not (safety and safety['topic']=='긴급 확인')
+            and handoff(cfg,p['sector'],q,False) not in ('불만 접수','직접 연결 요청')):
+        intake = store_intake.begin_public(portal, row, version, data, q)
+        if intake:
+            return intake
     from portal import dialogue
     scope=('service',uid,version)
     consulted=False
@@ -133,12 +143,9 @@ def serve(portal,data):
             hit=portal.consult(p,docs,learn.route(query,items,rules),query)
             answer=hit['answer']
             reason=handoff(cfg,p['sector'],q,hit['review'])
-    if p['sector']=='미용실' and any(d.get('salon') for d in docs) and not (data.get('pcm') and not opened):
-        from portal import salon
-        safety=salon.respond(next(d for d in docs if d.get('salon')),q)
-        if safety and safety['topic']=='긴급 확인':
-            reason='긴급 확인'
-            answer=safety['answer']
+    if safety and safety['topic']=='긴급 확인':
+        reason='긴급 확인'
+        answer=safety['answer']
     if reason:answer=('' if opened and reason!='긴급 확인' else answer+' ')+'담당자에게 문의를 남겼습니다. 이 창에서 답변을 확인해 주세요.'
     audio=''
     if data.get('voice') is True:
@@ -175,6 +182,9 @@ def serve(portal,data):
 
 
 def install(portal):
+    from portal import store_intake
+    store_intake.install(portal)
+
     @portal.app.get('/api/service')
     def status(request:Request):
         with portal.database() as db:

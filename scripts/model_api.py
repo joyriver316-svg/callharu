@@ -19,7 +19,8 @@ def signature(key, stamp, nonce, path, raw):
     return hmac.new(key, frame, hashlib.sha256).hexdigest()
 
 
-def handler(key, complete, audio):
+def handler(key, complete, audio, extra=None):
+    extra = extra or {}
     busy = threading.Lock()
     seen = {}
 
@@ -40,11 +41,12 @@ def handler(key, complete, audio):
 
         def do_POST(self):
             self.connection.settimeout(10)
-            if self.path not in [PREFIX+s for s in ('health','complete','audio')]:
+            if self.path not in [PREFIX+s for s in ('health','complete','audio',*extra)]:
                 return self.send_json(404,{})
             try:
                 size = int(self.headers.get('Content-Length','0'))
-                if self.headers.get('Transfer-Encoding') or not 0 < size <= 131072:
+                limit=550000 if self.path==PREFIX+'listen' and 'listen' in extra else 131072
+                if self.headers.get('Transfer-Encoding') or not 0 < size <= limit:
                     return self.send_json(413,{})
                 stamp = self.headers['X-Answerly-Time']
                 self.nonce = self.headers['X-Answerly-Nonce']
@@ -67,7 +69,10 @@ def handler(key, complete, audio):
                     return self.send_json(409,{})
                 seen[self.nonce] = now+245
                 req=json.loads(raw)
-                if self.path==PREFIX+'health' and req=={}:
+                op=self.path[len(PREFIX):]
+                if op in extra:
+                    value=extra[op](req)
+                elif self.path==PREFIX+'health' and req=={}:
                     value=VERSION
                 elif self.path==PREFIX+'complete' and set(req)=={'payload'}:
                     value=complete(req['payload'])

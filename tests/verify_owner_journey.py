@@ -143,7 +143,7 @@ def test(url):
             for key in ('pick','yes','keep'):
                 page.click('[data-reply="'+key+'"]')
             page.wait_for_selector('#obResult:has-text("방문 예정")')
-            page.click('#obActions [data-view="모델 비교"]')
+            page.goto(url+'/app#models')
             page.click('#obMean')
             page.fill('[name=seconds]','60')
             page.fill('[name=budget]','4000')

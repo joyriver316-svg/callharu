@@ -45,7 +45,7 @@ class ModelLink:
         STATE.write_text(state, encoding='ascii')
 
     def ready(self):
-        if self.state=='https':
+        if self.state in ('https','private'):
             return api.KEY.is_file()
         return self.state=='ready' and self.proc is not None and self.proc.poll() is None
 
@@ -70,6 +70,9 @@ class ModelLink:
 
     def connect(self):
         with self.lock:
+            if api.PRIVATE:
+                REQUEST.touch()
+                return
             if self.ready():
                 self.set_state(self.state)
                 return
@@ -91,12 +94,15 @@ class ModelLink:
         with self.lock:
             if not self.ready():
                 raise RuntimeError('Private models offline')
-            if self.state=='https':
+            if self.state in ('https','private'):
                 data=request.copy()
                 op=data.pop('op')
                 try:
                     return api.request(op,data)
+                except api.InvalidSpeech:
+                    raise
                 except RuntimeError:
+                    REQUEST.touch()
                     self.set_state('failed')
                     raise
             raw=json.dumps(request,ensure_ascii=False).encode('utf8')
@@ -131,7 +137,7 @@ class ModelLink:
         atexit.register(self.close)
         next_check=0
         while True:
-            if api.KEY.is_file():
+            if api.PRIVATE or api.KEY.is_file():
                 if REQUEST.exists() or time.monotonic()>=next_check:
                     REQUEST.unlink(missing_ok=True)
                     with self.lock:
@@ -141,11 +147,11 @@ class ModelLink:
                             ok=api.request('health',{})==api.VERSION
                         except RuntimeError:
                             ok=False
-                        self.set_state('https' if ok else 'failed')
+                        self.set_state(('private' if api.PRIVATE else 'https') if ok else 'failed')
                         next_check=time.monotonic()+(60 if ok else 10)
                 time.sleep(.5)
                 continue
-            if self.state=='https':
+            if self.state in ('https','private'):
                 self.set_state('offline')
                 next_check=0
             if REQUEST.exists():
@@ -162,7 +168,7 @@ if __name__=='__main__':
     import urllib.request
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with opener.open('http://127.0.0.1:8030/__home',timeout=3) as r:
-        if r.read(200)!=b'Answerly local development | MariaDB 175.126.146.186 | remote speech':
+        if r.read(200)!=b'Answerly local development | MariaDB answerly_dev | remote speech':
             sys.exit('Start the 8030 local development portal first.')
     if not api.KEY.exists() and not (HOME/'answerly_known_hosts').is_file():
         sys.exit('Missing pinned SSH host key.')

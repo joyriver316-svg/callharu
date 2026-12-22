@@ -252,7 +252,7 @@ def install(app,manager):
         with c.connection() as db:
             require(db,0)
             return [dict(r) for r in db.execute("""SELECT a.id,a.login,a.name,a.admin,a.enabled,t.joined,t.last_login,
-                coalesce(f.hits,0) AS failures,CASE WHEN f.hits>=6 THEN datetime(f.started+300,'unixepoch','+9 hours') END AS unlock,
+                coalesce(f.hits,0) AS failures,CASE WHEN f.hits>=6 THEN datetime(f.started+300,'unixepoch','+9 hours') END AS `unlock`,
                 (SELECT group_concat(DISTINCT m.role) FROM memberships m WHERE m.user=a.id AND m.project NOT IN (SELECT project FROM trash)) AS roles
                 FROM accounts a LEFT JOIN account_activity t ON t.user=a.id
                 LEFT JOIN failed f ON f.login=a.login AND f.started+300>unixepoch() ORDER BY a.id""")]

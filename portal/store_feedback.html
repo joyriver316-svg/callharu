@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<title>방문 만족도 · Answerly</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none}
+body{background:#f4f7fb;color:#122646;font:15px/1.55 system-ui,sans-serif;word-break:keep-all;margin:0;padding:5vh 12px}
+main{max-width:440px;margin:auto;background:white;border-radius:18px;padding:clamp(16px,5vw,28px);border:1px solid #dce4f1}
+header{color:#2055db;font-weight:750;font-size:14px}
+h1{font-size:23px;letter-spacing:-.04em;margin:12px 0}
+fieldset{padding:0;margin:18px 0;border:0}
+.rating,.scale{display:flex;justify-content:space-between;gap:6px}
+.rating label{flex:1;position:relative}
+input{position:absolute;opacity:0}
+span{display:block;text-align:center;border-radius:12px;padding:10px 0;border:1px solid #d4dfed;font-size:18px;font-weight:650;cursor:pointer}
+input:checked+span,button{background:#2055db;color:white;border-color:#2055db}
+input:focus-visible+span{outline:3px solid #84a7ff}
+small,.scale{color:#526580;font-size:13px;margin:4px 0}
+button,textarea{display:block;border-radius:10px;padding:11px;width:100%;font:inherit}
+textarea{margin-top:6px;resize:vertical;border:1px solid #cbd7ea}
+button{border:none;margin-top:15px;font-weight:650;cursor:pointer}
+button[type=button]{background:transparent;color:#526580;margin:0;font-size:13px}
+[role=status]{color:#1848aa}
+</style>
+<script defer src="/store-feedback.js"></script>
+</head><body><main>
+<header>Answerly · 방문 만족도</header>
+<h1>이번 방문은 어떠셨나요?</h1>
+<form>
+<fieldset aria-label="만족도 점수"><div class="rating">
+<label><input type="radio" name="score" value="1" required><span>1</span></label>
+<label><input type="radio" name="score" value="2" required><span>2</span></label>
+<label><input type="radio" name="score" value="3" required><span>3</span></label>
+<label><input type="radio" name="score" value="4" required><span>4</span></label>
+<label><input type="radio" name="score" value="5" required><span>5</span></label>
+</div><div class="scale">매우 불만족<div>매우 만족</div></div></fieldset>
+<label>매장에 전할 의견 (선택)<textarea rows="3" maxlength="300" placeholder="좋았던 점이나 아쉬웠던 점을 적어 주세요."></textarea></label>
+<small>이름, 연락처나 진료 내용은 적지 마세요. 응답은 예약 번호와 함께 매장에 전달되며 30일간 보관됩니다.</small>
+<button type="submit">의견 보내기</button>
+<button type="button">설문 참여 동의 철회</button>
+</form>
+<div role="status"></div>
+</main></body></html>

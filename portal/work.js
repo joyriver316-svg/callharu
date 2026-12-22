@@ -6,6 +6,13 @@ const stats=items=>'<div class="stats">'+items.map(([k,v])=>'<div class="card"><
 function ownerTitle(label){
  document.title=label+' · Answerly'
 }
+function notifyOwnerSessionChange(){
+ // Send only an invalidation event. Booking requests also verify the session when storage is unavailable.
+ try{
+  localStorage.setItem('answerly-owner-change','1')
+  localStorage.removeItem('answerly-owner-change')
+ }catch{}
+}
 function account(join){
  ownerTitle(join?'우리 가게 등록':'고객 로그인')
  $('actions').innerHTML=link('/portal','홈페이지')
@@ -18,6 +25,10 @@ function account(join){
  ${submit(join?'무료 계정 만들기':'로그인')}</form><button id="switch">${join?'이미 계정이 있어요':'무료 체험 계정 만들기'}</button></section>`
  if(join){
   const login=$('account').elements.login
+  if(document.documentElement.dataset.storeBooking==='local'){
+   const suggested=new URLSearchParams(location.search).get('login')||''
+   if(/^[a-zA-Z0-9_.@-]{4,50}$/.test(suggested))login.value=suggested
+  }
   login.pattern='[a-zA-Z0-9_.@\\-]{4,50}'
   login.title='영문, 숫자, 마침표, 밑줄, @, 하이픈으로 4~50자를 입력하세요.'
   login.addEventListener('input',()=>login.setCustomValidity(login.validity.patternMismatch?login.title:''))
@@ -30,7 +41,7 @@ function account(join){
  }
  creator.login()
  $('switch').onclick=()=>account(!join)
- form('account',async d=>{await api(join?'join':'login',d);location.replace(ownerRoute(location.hash)!=='내 홈'?'/app'+location.hash:'/app')})
+ form('account',async d=>{await api(join?'join':'login',d);notifyOwnerSessionChange();location.replace(ownerRoute(location.hash)!=='내 홈'?'/app'+location.hash:'/app')})
 }
 async function refreshMe(){
  me=await api('me')
@@ -67,7 +78,7 @@ let ownerState=null, homeRequest=0
 const ownerMenus=[
  ['홈','내 홈',[]],
  ['전화','상담 테스트',['상담 테스트','상담 이력','확인할 상담','개통 전 리허설','개통 관리']],
- ['예약·업무','고객 문의함',['고객 문의함','운영 대시보드']],
+ ['예약·업무','매장 예약',['매장 예약','고객 문의함','운영 대시보드']],
  ['리포트','성과 분석',['성과 분석','상담 성장','학습 이력']],
  ['설정','계정과 알림',['계정과 알림','상담사 만들기','대화형 설정','상담 지식','요금제·사용량','상담 규정']]
 ]
@@ -75,15 +86,21 @@ const ownerRoutes=new Map([
  ['builder','상담사 만들기'],
  ['salon','미용실 간편 설정'],['knowledge','상담 지식'],['guide','대화형 설정'],
  ['rules','상담 규정'],['test','상담 테스트'],['records','상담 이력'],['review','확인할 상담'],
- ['rehearsal','개통 전 리허설'],['operations','운영 대시보드'],['inbox','고객 문의함'],
+ ['rehearsal','개통 전 리허설'],['operations','운영 대시보드'],['inbox','고객 문의함'],['bookings','매장 예약'],
  ['service','개통 관리'],['performance','성과 분석'],['growth','상담 성장'],
  ['history','학습 이력'],['usage','요금제·사용량'],['account','계정과 알림']
 ])
 if(typeof devDesk!=='undefined'){
  const [quality,style,tasks,outbound,models]=devDesk.pages
  ownerMenus[1][2].splice(1,0,outbound)
- ownerMenus[2][1]=tasks
- ownerMenus[2][2].unshift(tasks)
+ if(document.documentElement.dataset.storeBooking==='local'){
+  ownerMenus[2][2].splice(1,0,tasks)
+ }else{
+  ownerMenus[2][2]=ownerMenus[2][2].filter(name=>name!=='매장 예약')
+  ownerRoutes.delete('bookings')
+  ownerMenus[2][1]=tasks
+  ownerMenus[2][2].unshift(tasks)
+ }
  ownerMenus[3][2].splice(1,0,quality)
  ownerMenus[4][2].splice(1,0,style)
  ownerMenus[4][2].splice(-1,0,models)
@@ -92,6 +109,15 @@ if(typeof devDesk!=='undefined'){
  ownerRoutes.set('tasks',tasks)
  ownerRoutes.set('outbound',outbound)
  ownerRoutes.set('models',models)
+}
+const localLibrary=typeof localMaterials==='function'
+if(localLibrary){
+ ownerMenus.splice(1,0,['상담 자료','상담 자료',['상담 자료','메뉴 및 가격표','상담 시나리오','확인할 상담']])
+ ownerMenus[2][2]=ownerMenus[2][2].filter(k=>k!=='확인할 상담')
+ ownerRoutes.set('materials','상담 자료')
+ ownerRoutes.set('faq','상담 자료')
+ ownerRoutes.set('prices','메뉴 및 가격표')
+ ownerRoutes.set('scenarios','상담 시나리오')
 }
 function ownerRoute(hash){
  if(/^#weekly(\/|$)/.test(hash))return '상담 성장'
@@ -118,6 +144,7 @@ function openOwnerRoute(){
 }
 const ownerIcons=['M3 10 12 3l9 7v11h-6v-7H9v7H3Z','M3 9v6m5-11v16m5-13v10m5-13v16m4-11v6','M3 4h18v13H9l-6 4zM8 9h8M8 13h4','M3 3v18h18M7 16v-4m5 4V6m5 10V9','M12 3l3 2 4 .5.5 4 2 2.5-2 3-.5 4-4 .5-3 2-3-2-4-.5-.5-4-2-3 2-3 .5-4L9 5z M15.5 12a3.5 3.5 0 1 0-7 0a3.5 3.5 0 1 0 7 0']
 ownerIcons.splice(1,1,'M3 14V11a9 9 0 0 1 18 0v6a4 4 0 0 1-4 4h-5M3 12h4v6H5a2 2 0 0 1-2-2zm18 0h-4v6h3')
+if(localLibrary)ownerIcons.splice(1,0,'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14')
 function ownerStatus({running,valid,opened,access}){
  return {running,valid,opened,launched:Boolean(access||running),checked:Date.now()}
 }
@@ -176,15 +203,17 @@ function ownerLayout(tab,p,target){
  const isSalon=p.sector==='미용실'
  const salon=target?.salon
  const home=['시작 홈','운영 홈'].includes(tab)
- const group=home?0:tab==='미용실 간편 설정'?4:ownerMenus.findIndex(([, ,items])=>items.includes(tab))
+ const settingsIndex=ownerMenus.length-1
+ const group=home?0:tab==='미용실 간편 설정'?settingsIndex:ownerMenus.findIndex(([, ,items])=>items.includes(tab))
  const live=tab==='운영 홈', guided=tab==='대화형 설정'
- const labels={'상담 이력':'테스트 기록','확인할 상담':'확인할 테스트','상담 규정':'상세 정책 (선택)','상담사 만들기':'업종별 설정','상담 지식':'매장 자료','상담 테스트':'고객처럼 질문하기','개통 전 리허설':'전화 연결 전 점검','모의 업무':'예약·업무 연습'}
+ const labels={'상담 이력':'테스트 기록','확인할 상담':typeof localShopReview==='function'?'답변 학습':'확인할 테스트','상담 규정':'상세 정책 (선택)','상담사 만들기':'업종별 설정','상담 지식':'매장 자료','상담 테스트':'고객처럼 질문하기','개통 전 리허설':'전화 연결 전 점검','모의 업무':'예약·업무 연습'}
  if(isSalon)Object.assign(labels,{'미용실 간편 설정':'매장 정보 등록','상담 지식':'추가 상담 자료'})
- ownerTitle(tab==='시작 홈'?'내 홈':labels[tab]||tab)
+ ownerTitle(localLibrary&&group===1?'상담 자료':tab==='시작 홈'?'내 홈':labels[tab]||tab)
  const nav=(key,label,on)=>`<button data-view="${key}" ${on?'aria-current="page"':''}>${label}</button>`
+ if(localLibrary){labels['상담 자료']=p.sector==='병원'?'병원 안내서':'가게 안내서';if(p.sector==='병원')labels['메뉴 및 가격표']='진료 항목 및 비용'}
  const menus=ownerMenus.map(([name,key],i)=>nav(key,`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ownerIcons[i]}"/></svg>${name}`,group===i)).join('')
  const subs=[...(ownerMenus[group]?.[2]||[])]
- if(group===4&&p.sector==='미용실')subs.splice(1,0,'미용실 간편 설정')
+ if(group===settingsIndex&&p.sector==='미용실')subs.splice(1,0,'미용실 간편 설정')
  document.body.classList.add('owner')
  document.body.dataset.layout=guided?'guided':ownerState?.launched?'live':'setup'
  const brand=document.querySelector('header .brand')
@@ -192,7 +221,7 @@ function ownerLayout(tab,p,target){
  brand.onclick=e=>{if(!e.ctrlKey&&!e.metaKey){e.preventDefault();ownerHome()}}
  $('actions').innerHTML='<button id="ownerAccount">'+esc(p.shop)+'</button><button id="logout">로그아웃</button>'
  $('ownerAccount').onclick=()=>business('계정과 알림')
- const logout=async()=>{await api('logout',{});location.replace('/app')}
+ const logout=async()=>{await api('logout',{});notifyOwnerSessionChange();$('body')?.disposeBooking?.();location.replace('/app')}
  $('logout').onclick=()=>{if(!guardSettings(logout))logout()}
  const ready=p.rules.length||me.sources?.some(d=>d.facts.length)
  const policy=me.sources?.find(d=>d.salon)
@@ -218,7 +247,7 @@ function ownerLayout(tab,p,target){
   <p>자주 묻는 질문이나 별도 안내문이 있다면 문서, 글 또는 음성으로 추가하세요.</p></div>
   <div>${nav('상담 지식','자료 추가하기')}${nav('대화형 설정','질문에 답하며 설정')}</div></section>`:''
  root.innerHTML=`<div class="ownerNav" role="navigation" aria-label="주 메뉴">${menus}</div>
- <div class="ownerPage${registering?' salonHome':''}">${conversation?'':hero}${home?'':`<div class="ownerTitle"><h1>${labels[tab]||tab}</h1><small>${esc(p.sector)} · ${esc(me.plan||'무료 체험')}</small></div>
+ <div class="ownerPage${registering?' salonHome':''}">${conversation?'':hero}${home?'':`<div class="ownerTitle"><h1>${localLibrary&&group===1?'상담 자료':labels[tab]||tab}</h1><small>${esc(p.sector)} · ${esc(me.plan||'무료 체험')}</small></div>
  <div class="subMenu">
  <div class="ownerSub" id="subItems" role="navigation" aria-label="세부 메뉴">${subs.map(k=>nav(k,labels[k]||k,tab===k)).join('')}</div>
  ${subs.length>3?'<button id="subToggle" aria-controls="subItems" aria-expanded="false">전체 보기</button>':''}</div>`}
@@ -300,16 +329,22 @@ function business(tab='홈',target=null,fromAddress=false){
  }
  const hash=ownerHash(tab)
  if(!fromAddress&&location.hash!==hash)history.pushState(null,'','/app'+hash)
+ $('body')?.disposeBooking?.()
  cleanup();$('toast').hidden=true;view=tab
  const p=me.profile
  const step=ownerLayout(tab,p,target)
  const bar=$('trialSteps')
  const isStudio=['시작 홈','상담 지식','상담 테스트','대화형 설정','개통 전 리허설'].includes(tab)
- if($('body').dataset.conversation!=='true'&&!target?.statusError&&(isStudio||['운영 홈','개통 관리','계정과 알림'].includes(tab)))import('/portal/activation.js').then(m=>{if(bar.isConnected)m.mount(bar,isStudio?'홈':tab)}).catch(e=>toast(e.message))
+ const localTest=tab==='상담 테스트'&&typeof localShopTest==='function'
+ if(!localTest&&$('body').dataset.conversation!=='true'&&!target?.statusError&&(isStudio||['운영 홈','개통 관리','계정과 알림'].includes(tab)))import('/portal/activation.js').then(m=>{if(bar.isConnected)m.mount(bar,isStudio?'홈':tab)}).catch(e=>toast(e.message))
  const body=$('body')
  body.dataset.address=location.pathname+location.search+location.hash
  if(target?.statusError){
   body.hidden=true
+ }else if(localLibrary&&['상담 자료','메뉴 및 가격표','상담 시나리오'].includes(tab)){
+  localMaterials(body,tab,target?.imported,target?.documentId)
+ }else if(tab==='확인할 상담'&&typeof localShopReview==='function'){
+  localShopReview(body,target)
  }else if(body.dataset.conversation==='true'){
   storeHome(body,p,tab==='운영 홈')
  }else if(typeof devDesk!=='undefined'&&devDesk.pages.includes(tab)){
@@ -323,13 +358,17 @@ function business(tab='홈',target=null,fromAddress=false){
   })
  }else if(isStudio){
   const mode=tab==='시작 홈'?['','상담 지식','상담 테스트','개통 전 리허설'][step]:tab
-  studio(body,p,me.sources||[],target?.salon?null:target,mode)
-  const box=$('studio')
-  if(mode==='상담 지식'&&(p.sector==='미용실'||step===1))box.querySelector('[data-mode="텍스트"]').click()
-  if(p.sector==='미용실'&&mode==='개통 전 리허설')box.prepend($('guidePanel'))
-  if(tab==='대화형 설정')creator.guide(box,p)
-  if(mode==='상담 테스트'&&typeof devDesk!=='undefined')box.insertAdjacentHTML('afterend',devDesk.shortcuts())
-  if(tab==='대화형 설정')box.insertAdjacentHTML('beforebegin','<p class="ownerHint">질문에 답하고 ‘답변 적용’을 누르세요. 모르는 항목은 ‘다음 질문’으로 건너뛸 수 있습니다.</p>')
+  if(mode==='상담 테스트'&&typeof localShopTest==='function'){
+   localShopTest(body,p,target)
+  }else{
+   studio(body,p,me.sources||[],target?.salon?null:target,mode)
+   const box=$('studio')
+   if(mode==='상담 지식'&&(p.sector==='미용실'||step===1))box.querySelector('[data-mode="텍스트"]').click()
+   if(p.sector==='미용실'&&mode==='개통 전 리허설')box.prepend($('guidePanel'))
+   if(tab==='대화형 설정')creator.guide(box,p)
+   if(mode==='상담 테스트'&&typeof devDesk!=='undefined')box.insertAdjacentHTML('afterend',devDesk.shortcuts())
+   if(tab==='대화형 설정')box.insertAdjacentHTML('beforebegin','<p class="ownerHint">질문에 답하고 ‘답변 적용’을 누르세요. 모르는 항목은 ‘다음 질문’으로 건너뛸 수 있습니다.</p>')
+  }
  }else if(tab==='계정과 알림'){
   body.innerHTML='<section class="card stack"><h2>'+esc(p.shop)+'</h2><p>'+esc(p.sector)+' · '+esc(me.plan||'무료 체험')+'</p><div class="row"><button data-view="상담 규정">상호명·목소리 변경</button><button data-report="weekly">주간 리포트 설정</button><button data-report="monthly">월간 리포트 설정</button><a class="btn" href="/portal">홈페이지 ↗</a></div><small>체험 알림은 아래 진행 안내에서 설정하세요.</small></section>'
 
@@ -338,6 +377,10 @@ function business(tab='홈',target=null,fromAddress=false){
  }else if(tab==='성과 분석'){
   body.textContent='상담 성과 집계 중…'
   import('/portal/performance.js').then(m=>body.isConnected&&m.mount(body)).catch(e=>body.textContent=e.message)
+ }else if(tab==='매장 예약'){
+  body.textContent='예약을 불러오는 중…'
+  import('/portal/store_booking.js').then(m=>{if(body.isConnected)m.mountStoreBooking(body,me.bookingSession)})
+   .catch(()=>body.textContent='예약 화면을 열지 못했습니다. 페이지를 새로고침해 주세요.')
  }else if(tab==='운영 대시보드'||tab==='운영 홈'){
   body.textContent='상담 현황을 불러오는 중…'
   import('/portal/operations.js').then(m=>body.isConnected&&m.mount(body)).catch(e=>body.textContent=e.message)

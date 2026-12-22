@@ -8,3 +8,7 @@ defusedxml>=0.7,<1
 tzdata>=2025.2
 # The one database: MariaDB on the server (shared/sqlstore.py).
 pymysql>=1.1,<2
+websockets>=14,<17
+cryptography>=44,<50
+webrtcvad-wheels>=2.0.14,<3
+numpy>=2,<3
