@@ -1,13 +1,13 @@
 # Answerly 새 Windows PC 설치 및 실행
 
-기준은 GitHub의 [codex/answerly-stage17 브랜치](https://github.com/joyriver316-svg/Answerly/tree/codex/answerly-stage17), 확인한 커밋은 `1705536`입니다. Windows 64비트와 Python 3.11.9로 확인했습니다. 명령은 PowerShell에서 실행합니다.
+8030 통합 관리자와 개발 MariaDB 연결 변경이 포함된 소스를 사용하세요. Windows PowerShell 기준입니다.
 
 | 사용할 목적 | 진행 순서 | 실행되는 코드 |
 |---|---|---|
 | 새 PC에서 소스를 수정하고 실행 | 1 → 2 → 3 → 4 → 5 | 새 PC에 받은 소스 |
 | 여러 PC에서 동시에 개발망 화면과 음성 사용 | 1 → 2 → 6 → 5 | 서버에 배포된 개발 앱 |
 
-두 방법은 같은 운영 MariaDB `answerly`를 사용합니다. 한 PC에서 저장한 매장 정보·상담 자료·예약·업무는 다른 PC에서도 보입니다. 변경 사항은 운영에 즉시 반영됩니다. 한 PC에서 두 방법을 동시에 쓰면 8030 포트가 충돌합니다.
+두 방법은 같은 개발 MariaDB `answerly_dev`를 사용합니다. 한 PC에서 저장한 매장 정보·상담 자료·예약·업무는 다른 PC에서도 보입니다. 운영 DB와 동기화하지 않습니다. 한 PC에서 두 방법을 동시에 쓰면 8030 포트가 충돌합니다.
 
 ## 1. 소스 받기
 
@@ -25,13 +25,13 @@ winget install --id astral-sh.uv -e
 Get-Command git,ssh.exe,scp.exe,ssh-keygen.exe
 New-Item -ItemType Directory -Force "$HOME\source" | Out-Null
 Set-Location "$HOME\source"
-git clone --branch codex/answerly-stage17 --single-branch https://github.com/joyriver316-svg/Answerly.git
+git clone https://github.com/joyriver316-svg/Answerly.git
 Set-Location .\Answerly
 git status -sb
 git log -1 --oneline
 ```
 
-이미 받은 폴더라면 다시 복제할 필요가 없습니다. 작업을 저장한 뒤 `git switch codex/answerly-stage17`과 `git pull --ff-only`로 갱신하세요. 이하 명령은 모두 Answerly 폴더에서 실행합니다.
+기존 폴더에서는 변경 사항을 보존하세요. 실행 전 `scripts/dev_maria.py`가 `answerly_dev`를 사용하고 `scripts/dev_gateway.py`가 있는지 확인합니다.
 
 ## 2. 새 PC의 SSH 접속 준비
 
@@ -77,9 +77,13 @@ New-Item -ItemType Directory -Force data\development,.models | Out-Null
 
 기본 API, 검색·그래프, 한국어 음성 인식까지 포함합니다. `.venv`는 PC마다 새로 만드세요. uv로 만든 환경은 pip가 없어도 됩니다.
 
-### 운영 DB 및 예약 키
+### 개발 전용 키
 
-운영 접근 권한이 있는 PC에서만 직접 실행합니다. 저장소 루트의 Git 제외 파일 `.env`에 운영 계정의 `CG_DB_PASSWORD`를 설정하고, 운영 `ANSWERLY_BOOKING_KEY`와 동일한 키를 `.home/booking-sqlite.key`에 저장합니다. 키를 새로 만들지 마세요. 두 파일은 다른 사용자에게 공개하거나 커밋하지 마세요.
+승인된 개발 서버 관리자로부터 아래 파일을 보안 경로로 받아 PC의 같은 상대 경로에 저장합니다. 운영 키, 운영 환경 파일, 임의로 새로 만든 예약 키를 사용하지 마세요.
+
+- `.home/remote-dev.key`는 개발 DB 전용입니다.
+- `.home/dev-booking.key`는 개발망과 같은 예약 연락처 암호화 키입니다.
+- `.home/private-voice/access.key`는 개발 음성 전용입니다.
 
 ### 검색 및 음성 인식 모델
 
@@ -101,13 +105,10 @@ foreach ($name in @('policy-embed','zipformer-ko','sensevoice-ko')) {
 .\Answerly-start.cmd
 ```
 
-브라우저에 [고객 앱](http://127.0.0.1:8030/app)이 열립니다. 주소는 `localhost` 대신 `127.0.0.1`을 그대로 사용합니다. [서버 식별 정보](http://127.0.0.1:8030/__home)에 `MariaDB answerly`가 표시되는지 확인합니다.
+브라우저에 [고객 앱](http://127.0.0.1:8030/app)이 열립니다. 주소는 `localhost` 대신 `127.0.0.1`을 그대로 사용합니다. [서버 식별 정보](http://127.0.0.1:8030/__home)에 `MariaDB answerly_dev`가 표시되는지 확인합니다.
 
-- DB 연결은 PC의 `127.0.0.1:33310` → SSH → 서버의 `127.0.0.1:3306`입니다.
-- [모델 상태](http://127.0.0.1:8030/__models)에서 `connected`가 `true`이고 `transport`가 `ssh`이면 개인 상담 모델 연결이 완료됐습니다. 처음에는 `connecting`으로 표시될 수 있습니다.
-- 현재 로컬 실행기의 임시 모델 컨테이너 이름은 `answerly-dev-models-8030`으로 고정돼 있습니다. 다른 PC가 이미 사용 중이면 두 번째 PC의 모델이 연결되지 않을 수 있습니다. 동시에 이용할 때는 6단계를 권장합니다. 다른 사람의 컨테이너를 중지하지 마세요.
-- 로컬 실행 시 마이크 전체 녹음 재인식과 공개 체험 일부 요청은 `answerly.dplab.co.kr`의 HTTPS 음성 API로 전달될 수 있습니다. 민감한 자료를 입력하지 마세요. 개발 전용 음성 경로만 이용하려면 6단계를 선택하세요.
-- SSH 음성 모델이 20분 동안 사용되지 않아 종료되면 `.\Answerly-Models.cmd` 실행 후 화면을 새로고침합니다. 로컬 앱 종료는 `.\Answerly-stop.cmd`입니다.
+- DB 연결은 PC의 `127.0.0.1:33309` → SSH → 서버의 `127.0.0.1:33307`입니다.
+- [모델 상태](http://127.0.0.1:8030/__models)에서 `connected`가 `true`이고 `transport`가 `private`인지 확인합니다. 33311 및 33312는 내부 관리자와 개발 음성 전용 SSH 연결에 사용합니다. 종료는 `Answerly-stop.cmd`입니다.
 
 ## 5. 7개 주소와 음성 확인
 
@@ -121,7 +122,7 @@ foreach ($name in @('policy-embed','zipformer-ko','sensevoice-ko')) {
 | 전화 테스트 | `ws://127.0.0.1:8030/phone/stream` | 서명된 테스트 연결에서 ready |
 | 개발 전화 테스트 | `ws://127.0.0.1:8030/phone-dev/stream` | 서명된 테스트 연결에서 ready |
 
-직접 실행한 경우 아래 검사를 실행합니다. 첫 명령은 웹과 전화 경로를, 두 번째 명령은 로컬과 서버가 같은 운영 DB에 연결됐는지 점검합니다. 두 번째는 개발 앱 컨테이너 실행 권한이 필요합니다.
+직접 실행한 경우 아래 검사를 실행합니다. 첫 명령은 웹과 전화 경로를, 두 번째 명령은 로컬과 서버가 같은 개발 DB에 연결됐는지 점검합니다. 두 번째는 개발 앱 컨테이너 실행 권한이 필요합니다.
 
 ```powershell
 .\.venv\Scripts\python.exe -B tests\verify_local_routes.py
@@ -130,7 +131,7 @@ foreach ($name in @('policy-embed','zipformer-ko','sensevoice-ko')) {
 
 전화 두 경로는 브라우저 주소창에서 열면 HTTP 426, 서명 없는 WebSocket은 403이 정상입니다. 자동 점검의 `unsigned rejected, signed ready`가 두 번 나오면 됩니다. 실제 전화 발신이나 착신 변경은 없습니다.
 
-기존 `joy1` 또는 `joy2`로 로그인한 뒤 [고객처럼 질문하기](http://127.0.0.1:8030/app#test)에서 저장된 가게 정보로 질문합니다. 마이크 권한을 허용하고 인식 결과와 ‘▶ 듣기’를 확인합니다. [AI 발신 연습](http://127.0.0.1:8030/app#outbound)은 예시 고객으로 시작하고 ‘전화 받기’를 누릅니다. 결과를 남기지 않으려면 ‘연습 중단’을 누르세요. 완료한 연습은 공유 운영 DB에 기록되며 대기 업무가 생길 수 있습니다.
+기존 `joy1` 또는 `joy2`로 로그인한 뒤 [고객처럼 질문하기](http://127.0.0.1:8030/app#test)에서 저장된 가게 정보로 질문합니다. 마이크 권한을 허용하고 인식 결과와 ‘▶ 듣기’를 확인합니다. [AI 발신 연습](http://127.0.0.1:8030/app#outbound)은 예시 고객으로 시작하고 ‘전화 받기’를 누릅니다. 결과를 남기지 않으려면 ‘연습 중단’을 누르세요. 완료한 연습은 공유 개발 DB에 기록되며 대기 업무가 생길 수 있습니다.
 
 ## 6. 여러 PC에서 동시에 사용하기
 
@@ -145,7 +146,7 @@ ssh @sshOptions -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerA
 서버 방식에서는 서버의 전화 테스트 키를 사용해야 합니다. PC로 키를 내려받지 않고 별도 PowerShell에서 프로젝트 폴더로 이동해 아래 명령을 실행합니다.
 
 ```powershell
-ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=.home/answerly_known_hosts knowlearn@175.126.146.186 'docker exec answerly-private-app python tests/verify_local_routes.py'
+ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=.home/answerly_known_hosts knowlearn@175.126.146.186 'docker exec answerly-dev-8030 python tests/verify_local_routes.py'
 ```
 
 ## 7. 문제 해결
@@ -155,7 +156,7 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=.home/an
 | SSH 인증 거부 | 공개키 등록, `ssh-add -l`, Windows OpenSSH 사용 여부, 기본 키와 `id_rsa` 일치 여부 |
 | 호스트 키 오류 | 프로젝트 루트에서 실행했는지, 검증된 `.home\answerly_known_hosts`가 있는지 확인 |
 | 연결 거부 | `Get-Content .home\server.log -Tail 40`으로 시작 실패 원인 확인. 서버 접속 방식은 터널 창 확인 |
-| 포트 충돌 | `Get-NetTCPConnection -LocalPort 8030,33310 -State Listen -ErrorAction SilentlyContinue`로 사용 중인 프로세스 확인 |
+| 포트 충돌 | `Get-NetTCPConnection -LocalPort 8030,33309 -State Listen -ErrorAction SilentlyContinue`로 사용 중인 프로세스 확인 |
 | DB 연결 실패 | 개발 키·SSH·서버 컨테이너 상태 확인. 컨테이너 재생성 시 고정된 식별자를 서버 관리자와 확인 |
 | 글만 보이고 소리가 안 남 | `/__models`, 모델 중복 실행, ‘음성으로 듣기’, 브라우저 마이크·오디오 권한 확인 |
 | 일부 검색 또는 인식이 느림 | 3단계 모델 로드 검사와 `requirements-local-search.txt` 설치 확인 |
