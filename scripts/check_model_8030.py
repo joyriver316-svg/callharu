@@ -9,7 +9,7 @@ opener=urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({}))
 def local(path):
     with opener.open('http://127.0.0.1:8030/'+path,timeout=5) as r:
         return r.read()
-assert local('__home')==b'Answerly local development | MariaDB answerly_dev | remote speech'
+assert local('__home')==b'Answerly local development | MariaDB answerly | remote speech'
 assert '개발 DB'.encode() in local('app')
 print('8030 development OK',local('__models'))
 def check_audio(encoded):

@@ -47,7 +47,7 @@ def run(cfg=None):
             subprocess.run([os.getenv('BROWSER_PYTHON','python'),'-X','utf8',str(Path(__file__).resolve()),f'http://127.0.0.1:{port}'],check=True,timeout=100)
             backup_folder=next((folder/'backups').iterdir())
             if cfg:
-                assert (backup_folder/'answerly_dev.sql').stat().st_size>0
+                assert (backup_folder/'answerly.sql').stat().st_size>0
             for f in backup_folder.glob('*.sqlite'):
                 with sqlite3.connect(':memory:') as db:
                     db.deserialize(f.read_bytes())

@@ -49,11 +49,11 @@ async def restore(cfg,cmd):
     import sqlite3
     import re
     from contextlib import closing
-    folder=sorted((dev.directory/'backups').glob('*/answerly_dev.sql'))[-1]
+    folder=sorted((dev.directory/'backups').glob('*/answerly.sql'))[-1]
     raw=folder.read_bytes()
     assert not re.search(b'INSERT INTO .(?:admin|portal)_sessions.',raw)
     subprocess.run(cmd+['MYSQL_PWD=$MARIADB_ROOT_PASSWORD mariadb -uroot answerly_qa'],
-                   input=raw.replace(b'DEFINER=`answerly_dev`@',b'DEFINER=`answerly_qa`@'),check=True)
+                   input=raw.replace(b'DEFINER=`answerly`@',b'DEFINER=`answerly_qa`@'),check=True)
     dev_maria.enable(dev.directory,cfg)
     dev.prepare()
     p=dev.p

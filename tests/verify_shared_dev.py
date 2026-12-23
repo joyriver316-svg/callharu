@@ -16,7 +16,7 @@ def check():
     m.enable()
     with closing(m.sqlstore.reader(app.p.DB)) as db, closing(m.sqlstore.reader(app.p.ADMIN)) as admin:
         assert db.prefix=='portal_' and admin.prefix=='admin_'
-        assert db.run('SELECT DATABASE()').fetchone()[0]=='answerly_dev'
+        assert db.run('SELECT DATABASE()').fetchone()[0]=='answerly'
         owner=db.run('SELECT CONNECTION_ID()').fetchone()[0]
         if m.PRIVATE:
             lock=sys.argv[1]

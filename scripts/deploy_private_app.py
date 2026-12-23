@@ -1,4 +1,4 @@
-"""Install the private development app only. Requires the dedicated DB and dev image."""
+"""Install the private development app only. Uses the shared Answerly DB."""
 import io
 import subprocess
 import sys
@@ -13,14 +13,16 @@ setup = """
 set -eu
 umask 077
 cd "$HOME/answerly-dev-db"
-test -f app.key
-test "$(docker inspect -f '{{.Id}}' answerly-dev-mariadb | cut -c1-12)" = 25662051cc49
+test -s "$HOME/answerly/secrets/env"
+docker inspect mariadb >/dev/null
 docker image inspect answerly-private-app:dev >/dev/null
 mkdir app
 cd app
 mkdir -p .home data/development
 tar xzf -
-cp ../app.key .home/remote-dev.key
+sed -n 's/^CG_DB_PASSWORD=//p' "$HOME/answerly/secrets/env" >.home/answerly.key
+sed -n 's/^ANSWERLY_BOOKING_KEY=//p' "$HOME/answerly/secrets/env" >.home/booking-sqlite.key
+test -s .home/answerly.key && test -s .home/booking-sqlite.key || exit 1
 docker run -d --name answerly-private-app --network host --restart unless-stopped --read-only \\
  --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,size=192m \\
  --cpus 1 --memory 1g --user "$(id -u):$(id -g)" \\
@@ -37,7 +39,7 @@ def package():
                 if f.is_file() and not f.is_symlink() and f.suffix in ('.py','.js','.css','.html','.woff2','.txt'):
                     tar.add(f,arcname=f.relative_to(ROOT).as_posix())
         tar.add(ROOT/'scripts/local_samples',arcname='scripts/local_samples')
-        for name in ('.home/shared_portal.py','.home/booking-sqlite.key','.home/local-kat.key','tests/verify_local_routes.py','tests/verify_shared_dev.py','tests/verify_private_voice.py'):
+        for name in ('.home/shared_portal.py','.home/local-kat.key','tests/verify_local_routes.py','tests/verify_shared_dev.py','tests/verify_private_voice.py'):
             tar.add(ROOT/name,arcname=name)
     return stream.getvalue()
 

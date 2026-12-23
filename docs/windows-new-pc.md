@@ -7,7 +7,7 @@
 | 새 PC에서 소스를 수정하고 실행 | 1 → 2 → 3 → 4 → 5 | 새 PC에 받은 소스 |
 | 여러 PC에서 동시에 개발망 화면과 음성 사용 | 1 → 2 → 6 → 5 | 서버에 배포된 개발 앱 |
 
-두 방법은 같은 개발 MariaDB `answerly_dev`를 사용합니다. 한 PC에서 저장한 매장 정보·상담 자료·예약·업무는 다른 PC에서도 보입니다. 테스트할 때는 예시 고객을 사용하세요. 한 PC에서 두 방법을 동시에 쓰면 8030 포트가 충돌합니다.
+두 방법은 같은 운영 MariaDB `answerly`를 사용합니다. 한 PC에서 저장한 매장 정보·상담 자료·예약·업무는 다른 PC에서도 보입니다. 변경 사항은 운영에 즉시 반영됩니다. 한 PC에서 두 방법을 동시에 쓰면 8030 포트가 충돌합니다.
 
 ## 1. 소스 받기
 
@@ -77,26 +77,9 @@ New-Item -ItemType Directory -Force data\development,.models | Out-Null
 
 기본 API, 검색·그래프, 한국어 음성 인식까지 포함합니다. `.venv`는 PC마다 새로 만드세요. uv로 만든 환경은 pip가 없어도 됩니다.
 
-### 공용 개발 DB용 키
+### 운영 DB 및 예약 키
 
-개발 DB를 직접 사용할 권한이 있는 개발자만 다음 두 파일을 받습니다. 서버의 개발 앱 폴더에서 SSH로 가져오는 예입니다. 기존 파일이 있으면 자동으로 덮어쓰지 않습니다.
-
-```powershell
-foreach ($key in @('remote-dev.key','booking-sqlite.key')) {
-    $dest = ".home\$key"
-    if (!(Test-Path $dest)) {
-        scp @sshOptions "${server}:answerly-dev-db/app/.home/$key" $dest
-        if ($LASTEXITCODE -ne 0) { throw "개발 키 복사 실패 $key" }
-    }
-    if ((Get-Item $dest -ErrorAction Stop).Length -eq 0) { throw "빈 키 파일 $key" }
-}
-git check-ignore .home/remote-dev.key .home/booking-sqlite.key
-```
-
-- `remote-dev.key`는 전용 개발 MariaDB 계정의 인증 파일입니다.
-- `booking-sqlite.key`는 기존 예약 연락처의 암호화 키입니다. MariaDB 전환 뒤에도 같은 이름을 사용합니다. **첫 실행 전에 기존 개발 키를 받아야 합니다.** 임의 생성 시 PC마다 암호화 키가 달라질 수 있습니다.
-- `local-kat.key`는 개발 전화 경로 테스트용으로 PC마다 첫 실행 시 생성됩니다. 운영 전화 키를 가져오지 않습니다.
-- 개발 키는 본인만 접근 가능한 폴더에 보관하세요. 운영 `.env`, DB 덤프, 개인 SSH 키, 세션, 로그는 GitHub에 올리지 않습니다.
+운영 접근 권한이 있는 PC에서만 직접 실행합니다. 저장소 루트의 Git 제외 파일 `.env`에 운영 계정의 `CG_DB_PASSWORD`를 설정하고, 운영 `ANSWERLY_BOOKING_KEY`와 동일한 키를 `.home/booking-sqlite.key`에 저장합니다. 키를 새로 만들지 마세요. 두 파일은 다른 사용자에게 공개하거나 커밋하지 마세요.
 
 ### 검색 및 음성 인식 모델
 
@@ -118,9 +101,9 @@ foreach ($name in @('policy-embed','zipformer-ko','sensevoice-ko')) {
 .\Answerly-start.cmd
 ```
 
-브라우저에 [고객 앱](http://127.0.0.1:8030/app)이 열립니다. 주소는 `localhost` 대신 `127.0.0.1`을 그대로 사용합니다. [서버 식별 정보](http://127.0.0.1:8030/__home)에 `MariaDB answerly_dev`가 표시되는지 확인합니다.
+브라우저에 [고객 앱](http://127.0.0.1:8030/app)이 열립니다. 주소는 `localhost` 대신 `127.0.0.1`을 그대로 사용합니다. [서버 식별 정보](http://127.0.0.1:8030/__home)에 `MariaDB answerly`가 표시되는지 확인합니다.
 
-- DB 연결은 PC의 `127.0.0.1:33309` → SSH → 서버의 `127.0.0.1:33307`입니다. 서버의 3306을 사용하지 않습니다.
+- DB 연결은 PC의 `127.0.0.1:33310` → SSH → 서버의 `127.0.0.1:3306`입니다.
 - [모델 상태](http://127.0.0.1:8030/__models)에서 `connected`가 `true`이고 `transport`가 `ssh`이면 개인 상담 모델 연결이 완료됐습니다. 처음에는 `connecting`으로 표시될 수 있습니다.
 - 현재 로컬 실행기의 임시 모델 컨테이너 이름은 `answerly-dev-models-8030`으로 고정돼 있습니다. 다른 PC가 이미 사용 중이면 두 번째 PC의 모델이 연결되지 않을 수 있습니다. 동시에 이용할 때는 6단계를 권장합니다. 다른 사람의 컨테이너를 중지하지 마세요.
 - 로컬 실행 시 마이크 전체 녹음 재인식과 공개 체험 일부 요청은 `answerly.dplab.co.kr`의 HTTPS 음성 API로 전달될 수 있습니다. 민감한 자료를 입력하지 마세요. 개발 전용 음성 경로만 이용하려면 6단계를 선택하세요.
@@ -138,7 +121,7 @@ foreach ($name in @('policy-embed','zipformer-ko','sensevoice-ko')) {
 | 전화 테스트 | `ws://127.0.0.1:8030/phone/stream` | 서명된 테스트 연결에서 ready |
 | 개발 전화 테스트 | `ws://127.0.0.1:8030/phone-dev/stream` | 서명된 테스트 연결에서 ready |
 
-직접 실행한 경우 아래 검사를 실행합니다. 첫 명령은 웹과 전화 경로를, 두 번째 명령은 로컬과 서버가 같은 개발 DB에 연결됐는지 점검합니다. 두 번째는 개발 앱 컨테이너 실행 권한이 필요합니다.
+직접 실행한 경우 아래 검사를 실행합니다. 첫 명령은 웹과 전화 경로를, 두 번째 명령은 로컬과 서버가 같은 운영 DB에 연결됐는지 점검합니다. 두 번째는 개발 앱 컨테이너 실행 권한이 필요합니다.
 
 ```powershell
 .\.venv\Scripts\python.exe -B tests\verify_local_routes.py
@@ -147,7 +130,7 @@ foreach ($name in @('policy-embed','zipformer-ko','sensevoice-ko')) {
 
 전화 두 경로는 브라우저 주소창에서 열면 HTTP 426, 서명 없는 WebSocket은 403이 정상입니다. 자동 점검의 `unsigned rejected, signed ready`가 두 번 나오면 됩니다. 실제 전화 발신이나 착신 변경은 없습니다.
 
-기존 `joy1` 또는 `joy2`로 로그인한 뒤 [고객처럼 질문하기](http://127.0.0.1:8030/app#test)에서 저장된 가게 정보로 질문합니다. 마이크 권한을 허용하고 인식 결과와 ‘▶ 듣기’를 확인합니다. [AI 발신 연습](http://127.0.0.1:8030/app#outbound)은 예시 고객으로 시작하고 ‘전화 받기’를 누릅니다. 결과를 남기지 않으려면 ‘연습 중단’을 누르세요. 완료한 연습은 공유 개발 DB에 기록되며 대기 업무가 생길 수 있습니다.
+기존 `joy1` 또는 `joy2`로 로그인한 뒤 [고객처럼 질문하기](http://127.0.0.1:8030/app#test)에서 저장된 가게 정보로 질문합니다. 마이크 권한을 허용하고 인식 결과와 ‘▶ 듣기’를 확인합니다. [AI 발신 연습](http://127.0.0.1:8030/app#outbound)은 예시 고객으로 시작하고 ‘전화 받기’를 누릅니다. 결과를 남기지 않으려면 ‘연습 중단’을 누르세요. 완료한 연습은 공유 운영 DB에 기록되며 대기 업무가 생길 수 있습니다.
 
 ## 6. 여러 PC에서 동시에 사용하기
 
@@ -172,7 +155,7 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=.home/an
 | SSH 인증 거부 | 공개키 등록, `ssh-add -l`, Windows OpenSSH 사용 여부, 기본 키와 `id_rsa` 일치 여부 |
 | 호스트 키 오류 | 프로젝트 루트에서 실행했는지, 검증된 `.home\answerly_known_hosts`가 있는지 확인 |
 | 연결 거부 | `Get-Content .home\server.log -Tail 40`으로 시작 실패 원인 확인. 서버 접속 방식은 터널 창 확인 |
-| 포트 충돌 | `Get-NetTCPConnection -LocalPort 8030,33309 -State Listen -ErrorAction SilentlyContinue`로 사용 중인 프로세스 확인 |
+| 포트 충돌 | `Get-NetTCPConnection -LocalPort 8030,33310 -State Listen -ErrorAction SilentlyContinue`로 사용 중인 프로세스 확인 |
 | DB 연결 실패 | 개발 키·SSH·서버 컨테이너 상태 확인. 컨테이너 재생성 시 고정된 식별자를 서버 관리자와 확인 |
 | 글만 보이고 소리가 안 남 | `/__models`, 모델 중복 실행, ‘음성으로 듣기’, 브라우저 마이크·오디오 권한 확인 |
 | 일부 검색 또는 인식이 느림 | 3단계 모델 로드 검사와 `requirements-local-search.txt` 설치 확인 |

@@ -1,4 +1,4 @@
-"""Loopback portal with isolated development MariaDB data and remote speech."""
+"""Loopback portal with shared Answerly MariaDB data and remote speech."""
 import base64
 import http.client
 import json
@@ -29,7 +29,7 @@ import dev_desk
 import dev_outbound
 from shared_portal import upstream, headers
 
-marker = 'Answerly local development | MariaDB answerly_dev | remote speech'
+marker = 'Answerly local development | MariaDB answerly | remote speech'
 stop = root/'.home/stop.flag'
 
 
@@ -44,9 +44,12 @@ def prepare():
         raise RuntimeError('Development MariaDB required')
     with p.database() as db:
         if not sqlstore.has(db,'businesses') or not sqlstore.has(db,'shop_data'):
-            raise RuntimeError('Development migration required')
+            raise RuntimeError('Answerly schema missing')
         db.executescript(p.SCHEMA + p.lead_alerts.SCHEMA)
-        prepare_contacts(db, root / '.home' / 'booking-sqlite.key')
+        key_path = root / '.home' / 'booking-sqlite.key'
+        if isinstance(db, sqlstore.Maria) and db.cfg['database'] == 'answerly' and not key_path.is_file():
+            raise RuntimeError('Shared booking key required')
+        prepare_contacts(db, key_path)
         p.studio_history.migrate(db)
         p.lead_alerts.lead_receipts.migrate(db)
 

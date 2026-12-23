@@ -35,6 +35,8 @@ def snapshot():
 
 
 def transfer(action):
+    if dev.config()['database'] != 'answerly_qa':
+        raise RuntimeError('Legacy SQLite import disabled for the shared Answerly database')
     dev.ensure_server()
     dev.enable()
     directory=snapshot() if action=='copy' else dev.DATA

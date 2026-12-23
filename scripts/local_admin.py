@@ -164,7 +164,7 @@ def backup(p):
         tmp=Path(tempfile.mkdtemp(dir=base))
         try:
             if dev_maria.shop_db(p.DB):
-                dev_maria.dump(tmp/'answerly_dev.sql')
+                dev_maria.dump(tmp/'answerly.sql')
             else:
                 for path in [p.DB,p.ADMIN]:
                     with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as src, closing(sqlite3.connect(tmp/path.name)) as dst:
@@ -322,7 +322,7 @@ def install(app,p,root):
         folder=p.DB.parent/'backups'/name
         try:
             manifest=json.loads((folder/'manifest.json').read_text('utf8'))
-            if 'answerly_dev.sql' not in manifest and not {p.DB.name,p.ADMIN.name}.issubset(manifest):
+            if 'answerly.sql' not in manifest and not {p.DB.name,p.ADMIN.name}.issubset(manifest):
                 raise ValueError()
             for filename,digest in manifest.items():
                 path=folder/filename
