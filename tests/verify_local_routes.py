@@ -41,11 +41,11 @@ def check_phone(path):
                'x-webhook-signature':'v1=' + signature}
     url = 'ws://' + host + path
     try:
-        with connect(url, open_timeout=5):
+        with connect(url, origin='http://'+host, open_timeout=5):
             raise AssertionError('Unsigned connection accepted')
     except InvalidStatus as exc:
         assert exc.response.status_code == 403
-    with connect(url, additional_headers=headers, open_timeout=5) as ws:
+    with connect(url, origin='http://'+host, additional_headers=headers, open_timeout=5) as ws:
         ws.send(json.dumps({'event':'start','start':{'streamId':'test','customParameters':{'isTest':True}}}))
         assert json.loads(ws.recv(timeout=5)) == {'event':'mark','streamSid':'test','mark':{'name':'ready'}}
         ws.send('{"event":"stop"}')

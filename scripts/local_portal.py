@@ -206,9 +206,14 @@ p.semantic_search.encoder = lambda: None
 p.LOCAL_BOOKING_TEST = True
 p.COOKIE = 'answerly_dev_8030'
 p.MONTHLY_OFFLINE = True
-dev_desk.install(p,link)
-dev_outbound.install(p)
-local_shop.install(p, directory)
+# Match the shop API bundled with each portal without relaying customer data.
+if (root/'portal/shop_service.py').is_file():
+    from portal import shop_service
+    shop_service.install(p)
+else:
+    dev_desk.install(p,link)
+    dev_outbound.install(p)
+    local_shop.install(p, directory)
 
 
 @p.app.middleware('http')

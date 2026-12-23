@@ -16,7 +16,7 @@ def check():
     m.enable()
     with closing(m.sqlstore.reader(app.p.DB)) as db, closing(m.sqlstore.reader(app.p.ADMIN)) as admin:
         assert db.prefix=='portal_' and admin.prefix=='admin_'
-        assert db.run('SELECT DATABASE()').fetchone()[0]=='answerly'
+        assert db.run('SELECT DATABASE()').fetchone()[0]=='answerly_dev'
         owner=db.run('SELECT CONNECTION_ID()').fetchone()[0]
         if m.PRIVATE:
             lock=sys.argv[1]
@@ -25,7 +25,7 @@ def check():
             lock='devcheck_'+secrets.token_hex(12)
             assert db.run('SELECT GET_LOCK(%s,0)',(lock,)).fetchone()[0]==1
             try:
-                subprocess.run(m.SSH+[m.SERVER,f'docker exec answerly-private-app python tests/verify_shared_dev.py {lock} {owner}'],check=True)
+                subprocess.run(m.SSH+[m.SERVER,f'docker exec answerly-dev-8030 python tests/verify_shared_dev.py {lock} {owner}'],check=True)
             finally:
                 db.run('SELECT RELEASE_LOCK(%s)',(lock,))
         assert db.execute("SELECT COUNT(*) FROM businesses WHERE login IN ('joy1','joy2')").fetchone()[0]==2

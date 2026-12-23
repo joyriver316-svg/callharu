@@ -1,4 +1,4 @@
-"""Install the private development app only. Uses the shared Answerly DB."""
+"""First install only, using existing isolated DB, admin and voice services."""
 import io
 import subprocess
 import sys
@@ -13,21 +13,20 @@ setup = """
 set -eu
 umask 077
 cd "$HOME/answerly-dev-db"
-test -s "$HOME/answerly/secrets/env"
-docker inspect mariadb >/dev/null
+test "$(docker inspect -f '{{.Id}}' answerly-dev-mariadb | cut -c1-12)" = 25662051cc49
+test "$(docker inspect -f '{{.State.Running}}' answerly-dev-mariadb)" = true
+test -S manager/ipc/admin.sock
+test -S app/.home/private-voice/api.sock
+test -s app/.home/remote-dev.key
+test -s app/.home/dev-booking.key
 docker image inspect answerly-private-app:dev >/dev/null
-mkdir app
-cd app
-mkdir -p .home data/development
+mkdir dev8030
+cd dev8030
+mkdir -p .home/private-voice data/development
 tar xzf -
-sed -n 's/^CG_DB_PASSWORD=//p' "$HOME/answerly/secrets/env" >.home/answerly.key
-sed -n 's/^ANSWERLY_BOOKING_KEY=//p' "$HOME/answerly/secrets/env" >.home/booking-sqlite.key
-test -s .home/answerly.key && test -s .home/booking-sqlite.key || exit 1
-docker run -d --name answerly-private-app --network host --restart unless-stopped --read-only \\
- --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,nodev,size=192m \\
- --cpus 1 --memory 1g --user "$(id -u):$(id -g)" \\
- -v "$PWD:/app:ro" -v "$PWD/.home:/app/.home:rw" -v "$PWD/data/development:/app/data/development:rw" \\
- answerly-private-app:dev
+cp ../app/.home/remote-dev.key ../app/.home/dev-booking.key .home/
+docker run --rm --network host --read-only --tmpfs /tmp:rw,nosuid,nodev,size=256m --cap-drop ALL --security-opt no-new-privileges --user 1000:1000 --memory 1g --cpus 2 --init -e HOME=/tmp -e TZ=Asia/Seoul -e ANSWERLY_PRIVATE_APP=1 -v "$PWD:/app:ro" -v "$PWD/.home:/app/.home" -v "$PWD/data/development:/app/data/development" -v "$HOME/answerly-dev-db/manager/ipc:/run/manager:ro" -v "$HOME/answerly-dev-db/app/.home/private-voice:/app/.home/private-voice:ro" -w /app --entrypoint python answerly-private-app:dev -I -B scripts/local_portal.py --check-db
+docker run -d --name answerly-dev-8030 --network host --read-only --tmpfs /tmp:rw,nosuid,nodev,size=256m --cap-drop ALL --security-opt no-new-privileges --user 1000:1000 --memory 1g --cpus 2 --init --restart unless-stopped -e HOME=/tmp -e TZ=Asia/Seoul -e ANSWERLY_PRIVATE_APP=1 -v "$PWD:/app:ro" -v "$PWD/.home:/app/.home" -v "$PWD/data/development:/app/data/development" -v "$HOME/answerly-dev-db/manager/ipc:/run/manager:ro" -v "$HOME/answerly-dev-db/app/.home/private-voice:/app/.home/private-voice:ro" -w /app --entrypoint python answerly-private-app:dev -I -B scripts/local_portal.py
 """
 
 
@@ -39,7 +38,7 @@ def package():
                 if f.is_file() and not f.is_symlink() and f.suffix in ('.py','.js','.css','.html','.woff2','.txt'):
                     tar.add(f,arcname=f.relative_to(ROOT).as_posix())
         tar.add(ROOT/'scripts/local_samples',arcname='scripts/local_samples')
-        for name in ('.home/shared_portal.py','.home/local-kat.key','tests/verify_local_routes.py','tests/verify_shared_dev.py','tests/verify_private_voice.py'):
+        for name in ('tests/verify_dev_admin.py','tests/verify_local_routes.py','tests/verify_shared_dev.py','tests/verify_private_voice.py'):
             tar.add(ROOT/name,arcname=name)
     return stream.getvalue()
 

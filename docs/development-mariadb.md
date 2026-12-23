@@ -1,35 +1,23 @@
-# Answerly 공유 운영 DB
+# 개발 MariaDB와 8030 실행 환경
 
-## 접속
+로컬 앱과 개발 서버의 `answerly-dev-8030`은 `answerly-dev-mariadb`의 `answerly_dev`를 사용합니다. 고객 테이블은 `portal_`, 관리자는 `admin_` 접두사를 사용합니다. 운영 데이터는 복제하지 않습니다.
 
-- 로컬 PC에서는 Answerly-start.cmd로 실행합니다. 고객 화면은 http://127.0.0.1:8030/app 이고 통합 관리는 http://127.0.0.1:8030/admin 입니다.
-- 개발 서버는 knowlearn@175.126.146.186입니다. ~/answerly-dev-db 아래에 전용 앱과 DB 설정을 보관합니다. answerly-private-app은 서버의 127.0.0.1:8030을 사용합니다. 외부 웹이나 운영 도메인에는 연결하지 않습니다.
-- 운영 웹과 서버 내부 앱, PC가 모두 MariaDB `answerly`를 사용합니다. PC의 SSH 터널은 127.0.0.1:33310에서 서버의 127.0.0.1:3306으로 연결합니다. 서버 내부 앱은 ANSWERLY_PRIVATE_APP=1로 실행하며 .home/answerly.key에 DB 비밀번호를 보관합니다.
-- PC와 서버의 서비스 주소가 같습니다. 서버 앱을 다른 PC에서 확인하려면 로컬 8030이 비어 있는 상태에서 SSH로 서버의 127.0.0.1:8030을 PC의 127.0.0.1:8030으로 포워딩하세요. 앱은 Host 및 Origin을 검사합니다.
-- PC 설정은 [Windows 설치 안내](windows-new-pc.md)를 따릅니다. 로컬에서 변경한 데이터가 운영에 즉시 반영됩니다.
+## 연결
 
-## 데이터 및 복구
+- 로컬 DB 연결은 SSH를 통해 PC의 127.0.0.1:33309에서 개발 서버 127.0.0.1:33307로 전달됩니다. 앱은 계정, DB 이름, 컨테이너 식별자를 검증합니다. 확인에 실패하면 시작을 중단합니다.
+- 인증된 SSH 연결에서 33311과 33312는 각각 내부 관리자와 음성 모델의 Unix 소켓을 연결합니다. 사용자 화면은 모두 8030에 있습니다. 관리자 도구는 `answerly-dev-manager`, 앱 음성은 `answerly-private-voice`가 담당합니다.
+- 개발망 앱 디렉터리는 `~/answerly-dev-db/dev8030`입니다. 기존 `answerly-private-app` 컨테이너는 운영 DB에 연결하므로 중지 상태를 유지합니다. 개발 서버에서 `docker restart answerly-dev-8030`으로 개발 앱만 재시작할 수 있습니다.
+- [.home 설정 준비](windows-new-pc.md) 후 `Answerly-start.cmd`를 실행합니다. `Answerly-DEV.cmd`는 개발망 화면을 SSH로 연결합니다. 개발용 키와 백업 파일을 Git에 넣지 마세요.
 
-- portal_ 테이블은 고객·신청·예약, admin_ 테이블은 계정·권한·정책·통화, portal_shop_data는 매장별 가게 정보와 학습 자료를 저장합니다. 매장 자료는 버전 충돌 시 저장을 거절합니다. 음성 및 검색 캐시는 각 앱에서 다시 생성합니다.
-- 예전 SQLite 및 JSON 파일은 사용하지 않습니다. 운영 데이터에 SQLite 가져오기를 실행하지 마세요.
-- 통합 관리의 시스템 관리에서 백업과 검증을 실행합니다. 앱을 실행한 장치의 data/development/backups 아래에 세션을 제외한 answerly.sql과 SHA-256 목록이 생깁니다. DB 덤프와 함께 예약 암호화 키 .home/booking-sqlite.key를 안전하게 별도 보관하세요.
-- 복구할 때는 새로 생성한 격리 DB에 먼저 복원합니다. 트리거 DEFINER가 복구 대상 계정과 맞는지 확인합니다. 양쪽 앱 쓰기를 중단하고 최신 백업을 따로 확보한 뒤 고객, 관리자, 매장 정보와 예약 키를 검증하고 전환합니다. 이관 전 파일로 되돌리면 이관 후 데이터가 누락됩니다.
-- scripts/deploy_private_app.py는 운영 DB가 연결된 서버의 내부 앱 최초 설치 전용입니다. 서버의 기존 설정에서 DB 비밀번호와 예약 키만 사용합니다.
+## 점검
 
-## 확인
+프로젝트 가상 환경에서 실행합니다.
 
-프로젝트 가상 환경의 Python을 사용합니다.
+```powershell
+.venv\Scripts\python.exe -I -B scripts/local_portal.py --check-db
+.venv\Scripts\python.exe -I -B tests/verify_shared_dev.py
+.venv\Scripts\python.exe -I -B tests/verify_local_routes.py
+.venv\Scripts\python.exe -I -B tests/verify_dev_admin.py
+```
 
-- tests/verify_shared_dev.py는 두 연결에서 동일한 MariaDB 잠금 소유자를 확인합니다.
-- tests/verify_local_routes.py는 웹 경로와 서명된 테스트 전화 연결을 확인합니다. 서버에서는 docker exec answerly-private-app python tests/verify_local_routes.py로 실행합니다.
-- tests/verify_dev_maria.py는 PC의 일회용 Docker MariaDB에서 관리 화면과 권한 및 모의 통화를 확인합니다. 포트 33308이 필요합니다.
-- tests/verify_dev_maria.py --restore는 최신 로컬 SQL 백업을 일회용 DB에 복원하고 이관 당시의 joy1, joy2 인증값과 프로필을 비교합니다. 이후 복원본에서만 임시 암호를 사용합니다. 실제 계정 정보가 갱신된 뒤에는 원본과의 차이가 정상일 수 있습니다.
-- 로컬 앱은 SSH로 음성 모델을 연결합니다. 서버 내부 앱은 전용 컨테이너 answerly-private-voice에서 음성 인식, 합성, 답변 생성 및 의미 검색을 처리합니다. 실제 전화 착신은 변경하지 않습니다.
-
-## 개발망 음성 모델
-
-서버의 answerly-private-app은 .home/private-voice/api.sock으로 서명된 요청을 보냅니다. 모델 컨테이너는 네트워크와 DB 볼륨 없이 작동하며 ~/answerly/models를 읽기 전용으로 사용합니다. 서버의 모델 키는 앱과 모델 컨테이너에서만 읽을 수 있게 관리합니다. 서버 내부 체험과 마이크 요청은 이 소켓으로 처리합니다. PC에서 기존 SSH 모델을 사용하는 경로는 그대로 유지합니다.
-
-- 최초 설치 시 개발용 앱 설치를 마친 다음 infra/Dockerfile.dev-voice로 answerly-private-voice:dev 이미지를 빌드하고 서버에서 sh ~/answerly-dev-db/start-private-voice.sh를 실행합니다. Dockerfile과 시작 스크립트는 각각 ~/answerly-dev-db/build와 ~/answerly-dev-db에 배치합니다. 기존 모델 파일과 로컬 이미지 answerly-phone:server가 필요합니다.
-- 모델과 개발 앱에는 Docker 재시작 정책 unless-stopped가 적용됩니다. 수동 재시작은 docker restart answerly-private-voice로 합니다. 앱이 자동으로 재연결합니다. 서버 내부에서 curl -fsS http://127.0.0.1:8030/__models로 connected가 true이고 transport가 private인지 확인합니다.
-- docker exec answerly-private-app python tests/verify_private_voice.py로 합성, 한국어 인식, 예시 질문, 매장 답변 생성과 의미 검색을 검사합니다. docker exec answerly-private-app python tests/verify_local_routes.py로 7개 주소를 확인합니다. 실제 전화나 고객 계정이 필요하지 않습니다.
+첫 검사는 읽기 전용입니다. 두 번째는 로컬 연결에서 만든 일시적인 DB 잠금의 소유자를 개발 서버에서 확인하고 바로 해제합니다. 전화 검사는 개발용 키와 `Origin: http://127.0.0.1:8030` 및 `isTest`로 준비 응답만 받습니다. 실전화, 문자, 알림 작업은 실행하지 않습니다.
