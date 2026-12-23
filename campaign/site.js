@@ -139,7 +139,7 @@ function landing(){
  <div class="scene">
  <svg class="orbit" viewBox="0 0 530 450" aria-hidden="true"><path d="M24 350C-59 214 470 26 511 132S150 488 24 350" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6 8"/></svg>
  <span class="spark s1">✦</span><span class="spark s2">✦</span><span class="spark s3">✦</span>
- <img src="/haru.png" alt="라벤더색 헤드셋을 쓰고 손을 흔드는 구름 상담사 하루">
+ <img src="/haru.png" alt="하늘색 헤드셋을 쓰고 손을 흔드는 구름 상담사 하루">
  <div class="hello"><i></i> 제가 받을게요!</div>
  </div></div></section>
  <section id="demo" class="wrap listen">
