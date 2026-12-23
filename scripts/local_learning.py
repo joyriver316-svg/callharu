@@ -187,6 +187,18 @@ class Shop:
         self.write(dict(self.data,inbox=[row,*rows]),invalidate=False)
         return dict(id=row['id'],state=row['state'])
 
+    def record_unclear(self,question,prompt):
+        # Preserve approved/ignored rows and avoid keeping sensitive or unlabelled fragments.
+        if (not isinstance(question,str) or not 4<=len(question)<=160 or
+                re.search(r'[0-9@]|주소는|전화번호|주민번호|제이름|개인정보|인증번호',knowledge.key(question)) or
+                '@' in question or restricted(self.data,question) or question_key(question) in self.matches):
+            return None
+        if not self.library.labels(knowledge.key(question)):
+            return None
+        note=dict(topic='질문 확인',review=True,category='음성 재확인',
+                  answer=prompt,partial=bool(re.search('그리고|그다음|번째',question+prompt)))
+        return self.record(question,note).get('pending')
+
     def record(self, question, result):
         if not result['review'] or not knowledge.key(question):
             return result

@@ -101,6 +101,7 @@ async function localShopHome(body, profile){
  const bySector={
   음식점:['대표 메뉴','단체 예약','포장','배달','반려동물'],
   미용실:['시술 가격','디자이너','당일 예약','예약 변경'],
+  네일아트:['네일 종류','젤 제거','소요 시간','예약 변경'],
   병원:['진료 과목','접수 마감','준비 서류'],
   학원:['수업 시간','수강료','대상 학년','체험 수업','셔틀버스'],
   여행사:['여행 취소','잔금','기한 연장'],숙박업:['입퇴실','조식','예약 취소'],
@@ -113,7 +114,11 @@ async function localShopHome(body, profile){
  const defaults={shop:profile.shop,sector:profile.sector,voice:profile.voice||'F1',
   firstMode:profile.devStyle?.greeting?'직접 작성':'기본형',first:profile.devStyle?.greeting||'',lastMode:'기본형'}
  for(const [topic,answer] of profile.rules)defaults['r_'+topic]=answer
- const values=state.values||defaults
+ const values={...(state.values||defaults)}
+ const originalRules=new Map((state.rules||[]).map(([topic,answer,question])=>[topic,{topic,answer,question}]))
+ for(const [topic,row] of originalRules){
+  if(topic!=='가게 이름'&&!Object.hasOwn(values,'r_'+topic))values['r_'+topic]=row.answer
+ }
  const v=k=>values[k]||''
  const field=(name,title,placeholder='',max=160)=>`<label>${esc(title)}<input name="${esc(name)}" maxlength="${max}" value="${esc(v(name))}" placeholder="${esc(placeholder)}"></label>`
  const select=(name,title,list)=>`<label>${title}<select name="${name}">${opts(list,v(name))}</select></label>`
@@ -125,27 +130,16 @@ async function localShopHome(body, profile){
  <textarea name="${key}" required aria-label="${title} 문구" rows="2" maxlength="120" placeholder="${title}를 입력하세요">${esc(v(key))}</textarea><small role="status"></small></div>`
  body.innerHTML=`<div id="localShop">
   <div class="lsHead">
-   ${creator.art}
-   <div class="lsIntro"><h1><span id="lsName"></span>의 AI 전화 도우미</h1>
-    <p>가게 정보를 알려주시면 손님 전화를 대신 응대할게요.</p>
-   </div>
+   <div class="lsIntro"><h1 id="lsName"></h1></div>
    <span id="lsState" role="status"></span>
-   <div id="lsSteps" role="group" aria-label="가게 정보 입력 현황과 바로가기"></div>
-   <svg class="lsWave" viewBox="0 0 260 94" fill="none" aria-hidden="true">
-    <g stroke="currentColor" stroke-width="4" stroke-linecap="round">
-     ${Array.from({length:37},(_,i)=>{
-       const h=2+Math.sin(i*.32)**2*(7+30*Math.sin(i*.11)**2)
-       return `<path d="M${4+i*7} ${48-h}v${2*h}"/>`
-     }).join('')}
-    </g><path fill="#8d8bef" d="M54 1q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10M193 68q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7"/>
-   </svg>
+   <div id="lsSteps" role="group" aria-label="기본정보 항목 바로가기"></div>
   </div>
   <div class="lsLayout">
   <form id="lsForm">
-   <section><h2><b>1</b>기본 정보</h2>
+   <section><h2><b>1</b>기본정보</h2>
    <div class="lsPair">${field('shop','가게 이름','가게 이름을 입력하세요',60)}${select('sector','업종',sectors)}</div>
    ${field('r_위치','주소와 찾아오는 길','예: 서울시 중구 …, 시청역 2번 출구')}</section>
-   <section><h2><b>2</b>영업시간과 휴무</h2>
+   <section><h2><b>2</b>영업시간과 예약</h2>
    <div class="lsPair"><label>문 여는 시간<input type="time" name="open" value="${esc(v('open'))}"></label><label>문 닫는 시간<input type="time" name="close" value="${esc(v('close'))}"></label></div>
    ${field('r_영업시간','영업시간 안내','시간을 고르거나 요일별로 직접 적어 주세요')}
    ${choices('r_휴무일','정기 휴무일',['월','화','수','목','금','토','일','연중무휴'])}
@@ -189,7 +183,7 @@ async function localShopHome(body, profile){
  const form=$('lsForm'),el=k=>form.elements.namedItem(k),panel=$('lsTest'),preview=$('lsPreview')
  $('lsSample').onclick=()=>downloadMaterial(call,'가게 안내서')
  const status=$('lsState'),box=$('lsAnswer'),ask=$('lsAsk'),input=ask.elements.question
- const extra=new Set(profile.rules.map(([t])=>t).filter(t=>![...common,'추가 안내',...Object.values(bySector).flat()].includes(t)))
+ const extra=new Set(Object.keys(values).filter(k=>k.startsWith('r_')).map(k=>k.slice(2)).filter(t=>![...common,'추가 안내',...Object.values(bySector).flat()].includes(t)))
  const cache={...values}
  let dirty=false, busy=false, serial=0, context=''
  body.dirty=()=>dirty
@@ -217,7 +211,7 @@ async function localShopHome(body, profile){
   $('lsName').textContent=el('shop').value.trim()||'우리 가게'
   const complete=[
    filled('shop')&&filled('sector'),
-   filled('r_영업시간'),
+   filled('r_영업시간')||!!sections[1].querySelector('.biLine'),
    [...sections[2].querySelectorAll('[name]')].some(input=>input.value.trim()),
    filled('first')&&filled('last')
   ]
@@ -267,7 +261,7 @@ async function localShopHome(body, profile){
   }
  }
  special()
- for(const k of ['first','last'])updateGreeting(k)
+ for(const k of ['first','last'])if(!el(k).value)updateGreeting(k)
  updateBanner()
  function changed(){
   context=''
@@ -322,7 +316,8 @@ async function localShopHome(body, profile){
    if(answer==='예약 불가')answer='예약을 받지 않습니다.'
    if(topic==='브레이크타임')answer=answer==='없음'?'브레이크타임은 없습니다.':/^\d\d:/.test(answer)?'브레이크타임은 '+answer+'입니다.':answer
    if(['가능','불가'].includes(answer))answer=topic+' '+(answer==='가능'?'가능합니다.':'불가합니다.')
-   rows.push({topic,answer,question:questions[topic]||topic+'에 대해 알려주세요.'})
+   const original=originalRules.get(topic)
+   rows.push(original&&values[key]===value?original:{topic,answer,question:original?.question||questions[topic]||topic+'에 대해 알려주세요.'})
   }
   return rows
  }
@@ -383,7 +378,9 @@ async function localShopHome(body, profile){
   if(stopMic)return toast('녹음을 마친 후 질문해 주세요.')
   cleanup();clearPreview();serial++;busy=true;box.textContent='답변을 확인하고 있어요…'
   try{
-   const r=await call('ask',{question:q.trim(),context})
+   const hit=document.documentElement.dataset.storeBooking==='local'?
+    (await api('store-booking/guide-answer',{account:state.account,question:q.trim()})).hit:null
+   const r=hit||await call('ask',{question:q.trim(),context})
    if(!dirty&&panel.isConnected){
     context=r.context||''
     input.value=''
@@ -407,7 +404,9 @@ async function localShopHome(body, profile){
   if(busy)return
   if(stopMic)return toast('녹음을 마친 후 저장해 주세요.')
   if(!!el('open').value!==!!el('close').value){toast('여는 시간과 닫는 시간을 모두 선택해 주세요.');return}
-  const data=Object.fromEntries(new FormData(form)),rows=rules()
+  const data={...cache,...Object.fromEntries(new FormData(form))},rows=rules()
+  if(state.values&&(data.shop!==state.values.shop||data.sector!==state.values.sector)&&
+   !confirm('상호명이나 업종을 바꾸면 기존 상담 자료가 일시 중지될 수 있습니다. 변경 내용을 저장할까요?'))return
   for(const k of ['shop','first','last'])if(!data[k].trim()){el(k).focus();return toast('이름과 인사말을 입력해 주세요.')}
   busy=true;status.textContent='저장 중…'
   clearPreview();serial++
@@ -416,6 +415,10 @@ async function localShopHome(body, profile){
   try{
    const r=await call('save',{values:data,rules:rows})
    state.revision=r.revision
+   state.values=data
+   Object.assign(values,data)
+   originalRules.clear()
+   for(const row of rows)originalRules.set(row.topic,row)
    buttons.forEach(b=>b.disabled=false)
    showTest();panel.scrollTop=0;panel.scrollIntoView({block:'start'})
   }catch(err){status.textContent='저장 실패';toast(err.message)}
@@ -448,7 +451,7 @@ async function localShopHome(body, profile){
  }
  dictate($('lsDictate'),el('r_추가 안내'));dictate($('lsMic'),input)
  if(state.values)showTest()
- else status.textContent='로컬 체험'
+ else status.textContent='입력 전'
 }
 
 
@@ -479,7 +482,14 @@ async function localShopTest(body,profile,target){
    })
   },async ask(question,spoken,context,fromMic,uncertain,recognition){
    const received=performance.now()
-   const r=await request('ask',{question,context,spoken:fromMic,uncertain,alternate:recognition?.alternate,warning:recognition?.reason,candidate:recognition?.candidate,streamed:recognition?.streamed})
+   const preview=document.documentElement.dataset.storeBooking==='local'
+   const linked=async text=>(await api('store-booking/guide-answer',{account,question:text})).hit
+   const direct=preview&&!fromMic?await linked(question):null
+   let r=direct?{...direct,context:''}:await request('ask',{question,context,spoken:fromMic,uncertain,alternate:recognition?.alternate,warning:recognition?.reason,candidate:recognition?.candidate,streamed:recognition?.streamed})
+   if(preview&&fromMic&&r.recognized&&!r.clarify&&!uncertain){
+    const hit=await linked(r.recognized)
+    if(hit)r={...hit,recognized:r.recognized,context:''}
+   }
    if(spoken&&fromMic)r.timing={received,resolved:performance.now()}
    if(spoken&&body.isConnected){
     try{r.audio=await local.first(r)}
@@ -517,7 +527,7 @@ async function localShopReview(body,target){
     <div class="lrBar">
     <div class="lrTabs">${Object.entries(tabs).map(([key,title])=>`<button data-tab="${key}" aria-pressed="${key===active}">${title} · ${rows.filter(x=>x.state===key).length}</button>`).join('')}</div>
     <label>정렬 <select id="lrSort"><option value="recent">최근 순</option><option value="count">질문 많은 순</option><option value="reports">오답 신고 우선</option></select></label>
-    <label>검토 유형 <select id="lrFilter"><option value="">전체</option><option>오답 신고</option><option>학습 후보</option><option>오안내 주의</option><option>복합 질문</option><option>미답변</option><option>정보 부족</option></select></label></div>
+    <label>검토 유형 <select id="lrFilter"><option value="">전체</option><option>오답 신고</option><option>학습 후보</option><option>오안내 주의</option><option>음성 재확인</option><option>복합 질문</option><option>미답변</option><option>정보 부족</option></select></label></div>
     <div class="lrItems"></div>
     <p role="status"></p></section>`
    const root=$('lsReview'),list=root.querySelector('.lrItems')

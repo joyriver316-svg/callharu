@@ -47,7 +47,7 @@ const holiday = date => `<div class="sbs-date">
 
 const modes = {
   off: ['예약 끄기', '설정만 저장하고 예약 접수는 중지합니다.'],
-  owner: ['사장님 승인', '예약을 접수한 뒤 직접 승인하면 일정이 확정됩니다.'],
+  owner: ['직접 승인 (추천)', '예약을 접수한 뒤 직접 승인하면 일정이 확정됩니다.'],
   auto: ['자동 예약', 'AI 상담에서 고객이 최종 확인하면 즉시 확정됩니다. 직접 등록한 예약은 별도로 승인해 주세요.'],
   naver_manual: ['네이버 수동 확인', '네이버에서 일정을 직접 확인하세요. 실시간으로 동기화되지 않습니다.'],
 };
@@ -64,6 +64,7 @@ export function openSettings(ctx,selected) {
   const defaults = Object.fromEntries(days.slice(0, 5).map((_, i) => [i, [['09:00', '18:00']]]));
   container.innerHTML = `<form class="sb-settings sb-form" novalidate>
     <div class="sbs-col">
+    <h3>1. 예약을 어떻게 받을까요?</h3>
     <div class="sb-pair">
     <label class="sb-field">예약 업종<select name="template">
       ${Object.keys(types).map(t=>`<option ${t===template?'selected':''}>${t}</option>`).join('')}
@@ -75,17 +76,33 @@ export function openSettings(ctx,selected) {
       </label>
     </div>
     <small class="sb-muted" data-tip></small>
-    <label class="sb-field">네이버 예약 주소 (선택)
+    <label class="sb-field" data-naver>네이버 예약 주소 (선택)
       <input name="naverUrl" type="url" maxlength="2048" placeholder="https://booking.naver.com/…" value="${esc(config.naverUrl)}">
     </label>
     ${initial ? '<small>아래 값은 예시입니다. 저장 전에 운영 시간과 예약 기준을 확인하세요.</small>' : ''}
+    <details class="bk-advanced"><summary>고급 설정 · 예약 간격과 마감</summary>
     <div class="sb-pair">
       ${number('예약 간격 (분)','slotMin',config.slotMin,5,1440)}
       ${number('마감 (방문 몇 분 전)','leadMin',policy.leadMin??0,0,10080)}
     </div>
     ${extra?number(extra+' 추가 시간 (분)','extraMin',policy.extraMin??(clinic?10:20),0,360):''}
+    </details>
     ${dining?`<div class="sb-pair">${number('최소 인원','minParty',policy.minParty??1,1,200)}${number('최대 인원','maxParty',policy.maxParty??6,1,200)}</div>
       <small>한 팀에 테이블 하나를 배정합니다. 유아 의자와 룸은 요청 사항으로 접수합니다.</small>`:''}
+    </div>
+    <div class="sbs-col">
+    <section><h3>2. ${dining?'어떤 식사 기준을 쓸까요?':serviceTitle+' 항목은 무엇인가요?'} ${add('service',serviceTitle+' 추가')}</h3>
+      <div data-services></div>
+    </section>
+    <section><h3>3. ${dining?'테이블은 몇 개인가요?':'누가 담당하나요?'} ${add('staff',resource+' 추가')}</h3>
+      <small class="sb-muted">${dining?'같은 크기의 테이블을 묶어 등록하세요.':resource+'별 시간과 '+serviceTitle+' 항목을 지정하세요.'}</small>
+      ${dining?'<div class="sb-industry" data-total aria-live="polite"></div>':''}
+      <div data-staff></div>
+    </section>
+    </div>
+    <div class="sbs-col">
+    <h3>4. 언제 예약을 받을까요?</h3>
+    ${ctx.links?.home?'<button type="button" data-hours>홈의 영업시간 불러오기</button><small role="status" data-hours-tip></small>':''}
     <details class="sbs-hours">
       <summary>${clinic?'진료 시간':dining?'영업시간 및 브레이크타임':'매장 영업시간'} · 한국 시간</summary>
       <small class="sb-muted">＋ 시간대 추가 · − 삭제 · 시간대가 없으면 휴무</small>
@@ -96,14 +113,9 @@ export function openSettings(ctx,selected) {
     </section>
     </div>
     <div class="sbs-col">
-    <section><h3>${dining?'식사 이용 기준':serviceTitle} ${add('service',serviceTitle+' 추가')}</h3>
-      <div data-services></div>
-    </section>
-    <section><h3>${dining?'좌석 및 테이블':resource} ${add('staff',resource+' 추가')}</h3>
-      <small class="sb-muted">${dining?'같은 크기의 테이블을 묶어 등록하세요.':resource+'별 시간과 '+serviceTitle+' 항목을 지정하세요.'}</small>
-      ${dining?'<div class="sb-industry" data-total aria-live="polite"></div>':''}
-      <div data-staff></div>
-    </section>
+     <h3>5. 예약 안내 문자를 보낼까요?</h3>
+     <small>${config.operations?.messagesPaused?'일시 중지':config.operations?.messagesEnabled?'사용 중':'사용 안 함'} · 예약 설정과 별도로 저장됩니다.</small>
+     <button type="button" data-view="예약 알림">문자·리마인드 설정 →</button>
     </div>
     <div class="sbs-save"><div role="alert"></div>
     <button type="submit" class="sb-primary">설정 저장</button></div>
@@ -115,12 +127,42 @@ export function openSettings(ctx,selected) {
     else e.target.value=template;
   };
   const store = form.querySelector('.sbs-hours');
+  const copy = form.querySelector('[data-hours]');
+  if(copy)copy.onclick=async()=>{
+    const note=form.querySelector('[data-hours-tip]');
+    copy.disabled=true;
+    try{
+      const {values:v}=await ctx.links.home();
+      if(!copy.isConnected)return;
+      const valid=t=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t);
+      if(!valid(v?.open)||!valid(v?.close)||v.open>=v.close){
+        note.textContent='홈에 여는 시간과 닫는 시간을 입력하거나 아래에서 직접 설정하세요.';return
+      }
+      const rest=v.r_휴무일||'', pause=v.r_브레이크타임||'';
+      const match=pause.match(/^(\d\d:\d\d)\s*~\s*(\d\d:\d\d)$/);
+      if((!rest||rest!=='연중무휴'&&!/^[월화수목금토일, ·]+$/.test(rest))||
+         (pause&&pause!=='없음'&&!(match&&valid(match[1])&&valid(match[2])&&v.open<match[1]&&match[1]<match[2]&&match[2]<v.close))){
+        note.textContent='휴무일이나 휴게시간을 확인하기 어려워요. 아래에서 직접 설정하세요.';return
+      }
+      const ranges=match?[[v.open,match[1]],[match[2],v.close]]:[[v.open,v.close]];
+      const schedule=Object.fromEntries(days.flatMap((day,i)=>rest.includes(day)?[]:[[i,ranges]]));
+      if(!Object.keys(schedule).length){note.textContent='영업일을 직접 선택해 주세요.';return}
+      if(!confirm(`${v.open} ~ ${v.close} · ${rest} · 휴게 ${pause||'없음'} 기준으로 매장 시간표를 바꿀까요? 별도 담당자 일정은 유지됩니다.`))return;
+      store.querySelector('.sbs-week').outerHTML=week(schedule);
+      store.open=true;
+      copy.dispatchEvent(new Event('input',{bubbles:true}));
+      note.textContent='불러온 시간표와 담당자별 일정을 확인한 뒤 저장하세요.';
+    }catch{note.textContent='홈 정보를 불러오지 못했습니다. 직접 설정해 주세요.'}
+    finally{copy.disabled=false}
+  };
   const serviceList = form.querySelector('[data-services]');
   const staffList = form.querySelector('[data-staff]');
   const dates = form.querySelector('[data-dates]');
   const error = form.querySelector('[role=alert]');
   const mode = form.elements.mode;
-  const tip = () => { form.querySelector('[data-tip]').textContent = modes[mode.value][1]; };
+  const tip = () => {
+    form.querySelector('[data-naver]').hidden=mode.value!=='naver_manual'&&!config.naverUrl;
+     form.querySelector('[data-tip]').textContent = modes[mode.value][1]; };
   mode.onchange = tip;
   tip();
 
@@ -292,6 +334,7 @@ export function openSettings(ctx,selected) {
       })),
     };
     const invalid = form.querySelector('input:invalid');
+    if(invalid?.name==='naverUrl')form.querySelector('[data-naver]').hidden=false;
     if (invalid) {
       reveal(invalid);
       invalid.reportValidity();

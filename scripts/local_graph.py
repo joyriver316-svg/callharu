@@ -15,6 +15,7 @@ log = logging.getLogger(__name__)
 SCHEDULE = '영업 일정'
 PARK = '주차 조건'
 OWNER = '사장님 학습'
+RELATIONS = '상담 주제별 근거'
 RATE = re.compile(r'(\d{1,3})(시간|분)\s*무료[,，]?\s*(?:이후|초과)\s*(\d{1,3})분당\s*(\d{1,7})원[.]?')
 
 
@@ -49,6 +50,9 @@ def projection(shop):
         branches['이용 조건']={k:v for k,v in limits.items() if v is not None}
     for q, row in shop.matches.items():
         branches.setdefault(OWNER, {})[q] = shop.options[row['topic']] if row['topic'] else row['answer']
+    links=getattr(getattr(shop,'library',None),'relations',{})
+    if links:
+        branches[RELATIONS]=dict(links)
     return branches
 
 

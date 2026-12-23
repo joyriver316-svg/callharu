@@ -28,6 +28,8 @@ def status():
     if message == b'Answerly local development | MariaDB 175.126.146.186 | remote speech':
         return 'legacy'
     if message == b'Answerly local development | MariaDB answerly | remote speech':
+        return 'legacy'
+    if message == b'Answerly local development | MariaDB answerly_dev | remote speech':
         return 'client'
     raise SystemExit('Port 8030 is not the Answerly HTTPS portal. Stop the other service first.')
 

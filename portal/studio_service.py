@@ -106,6 +106,8 @@ def serve(portal,data):
         p=json.loads(row['profile'])
         cfg=json.loads(row['config'])
         docs,rules,version=state(portal,db,uid,p)
+        from portal.store_guidance import bind
+        p=bind(db,uid,p)
         items=sq.load(db,uid)
         terms=portal.studio_lexicon.active(db,uid,p["sector"]) if "pcm" in data else ()
     active=bool(row['running'] and row['verified']==version)

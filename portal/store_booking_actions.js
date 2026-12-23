@@ -107,7 +107,7 @@ function applyAction(ctx, item, data, button, message) {
   ctx.save(`bookings/${item.id}/actions`, { expectedVersion: item.version, ...data }, button, message);
 }
 
-function openMove(ctx, item) {
+export function openMove(ctx, item) {
   // /slots includes this booking as busy and uses today's service duration.
   // The move command excludes it and checks the original duration atomically.
   const manual = item.mode === 'naver_manual';

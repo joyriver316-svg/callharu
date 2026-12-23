@@ -5,10 +5,10 @@ import secrets
 from time import monotonic
 
 if __package__:
-    from . import local_clauses, local_understanding as phone, local_graph, local_knowledge as kb
+    from . import local_relevance as relevance, local_evidence as evidence, local_attributes as attributes, local_clauses, local_understanding as phone, local_graph, local_knowledge as kb
     from .local_learning import question_key
 else:
-    import local_clauses, local_understanding as phone, local_graph, local_knowledge as kb
+    import local_relevance as relevance, local_evidence as evidence, local_attributes as attributes, local_clauses, local_understanding as phone, local_graph, local_knowledge as kb
     from local_learning import question_key
 
 _turns = OrderedDict()
@@ -118,7 +118,7 @@ def _day_reply(shop, text, topic):
     return None
 
 
-def ask(shop, question, scope, token='', *, router=None, wait=None):
+def ask(shop, question, scope, token='', *, router=None, wait=None, linked_reply=None):
     now = monotonic()
     scope = (scope,shop.generation)
     previous = _turns.get(token) if isinstance(token,str) and len(token)<=64 else None
@@ -145,6 +145,10 @@ def ask(shop, question, scope, token='', *, router=None, wait=None):
         return dict(_clarify('어떤 항목을 안내해 드릴까요?'),context=token if valid else '')
     if len(parts)>5:
         return dict(_clarify('한 번에 다섯 가지까지 나눠서 질문해 주세요.'), context=token if valid else '')
+    if linked_reply and len(parts)==1 and question_key(question) not in shop.matches:
+        linked = linked_reply(question)
+        if linked:
+            return dict(linked,context='')
     if router and sector=='숙박업' and len(parts)==1 and question_key(question) not in shop.matches:
         parts=re.split(r'(?:이랑|하고|과|와|및)\s*(?=아침\s*식사)',parts[0])
     results = []
@@ -155,6 +159,8 @@ def ask(shop, question, scope, token='', *, router=None, wait=None):
             inherited = '주차 '+part
         # A self-contained material question must not inherit a preceding item or date.
         standalone = shop.library.find(part) if not exact and history else None
+        if not standalone and len(parts)>1 and not re.search('같은|그때|그날|그인원|그금액|그가격',kb.key(part)):
+            standalone=shop.library.labels(kb.key(part))
         query = part if exact or standalone else (_expand(inherited, history, sector) if inherited else '')
         if query and not exact and history and history[-1] not in _HOURS and re.search('같은인원|그인원|같은금액|그금액|그가격',kb.key(part)):
             query = history[-1]+' '+inherited
@@ -190,7 +196,7 @@ def ask(shop, question, scope, token='', *, router=None, wait=None):
             day = ''
         result = None
         if not exact and not kb.restricted(sector,query):
-            row = shop.library.verified(shop.library.find(query))
+            row = attributes.lookup(shop,part) or shop.library.verified(shop.library.find(query))
             if row:
                 result=dict(topic='직접 작성',source='상담 자료 · '+row['material'],answer=row['answer'],review=False)
         if not result and not exact:
@@ -228,10 +234,19 @@ def ask(shop, question, scope, token='', *, router=None, wait=None):
                     query=part
         if router and not exact and not result['review']:
             result = router.validate(query,result)
+        if not exact and not result['review']:
+            mismatch=evidence.conflict(part,result)
+            if (mismatch or not attributes.supported(part,result['answer'])
+                    or relevance.mismatch(shop,part,result['answer'],source=result['source'])):
+                result=phone.hold('세부 정보',mismatch,category='오안내 주의')
         if router and not exact and result['review'] and not kb.restricted(sector,query):
             resolved = router.route(shop,query,result,wait)
             if resolved:
                 result = router.validate(query,phone.validate(shop,query,resolved))
+                if not result['review'] and (not attributes.supported(part,result['answer']) or
+                        relevance.mismatch(shop,part,result['answer'],source=result['source']) or
+                        not evidence.grounded(shop,part,result)):
+                    result=phone.hold('세부 정보',evidence.conflict(part,result),category='오안내 주의')
                 if not result['review']:
                     shop.propose(query,result)
         if result['review']:

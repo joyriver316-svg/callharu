@@ -8,7 +8,7 @@ else:
     from local_intents import PRICE
 
 # A comma alone must not separate a decimal amount, a pause, or a correction.
-BOUNDARY=re.compile(r'[?？!;。\n]+|(?<!\d)[.](?=\s|$)|\s*(?:그리고요?|그다음(?:에)?|또한|아울러|추가로|마지막으로|한\s*가지\s*더(?:요)?|(?:^|(?<=[?？!,]))\s*하나\s*더(?:요)?|또\s*하나)\s*[,，]?\s*')
+BOUNDARY=re.compile(r'[?？!;。\n]+|(?<!\d)[.](?=\s|$)|\s*(?:그\s*리\s*고요?|그\s*다\s*음(?:\s*에)?|(?<=[요죠까다네데])\s*또(?!한|는)|(?<=[요죠까])\s*그\s*담에|(?<=[요죠까])\s*그리구|또한|아울러|추가로|마지막으로|한\s*가지\s*더(?:요)?|(?:^|(?<=[?？!,]))\s*하나\s*더(?:요)?|또\s*하나)\s*[,，]?\s*')
 FILL=re.compile(r'^(?:(?:아참|아|참|저기요|저기|어+|또|음+|그럼|혹시|실례지만|죄송한데|있잖아요)[ ,，]+)+')
 RETRACT=re.compile(r'(?:은|는|이|가)?\s*(?:말고(?:요)?|아니라|아니고|빼고|제외하고|묻는\s*게\s*아니고|(?:은|는)\s*됐고|[,，]\s*아니(?:요)?|아니\s*잠깐|정정(?:할게요|합니다)|다시\s*말하면)\s*[,，]?\s*')
 NEGATIVE=re.compile('안궁금|필요없|빼주세요|빼줘|말하지마|알려주지마|묻지않|아닙니다|아닌데요|아니에요|아니예요|아니고요|(?:은|는)됐어요|(?:은|는)됐습니다')
@@ -97,7 +97,8 @@ def parts(lib,text):
             fragments.append(piece)
     if not fragments and changed:
         return []
-    if changed or (len(fragments)>1 and any(lib.find(f) for f in fragments)):
+    if changed or (len(fragments)>1 and (any(lib.find(f) for f in fragments) or
+            (len(BOUNDARY.split(text.strip('?.! ')))>1 and any(lib.labels(kb.key(f)) for f in fragments)))):
         return list(dict.fromkeys(fragments))
     return None
 

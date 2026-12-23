@@ -29,10 +29,10 @@ function result(d,comparison,ask,base){
 }
 
 export function mount(panel,lock,{listen,rebuild,retry}){
- panel.innerHTML=`<div class="between"><b>개통 전 최종 리허설</b><button class="primary" type="button">리허설 시작</button></div>
+ panel.innerHTML=`<div class="between"><b>상담 리허설 · 개통 검증</b><button class="primary" type="button">리허설 시작</button></div>
  <div class="rhLine"><small>일반 문의 · 예외 요청 · 반복 민원</small><label><input type="checkbox" checked> 음성 포함</label></div>
  <div class="rhOutput" role="status"></div>
- <details><summary>개통 판단 기준</summary><p>업종별 대표 질문과 문서 점검에 빠진 정책이 없고, 일반 문의와 재문의는 근거 문구와 일치하며 예외 승인은 담당자 확인으로 넘겨야 합니다. 음성은 유형별 1건씩 시험합니다. 표현 차이도 확인 대상으로 잡힐 수 있습니다. 모의 결과이며 실제 회선은 연결되지 않습니다.</p></details>`
+ <details><summary>개통 판단 기준</summary><p>업종별 대표 질문과 문서 점검에 빠진 정책이 없고, 일반 문의와 재문의는 근거 문구와 일치하며 예외 승인은 담당자 확인으로 넘겨야 합니다. 음성은 유형별 1건씩 시험합니다. 표현 차이도 확인 대상으로 잡힐 수 있습니다. 실제 회선은 연결되지 않습니다. 음성 리허설 결과는 개통 관리에 반영되며 실패 시 운영 중인 상담이 중지될 수 있습니다.</p></details>`
  const button=panel.querySelector('button'),voice=panel.querySelector('input'),out=panel.querySelector('.rhOutput')
  const offline=document.documentElement.dataset.voice==='off'
  if(offline){
@@ -117,7 +117,10 @@ export function mount(panel,lock,{listen,rebuild,retry}){
    }
   }finally{lock(false);button.disabled=false;voice.disabled=offline;button.textContent='새 리허설'}
  }
- button.onclick=()=>run(null)
+ button.onclick=()=>{
+  if(voice.checked&&!confirm('음성 리허설 결과는 개통 관리에 반영되며 실패하면 운영 중인 상담이 중지될 수 있습니다. 진행할까요?'))return
+  run(null)
+ }
  if(retry&&!(offline&&retry.plan.voice)){
   voice.checked=retry.plan.voice
   panel.scrollIntoView({block:'center'})

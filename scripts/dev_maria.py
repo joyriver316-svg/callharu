@@ -1,4 +1,4 @@
-"""Shared Answerly database via loopback on the server or a pinned SSH tunnel."""
+"""Dedicated loopback database. Never read the server .env or fall back to it."""
 from contextlib import closing
 import json
 import os
@@ -10,21 +10,21 @@ from shared import sqlstore
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'data/development'
-KEY = ROOT / '.home/answerly.key'
+KEY = ROOT / '.home/remote-dev.key'
 PRIVATE = os.getenv('ANSWERLY_PRIVATE_APP')=='1'
 
 
 def config():
-    return dict(host='127.0.0.1', port=3306 if PRIVATE else 33310, database='answerly',
-                user='answerly', password=KEY.read_text('utf8').strip() if PRIVATE else sqlstore.settings()['password'])
+    return dict(host='127.0.0.1', port=33307 if PRIVATE else 33309, database='answerly_dev',
+                user='answerly_dev', password=KEY.read_text('ascii').strip())
 
 
 def enable(directory=DATA, cfg=None):
     cfg = cfg or config()
     if (cfg['host'],cfg['database'],cfg['user'],cfg['port']) not in (
-        ('127.0.0.1','answerly','answerly',3306 if PRIVATE else 33310),
+        ('127.0.0.1','answerly_dev','answerly_dev',33307 if PRIVATE else 33309),
         ('127.0.0.1','answerly_qa','answerly_qa',33308)):
-        raise RuntimeError('Expected answerly or the isolated QA database')
+        raise RuntimeError('Only the dedicated local database is allowed')
     sqlstore.local_binding = (directory.resolve(), cfg.copy())
 
 
@@ -33,48 +33,51 @@ SSH = ['ssh','-T','-o','BatchMode=yes','-o','ConnectTimeout=8',
        '-o','StrictHostKeyChecking=yes','-o','ServerAliveInterval=15','-o','ServerAliveCountMax=3']
 SERVER = 'knowlearn@175.126.146.186'
 tunnel = None
+LAB_PORT = 33311
+VOICE_PORT = 33312
+
 
 
 def ensure_server():
     global tunnel
     import pymysql
     cfg=config()
-    if not cfg['password']:
-        raise RuntimeError('CG_DB_PASSWORD is required')
     for attempt in range(30):
         try:
             with pymysql.connect(**cfg,connect_timeout=2,read_timeout=5) as db:
                 cur=db.cursor()
-                cur.execute('SELECT DATABASE(),CURRENT_USER(),@@port')
-                name,user,port=cur.fetchone()
-                if (name,user.split('@')[0],port)!=('answerly','answerly',3306):
-                    raise RuntimeError('Unexpected Answerly database')
+                cur.execute('SELECT DATABASE(),CURRENT_USER(),@@hostname')
+                name,user,host=cur.fetchone()
+                if (name,user.split('@')[0],host)!=('answerly_dev','answerly_dev','25662051cc49'):
+                    raise RuntimeError('Unexpected development server')
             return
         except pymysql.err.OperationalError as err:
             if err.args[0] not in (2003,2013,2006) or attempt==29:
                 raise
             if not PRIVATE and attempt==0 and (not tunnel or tunnel.poll() is not None):
                 tunnel=subprocess.Popen(SSH+['-o','ExitOnForwardFailure=yes','-N','-L',
-                    '127.0.0.1:33310:127.0.0.1:3306',SERVER],stdin=subprocess.DEVNULL,
+                    '127.0.0.1:33309:127.0.0.1:33307',
+                    '-L',f'127.0.0.1:{LAB_PORT}:/home/knowlearn/answerly-dev-db/manager/ipc/admin.sock',
+                    '-L',f'127.0.0.1:{VOICE_PORT}:/home/knowlearn/answerly-dev-db/app/.home/private-voice/api.sock',SERVER],stdin=subprocess.DEVNULL,
                     creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
             time.sleep(.45)
 
 
 def dump(path):
-    args = ['--single-transaction','--quick','--hex-blob','--no-tablespaces',
-            '--ignore-table-data=answerly.portal_sessions',
-            '--ignore-table-data=answerly.admin_sessions','answerly']
+    command = ('docker exec answerly-dev-mariadb sh -c '
+               "'MYSQL_PWD=$MARIADB_PASSWORD exec mariadb-dump -uanswerly_dev --single-transaction "
+               '--quick --hex-blob --no-tablespaces --ignore-table-data=answerly_dev.portal_sessions '
+               "--ignore-table-data=answerly_dev.admin_sessions answerly_dev'")
     with path.open('xb') as out:
         if PRIVATE:
-            subprocess.run(['mariadb-dump','-h','127.0.0.1','-P3306','-uanswerly',*args],
+            subprocess.run(['mariadb-dump','-h','127.0.0.1','-P33307','-uanswerly_dev','--single-transaction',
+                            '--quick','--hex-blob','--no-tablespaces','--ignore-table-data=answerly_dev.portal_sessions',
+                            '--ignore-table-data=answerly_dev.admin_sessions','answerly_dev'],
                            env=dict(os.environ,MYSQL_PWD=config()['password']),stdout=out,check=True,timeout=120)
         else:
-            command = ("sed -n 's/^CG_DB_PASSWORD=//p' ~/answerly/secrets/env | "
-                       "docker exec -i mariadb sh -c 'IFS= read -r MYSQL_PWD && export MYSQL_PWD && "
-                       "exec mariadb-dump -uanswerly -h127.0.0.1 " + " ".join(args) + "'")
             subprocess.run(SSH+[SERVER,command],stdout=out,check=True,timeout=120)
     if b'Dump completed' not in path.read_bytes()[-256:]:
-        raise ValueError('Incomplete Answerly dump')
+        raise ValueError('Incomplete development dump')
 
 
 def shop_db(path):

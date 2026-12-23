@@ -69,6 +69,7 @@ def install_routes(p, get_shop, router, synthesize, home=None, bank=None):
             if not saved:
                 raise HTTPException(409, '가게 정보를 먼저 저장해 주세요.')
             sector=saved['values']['sector']
+            terms=store.library.vocabulary if data.get('seq')==0 else ()
             key=(uid,p.digest(request.cookies.get(p.COOKIE,'')),store.generation,data.get('stream'))
         n=data.get('seq')
         raw=data.get('chunk')
@@ -76,7 +77,7 @@ def install_routes(p, get_shop, router, synthesize, home=None, bank=None):
                 and isinstance(key[-1],str) and re.fullmatch('[a-f0-9-]{32,36}',key[-1])):
             raise HTTPException(422)
         try:
-            return streams.accept(key,sector,n,base64.b64decode(raw,validate=True),data.get('end') is True)
+            return streams.accept(key,sector,n,base64.b64decode(raw,validate=True),data.get('end') is True,terms)
         except (ValueError,RuntimeError,ImportError,OSError) as err:
             raise HTTPException(422,'전체 녹음으로 다시 확인합니다.') from err
 
@@ -86,6 +87,11 @@ def install_routes(p, get_shop, router, synthesize, home=None, bank=None):
             raise HTTPException(403)
         with p.database() as db:
             uid, profile = p.current(db, request)
+            linked_reply = None
+            if server and data.get('action')=='ask':
+                from portal.store_guidance import bind, shop_reply
+                linked_profile = bind(db,uid,profile)
+                linked_reply = lambda question: shop_reply(p,linked_profile,question)
         action = p.field(data, 'action', 12, choices=('materials','publish','remove','sample','preview','load', 'warm', 'wait', 'graph', 'save', 'ask', 'voice', 'report', 'learn', 'review', 'ignore', 'undo'))
         with lock:
             if server and action in ('graph','warm','wait'):
@@ -176,25 +182,30 @@ def install_routes(p, get_shop, router, synthesize, home=None, bank=None):
                     question=p.field(data,'question',160)
                     if data.get('spoken') is True:
                         if data.get('streamed') is True:
-                            question,prompt=local_candidates.choose(store,question,data.get('candidate'))
+                            preview=question
+                            question,prompt=local_candidates.choose(store,preview,data.get('candidate'))
                             if prompt:
+                                prompt=local_candidates.partial_prompt(store,preview,data.get('candidate'),prompt)
+                                store.record_unclear(question,prompt)
                                 return dict(topic='질문 확인',source='음성 재확인',answer=prompt,recognized=question,
                                             review=False,context=data.get('context',''),clarify=True)
                         question,check=local_asr.question(store,question,data.get('uncertain') is True,
                                                          data.get('alternate'),data.get('warning'))
                         clarify=local_experience.clarification(question) or check
-                        if clarify and (data.get('uncertain') is True or not data.get('context') or '요일' in clarify):
+                        if clarify and (check or data.get('uncertain') is True or not data.get('context') or '요일' in clarify):
+                            store.record_unclear(question,clarify)
                             return dict(topic='질문 확인',source='음성 재확인',answer=clarify,recognized=question,
                                         review=False,context=data.get('context',''),clarify=True)
                     if not isinstance(data.get('context',''),str):
                         raise HTTPException(422)
-                    result=local_dialogue.ask(store,question,scope,data.get('context',''),router=router,wait=wait)
+                    result=local_dialogue.ask(store,question,scope,data.get('context',''),router=router,wait=wait,linked_reply=linked_reply)
                     if server and not result.get('review') and not result.get('clarify'):
                         from .dev_desk import style_reply
                         result = dict(result, answer=style_reply(result['answer'],profile.get('devStyle',{})))
                     store.remember_reply(question,result)
                     if data.get('spoken') is True:
-                        result['recognized']=question
+                        original=data.get('candidate') if data.get('streamed') is True else data.get('question')
+                        result['recognized']=local_asr.display_text(original,question)
                         if bank: bank.observe(uid,store,result)
                     return result
                 result = store.edit(data)

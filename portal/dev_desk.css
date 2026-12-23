@@ -106,3 +106,53 @@
 #ddSlots button{color:#204daa;background:#f2f6ff}
 #ddTaskJump{color:#2456bc}
 .ddTasks section{scroll-margin-top:68px}
+
+/* 예약·업무 연습 */
+.dd.ddPractice{gap:10px;margin:9px 0 18px;grid-template-columns:minmax(0,1fr)}
+.ddPractice .ddNotice,.ddPractice .ddHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ddPractice .ddNotice{padding:7px 13px;background:#eaf2ff;color:#284c82;border-radius:10px;font-size:13px;line-height:1.45;word-break:keep-all}
+.ddPractice .ddNotice span{flex:1}
+.ddPractice .ddNotice button{flex:none;color:#1852bf}
+.ddPractice .ddCard{padding:14px 16px;gap:9px;border-radius:13px;grid-template-columns:minmax(0,1fr)}
+.ddPractice .ddTasks{gap:12px}
+.ddPractice h3{font-size:17px}
+.ddPractice .ddTime:not([hidden]),.ddPractice .ddPair{display:grid;grid-template-columns:minmax(0,1fr) minmax(87px,29%);gap:6px 9px}
+.ddPractice .ddPair{grid-template-columns:minmax(0,38%) minmax(0,1fr)}
+.ddPractice .ddTime :is(small,#ddSlots){grid-column:1/-1}
+.ddPractice label{display:grid;gap:4px;font-size:13px;min-width:0}
+.ddPractice #ddTask :is(input,textarea,select){font-size:14px;padding:6px 9px;min-height:36px;border-radius:8px;box-sizing:border-box}
+.ddPractice #ddTask textarea{min-height:54px;resize:vertical;line-height:1.4}
+.ddPractice small{font-size:12px;line-height:1.45;word-break:keep-all}
+.ddPractice #ddTask>small{margin-top:-5px}
+.ddPractice #ddTicket{font-size:13px;line-height:1.5;padding:8px 10px;border-radius:9px;overflow-wrap:anywhere}
+.ddPractice #ddTask .error:empty{display:none}
+.ddPractice #ddTask button[type=submit]{min-height:38px;padding:7px}
+.ddPractice .ddFilters,.ddPractice #ddList .row{gap:5px}
+.ddPractice button:not(.primary),.ddPractice #ddSlots button,.ddPractice #ddList button,.ddPractice #ddReload{font-size:13px;min-height:32px;padding:5px 10px;border-radius:8px}
+.ddPractice #ddList article{padding:10px 0;overflow-wrap:anywhere}
+.ddPractice #ddList article:last-child{padding-bottom:0}
+.ddPractice #ddList p{margin:3px 0 0;font-size:14px}
+.ddPractice #ddList .row{margin-top:6px}
+.ddPractice #ddList .tag{padding:3px 9px;flex:none}
+.ddPractice .ddEmpty{font-size:14px;padding:20px 8px;border-radius:10px}
+@media(min-width:961px){
+ .ddPractice .ddTasks section{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+ .ddPractice .ddTasks section>.between{display:contents}
+ .ddPractice #ddReload{grid-area:1/3}
+ .ddPractice .ddFilters{justify-content:end}
+ .ddPractice #ddList{grid-column:1/-1}
+}
+@media(max-width:840px){
+ .ddPractice #ddTaskJump{display:block;padding:5px 8px;font-size:12px}
+ .ddPractice .ddCard{padding:12px}
+ .ddPractice .ddNotice{padding:7px 10px;font-size:12px;flex-wrap:wrap;justify-content:start;gap:5px}
+ .ddPractice .ddNotice:has(button+button) span{flex-basis:100%}
+ .ddPractice .ddNotice:has(button+button) button{flex:1}
+ .ddPractice .ddFilters{gap:4px}
+ .ddPractice .ddFilters button,.ddPractice #ddList button{padding:6px 8px;min-height:36px}
+ .ddPractice #ddTask input[type=datetime-local]{padding-inline:4px}
+}
+@media(max-width:355px){
+ .ddPractice .ddTime:not([hidden]){grid-template-columns:minmax(0,1fr)}
+ .ddPractice .ddFilters button,.ddPractice #ddList button{font-size:12px;padding-inline:6px}
+}

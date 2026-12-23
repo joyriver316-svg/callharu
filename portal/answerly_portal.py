@@ -233,7 +233,7 @@ def business_app():
 def asset(file:str):
     if file=='font.woff2':return FileResponse(ROOT/'web/fonts/PretendardVariable.woff2',media_type='font/woff2')
     if file not in ('local_materials.js','local_shop.js','local_shop.css','dev_desk.js','dev_desk.css',
-                    'dev_outbound.js','dev_outbound.css','store_report.js','store_report.css','store_messages.js','store_industry.js','store_intake.js','store_booking.js','store_booking_actions.js','store_booking_settings.js',
+                    'dev_outbound.js','dev_outbound.css','readiness.js','readiness.css','store_report.js','store_report.css','store_messages.js','store_industry.js','store_intake.js','store_booking.js','store_booking_actions.js','store_booking_settings.js',
                     'store_messages.css','store_booking.css','store_booking_settings.css','builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
     return FileResponse(WEB/file,media_type='text/css' if file.endswith('css') else 'text/javascript')
 
@@ -793,6 +793,10 @@ def consult(p,docs,expected,q,rules=None,kind=None):
     kind=kind or p['sector']
     if rules is None:rules=p['rules']
     guarded=studio_questions.blocked(kind,q)
+    if not guarded and p.get('bookingGuidance'):
+        from portal.store_guidance import lookup
+        linked=lookup(p,q)
+        if linked:return linked
     if kind=='미용실' and docs:
         policy=next((d for d in docs if d.get('salon')),None)
         if policy:
@@ -873,6 +877,8 @@ def speak(request:Request,data:dict):
         with database() as db:
             uid,p=current(db,request)
             docs=studio_knowledge.sources(db,uid)
+            from portal.store_guidance import bind
+            p=bind(db,uid,p)
             revision=studio_learning.version(p,docs)
             scope=(uid,digest(request.cookies[COOKIE]),revision)
             query=dialogue.expand(q,dialogue.previous(scope,data.get('context')))

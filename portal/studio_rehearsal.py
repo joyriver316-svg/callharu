@@ -19,6 +19,8 @@ def snapshot(portal,request):
         docs=portal.studio_knowledge.sources(db,uid)
         items=questions.load(db,uid)
         rules=learning.read(db,uid,learning.version(p,docs))
+        from portal.store_guidance import bind
+        p=bind(db,uid,p)
     return uid,p,docs,items,rules
 
 
@@ -167,10 +169,13 @@ def install(portal):
         result['signature']=sign(session,sector,result['plan'])
         if snapshot(portal,request)!=state:
             raise HTTPException(409,'점검 중 정책이 변경되었습니다. 새로고침 후 다시 실행해 주세요.')
+        if data.get('preview') is True:
+            return result
         with portal.database(True) as db:
             uid,p=portal.current(db,request)
             docs,rules,_=portal.studio_service.state(portal,db,uid,p)
-            if portal.studio_lexicon.active(db,uid,sector)!=terms or (uid,p,docs,rules)!=(state[0],state[1],state[2],state[4]):
+            from portal.store_guidance import bind
+            if portal.studio_lexicon.active(db,uid,sector)!=terms or (uid,bind(db,uid,p),docs,rules)!=(state[0],state[1],state[2],state[4]):
                 raise HTTPException(409,'정책이 변경되었습니다. 다시 점검하세요.')
             portal.studio_service.record(db,uid,p,docs,rules,result,portal.now())
         return result

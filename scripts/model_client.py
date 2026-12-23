@@ -10,12 +10,17 @@ from pathlib import Path
 from model_api import PREFIX, VERSION, signature
 
 HOME=Path(__file__).resolve().parents[1]/'.home'
-PRIVATE=os.getenv('ANSWERLY_PRIVATE_APP')=='1'
+SERVER_SOCKET=os.getenv('ANSWERLY_PRIVATE_APP')=='1'
+PRIVATE=SERVER_SOCKET or os.getenv('ANSWERLY_DEV_VOICE')=='1'
 KEY=HOME/('private-voice/access.key' if PRIVATE else 'model-api.key')
 
 
 class PrivateConnection(http.client.HTTPConnection):
     def connect(self):
+        if not SERVER_SOCKET:
+            from dev_maria import VOICE_PORT
+            self.sock=socket.create_connection(('127.0.0.1',VOICE_PORT),self.timeout)
+            return
         self.sock=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
         self.sock.settimeout(self.timeout)
         self.sock.connect(str(HOME/'private-voice/api.sock'))

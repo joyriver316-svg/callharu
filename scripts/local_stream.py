@@ -22,8 +22,64 @@ def alternative():
     d=ROOT/'sensevoice-ko'
     return so.OfflineRecognizer.from_sense_voice(model=str(d/'model.int8.onnx'),tokens=str(d/'tokens.txt'),num_threads=2,language='ko',use_itn=True)
 
+def suppress_floor(audio):
+    """Soft spectral subtraction on the final utterance only, preserving quiet rooms."""
+    if len(audio)<8000:
+        return audio
+    size,hop=512,256
+    padded=np.pad(audio,(size,size+(-len(audio))%hop))
+    frames=np.lib.stride_tricks.sliding_window_view(padded,size)[::hop]
+    levels=np.sqrt(np.mean(frames[2:-2]**2,axis=1))
+    floor,peak=np.percentile(levels,[12,90])
+    if floor<0.001 or peak<floor*2 or floor<peak*.022:
+        return audio
+    window=np.sqrt(np.hanning(size+1)[:-1])
+    freq=np.fft.rfft(frames*window)
+    power=np.abs(freq)**2
+    quiet=power[2:-2][levels<=np.percentile(levels,18)]
+    noise=np.mean(quiet,axis=0)
+    gain=np.sqrt(np.clip(1-1.35*noise/(power+1e-10),.07,1))
+    gain[1:-1]=.25*gain[:-2]+.5*gain[1:-1]+.25*gain[2:]
+    clean=np.fft.irfft(freq*gain)*window
+    out=np.zeros_like(padded)
+    for offset,frame in enumerate(clean):
+        out[offset*hop:offset*hop+size]+=frame
+    return np.clip(out[size:size+len(audio)],-1,1)
+
+
+def pause_boundaries(text,pcm):
+    """A quiet interval can confirm a polite clause ending, never split by time alone."""
+    if len(text)>150 or len(pcm)<48000 or re.search('아니라|말고|정정|취소|하지마',text):
+        return text
+    samples=np.frombuffer(pcm,dtype='<i2').astype(np.float32)
+    frames=samples[:len(samples)//320*320].reshape(-1,320)
+    rms=np.sqrt(np.mean(frames**2,axis=1))
+    low,peak=np.percentile(rms,[10,92])
+    if peak<4*low or peak<40:return text
+    voiced=np.flatnonzero(rms>max(1.6*low,.09*peak))
+    if len(voiced)<12:return text
+    idx=np.flatnonzero(np.diff(voiced)>8)
+    pauses=[((voiced[k]+voiced[k+1])*.5-voiced[0])/(voiced[-1]-voiced[0]) for k in idx]
+    if not pauses:return text
+    count=lambda t:len(re.findall('[가-힣a-zA-Z0-9]',t))
+    n=count(text)
+    offsets=[]
+    for m in re.finditer(r'(?:[가-힣]요|죠|니다|니까)(?=\s*[가-힣])',text):
+        if re.match(r'\s*(?:그리고|또|그\s*다음|하지만|그런데)',text[m.end():]):continue
+        j=count(text[:m.end()])
+        if j<5 or n-j<5:continue
+        p=min(pauses,key=lambda p:abs(j/n-p),default=-1)
+        if abs(j/n-p)<.10:
+            pauses.remove(p)
+            offsets.append(m.end())
+    for pos in reversed(offsets[:4]):
+        text=text[:pos]+'? '+text[pos:]
+    return text
+
+
 def second(pcm):
     audio=np.frombuffer(pcm,dtype='<i2').astype(np.float32)/32768
+    audio=suppress_floor(audio)
     m=alternative()
     s=m.create_stream()
     s.accept_waveform(16000,audio)
@@ -39,10 +95,12 @@ def streaming():
         num_threads=2,decoding_method='modified_beam_search',max_active_paths=4,modeling_unit='bpe',bpe_vocab=str(d/'bpe.vocab'))
 
 class Session:
-    def __init__(self,sector):
+    def __init__(self,sector,terms_extra=()):
         self.model=streaming()
         terms=HINTS.get(sector,'')
-        self.stream=self.model.create_stream('/'.join(x+' :1.6' for x in terms.split('/') if x)) if terms else self.model.create_stream()
+        hints=[x+' :1.6' for x in terms.split('/') if x]
+        hints.extend(x+' :1.2' for x in terms_extra if x not in terms.split('/') and re.fullmatch('[가-힣]{3,10}',x))
+        self.stream=self.model.create_stream('/'.join(hints)) if hints else self.model.create_stream()
         self.audio=bytearray()
         self.ended=False
     def feed(self,chunk,end=False):
@@ -81,14 +139,14 @@ class Streams:
             if self.items:
                 self._schedule()
 
-    def accept(self,key,sector,sequence,pcm,end):
+    def accept(self,key,sector,sequence,pcm,end,terms=()):
         now=time.monotonic()
         with self.lock:
             self.items={k:v for k,v in self.items.items() if now-v[0]<25}
             if sequence==0:
                 if len(self.items)>=8 or key in self.items:
                     raise ValueError('busy')
-                session=Session(sector)
+                session=Session(sector,terms)
             else:
                 pair=self.items.pop(key,None)
                 if not pair or sequence!=pair[1]:
@@ -98,7 +156,7 @@ class Streams:
         if end:
             if len(session.audio)<6400:
                 raise ValueError('short')
-            alt=second(session.audio)
+            alt=pause_boundaries(second(session.audio),session.audio)
             if not alt or max(len(text),len(alt))>160:
                 raise ValueError('retry')
             return dict(text=text or alt,candidate=alt,streamed=True)

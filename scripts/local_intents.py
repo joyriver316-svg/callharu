@@ -2,9 +2,9 @@
 import re
 from functools import lru_cache
 if __package__:
-    from . import local_knowledge as kb, local_graph as graph
+    from . import local_terms, local_evidence as evidence19, local_knowledge as kb, local_graph as graph
 else:
-    import local_knowledge as kb, local_graph as graph
+    import local_terms, local_evidence as evidence19, local_knowledge as kb, local_graph as graph
 
 # Public intent names only. Never put a shop's answers into a classifier prompt.
 _RULES = {
@@ -123,6 +123,10 @@ _VARIANTS = {
  '주차장':{'정산기 위치':'미리.{0,4}(계산|결제).{0,6}(기계|어디)','차단기 장애':'차단기.{0,4}(안열|올라가지않)','전기차 충전':'전기자동차.{0,4}충전'},
  'CS 콜센터':{'운송장 번호 조회':'운송번호|택배조회번호','문의 답변 조회':'문의.{0,8}답.{0,3}(어디|확인)','반품 진행 상태':'반품.{0,6}(어떻게됐|처리상황)'},
  '병원':{'진료 예약 절차':'진료예약.{0,10}(하는법|하려면|잡는법)','휠체어 출입':'휠체어.{0,7}(들어|출입|이동)'}}
+for _sector,_items in evidence19.RELATIONS.items():
+    for _label,_pattern in _items.items():
+        _RULES[_sector][_label]+='|'+_pattern
+
 for _sector,_items in _VARIANTS.items():
     for _label,_pattern in _items.items():
         _RULES[_sector][_label]+='|'+_pattern
@@ -170,6 +174,8 @@ class Library:
             labels=self.labels(kb.key(key))
             if len(labels)==1:
                 self.add(self.entries,labels[0],key,row)
+        self.relations={key:pair[0] for key,pair in self.entries.items() if pair}
+        self.vocabulary=local_terms.vocabulary(shop,self)
         self.find=lru_cache(256)(self._find)
 
     @staticmethod
@@ -270,6 +276,10 @@ class Library:
         facts=graph.read(self.shop,graph.OWNER)
         if facts and facts.get(key)!=row['answer']:
             return None
+        if facts and row.get('material'):
+            edges=graph.read(self.shop,graph.RELATIONS)
+            if edges and any(edges.get(label)!=key for label,target in self.relations.items() if target==key):
+                return None
         return row
 
     def candidates(self,text):

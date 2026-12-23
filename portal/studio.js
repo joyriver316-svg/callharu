@@ -71,7 +71,20 @@ function suggest(label){
 
 export function studio(body,p,docs,target=null,page='',local=null){
  const facts=docs.flatMap(d=>d.facts)
- const ready=facts.length||p.rules.length
+ const ready=facts.length||p.rules.length||p.bookingAvailable
+ if(page==='상담 테스트'&&!ready&&p.bookingAvailable===undefined){
+  const waiting=document.createElement('p')
+  waiting.textContent='예약 안내를 확인하고 있습니다…'
+  body.replaceChildren(waiting)
+  const args=Array.from(arguments)
+  fetch('/api/store-booking/guidance',{cache:'no-store',headers:{'X-Booking-Session':me.bookingSession}})
+   .then(r=>r.ok?r.json():null).catch(()=>null).then(data=>{
+    if(!waiting.isConnected)return
+    args[1]={...p,bookingAvailable:Boolean(data?.rows.length||me.profile.rules.length)}
+    studio(...args)
+   })
+  return
+ }
  const labels=local?local.prompts:docs.some(d=>d.salon)?['커트 가격','영업시간','휴무일','시술 예약','예약 변경','예약 취소','주차','할인']:[...new Set([...docs.flatMap(d=>d.suggestions?.length?d.suggestions:d.facts.map(f=>f.subject)),...p.rules.map(r=>r[0])])].slice(0,8)
  const modeBtn=(mode,label)=>`<button type="button" data-mode="${mode}">${label}</button>`
  body.innerHTML=`<div id="studio">
@@ -92,7 +105,7 @@ export function studio(body,p,docs,target=null,page='',local=null){
   </form>
   <div class="between"><h3>등록한 자료</h3><small>${labels.length?new Set(facts.map(f=>f.subject)).size:0}개 개념 · ${facts.length}개 관계</small></div>
   <div id="docList">${docs.map((d,i)=>`<details><summary>${esc(d.name)} <small>${d.facts.length}건</small></summary>
-   <div class="between"><small>${esc(d.kind)} · ${stamp(d.created)}</small>${d.salon?'<button data-view="미용실 간편 설정">정책 관리</button>':'<button data-remove="'+d.id+'">삭제</button>'}</div>
+   <div class="between"><small>${esc(d.kind)} · ${stamp(d.created)}</small>${d.salon?'<button data-view="이전 미용실 자료">이전 자료 관리</button>':'<button data-remove="'+d.id+'">삭제</button>'}</div>
    <div class="facts" data-index="${i}"></div></details>`).join('')||'<p>자료를 등록하면 상담 지식과 출처가 여기에 표시됩니다.</p>'}</div>
   <button data-view="상담 규정">목소리 설정 · 자주 묻는 질문 ${p.rules.length}개</button>
  </section>
@@ -103,7 +116,7 @@ export function studio(body,p,docs,target=null,page='',local=null){
   <form id="studioAsk"><input aria-label="상담 질문" id="question" maxlength="160" required placeholder="예) 월요일에도 영업하나요?"><button id="mic" type="button" aria-label="마이크로 질문">${svg('mic')}</button><button class="primary">전송</button></form>
   <div class="between testActions"><label><input type="checkbox" id="autoVoice" ${local?'checked':''}> 음성으로 듣기</label>
    ${local?'<button type="button" id="endCall">통화 마치기</button>':''}</div>
-  <button hidden type="button" id="goRehearsal" data-view="개통 전 리허설">개통 전 리허설로 이동 →</button>
+  <button hidden type="button" id="goRehearsal" data-view="개통 전 리허설">AI 상담 준비 점검으로 이동 →</button>
   <small id="studioState" role="status">질문과 답변은 30일간 보관합니다.</small>
   ${docs.some(d=>d.kind==='문서')?'<div id="expectedPanel"><small role="status">문서로 예상 고객 질문을 만들고 있어요…</small></div>':''}
   <details id="voiceTerms"><summary>음성 인식 사전 <small id="termCount"></small></summary>
@@ -115,6 +128,15 @@ export function studio(body,p,docs,target=null,page='',local=null){
  let mode,busy=false,draft='',source='',fileInput
  box.dataset.modePage=page
  arrangeStudio(box,page,ready)
+ if(page==='개통 전 리허설'){
+  import('./readiness.js').then(m=>{
+   if(box.isConnected)m.mount(box,p,me.bookingSession,on=>{
+    if(on&&busy)return false
+    busy=on
+    return true
+   })
+  }).catch(()=>{if(box.isConnected)toast('준비 점검을 열지 못했습니다. 새로고침해 주세요.')})
+ }
  body.draftLabel=p.sector==='미용실'?'추가 상담 자료':'상담 지식'
  body.dirty=()=>Boolean((box.querySelector('#material')?.value??draft)||
   (box.querySelector('#sourceName')?.value??source)||fileInput?.files.length)
@@ -410,7 +432,7 @@ export function studio(body,p,docs,target=null,page='',local=null){
    const size=audit.total+(documentItems||[]).length
    const value=documentItems===null||!size?'점검 중':Math.round(100*done/size)+'%'
    panel.innerHTML=`<div class="launchLine">상담 준비도<strong id="launchPercent">${value}</strong></div>
-    <button data-view="개통 전 리허설">개통 전 리허설 →</button>`
+    <button data-view="개통 전 리허설">AI 상담 준비 점검 →</button>`
    return
   }
   if(page!=='상담 지식'&&documentItems!==null&&!rehearsal.hasChildNodes()){
@@ -424,6 +446,10 @@ export function studio(body,p,docs,target=null,page='',local=null){
   const waiting=documentItems===null
   const list=documentItems||[],open=list.filter(x=>x.review)
   const size=total+list.length,done=size-items.length-open.length
+  if(page==='개통 전 리허설'){
+   box.readiness={topic:items[0]?.topic,linked:passed.filter(r=>r.source?.startsWith('예약 설정')).length,basic:items.length,total,docs:list.length,gaps:open.length,waiting}
+   box.dispatchEvent(new Event('audit-ready'))
+  }
   const pct=done===size?100:Math.min(99,Math.round(100*done/size))
   const delta=pct-Number(panel.dataset.previous)
   const change=delta&&!waiting?`<span class="scoreDiff">${delta>0?'+':''}${delta}%p</span>`:''
@@ -441,6 +467,7 @@ export function studio(body,p,docs,target=null,page='',local=null){
   const panel=$('guideQueue')
   if(!panel)return
   try{
+   if(page==='개통 전 리허설')guides.delete(p)
    audit=await (target?.launchAudit||loadGuide(p))
    if(!panel.isConnected)return
    const {items,model}=audit
@@ -592,7 +619,7 @@ export function studio(body,p,docs,target=null,page='',local=null){
     if(busy)return toast('진행 중인 상담이 끝나면 다시 시도해 주세요.')
     const x=items[b.dataset.index]
     if(!x.review){
-     if(page==='상담 지식')business('상담 테스트',{question:x.question,send:true})
+     if(['상담 지식','개통 전 리허설'].includes(page))business('상담 테스트',{question:x.question,send:true})
      else{q.value=x.question;ask();out.scrollIntoView({block:'nearest'})}
      return
     }
@@ -615,7 +642,7 @@ export function studio(body,p,docs,target=null,page='',local=null){
      if(busy)throw Error('음성 인식이 끝난 후 적용하세요.')
      await api('expected-answer',{ref:x.ref,variant,answer:area.value.trim(),method:area.dataset.spoken?'음성':'텍스트'})
      modal.close()
-     await rebuild(null,null,null,page==='상담 지식'?'상담 테스트':view)
+     await rebuild(null,null,null,['상담 지식','개통 전 리허설'].includes(page)?'상담 테스트':view)
      if($('question')){
       $('question').value=variant||x.question
       $('studioState').textContent='답변을 적용했습니다. 전송을 눌러 확인해 보세요.'

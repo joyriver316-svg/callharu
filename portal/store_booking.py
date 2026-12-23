@@ -263,6 +263,28 @@ def install(portal) -> None:
                 raise HTTPException(404, '예약을 찾을 수 없습니다.')
             return items[0]
 
+    @portal.app.post('/api/store-booking/guide-answer')
+    def guide_answer(request: Request, data: dict):
+        from portal.store_guidance import bind, shop_reply
+        question=portal.field(data,'question',160)
+        with portal.database() as db:
+            uid,p=portal.current(db,request)
+            if data.get('account')!=uid:
+                raise HTTPException(409,'계정이 변경되었습니다. 새로고침해 주세요.')
+            return dict(hit=shop_reply(portal,bind(db,uid,p),question))
+
+    @portal.app.get('/api/store-booking/guidance')
+    def guidance(request: Request):
+        from portal.store_guidance import bind
+        with portal.database() as db:
+            uid,p=portal.current(db,request)
+            return dict(rows=bind(db,uid,p).get('bookingGuidance',[]))
+
+    @portal.app.post('/api/store-booking/readiness')
+    def readiness(request: Request):
+        from portal import store_readiness
+        return store_readiness.inspect(portal,request)
+
     @portal.app.get('/api/store-booking/report')
     def get_report(request: Request, days: int = 14):
         from portal.store_report import report

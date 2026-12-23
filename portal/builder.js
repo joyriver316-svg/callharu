@@ -65,7 +65,7 @@ const creator=(()=>{
  <path d="M188 86q0 22-29 22" stroke="#193eaa" stroke-width="4"/><rect x="143" y="103" width="20" height="10" rx="5" fill="#284dc0"/></g>
  <path d="M44 12q2 12 13 13-11 2-13 13-2-11-13-13 11-1 13-13" fill="#ffa738"/><path d="M218 23v14m-7-7h14" stroke="#429f9c" stroke-width="4" stroke-linecap="round"/></svg>`
  function shortcuts(p){
-  return `<div class="acLinks"><button data-view="대화형 설정">질문에 답하며 설정</button><button data-view="상담 지식">자료 올리기</button>${p.sector==='미용실'?'<button data-view="미용실 간편 설정">미용실 간편 설정</button>':''}</div>`
+  return `<div class="acLinks"><button data-view="대화형 설정">질문에 답하며 설정</button><button data-view="상담 지식">자료 올리기</button>${p.sector==='미용실'?'<button data-view="기본정보">기본정보</button>':''}</div>`
  }
  function mount(body,p){
   let template=null, text='', rows=[], missed=[], notes=[], busy=false, changed=false
@@ -321,7 +321,7 @@ function storeHome(body,p,live){
   <div id="thIdeas"></div>
   <div id="thState"></div>
   <details class="thMore"><summary>더 많은 기능</summary>
-   <div>${link('상담사 만들기','업종별 설정')}${p.sector==='미용실'?link('미용실 간편 설정','미용실 정보'):''}${link('대화형 설정','질문에 답하며 등록')}${link('상담 테스트','상담 테스트')}${dev?link('AI 발신 연습','AI 발신 연습'):''}${link('개통 전 리허설','전화 연결 전 점검')}</div>
+   <div>${link('상담사 만들기','업종별 설정')}${p.sector==='미용실'?link('기본정보','기본정보'):''}${link('대화형 설정','질문에 답하며 등록')}${link('상담 테스트','상담 테스트')}${dev?link('AI 발신 연습','AI 발신 연습'):''}${link('개통 전 리허설','AI 상담 준비 점검')}</div>
    <div id="thJourney"></div>
    ${link('상담 규정','상세 정책 설정 (선택)')}
   </details>
@@ -587,4 +587,137 @@ function storeHome(body,p,live){
   result.scrollIntoView({block:'start'})
  }
  mode(false);status()
+}
+
+
+// Both entry points render the same form. Booking guidance and the old salon
+// draft remain separate records and are never written by opening this page.
+async function mountBasicInfo(body,p,live){
+ const booking=ownerRoutes.has('bookings')
+ const local=typeof localShopHome==='function'
+ const schedule=booking?fetch('/api/store-booking/guidance',{cache:'no-store',headers:{'X-Booking-Session':me.bookingSession}})
+  .then(r=>r.ok?r.json():null).catch(()=>null):null
+ await storeHome(body,p,live)
+ if(!body.isConnected)return
+ const form=body.querySelector('#lsForm')
+ if(local&&!form)return
+ body.classList.add('biPage')
+ const tools=document.createElement('div')
+ tools.className='biTools'
+ const button=(page,label)=>`<button type="button" data-view="${esc(page)}">${esc(label)} →</button>`
+ tools.innerHTML=`<div class="biLinks">
+  ${button('상담사 만들기','업종별 예시')}${button('대화형 설정','질문으로 입력')}${button('상담 규정','상담 규정')}
+  ${button('개통 전 리허설','AI 상담 준비 점검')}</div>`
+ if(form){
+  form.querySelector('section').append(tools)
+ }else{
+  const panel=document.createElement('section')
+  panel.className='biSummary'
+  panel.innerHTML=`<h2>기본정보</h2><div class="biPair"><label>상호명<input name="basicShop" maxlength="50" value="${esc(p.shop)}"></label>
+   <label>업종<input readonly value="${esc(p.sector)}"></label></div>
+   <button class="primary" type="button">기본정보 저장</button>`
+  body.prepend(panel)
+  panel.append(tools)
+  const name=panel.querySelector('input'),save=panel.querySelector('button')
+  const draft=body.dirty,saving=body.saving
+  body.dirty=()=>name.value!==p.shop||draft?.()
+  body.saving=()=>save.disabled||saving?.()
+  save.onclick=async()=>{
+   if(draft?.())return toast('작성 중인 안내를 먼저 적용해 주세요.')
+   if(!name.value.trim())return name.focus()
+   save.disabled=name.disabled=true
+   try{
+    await api('profile',{shop:name.value.trim(),voice:p.voice,speed:p.speed,baseProfile:p,
+     rules:p.rules.map(([topic,answer])=>({topic,answer}))})
+    await refreshMe()
+    if(body.isConnected){p.shop=me.profile.shop;name.value=p.shop;toast('기본정보를 저장했습니다.')}
+   }catch(e){toast(e.message)}finally{save.disabled=name.disabled=false}
+  }
+ }
+ if(p.sector==='미용실'){
+  const history=document.createElement('details')
+  history.className='biHistory'
+  history.innerHTML='<summary>이전 미용실 자료 · 임시 저장 및 적용 내역</summary><div></div>'
+  tools.append(history)
+  const content=history.querySelector('div')
+  const open=button('이전 미용실 자료','이전 자료 편집·미리보기')
+  history.ontoggle=async()=>{
+   if(!history.open||content.childNodes.length)return
+   content.textContent='기존 자료를 불러오고 있습니다…'
+   try{
+    const old=await api('salon',{action:'get'})
+    if(!history.isConnected)return
+    const data=old.form
+    const info=Object.entries(old.fields).filter(([key])=>data[key]!==''&&data[key]!=null)
+    content.innerHTML=`<p>${old.version?'적용 이력 있음':'적용 전'} · ${old.revision?'저장본 '+old.revision:'저장된 초안 없음'}</p>`+
+      info.map(([key,title])=>`<div><b>${esc(title)}</b> ${esc(String(data[key]))}</div>`).join('')+
+      old.sections.slice(2,4).flatMap(s=>s.lines).map(line=>`<div>${esc(line)}</div>`).join('')+open
+    if(!form||!old.revision)return
+    const pairs={area:'위치',parking:'주차',staff:'디자이너',note:'추가 안내',change:'예약 변경'}
+    const copy=document.createElement('button')
+    copy.type='button';copy.textContent='빈칸에만 가져오기'
+    copy.onclick=()=>{
+     if(form.elements.sector.value!=='미용실')return toast('미용실 업종에서만 가져올 수 있습니다.')
+     let count=0
+     for(const [key,topic] of Object.entries(pairs)){
+      const input=form.elements.namedItem('r_'+topic)
+      if(input&&!input.disabled&&!input.value.trim()&&data[key]&&data[key].length<=input.maxLength){
+       input.value=data[key];input.dispatchEvent(new Event('input',{bubbles:true}));count++
+      }
+     }
+     toast(count?count+'개를 채웠습니다. 확인 후 저장해 주세요.':'가져올 빈칸이 없습니다.')
+    }
+    content.append(copy)
+    content.insertAdjacentHTML('beforeend','<small>위치·주차·디자이너·추가 안내·예약 변경만 복사합니다. 기존 자료는 그대로 유지됩니다.</small>')
+   }catch{content.innerHTML='이전 자료를 불러오지 못했습니다. '+open}
+  }
+ }
+ if(!booking)return
+ const result=await schedule
+ if(!body.isConnected||body.dirty?.())return
+ const rows=result?.rows||[]
+ const summary=document.createElement('div')
+ summary.className='biBooking'
+ const lines=rows.filter(r=>!r.service)
+ const linked=lines.some(r=>r.topic==='영업시간')
+ const edit=document.createElement('button')
+ edit.type='button';edit.textContent='예약 설정 →'
+ edit.onclick=()=>business(ownerRoutes.has('booking-settings')?'예약 설정':'매장 예약',{bookingSection:'settings'})
+ summary.innerHTML=`<div class="between"><strong>${lines.length?'예약 설정 연동 중':'예약 설정'}</strong></div>`+
+  (lines.length?lines.map(r=>`<div class="biLine"><b>${esc(r.topic)}</b><span>${esc(r.override?.[1]||r.answer)}${r.override?' · 직접 등록 우선':''}</span></div>`).join(''):
+  `<small>${result?'예약 설정을 저장하면 자동으로 연결됩니다.':'예약 정보를 불러오지 못했습니다.'}</small>`)
+ summary.firstElementChild.append(edit)
+ if(!form){tools.append(summary);return}
+ const hours=form.querySelector('#lsPart1')
+ const fold=(nodes,title)=>{
+  const details=document.createElement('details')
+  details.className='biHistory'
+  const head=document.createElement('summary')
+  head.textContent=title
+  nodes[0].before(details)
+  details.append(head,...nodes)
+  return details
+ }
+ if(linked){
+  const fields=[...hours.children].slice(1)
+  const prior=fold(fields,'기존 시간표 및 브레이크타임 안내')
+  prior.querySelector('summary').insertAdjacentHTML('afterend','<small>연결된 영업시간과 휴무일은 예약 설정에서 수정하세요.</small>')
+  for(const input of prior.querySelectorAll('input[name]')){
+   if(input.name!=='r_브레이크타임')input.readOnly=true
+  }
+  prior.querySelectorAll('[data-fill="r_휴무일"]').forEach(b=>b.disabled=true)
+  hours.querySelector('h2').after(summary)
+  const step=body.querySelector('[aria-controls="lsPart1"]')
+  if(step){step.dataset.filled='true';step.setAttribute('aria-label','영업시간 예약 연동 · 이동')}
+ }else hours.append(summary)
+ if(lines.some(r=>['시술 예약','진료 예약','예약 방법'].includes(r.topic))){
+  const input=form.elements.namedItem('r_예약 방법')
+  const controls=input.previousElementSibling
+  if(controls?.matches('fieldset')){
+   input.readOnly=true
+   controls.querySelectorAll('button').forEach(b=>b.disabled=true)
+   const old=fold([controls,input],'기존 예약 방법 보기')
+   if(!input.value)old.hidden=true
+  }
+ }
 }

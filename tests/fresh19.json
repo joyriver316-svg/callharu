@@ -1,0 +1,6962 @@
+{
+ "음식점": [
+  {
+   "question": "휠체어 이용자는 어디로 들어가죠? 그리고 저녁 예약을 더 늦게 바꾸고 싶어요? 그리고 무선 인터넷 암호를 어디서 볼 수 있죠?",
+   "ids": [
+    4,
+    8,
+    1
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 0,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.69375,
+   "sha256": "b21e486ee0739aff7b9d5114140d52ed67ecb46e173c74b6fd7fe8b7db06d379"
+  },
+  {
+   "question": "휠체어로 식당 출입이 가능하겠죠?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 1,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.3388125,
+   "sha256": "e37aaf6e3bf2261a661f72d1e51131d551dfb4ae21b134277ee3c64f2a264882"
+  },
+  {
+   "question": "저녁 예약을 더 늦게 바꾸고 싶어요? 또 밥 먹는 사이에 핸드폰 충전해도 돼요?",
+   "ids": [
+    8,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 2,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.1381875,
+   "sha256": "4ac12d9dbfb4c5524763896d40a3c5430d1f2b678707d746b8b6950becc2af88"
+  },
+  {
+   "question": "저녁 예약을 더 늦게 바꾸고 싶어요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 3,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.2389375,
+   "sha256": "6232f8957396c4069700d9295ca22a0c4529c6a9ff2ef9c6d3e8cc9a6db1c5c0"
+  },
+  {
+   "question": "휠체어로 식당 출입이 가능하겠죠? 또 무선 인터넷 암호를 어디서 볼 수 있죠? 또 매장 안에서 화장실 어떻게 찾아가요?",
+   "ids": [
+    4,
+    1,
+    5
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 4,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 9.0559375,
+   "sha256": "d821e4d84bb661ba4794354586f3e2f6516040516ac1b25f99360b07d8bc03d6"
+  },
+  {
+   "question": "화장실 방향만 잠시 알려 주시죠? 또 회사 사람들 여럿이 방문하려고요?",
+   "ids": [
+    5,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 5,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 6.3846875,
+   "sha256": "35f2020be9db6400b38a35f61ab65127300cbb9728a3a0d7cca6ffe0d32c863b"
+  },
+  {
+   "question": "휠체어 이용자는 어디로 들어가죠? 그 다음에 잠깐 쓸 우산 대여되나 해서요? 그 다음에 장갑을 깜박하고 두고 나왔네요?",
+   "ids": [
+    4,
+    3,
+    7
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 6,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 8.3866875,
+   "sha256": "826428225a7f389d11c0ab63b64bb5121575f4ce224fe82579a415f92b2e982d"
+  },
+  {
+   "question": "빌려주시는 우산은 무슨 색깔이죠? 그리고 화장실 방향만 잠시 알려 주시죠?",
+   "ids": [
+    5
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 7,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.6806875,
+   "sha256": "2caa988c38a2413f6ab29102879a71a7303cbd1613ed3ac857826f156bac0ad0"
+  },
+  {
+   "question": "장갑을 깜박하고 두고 나왔네요? 그리고 분실물은 며칠이나 맡아두세요?",
+   "ids": [
+    7
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 8,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 5.316125,
+   "sha256": "e8af87e167f92e9513a851d14e71a8f7a665f2a26604c0bec80eca92c93db2df"
+  },
+  {
+   "question": "가게 와이파이 비번 좀 알 수 있을까요? 그 다음에 회사 사람들 여럿이 방문하려고요?",
+   "ids": [
+    1,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 9,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.9574375,
+   "sha256": "389ab9e92f7f26554c6dd9e8f3ef2f3012b994447ea24ca44ba11a6dbadaa530"
+  },
+  {
+   "question": "예약한 시간을 뒤로 옮길 수 있을지요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 10,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 2.7885625,
+   "sha256": "1bbfa607384411f9363fdcd5a1ecf3f3ba9ed756589861cf533ceb7010631088"
+  },
+  {
+   "question": "휠체어 이용자는 어디로 들어가죠? 그리고 장갑을 깜박하고 두고 나왔네요?",
+   "ids": [
+    4,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 11,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.3159375,
+   "sha256": "cdd9d400ae7c3ea8f3f405bfde73a93652bf72b688e13f4f1bebe3ecc66275a3"
+  },
+  {
+   "question": "예약한 시간을 뒤로 옮길 수 있을지요? 그 다음에 어린애 앉힐 의자도 마련하셨어요?",
+   "ids": [
+    8,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 12,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.3484375,
+   "sha256": "7358ff4e3eda9e3612be970670da03e70a4ea3585a6da0886ea5a0c2db21228f"
+  },
+  {
+   "question": "애기 데리고 가는데 하이체어 있죠?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 13,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.1089375,
+   "sha256": "158dfda13aaa4219837c00030c8ac2cebf017026e506a8b204386f945c1730a2"
+  },
+  {
+   "question": "어린애 앉힐 의자도 마련하셨어요? 그리고 아기 의자에 안전띠가 달렸나요?",
+   "ids": [
+    0
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 14,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 6.6934375,
+   "sha256": "70065b48f9bf19494a2b344318868c6370c38fcd4d68b1ab52a8c0d0a412ba1a"
+  },
+  {
+   "question": "화장실 방향만 잠시 알려 주시죠?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 15,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.4738125,
+   "sha256": "884fab9b57561ce64c6723056ed5f4a46538ca0fd1ac02854c881d1442c66e0e"
+  },
+  {
+   "question": "회사 사람들 여럿이 방문하려고요? 그리고 화장실 안에 온수가 나오나요?",
+   "ids": [
+    6
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 16,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 7.30725,
+   "sha256": "76696714bc4ecf4e4167a26462585f883e0e02515ab1775b96e6232e133678d5"
+  },
+  {
+   "question": "장갑을 깜박하고 두고 나왔네요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 17,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 3.3965625,
+   "sha256": "0101c1147d04df8a6432ec38875c9ab8aabcc55034ee1cb6890bed9e9ccdc000"
+  },
+  {
+   "question": "빌려주시는 우산은 무슨 색깔이죠? 그리고 가게 와이파이 비번 좀 알 수 있을까요?",
+   "ids": [
+    1
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 18,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 8.3219375,
+   "sha256": "98edfd94d1f0674222f61c2b141cdca20dfd423f9e7e932cf55337d867969f0e"
+  },
+  {
+   "question": "가게 와이파이 비번 좀 알 수 있을까요? 그리고 애기 데리고 가는데 하이체어 있죠? 그리고 휠체어 이용자는 어디로 들어가죠?",
+   "ids": [
+    1,
+    0,
+    4
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 19,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 8.6284375,
+   "sha256": "60559cf5913f671bb9642c310ca6a8a06621013ef69c028f91c43f1dd306ab01"
+  },
+  {
+   "question": "전화기 충전할 데가 있는지요?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 20,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 2.589875,
+   "sha256": "4958b76f634600578956ed7325e2b03c6e2f55ab8b705da89901d256510dc5c8"
+  },
+  {
+   "question": "회사 사람들 여럿이 방문하려고요? 또 밥 먹는 사이에 핸드폰 충전해도 돼요? 또 갑자기 비가 와서 우산 빌릴 수 있죠?",
+   "ids": [
+    6,
+    2,
+    3
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 21,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 8.8798125,
+   "sha256": "573934341c082fcd31098e15809e1e5e25fd4c48d20a740aceec0a06bb55d039"
+  },
+  {
+   "question": "휠체어 이용자는 어디로 들어가죠? 그리고 밥 먹는 사이에 핸드폰 충전해도 돼요?",
+   "ids": [
+    4,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 22,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.3025625,
+   "sha256": "a8ac9f6fa01e542af6b72a989b9d4d48154b036a019bad1e8c9dfa318569af6e"
+  },
+  {
+   "question": "동호회 단체로 가고 싶거든요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 23,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 2.6124375,
+   "sha256": "2f72bb2a914df77a3d43dbd7a266d837ba02a109716299861f589ad4a2107f98"
+  },
+  {
+   "question": "동호회 단체로 가고 싶거든요? 그리고 애기 데리고 가는데 하이체어 있죠? 그리고 휠체어로 식당 출입이 가능하겠죠?",
+   "ids": [
+    6,
+    0,
+    4
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 24,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.346625,
+   "sha256": "feb46fc76e1b8cd8b36e83692d0168814c719ee39b98ababc9c2c39f8473bf79"
+  },
+  {
+   "question": "애기 데리고 가는데 하이체어 있죠? 그 다음에 잠깐 쓸 우산 대여되나 해서요?",
+   "ids": [
+    0,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 25,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 6.7884375,
+   "sha256": "a4ea0e9c5b7d716505f67d9ce91e23e90bd0e0239b2824808bf8f719ac52afc7"
+  },
+  {
+   "question": "저녁 예약을 더 늦게 바꾸고 싶어요? 그 다음에 동호회 단체로 가고 싶거든요?",
+   "ids": [
+    8,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 26,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 6.7984375,
+   "sha256": "5a91b1c393b0056cf8b15446f9e582299099df47377a94783fbd72633d579c90"
+  },
+  {
+   "question": "휠체어 이용자는 어디로 들어가죠? 또 카드를 식당에 두고 온 듯해요? 또 밥 먹는 사이에 핸드폰 충전해도 돼요?",
+   "ids": [
+    4,
+    7,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 27,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 8.2434375,
+   "sha256": "aaa562ac398a912718afed5ffc805e2d26411abe5887a8dcb6967e3bbb08c8c3"
+  },
+  {
+   "question": "저녁 예약을 더 늦게 바꾸고 싶어요? 그 다음에 장갑을 깜박하고 두고 나왔네요?",
+   "ids": [
+    8,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 28,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 5.5725625,
+   "sha256": "24c5198d36f3db2f19391e9e5031895cd5e028ee9162dffcc1691ca9c41055fc"
+  },
+  {
+   "question": "매장 안에서 화장실 어떻게 찾아가요?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 29,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 2.8841875,
+   "sha256": "72b52996cd8dde573678ec2d7b023c45c413ec08c04680d64fba11f9ffde9be6"
+  },
+  {
+   "question": "화장실 안에 온수가 나오나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 30,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 2.3031875,
+   "sha256": "34fcaadb40d9334c240e205f0634b2e77597b96e95444dbc085ee95916d46acb"
+  },
+  {
+   "question": "휠체어 이용자는 어디로 들어가죠? 그리고 아기 의자에 안전띠가 달렸나요?",
+   "ids": [
+    4
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 31,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.2680625,
+   "sha256": "016aa59b3da6939f768db8efeb34591367cbfb43e6b1a2b160809b92f0baeb51"
+  },
+  {
+   "question": "잠깐 쓸 우산 대여되나 해서요? 그리고 저녁 예약을 더 늦게 바꾸고 싶어요?",
+   "ids": [
+    3,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 32,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 6.77325,
+   "sha256": "cc632e27cdfbe63410eb9b061b8cf25b36d896a7b519594257bbc4f259e920ac"
+  },
+  {
+   "question": "무선 인터넷 암호를 어디서 볼 수 있죠?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 33,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.4838125,
+   "sha256": "3ab4ca83374f463a9a93e88f3d4a41d5793123580d49c956567dec941d6594c4"
+  },
+  {
+   "question": "매장 안에서 화장실 어떻게 찾아가요? 그 다음에 애기 데리고 가는데 하이체어 있죠?",
+   "ids": [
+    5,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 34,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.4084375,
+   "sha256": "4a93c92a612c9e78dab1034a0cc7ca2af4a5f25b90ff4023af7dc0cbda535ee1"
+  },
+  {
+   "question": "분실물은 며칠이나 맡아두세요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 35,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.1039375,
+   "sha256": "9366dc38cb5adae081adde899faa47c2784affdf016679555b183424d7c0454d"
+  },
+  {
+   "question": "휠체어 이용자는 어디로 들어가죠? 그리고 매장 안에서 화장실 어떻게 찾아가요?",
+   "ids": [
+    4,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 36,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 6.4025,
+   "sha256": "e236734590c6cf3b1d7a1f9862a128e87e7fa98bfa7aafaa3a8084d51c239d90"
+  },
+  {
+   "question": "저녁 예약을 더 늦게 바꾸고 싶어요? 그 다음에 장갑을 깜박하고 두고 나왔네요? 그 다음에 휠체어로 식당 출입이 가능하겠죠?",
+   "ids": [
+    8,
+    7,
+    4
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 37,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 8.8166875,
+   "sha256": "9b9a31bdd9f1a263dcaec187737fb6469131cf1febba96334aa2d14ff25149c1"
+  },
+  {
+   "question": "어린애 앉힐 의자도 마련하셨어요? 그 다음에 가게 와이파이 비번 좀 알 수 있을까요?",
+   "ids": [
+    0,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 38,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.5823125,
+   "sha256": "bed22ed98bc564a84744dccae59ba9781586a17d3df80de94a8da4a1e3f1baad"
+  },
+  {
+   "question": "아기 의자에 안전띠가 달렸나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 39,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 2.7428125,
+   "sha256": "f06b818ce4422212c28148c1511512e83f2c6a3a56a8668dac398f0abe3098e1"
+  },
+  {
+   "question": "화장실 방향만 잠시 알려 주시죠? 또 예약한 시간을 뒤로 옮길 수 있을지요?",
+   "ids": [
+    5,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 40,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 5.9223125,
+   "sha256": "5fb33950f2269e0bcfb5db3bf2a3423253a0e1ebf1c73585fd95866902fe3860"
+  },
+  {
+   "question": "갑자기 비가 와서 우산 빌릴 수 있죠?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 41,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 2.8440625,
+   "sha256": "2406602c431c34ee97fff96c879db5aec94a65543c04f6fed4a8e92d967b6e86"
+  },
+  {
+   "question": "가게 와이파이 비번 좀 알 수 있을까요? 또 밥 먹는 사이에 핸드폰 충전해도 돼요?",
+   "ids": [
+    1,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 42,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 5.9801875,
+   "sha256": "67ad634df0e43a2892be969b5471eb111215ce7cc5c99aca3a564ee987593748"
+  },
+  {
+   "question": "잠깐 쓸 우산 대여되나 해서요? 그리고 가게 와이파이 비번 좀 알 수 있을까요?",
+   "ids": [
+    3,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 43,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.6330625,
+   "sha256": "5dde4b71502b4b6964e2c19eb48e030500a63937ec63f442d77888bf204e4987"
+  },
+  {
+   "question": "매장 안에서 화장실 어떻게 찾아가요? 그리고 전화기 충전할 데가 있는지요?",
+   "ids": [
+    5,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 44,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 6.918375,
+   "sha256": "970157effdd17e48de42091f45e73cd96911c8d8066bfeff31320fcbe32dcbb7"
+  },
+  {
+   "question": "화장실 안에 온수가 나오나요? 그리고 전화기 충전할 데가 있는지요?",
+   "ids": [
+    2
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 45,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 6.1934375,
+   "sha256": "3e20616b5e3829d0c2d89dfd9b1763a2dc8aef3c5850784d816120f37ffabba8"
+  },
+  {
+   "question": "잠깐 쓸 우산 대여되나 해서요?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 46,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 3.0239375,
+   "sha256": "fb9293efdfb74bfc1d90745f201295e05ac2795be2dd26440c2ec661d58c9c60"
+  },
+  {
+   "question": "회사 사람들 여럿이 방문하려고요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 47,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.2089375,
+   "sha256": "1bb10fd13f4fa0193d2b76ceb2b288e47c176336172593cc0c8cd574d2b01a59"
+  },
+  {
+   "question": "휠체어 이용자는 어디로 들어가죠? 또 가게 와이파이 비번 좀 알 수 있을까요?",
+   "ids": [
+    4,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 48,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 7.761625,
+   "sha256": "571c16335527b9a63823bdda6a17715269a7a2f9367d8c6bb430aaf93d4f77f3"
+  },
+  {
+   "question": "애기 데리고 가는데 하이체어 있죠? 그 다음에 동호회 단체로 가고 싶거든요?",
+   "ids": [
+    0,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 49,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 7.4371875,
+   "sha256": "26b12937ab1c9a601d4f62a1afb1fbd64e79090584ec7360fbd293a9c4324bb6"
+  },
+  {
+   "question": "동호회 단체로 가고 싶거든요? 그 다음에 갑자기 비가 와서 우산 빌릴 수 있죠?",
+   "ids": [
+    6,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 50,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 7.8549375,
+   "sha256": "c53146acf1fc3ed4dbfe73f09155bf7c9cf588eafa3799f8893034b2404f95af"
+  },
+  {
+   "question": "장갑을 깜박하고 두고 나왔네요? 또 화장실 방향만 잠시 알려 주시죠? 또 동호회 단체로 가고 싶거든요?",
+   "ids": [
+    7,
+    5,
+    6
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 51,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 8.2913125,
+   "sha256": "361be61a0cf9084af42c306f38b870220bda975a5da0a4d10b8e6c8cdfd22565"
+  },
+  {
+   "question": "휠체어 이용자는 어디로 들어가죠?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 52,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 2.74675,
+   "sha256": "fb879c5c227d6dfca4d0c4bc1ec5a1c85199666e609269ed5dd6981e07cc15cd"
+  },
+  {
+   "question": "빌려주시는 우산은 무슨 색깔이죠?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 53,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 3.1288125,
+   "sha256": "911a5fc5dd48fd498f27d22576a7768c9b034beeca959d82a26332fc48a6f19a"
+  },
+  {
+   "question": "밥 먹는 사이에 핸드폰 충전해도 돼요? 또 휠체어로 식당 출입이 가능하겠죠? 또 어린애 앉힐 의자도 마련하셨어요?",
+   "ids": [
+    2,
+    4,
+    0
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 54,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 8.7969375,
+   "sha256": "2e874f94a130ff41719174742db697c3ff687d2ba214cc855a706774e7eaf5f9"
+  },
+  {
+   "question": "어린애 앉힐 의자도 마련하셨어요?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 55,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 2.8820625,
+   "sha256": "7cd469f6618722da92cb2f2d9818217c367147ec14a7ddfedd78db83eb18e2ee"
+  },
+  {
+   "question": "분실물은 며칠이나 맡아두세요? 그리고 잠깐 쓸 우산 대여되나 해서요?",
+   "ids": [
+    3
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 56,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 6.6285,
+   "sha256": "6d518d3fdf2650013a93000730436f51327b9863a503d102e9a71c11c5ddac27"
+  },
+  {
+   "question": "장갑을 깜박하고 두고 나왔네요? 그 다음에 회사 사람들 여럿이 방문하려고요?",
+   "ids": [
+    7,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 57,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 6.9133125,
+   "sha256": "dd2c63a8ad745cb69c818d6814069480bdb3aa53cba0cb14015f7ecd35238867"
+  },
+  {
+   "question": "밥 먹는 사이에 핸드폰 충전해도 돼요?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 58,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 3.5286875,
+   "sha256": "6b53aac155c64cb6443fd5f695db304189122ed9f06146415cbb9d75a9d424ef"
+  },
+  {
+   "question": "밥 먹는 사이에 핸드폰 충전해도 돼요? 그 다음에 동호회 단체로 가고 싶거든요?",
+   "ids": [
+    2,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 59,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.0881875,
+   "sha256": "be2e262052109d5e14e34fdb71ecee257efaaf6ce8020773c3d3d606b741323c"
+  },
+  {
+   "question": "가게 와이파이 비번 좀 알 수 있을까요? 또 예약한 시간을 뒤로 옮길 수 있을지요?",
+   "ids": [
+    1,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 60,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 5.967625,
+   "sha256": "6adff297e053aedd08dc724f7ed4232d44e1d75af0788ad81a57289c68be415d"
+  },
+  {
+   "question": "카드를 식당에 두고 온 듯해요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 61,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 2.2856875,
+   "sha256": "331deefccdf40c9c986efc24f50daafffcfbebb8f58a7c9ce1c60cac94972ad8"
+  },
+  {
+   "question": "가게 와이파이 비번 좀 알 수 있을까요?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 62,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 2.8414375,
+   "sha256": "b956cbb17cc514a7e1c9658067c1efd9f186ba19b4c98fa8951274901ed71ac4"
+  },
+  {
+   "question": "전화기 충전할 데가 있는지요? 그리고 어린애 앉힐 의자도 마련하셨어요?",
+   "ids": [
+    2,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 63,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.2885625,
+   "sha256": "f701513a9ebd21e413bf8e4523b826412c26396a187d2b5ab721889804ec6afa"
+  }
+ ],
+ "미용실": [
+  {
+   "question": "앞머리만 손질받아도 괜찮겠죠? 그 다음에 염색 참고용으로 사진을 들고 갈까요?",
+   "ids": [
+    1,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 64,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 6.6680625,
+   "sha256": "c7144fc2e4f8853447b1d62c49156f96ad0bc8425f86ecfa0cf7f50398c37b47"
+  },
+  {
+   "question": "앞쪽 머리만 커트해 주시기도 하나요? 또 미용사 선생님을 정해서 가고 싶어요?",
+   "ids": [
+    1,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 65,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 6.5415625,
+   "sha256": "d675bf2d50b1a5775ce84aaa9fcff18fae0b66e9ddac5a5efa37cf9ab4c7e3bc"
+  },
+  {
+   "question": "파마하고 염색을 하루에 같이 하려고요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 66,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 3.1605625,
+   "sha256": "2aafa463f4b08cca15e7a7ac01fa79ef29008d854eaf20faf6f0d96629fbf713"
+  },
+  {
+   "question": "오늘 커트하러 들러도 될는지요? 그리고 염색약 제조일은 언제인가요?",
+   "ids": [
+    7
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 67,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 5.6519375,
+   "sha256": "5b4351b55294460d6e0fbb3a9c862a4b6ea5be2f4823458c9f4263ed3fcdcc74"
+  },
+  {
+   "question": "원하는 머리색 사진을 보여드릴게요? 그리고 머리를 집에서 감아야 할지 여쭤봐요?",
+   "ids": [
+    5,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 68,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 5.6984375,
+   "sha256": "78beba7d74048cf9b4e5b8d44fbeabf833d5485a7c85d64ba15a89a107eb7011"
+  },
+  {
+   "question": "기장에 따라 비용이 더 붙는 편인가요? 또 염색 참고용으로 사진을 들고 갈까요?",
+   "ids": [
+    3,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 69,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.7939375,
+   "sha256": "53161f4fa1b2d4bb8c2f9320449dd4dbeb1d738da6da6d86d9fca2bb67be4581"
+  },
+  {
+   "question": "미용사 선생님을 정해서 가고 싶어요?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 70,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 2.8361875,
+   "sha256": "943247063a4d68bc29682237a014a7fd0509cdcaed104347d83efa18241939ca"
+  },
+  {
+   "question": "오늘 커트하러 들러도 될는지요? 또 염색이랑 펌 둘 다 받을까 하는데요?",
+   "ids": [
+    7,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 71,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.4368125,
+   "sha256": "fc9944f44f824ba1ddcdee3d339e3c38cd7f1b1d7e99e5539708efa8ab26e3f2"
+  },
+  {
+   "question": "예약 잡은 커트를 좀 늦추려고요? 그 다음에 긴 머리는 추가로 돈을 받으시나요?",
+   "ids": [
+    8,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 72,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.0534375,
+   "sha256": "7529e580d520df5ee0783a6ad843519dd770f1391809ab2bcbf57c799ab411bc"
+  },
+  {
+   "question": "대기하는 자리에 콘센트가 있나요? 그리고 미용사 선생님을 정해서 가고 싶어요?",
+   "ids": [
+    2
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 73,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.1234375,
+   "sha256": "019dc85689d2c89ddbc1c63f1e33464c0bd3ba6abf8050cf1f48358a8e414afd"
+  },
+  {
+   "question": "방문 전에 따로 샴푸가 필요한가요? 또 커트 예약한 시각을 변경할 수 있죠?",
+   "ids": [
+    0,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 74,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.2933125,
+   "sha256": "f33c345514c58dc0ea0e0478fd6612b9844d9daad016f7e5a5d52f41f6aa38b9"
+  },
+  {
+   "question": "머리를 집에서 감아야 할지 여쭤봐요? 또 긴 머리는 추가로 돈을 받으시나요?",
+   "ids": [
+    0,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 75,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 6.8884375,
+   "sha256": "84c82a0af646a51a45b85090dee492aad16fe4c8c853700502186b5c15aaf3a8"
+  },
+  {
+   "question": "엄마가 옆에서 기다릴 자리 있을까요? 그리고 머리를 집에서 감아야 할지 여쭤봐요?",
+   "ids": [
+    4,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 76,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 7.9714375,
+   "sha256": "f9b76ee6e5c87211a4fccaad68ba4974ca93c90d30173e15f4a9ac83db892a8a"
+  },
+  {
+   "question": "방문 전에 따로 샴푸가 필요한가요?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 77,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 3.7850625,
+   "sha256": "9f1bccf620c83b389d303747036bee556bdb248444812120755eeb4ac3be64b1"
+  },
+  {
+   "question": "커트 의자에 열선이 달려 있나요? 그리고 보호자가 대기할 자리가 마련됐어요?",
+   "ids": [
+    4
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 78,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 7.8029375,
+   "sha256": "920b7fed89454407e7c13fdcca05679ff5d4a6192dc2f0c231fbefdb2fdea8dc"
+  },
+  {
+   "question": "긴 머리는 추가로 돈을 받으시나요? 그리고 보호자가 대기할 자리가 마련됐어요? 그리고 미용사 선생님을 정해서 가고 싶어요?",
+   "ids": [
+    3,
+    4,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 79,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 8.9379375,
+   "sha256": "2645ac29524e1a9fb9c1ad34f147a438846d7c5b8889628aeee9ed90299544d5"
+  },
+  {
+   "question": "앞쪽 머리만 커트해 주시기도 하나요? 그 다음에 커트 예약한 시각을 변경할 수 있죠? 그 다음에 담당자 선택은 제가 할 수 있잖아요?",
+   "ids": [
+    1,
+    8,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 80,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 9.36275,
+   "sha256": "d7e49e48ecda70a07f8413ec85bfede55af8f9f8fea437e3f9a4878f74188209"
+  },
+  {
+   "question": "염색약 제조일은 언제인가요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 81,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 2.6036875,
+   "sha256": "e5ea65a99370d9c2ec2b9d9af9e3d20e3e930c32a881e4e0aabbbd9b478e0e63"
+  },
+  {
+   "question": "엄마가 옆에서 기다릴 자리 있을까요? 그 다음에 파마하고 염색을 하루에 같이 하려고요?",
+   "ids": [
+    4,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 82,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.7528125,
+   "sha256": "c5c0626f47fdd6b2e180f85e0d52116906913a2df864fc920210a809df3a24fb"
+  },
+  {
+   "question": "염색이랑 펌 둘 다 받을까 하는데요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 83,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 3.0844375,
+   "sha256": "6cc8cb23ffd99a32a4a359b0404fad00f74df3df42fdcb04b272b61c02a7163b"
+  },
+  {
+   "question": "염색 참고용으로 사진을 들고 갈까요? 그리고 방문 전에 따로 샴푸가 필요한가요? 그리고 바로 가면 오늘 머리 자를 수 있죠?",
+   "ids": [
+    5,
+    0,
+    7
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 84,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.784375,
+   "sha256": "3088519948af5c019be4dcaf902263ac82e6963931225d6bd22529339db984cf"
+  },
+  {
+   "question": "샴푸 브랜드 좀 알 수 있어요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 85,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 2.8240625,
+   "sha256": "3d0d4c3402467e264beda9ba9b58f5971dabac0d0c3b2fa018281e2da81fbb73"
+  },
+  {
+   "question": "바로 가면 오늘 머리 자를 수 있죠? 또 방문 전에 따로 샴푸가 필요한가요?",
+   "ids": [
+    7,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 86,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 6.9783125,
+   "sha256": "9d1dc7f87f4fd9f5101f7388fe37a5f67089bc910742b3df2fbe92520f9a0144"
+  },
+  {
+   "question": "엄마가 옆에서 기다릴 자리 있을까요?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 87,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.3389375,
+   "sha256": "f11b6bf77abd270978f24f00a2b4a7e53a22fef47bd9486074b79c0141ecc6fb"
+  },
+  {
+   "question": "보호자가 대기할 자리가 마련됐어요?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 88,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 2.7559375,
+   "sha256": "3337bb3768db9161777459fad53638352fb48c7ddc4d170cc4bbc74cdef30e2a"
+  },
+  {
+   "question": "머리를 집에서 감아야 할지 여쭤봐요? 그리고 미용사 선생님을 정해서 가고 싶어요?",
+   "ids": [
+    0,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 89,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.8568125,
+   "sha256": "7531f382dcba3f4d7e171c7fec969fe1fa50df644ec8b63cf65e37564942f362"
+  },
+  {
+   "question": "대기하는 자리에 콘센트가 있나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 90,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 2.5243125,
+   "sha256": "3d9cd9a0871ab8dc8cfbc465e7041248bee78fa7995449159ec6e9e509267ec3"
+  },
+  {
+   "question": "커트 예약한 시각을 변경할 수 있죠? 또 바로 가면 오늘 머리 자를 수 있죠? 또 원하는 머리색 사진을 보여드릴게요?",
+   "ids": [
+    8,
+    7,
+    5
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 91,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 8.6104375,
+   "sha256": "83496ba6bfc875743dd592534b52733b3ffeb902ef3813974afecb8eaab15016"
+  },
+  {
+   "question": "미용사 선생님을 정해서 가고 싶어요? 또 보호자가 대기할 자리가 마련됐어요?",
+   "ids": [
+    2,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 92,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.3535625,
+   "sha256": "a2f7a5414dd75cab97054acafac7e657ab5d0c1c0e740ac40be2d59423df465a"
+  },
+  {
+   "question": "앞머리만 손질받아도 괜찮겠죠? 그 다음에 염색이랑 펌 둘 다 받을까 하는데요?",
+   "ids": [
+    1,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 93,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.3633125,
+   "sha256": "46bde8e382e24d26b13eb9822e7a6f9be0db67cc6f7b335d07cf2a9c79238bc4"
+  },
+  {
+   "question": "기장에 따라 비용이 더 붙는 편인가요?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 94,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 3.3489375,
+   "sha256": "bc32f164d7653f60d9d2882714a28e268aff5c341f17a49f07d1f43fd9c8e24f"
+  },
+  {
+   "question": "긴 머리는 추가로 돈을 받으시나요?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 95,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.2039375,
+   "sha256": "a0eabe3d7b91ddeea0b1ebec2c307a77ac0ba5da2af0252a5cdc286117caaef4"
+  },
+  {
+   "question": "앞쪽 머리만 커트해 주시기도 하나요? 또 머리를 집에서 감아야 할지 여쭤봐요?",
+   "ids": [
+    1,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 96,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 6.36725,
+   "sha256": "095fa4e6107ac85eddc0a919b752ff6a370ba128417f0f6c43bbbdae010d740b"
+  },
+  {
+   "question": "엄마가 옆에서 기다릴 자리 있을까요? 또 원하는 머리색 사진을 보여드릴게요?",
+   "ids": [
+    4,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 97,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 6.2896875,
+   "sha256": "bec1db5304df5486d6948280f934896c4bbe58158b9604d30f50871b8dc797d9"
+  },
+  {
+   "question": "커트 예약한 시각을 변경할 수 있죠?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 98,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 3.1199375,
+   "sha256": "0d1c0dce906924b111bce584154aaac1aef9cea0042518e67cf870d56ccdcca8"
+  },
+  {
+   "question": "머리를 집에서 감아야 할지 여쭤봐요?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 99,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 2.9540625,
+   "sha256": "a0c4799cc1a0f91ab3c899dcd53bf9f7eda1e3542b961497245fe74953c0ae62"
+  },
+  {
+   "question": "커트 예약한 시각을 변경할 수 있죠? 그 다음에 염색이랑 펌 둘 다 받을까 하는데요? 그 다음에 바로 가면 오늘 머리 자를 수 있죠?",
+   "ids": [
+    8,
+    6,
+    7
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 100,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 9.0909375,
+   "sha256": "500010548111b8483f3f083b660b01ae9e8c14834f70af5e77a563fbf11d05ed"
+  },
+  {
+   "question": "오늘 커트하러 들러도 될는지요? 그 다음에 기장에 따라 비용이 더 붙는 편인가요?",
+   "ids": [
+    7,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 101,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.5801875,
+   "sha256": "0582ed8955f318e2854b2e71f24d00cfaa24d04257457d3caef473884c1efe17"
+  },
+  {
+   "question": "앞쪽 머리만 커트해 주시기도 하나요?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 102,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 2.6955625,
+   "sha256": "8b20e2640f62da3a098c86cf8c91f535357b4eac737d14901e42305ef5b168f6"
+  },
+  {
+   "question": "원하는 머리색 사진을 보여드릴게요?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 103,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 2.6353125,
+   "sha256": "e44bacec03c667ddb841c78c39a4dd395e4465b68f924d65168332695d3879c6"
+  },
+  {
+   "question": "바로 가면 오늘 머리 자를 수 있죠? 그 다음에 담당자 선택은 제가 할 수 있잖아요?",
+   "ids": [
+    7,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 104,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.3383125,
+   "sha256": "d422a70768007783af13a258e8e965b7a0b9c4349ee4e39e906c9676e70b1f03"
+  },
+  {
+   "question": "기장에 따라 비용이 더 붙는 편인가요? 또 앞쪽 머리만 커트해 주시기도 하나요? 또 오늘 커트하러 들러도 될는지요?",
+   "ids": [
+    3,
+    1,
+    7
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 105,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 8.4268125,
+   "sha256": "a7686798a0ebf40580d78c3c7dda3a01c8151c2181b6e03ec69d3f58721eca98"
+  },
+  {
+   "question": "예약 잡은 커트를 좀 늦추려고요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 106,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 3.2590625,
+   "sha256": "e582969208d304121ed9321f323d7883c791d08db094a65013a5917acde8dae6"
+  },
+  {
+   "question": "긴 머리는 추가로 돈을 받으시나요? 그리고 염색약 제조일은 언제인가요?",
+   "ids": [
+    3
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 107,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 6.5733125,
+   "sha256": "27078a8ba5ea666f8bae85e841aea0151e79e53c571edc11c2067bee021982ea"
+  },
+  {
+   "question": "염색 참고용으로 사진을 들고 갈까요? 그리고 파마하고 염색을 하루에 같이 하려고요? 그리고 커트 예약한 시각을 변경할 수 있죠?",
+   "ids": [
+    5,
+    6,
+    8
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 108,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 9.1415,
+   "sha256": "170af52b15fedb7acd4aab76ba083e8812bf9a679e921af1ad6b64125d634c9e"
+  },
+  {
+   "question": "염색 참고용으로 사진을 들고 갈까요? 그리고 예약 잡은 커트를 좀 늦추려고요? 그리고 머리를 집에서 감아야 할지 여쭤봐요?",
+   "ids": [
+    5,
+    8,
+    0
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 109,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 8.8469375,
+   "sha256": "806b3d233a100dfabea0f3d837671eb6791d2eab37fc4c20dd65f80f21b9a336"
+  },
+  {
+   "question": "담당자 선택은 제가 할 수 있잖아요?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 110,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 3.9458125,
+   "sha256": "f89609ed817e40c2541c80c249ab864881c6f8e6b477a9c38d8e75ea5848a6b3"
+  },
+  {
+   "question": "엄마가 옆에서 기다릴 자리 있을까요? 그리고 커트 예약한 시각을 변경할 수 있죠?",
+   "ids": [
+    4,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 111,
+   "quality": 3,
+   "rate": -1,
+   "seconds": 8.1338125,
+   "sha256": "3d04ededc800a068254a8a2629ce420cd5f34965ea90807b003f7a4d5bdf552b"
+  },
+  {
+   "question": "원하는 머리색 사진을 보여드릴게요? 그리고 샴푸 브랜드 좀 알 수 있어요?",
+   "ids": [
+    5
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 112,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 5.91775,
+   "sha256": "4d05ce19febfe566290d82ec37bbf79aadfa27e7ee4a02f97f21c8311202330e"
+  },
+  {
+   "question": "커트 예약한 시각을 변경할 수 있죠? 그리고 염색이랑 펌 둘 다 받을까 하는데요?",
+   "ids": [
+    8,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 113,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 6.5998125,
+   "sha256": "82ec0aae78070ef03d3b82c786927850a92cdb921f494b7050a1e5b5638c767b"
+  },
+  {
+   "question": "파마하고 염색을 하루에 같이 하려고요? 그리고 대기하는 자리에 콘센트가 있나요?",
+   "ids": [
+    6
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 114,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.4113125,
+   "sha256": "b4cded6c8ae944b76f6faa81934427dfab36a3bd6815d29ae3cfdfc482ec635b"
+  },
+  {
+   "question": "미용사 선생님을 정해서 가고 싶어요? 그리고 기장에 따라 비용이 더 붙는 편인가요?",
+   "ids": [
+    2,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 115,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.6351875,
+   "sha256": "599bf81581b0e7a006eba8d219aab799a897ffe479424bcb4a616ca117c97e82"
+  },
+  {
+   "question": "염색 참고용으로 사진을 들고 갈까요?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 116,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.4289375,
+   "sha256": "b694d5e5cb939d85260a76f903c3ad9a25532303349d0cb44828e83d4964b215"
+  },
+  {
+   "question": "앞쪽 머리만 커트해 주시기도 하나요? 그 다음에 보호자가 대기할 자리가 마련됐어요?",
+   "ids": [
+    1,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 117,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.3933125,
+   "sha256": "b97dd941ffe82c938c4f98c5b72c224ab3adfafe4881f8bb64a8cb4f60a69768"
+  },
+  {
+   "question": "커트 의자에 열선이 달려 있나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 118,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 3.0790625,
+   "sha256": "79b3205a1a770ec0434732f7bb56e1cb0eef8d39e7a200de4cbc3ef31a8839d9"
+  },
+  {
+   "question": "오늘 커트하러 들러도 될는지요? 또 엄마가 옆에서 기다릴 자리 있을까요?",
+   "ids": [
+    7,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 119,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 6.6436875,
+   "sha256": "6b6ad2e9ea8f9a8b94dbe25398679db13961f97638f95c461545249b366330cf"
+  },
+  {
+   "question": "오늘 커트하러 들러도 될는지요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 120,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 2.345875,
+   "sha256": "5e1f50df4b92c4f125b17941811cae587c30e0e7e8816989c1c7350a538b64de"
+  },
+  {
+   "question": "바로 가면 오늘 머리 자를 수 있죠?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 121,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 2.5724375,
+   "sha256": "9ba59ce5b6d962d03cf9e235340abb8acf62dca4d0c778eb9e4b2ea458d62fa6"
+  },
+  {
+   "question": "예약 잡은 커트를 좀 늦추려고요? 또 앞머리만 손질받아도 괜찮겠죠? 또 방문 전에 따로 샴푸가 필요한가요?",
+   "ids": [
+    8,
+    1,
+    0
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 122,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 8.6485625,
+   "sha256": "f582f0bdf08ce4320894e9d154a7d7c899dc5b7ff9d722602434a91b4fa1aa80"
+  },
+  {
+   "question": "긴 머리는 추가로 돈을 받으시나요? 또 염색이랑 펌 둘 다 받을까 하는데요? 또 앞머리만 손질받아도 괜찮겠죠?",
+   "ids": [
+    3,
+    6,
+    1
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 123,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 8.6485625,
+   "sha256": "77e23290a48a2c96dccf25e4892db6854b915d4e02bf68a2e6978c99ad4ca765"
+  },
+  {
+   "question": "앞머리만 손질받아도 괜찮겠죠?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 124,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.3189375,
+   "sha256": "0c5b8ddd00c7de60379cc1a0be91caa3da27db4e1468592c656cd7ac76f4f350"
+  },
+  {
+   "question": "샴푸 브랜드 좀 알 수 있어요? 그리고 앞쪽 머리만 커트해 주시기도 하나요?",
+   "ids": [
+    1
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 125,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 6.6783125,
+   "sha256": "ca8982275c990518275fd63e333316b218572bb2a34b18e1357afb8c5db58f21"
+  },
+  {
+   "question": "보호자가 대기할 자리가 마련됐어요? 그 다음에 긴 머리는 추가로 돈을 받으시나요?",
+   "ids": [
+    4,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 126,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.2184375,
+   "sha256": "0fb6fc7b3a326c02b1596482d649d6ab49140007db21c18a5ebfa4d2f9efa073"
+  },
+  {
+   "question": "머리를 집에서 감아야 할지 여쭤봐요? 그리고 커트 의자에 열선이 달려 있나요?",
+   "ids": [
+    0
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 127,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 6.8383125,
+   "sha256": "cca3e74d5695f08c4da68b3f7d2cfda9a2e64de695fd9cbe77604808ef99d1c5"
+  }
+ ],
+ "학원": [
+  {
+   "question": "셔틀 좌석은 몇 개인가요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 128,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 2.265625,
+   "sha256": "2a084dd34a97fa2892dd8191f997de8445e0c01f1b60b7e174d56230a8c96f03"
+  },
+  {
+   "question": "학기가 시작됐는데 중간 등록 되나요? 또 학부모 상담하는 위치가 궁금하네요? 또 수업 빠지면 따로 보충할 기회가 있죠?",
+   "ids": [
+    5,
+    2,
+    1
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 129,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.1740625,
+   "sha256": "c1864f224c18df7cfe058839cc1e72c7e781cb79b9e9b11c8846621b80d15ea8"
+  },
+  {
+   "question": "수업 체험 접수하려고 전화했어요? 그 다음에 체험할 때 챙겨야 할 물품 좀 알려줘요?",
+   "ids": [
+    7,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 130,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 6.1684375,
+   "sha256": "58bbe5c13992b124f5494ebf7b5833d93763316976f0cb2ae5790b12e768ee6c"
+  },
+  {
+   "question": "부모 상담하러 어디로 찾아가죠?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 131,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 2.4741875,
+   "sha256": "d75622ff6e7e4d4efaa40ec3b36b34b00ffede60975509a8bbac9fb414491028"
+  },
+  {
+   "question": "학기가 시작됐는데 중간 등록 되나요?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 132,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.6088125,
+   "sha256": "246639a76b5d72669d40b5f987a6bb441c2730676058dea6f4d186513f6f1add"
+  },
+  {
+   "question": "수업 체험 접수하려고 전화했어요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 133,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.4190625,
+   "sha256": "c15d0e3117dd4eee890bf73632d85bf6263a99c6eeed71ffcc451c837c90ddd4"
+  },
+  {
+   "question": "정식 등록 전에 체험 수업 듣고 싶어요? 그리고 결석한 수업 보강을 받을 수 있는지요? 그리고 학원 셔틀 노선표 좀 보고 싶은데요?",
+   "ids": [
+    7,
+    1,
+    3
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 134,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 9.4910625,
+   "sha256": "8c56b8791b132cab251fe2b9f4fd680dc667a22e1fb781672e9b475cc1dfc21c"
+  },
+  {
+   "question": "학원 셔틀 노선표 좀 보고 싶은데요? 그리고 상담실에 복사기가 있을까요?",
+   "ids": [
+    3
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 135,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.0581875,
+   "sha256": "50965a6a9e9133f900aa685bc1dd3bc78658f10f57a896e1ee5922af32d94648"
+  },
+  {
+   "question": "결석한 수업 보강을 받을 수 있는지요? 그리고 정식 등록 전에 체험 수업 듣고 싶어요?",
+   "ids": [
+    1,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 136,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 8.5979375,
+   "sha256": "c7a900aa9f6d49eb18da5d441c5bb0f017c31a195d2005a1d6546c6cfaac195d"
+  },
+  {
+   "question": "수업 빠지면 따로 보충할 기회가 있죠? 그리고 셔틀 좌석은 몇 개인가요?",
+   "ids": [
+    1
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 137,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 7.6269375,
+   "sha256": "4193634c38fbade1a292493b3fcf29751ca5e1075246d3aad037b5bd7f736c47"
+  },
+  {
+   "question": "체험 수업 준비물 안내 좀 부탁합니다? 그 다음에 학기가 시작됐는데 중간 등록 되나요?",
+   "ids": [
+    4,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 138,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 8.8151875,
+   "sha256": "bd5da0fbb4087a57cc219847619423842511ed1d5b579f9b95487561363e8107"
+  },
+  {
+   "question": "다음 번 수업은 못 나갈 예정이에요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 139,
+   "quality": 3,
+   "rate": -1,
+   "seconds": 3.7398125,
+   "sha256": "60bf0d3d3341a43dca84e187ad6fb83ddbd6613e67ac3181bee61087c2f655dd"
+  },
+  {
+   "question": "수업 체험 접수하려고 전화했어요? 또 부모 상담하러 어디로 찾아가죠? 또 수업 빠지면 따로 보충할 기회가 있죠?",
+   "ids": [
+    7,
+    2,
+    1
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 140,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.7339375,
+   "sha256": "70d3909548d82029f5268b198f634aab2805e4d97998dec608bdf82a50c6697c"
+  },
+  {
+   "question": "상담실에 복사기가 있을까요? 그리고 수업 체험 접수하려고 전화했어요?",
+   "ids": [
+    7
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 141,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 6.1505625,
+   "sha256": "d04540aae171baac5ac6477956e2e5c9df936abfa75800726ffc015c47e6471d"
+  },
+  {
+   "question": "정식 등록 전에 체험 수업 듣고 싶어요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 142,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 3.2908125,
+   "sha256": "db6c0508dc7db8c5850c63b569e9e0a356a38b5a2b9891a480805e9789114110"
+  },
+  {
+   "question": "상담실에 복사기가 있을까요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 143,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 2.6884375,
+   "sha256": "e7b3bbd54c56d8f39929a4fde8a8831d63a8c404496b1da0d1b4ad247a816411"
+  },
+  {
+   "question": "아이가 이번 시간에 결석할 거예요? 또 중간 입학도 받아 주시는지요?",
+   "ids": [
+    8,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 144,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 6.6284375,
+   "sha256": "04df921cf8a52fec3f595eb755504af6b564e554d3c498d1f962cc1fd76ca2e5"
+  },
+  {
+   "question": "어떤 반에 배정될지 상담받을래요? 또 학기가 시작됐는데 중간 등록 되나요? 또 결석한 수업 보강을 받을 수 있는지요?",
+   "ids": [
+    6,
+    5,
+    1
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 145,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.2848125,
+   "sha256": "9a3814c482d38e4397807b91e417ee751ef825a071182d01343dca1ae813c7e8"
+  },
+  {
+   "question": "중간 입학도 받아 주시는지요? 그리고 정식 등록 전에 체험 수업 듣고 싶어요? 그리고 아이가 이번 시간에 결석할 거예요?",
+   "ids": [
+    5,
+    7,
+    8
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 146,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 8.7088125,
+   "sha256": "5552b6bed5025a03150d21bf9127540758a7044a51191f935f02b751333869df"
+  },
+  {
+   "question": "어떤 반에 배정될지 상담받을래요? 또 학기가 시작됐는데 중간 등록 되나요?",
+   "ids": [
+    6,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 147,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.5530625,
+   "sha256": "ef38a24c596552ae5f65d9998cae6888f569273afbe8dbb7456c30d047d3058a"
+  },
+  {
+   "question": "체험 수업 촬영도 허용되나요? 그리고 부모 상담하러 어디로 찾아가죠?",
+   "ids": [
+    2
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 148,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 5.265875,
+   "sha256": "7755c52e13211aeb4e53d0f85c908b653a5de4ba9d39bdf5db52c5cf5db80c14"
+  },
+  {
+   "question": "수업 책을 살 수 있는 곳 좀 알려주실래요? 그리고 결석한 수업 보강을 받을 수 있는지요?",
+   "ids": [
+    0,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 149,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 6.4176875,
+   "sha256": "24a9a4c004884bcfec40fe5abce3deaa228f3d15d4cec80e23cfbc9d865cd8dd"
+  },
+  {
+   "question": "정식 등록 전에 체험 수업 듣고 싶어요? 그 다음에 부모 상담하러 어디로 찾아가죠?",
+   "ids": [
+    7,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 150,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 5.9146875,
+   "sha256": "8d21ffcf709270667652f6913c411ba03e0cc20ca01b64febb0e40e93c3a4abd"
+  },
+  {
+   "question": "부모 상담하러 어디로 찾아가죠? 또 다음 번 수업은 못 나갈 예정이에요?",
+   "ids": [
+    2,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 151,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.4921875,
+   "sha256": "0cb5a5ffc0ca509f90b49f93aa39ea65278c4ad2fb359c3931468d81056eb89b"
+  },
+  {
+   "question": "중간 입학도 받아 주시는지요? 그리고 결석한 수업 보강을 받을 수 있는지요?",
+   "ids": [
+    5,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 152,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.0130625,
+   "sha256": "e0dad1e6864e8e236896097b5b9400d746fb58e9299e5b2f3b928ae077cf551a"
+  },
+  {
+   "question": "어떤 반에 배정될지 상담받을래요? 또 부모 상담하러 어디로 찾아가죠?",
+   "ids": [
+    6,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 153,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 6.9783125,
+   "sha256": "41724600813c87d82bffeca798b0e71cf4f3890602878bbf604708fcccf9c575"
+  },
+  {
+   "question": "체험 수업 준비물 안내 좀 부탁합니다? 그리고 통학 버스가 다니는 길 어디서 확인하죠?",
+   "ids": [
+    4,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 154,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.7681875,
+   "sha256": "1b646eafcc95bbfef6c8424d2bf4fe38c6cf3a4cfcfcb6aac7a77a0834a5d39b"
+  },
+  {
+   "question": "학원 셔틀 노선표 좀 보고 싶은데요?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 155,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.6038125,
+   "sha256": "59f252691c122b438a1abf6c4b8a5f8ebd04631e4b2e25fae0832f44420c9d88"
+  },
+  {
+   "question": "수업 교재가 중고인가요? 그리고 체험 수업 준비물 안내 좀 부탁합니다?",
+   "ids": [
+    4
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 156,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 6.0340625,
+   "sha256": "b878f89d710f83304fcfc19921fccdd3d1ef113024fa1a6d6145f14ea1940aae"
+  },
+  {
+   "question": "어떤 반에 배정될지 상담받을래요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 157,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 3.1555625,
+   "sha256": "2868ffae47df80056f896be63f26c92b6e90ce907861de60ffa89c0beddf0e24"
+  },
+  {
+   "question": "아이 교재는 어느 곳에서 구매하면 돼요?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 158,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 3.2238125,
+   "sha256": "f108dbfb91d6baf8854065594359f9cb1f58fe611289183a61219f8306503118"
+  },
+  {
+   "question": "학원 셔틀 노선표 좀 보고 싶은데요? 그리고 아이가 이번 시간에 결석할 거예요?",
+   "ids": [
+    3,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 159,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.5873125,
+   "sha256": "c5a97ebac77a1144f2a75946fdbac5497756c4f698dcda4d81c413810cea5d2a"
+  },
+  {
+   "question": "아이가 이번 시간에 결석할 거예요? 그리고 수업 체험 접수하려고 전화했어요?",
+   "ids": [
+    8,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 160,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 5.711125,
+   "sha256": "d2521faa483f357750f7becf3d2109a4c6ba29fdd57987053c183691079e6e9a"
+  },
+  {
+   "question": "통학 버스가 다니는 길 어디서 확인하죠?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 161,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 2.9243125,
+   "sha256": "597c5485fd159d4d7f582d78c36e7e5e6e7e96c2806ccc9c8b708a0469718fd8"
+  },
+  {
+   "question": "수업 교재가 중고인가요? 그리고 수업 책을 살 수 있는 곳 좀 알려주실래요?",
+   "ids": [
+    0
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 162,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 5.5750625,
+   "sha256": "07412d049969c45678cb43f76e5841a142b61798c069f41db23dfe76e6a9577a"
+  },
+  {
+   "question": "아이가 이번 시간에 결석할 거예요? 그 다음에 어떤 반에 배정될지 상담받을래요? 그 다음에 체험할 때 챙겨야 할 물품 좀 알려줘요?",
+   "ids": [
+    8,
+    6,
+    4
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 163,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 9.3926875,
+   "sha256": "f13d27cc4d3a7ef69678b0283885291e4f17152a071aeaa3514a8735d2310510"
+  },
+  {
+   "question": "아이가 이번 시간에 결석할 거예요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 164,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.244,
+   "sha256": "2046daf1fd72c073467a762c20eb907fb45b447f49e6f80126ce20666358dec3"
+  },
+  {
+   "question": "체험 수업 준비물 안내 좀 부탁합니다? 또 어떤 반에 배정될지 상담받을래요?",
+   "ids": [
+    4,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 165,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.5331875,
+   "sha256": "ab98cf37a02543cccb0c8577598daf20348a31c9fdae2fad2b10039cf4250775"
+  },
+  {
+   "question": "학부모 상담하는 위치가 궁금하네요? 그 다음에 수업 빠지면 따로 보충할 기회가 있죠?",
+   "ids": [
+    2,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 166,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.6331875,
+   "sha256": "1fe3d915f54beb274460c419fa41ba4683845d6a9e6034273e6762963e1c845e"
+  },
+  {
+   "question": "체험 수업 준비물 안내 좀 부탁합니다? 그 다음에 결석한 수업 보강을 받을 수 있는지요?",
+   "ids": [
+    4,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 167,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.8280625,
+   "sha256": "df346ee5d2615aac93e38c144efef4e2bb88fafe8f3d30fecd2d8e26a92f4253"
+  },
+  {
+   "question": "반 배정은 뭘 보고 정하시나요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 168,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 3.460875,
+   "sha256": "b05385d68ff74923a727761fbf666489b56f6e3fb4e48d68a722694be7eacfb2"
+  },
+  {
+   "question": "수업 교재가 중고인가요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 169,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 2.8835625,
+   "sha256": "b070edc6ba5cb3724e92f7bb916802176db05041592de517f71e363d7de6ede5"
+  },
+  {
+   "question": "수업 책을 살 수 있는 곳 좀 알려주실래요?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 170,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 4.3695625,
+   "sha256": "7079d2243ac9b3202074a580490e7112532e9e4efafadbf7e778420a592316af"
+  },
+  {
+   "question": "체험 수업 촬영도 허용되나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 171,
+   "quality": 3,
+   "rate": -1,
+   "seconds": 3.3444375,
+   "sha256": "ab06bd6e834a3338c33bef9a26aa64ad94a1390b6b325239cd0027f791d92f74"
+  },
+  {
+   "question": "학원 셔틀 노선표 좀 보고 싶은데요? 그리고 부모 상담하러 어디로 찾아가죠?",
+   "ids": [
+    3,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 172,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 6.42925,
+   "sha256": "8022e58f05fbc1b5474b7a2e1f19d3d4331f64e09664816d8a0152c42044e7cc"
+  },
+  {
+   "question": "체험할 때 챙겨야 할 물품 좀 알려줘요? 그 다음에 정식 등록 전에 체험 수업 듣고 싶어요? 그 다음에 어떤 반에 배정될지 상담받을래요?",
+   "ids": [
+    4,
+    7,
+    6
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 173,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.7496875,
+   "sha256": "ab6c169f2775f9f456d254aaf7373977bea85946e4d72bc129300cbcc5aee767"
+  },
+  {
+   "question": "체험 수업 준비물 안내 좀 부탁합니다?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 174,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 3.2591875,
+   "sha256": "67689600172cf0c0f45a22de14a40a1bf1c77911bda6163518aad9624ff5542c"
+  },
+  {
+   "question": "학부모 상담하는 위치가 궁금하네요?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 175,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 3.0754375,
+   "sha256": "304f37e509642f16e7898c1b1dc50e069b0bc5a855277d63e5ece33e9a8dbcb0"
+  },
+  {
+   "question": "수업 책을 살 수 있는 곳 좀 알려주실래요? 또 학부모 상담하는 위치가 궁금하네요?",
+   "ids": [
+    0,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 176,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.74325,
+   "sha256": "ae46c0bb07029f7edbc0f759afa6b936856e0f72b5069567ef4473f8cba0fdfa"
+  },
+  {
+   "question": "수업 책을 살 수 있는 곳 좀 알려주실래요? 그리고 학기가 시작됐는데 중간 등록 되나요?",
+   "ids": [
+    0,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 177,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.9879375,
+   "sha256": "420ee87288ba48768844df99c0306e23b063511fdfc9be29462e350b534291f3"
+  },
+  {
+   "question": "어떤 반에 배정될지 상담받을래요? 그리고 체험 수업 촬영도 허용되나요?",
+   "ids": [
+    6
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 178,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.0030625,
+   "sha256": "106f3bb72fc0c33583b7a617063a869382df30cfb4ebdf68ea2fc7cb3c6e08fd"
+  },
+  {
+   "question": "수업 빠지면 따로 보충할 기회가 있죠?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 179,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.5889375,
+   "sha256": "b7f72ab4ebb7b7c15a1af6536509275698f58d87f6f9d644937829822116d37e"
+  },
+  {
+   "question": "학부모 상담하는 위치가 궁금하네요? 그리고 학원 셔틀 노선표 좀 보고 싶은데요? 그리고 수업 체험 접수하려고 전화했어요?",
+   "ids": [
+    2,
+    3,
+    7
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 180,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 9.1314375,
+   "sha256": "0d2db71e36c2c9587030c0a27e17a0362539c13f2b0bcd1845bed9c93d48cf72"
+  },
+  {
+   "question": "다음 번 수업은 못 나갈 예정이에요? 또 수업 책을 살 수 있는 곳 좀 알려주실래요? 또 결석한 수업 보강을 받을 수 있는지요?",
+   "ids": [
+    8,
+    0,
+    1
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 181,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.3475625,
+   "sha256": "4771d8219cbfd31585ef96ae2d22cee61743cd32b2a7fef352a3e622494e3ed9"
+  },
+  {
+   "question": "수업 체험 접수하려고 전화했어요? 또 반 배정은 뭘 보고 정하시나요?",
+   "ids": [
+    7,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 182,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 5.5978125,
+   "sha256": "ff9b0fd26898d66b34ee992606f71c7b239089fe5e5703592a38a4f1eadfbb6e"
+  },
+  {
+   "question": "아이가 이번 시간에 결석할 거예요? 그 다음에 아이 교재는 어느 곳에서 구매하면 돼요?",
+   "ids": [
+    8,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 183,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.9978125,
+   "sha256": "985aa1bfa3d7f0f1c1ee6ef7f1d37049385685fe370ccd2ea50e2f5c6c180922"
+  },
+  {
+   "question": "중간 입학도 받아 주시는지요?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 184,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 2.953875,
+   "sha256": "7d9967b1382831c779d0a2cd178e7a7a9d088a68ec906249269f3737892b060a"
+  },
+  {
+   "question": "체험할 때 챙겨야 할 물품 좀 알려줘요?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 185,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.6136875,
+   "sha256": "d87b69ff21fbca041905fb6cbd69fcfb0cdfcfe98bd55c0d4462a04b09ceb042"
+  },
+  {
+   "question": "학원 셔틀 노선표 좀 보고 싶은데요? 그리고 아이 교재는 어느 곳에서 구매하면 돼요?",
+   "ids": [
+    3,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 186,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.6180625,
+   "sha256": "d19fd9123219087b6e532e62e4aa7e3d3ec07cd0dca595a327d44acaa72d6151"
+  },
+  {
+   "question": "체험 수업 준비물 안내 좀 부탁합니다? 그 다음에 아이가 이번 시간에 결석할 거예요?",
+   "ids": [
+    4,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 187,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.5233125,
+   "sha256": "edf90d64c7e1a6f8eccffd22cadab223106a1211942ae0817f7b7369a86d1b4f"
+  },
+  {
+   "question": "어떤 반에 배정될지 상담받을래요? 또 아이가 이번 시간에 결석할 거예요? 또 중간 입학도 받아 주시는지요?",
+   "ids": [
+    6,
+    8,
+    5
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 188,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.485125,
+   "sha256": "7203bcdb047a95043cf3138c4b0732c903902bd69419deee7ed6c816b10ed8e1"
+  },
+  {
+   "question": "결석한 수업 보강을 받을 수 있는지요?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 189,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 3.1920625,
+   "sha256": "15c3d6515d251b3b2cb3926489c63ad53bb6cf8e139406d14b655bd4ab2aebe0"
+  },
+  {
+   "question": "중간 입학도 받아 주시는지요? 그 다음에 학부모 상담하는 위치가 궁금하네요?",
+   "ids": [
+    5,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 190,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.2896875,
+   "sha256": "66b1ff76b0a2f8bf5de5be8c4bb33a020ffdf76a6c96825f190500c865f51edf"
+  },
+  {
+   "question": "셔틀 좌석은 몇 개인가요? 그리고 중간 입학도 받아 주시는지요?",
+   "ids": [
+    5
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 191,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 5.6431875,
+   "sha256": "56cd5f06249e607544853d951c01275fbf314d3b9fa651ee50d702cc9d169027"
+  }
+ ],
+ "여행사": [
+  {
+   "question": "온 가족이 갈 만한 여행 문의할게요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 192,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.3589375,
+   "sha256": "1c9dc742c955b4153589829c73836f639cb9ba8216374101c672fd6970755162"
+  },
+  {
+   "question": "항공 수하물 허용 기준 어디에 나와요?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 193,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.3639375,
+   "sha256": "42f5fa83074ea435009b59af02c0d0af68afe977225d7835481badeda08e5ade"
+  },
+  {
+   "question": "관광버스 자리 지정할 수 있는지요?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 194,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 3.3838125,
+   "sha256": "48e807fc40a93af6e468e1e80024105fbee7497372fa66455ec7448df6d05e24"
+  },
+  {
+   "question": "처음 만나는 장소를 좀 짚어 주세요?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 195,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.5536875,
+   "sha256": "80a1c4f03362e173be2aaa94957d18456bd0a895e4b5400c80a777cb46a21402"
+  },
+  {
+   "question": "예정대로 출발하는지 확정됐을까요? 또 식사 포함된 내역은 어디서 보나요?",
+   "ids": [
+    8,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 196,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 8.122625,
+   "sha256": "399d24b6461d174cf0a261c9c94dce53833e8364f584f516fd1352f089510926"
+  },
+  {
+   "question": "아이들 데리고 가족 여행 가고 싶은데요? 그리고 출발하는 날짜를 옮겨 보려고요? 그리고 비행기 수하물 규정을 어디서 읽어 보죠?",
+   "ids": [
+    6,
+    7,
+    5
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 197,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 8.8445625,
+   "sha256": "da16c2a260efd73b5d33960f724b8ddc3dd4dd336ef4f4816eeff217a5c1f384"
+  },
+  {
+   "question": "온 가족이 갈 만한 여행 문의할게요? 그리고 제가 일정표를 못 찾아서 다시 받을까요?",
+   "ids": [
+    6,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 198,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 8.5945625,
+   "sha256": "54fccaa651d7509ebbccbbaf06d1f8f280601d68001936934e4a1d80ec70df8b"
+  },
+  {
+   "question": "버스 좌석을 골라서 탈 수 있나요?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 199,
+   "quality": 3,
+   "rate": -1,
+   "seconds": 3.6563125,
+   "sha256": "c2b217c3f2eefa775231ce4c0c03e01cffbb701893552628dc6cbc7320d9f79d"
+  },
+  {
+   "question": "일행 없이 독실을 쓰고 싶은데요? 또 여행 첫날 어디에 모이는지 알고 싶어요?",
+   "ids": [
+    3,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 200,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 6.3038125,
+   "sha256": "c1ef8cc7e5230b9e88ad68a52ae6e98654328c1268c3cdb0ea7226b991560872"
+  },
+  {
+   "question": "관광버스 자리 지정할 수 있는지요? 그리고 비행기 수하물 규정을 어디서 읽어 보죠?",
+   "ids": [
+    2,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 201,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 6.6275625,
+   "sha256": "70aac64ba0f31f1982ecd0abdecbbf7a0f1f9ce1e0821e5e3e9c6d04dcfeb167"
+  },
+  {
+   "question": "일정표에 사진이 첨부되나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 202,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 2.6074375,
+   "sha256": "48df95cf888f77f2d94729f3e03d0b50c043e290f99f4eac8e995de044fe9eaf"
+  },
+  {
+   "question": "독실 침대는 무슨 재질인가요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 203,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 2.8275625,
+   "sha256": "f42e0efc408ccba330f051125aa77cf53d32af4dc1d8f3a65f6a3fb93898642b"
+  },
+  {
+   "question": "여행 일정표 다시 전송해 주실래요? 그리고 비행기 수하물 규정을 어디서 읽어 보죠?",
+   "ids": [
+    1,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 204,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.4831875,
+   "sha256": "a35aae7b104bbdfca1d31dd00b21dc320dd83b6860d0520721b94e94f84173e9"
+  },
+  {
+   "question": "여행 일정표 다시 전송해 주실래요? 그리고 식사 포함된 내역은 어디서 보나요? 그리고 비행기 수하물 규정을 어디서 읽어 보죠?",
+   "ids": [
+    1,
+    4,
+    5
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 205,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.0485625,
+   "sha256": "c255aa0f11ca5cd1ad79e5f712529d0840c76c745abf97a680fe64fa64ca5939"
+  },
+  {
+   "question": "버스 안에 온수가 준비되나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 206,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 2.9190625,
+   "sha256": "c3906e23f9283612dcae2c448245819b0c8b9635cf5e1a4abbe10e6f76f03d5d"
+  },
+  {
+   "question": "출발하는 날짜를 옮겨 보려고요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 207,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.0189375,
+   "sha256": "12d2cfbad4507918efefb1f2ba73f408cfba8d66544c330eec912ce950d84916"
+  },
+  {
+   "question": "제가 일정표를 못 찾아서 다시 받을까요? 또 방은 싱글룸으로 신청하면 좋겠어요?",
+   "ids": [
+    1,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 208,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 6.2941875,
+   "sha256": "942538d70fa6c715269967f8f21a5cd100fb5c880b578b0acb0b5521dea406e2"
+  },
+  {
+   "question": "비행기 수하물 규정을 어디서 읽어 보죠? 또 일행 없이 독실을 쓰고 싶은데요?",
+   "ids": [
+    5,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 209,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.6478125,
+   "sha256": "ff8b7a2d0d0e95141db40e25af014104eb39e74644ef8f2e0b8bf115ea21269a"
+  },
+  {
+   "question": "일정표에 사진이 첨부되나요? 그리고 아이들 데리고 가족 여행 가고 싶은데요?",
+   "ids": [
+    6
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 210,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 5.5123125,
+   "sha256": "36a9b497f38f93a896ed1d0d7944af2044265f3c99b6147b2eb15a6e6d5e0a4d"
+  },
+  {
+   "question": "이 상품은 출발 확정이 난 건가요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 211,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 2.7206875,
+   "sha256": "2f8f7f89c5923d6c00656a6540b9b8d3a3a53185718ec6e3235cc4efb1874378"
+  },
+  {
+   "question": "이 상품은 출발 확정이 난 건가요? 또 방은 싱글룸으로 신청하면 좋겠어요?",
+   "ids": [
+    8,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 212,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.36825,
+   "sha256": "1dc5acb4266b76c1bb1e623caeb400340a9a2d4e82b38e3215bd1494d4e9a579"
+  },
+  {
+   "question": "일행 없이 독실을 쓰고 싶은데요?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 213,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.0739375,
+   "sha256": "c58d1a0a08510072d137ac9280dfdc8dca7d325a86bc8b69a69e638a096b6cbd"
+  },
+  {
+   "question": "일행 없이 독실을 쓰고 싶은데요? 또 여행 첫날 어디에 모이는지 알고 싶어요? 또 예정대로 출발하는지 확정됐을까요?",
+   "ids": [
+    3,
+    0,
+    8
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 214,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 8.8849375,
+   "sha256": "73fc47757b058349967c8f841c293f9781f34aeab42e75c9241d21e33ad8a2c8"
+  },
+  {
+   "question": "여행 일정표 다시 전송해 주실래요?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 215,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.4988125,
+   "sha256": "c0af008bfd88c0b746c07a520bbcabb4fbcff9577f89e11e7460d2a3f04f4b38"
+  },
+  {
+   "question": "여행 일정표 다시 전송해 주실래요? 또 비행기 수하물 규정을 어디서 읽어 보죠? 또 여행 첫날 어디에 모이는지 알고 싶어요?",
+   "ids": [
+    1,
+    5,
+    0
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 216,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 9.1265,
+   "sha256": "2cd6705015ba0121a31716e2700967222a716233454249597cddcce501ae510e"
+  },
+  {
+   "question": "이 상품은 출발 확정이 난 건가요? 또 아이들 데리고 가족 여행 가고 싶은데요? 또 방은 싱글룸으로 신청하면 좋겠어요?",
+   "ids": [
+    8,
+    6,
+    3
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 217,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.0481875,
+   "sha256": "605cd9aa9b6713623fe99e1ecc4fa0c1c623695360f820e796046a0d4170e627"
+  },
+  {
+   "question": "방은 싱글룸으로 신청하면 좋겠어요?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 218,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 3.2098125,
+   "sha256": "a5a47419f0206ac7df446092da85adea5bf0de7c4332555253649d303c120672"
+  },
+  {
+   "question": "버스 좌석에 열선도 들어오나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 219,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 2.7833125,
+   "sha256": "fb0aac87b015ed287f0d818b10501c6922d9db7d30caed21db343a046b7cd235"
+  },
+  {
+   "question": "출발하는 날짜를 옮겨 보려고요? 또 식사가 들어가는지 어떻게 확인할까요? 또 일행 없이 독실을 쓰고 싶은데요?",
+   "ids": [
+    7,
+    4,
+    3
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 220,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.3616875,
+   "sha256": "59e330b8f74bf1e866f933bd651f906d73dec708e63dac405b77826bfa72e103"
+  },
+  {
+   "question": "버스 좌석을 골라서 탈 수 있나요? 그리고 일정표에 사진이 첨부되나요?",
+   "ids": [
+    2
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 221,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.3439375,
+   "sha256": "12a711019c36d53077d16220890088a17c5db89bab125f7314cafeb814778131"
+  },
+  {
+   "question": "여행 첫날 어디에 모이는지 알고 싶어요? 그리고 이 상품은 출발 확정이 난 건가요? 그리고 식사가 들어가는지 어떻게 확인할까요?",
+   "ids": [
+    0,
+    8,
+    4
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 222,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 9.0784375,
+   "sha256": "fc39d4f185e53caa022af6ae226bdd7900c3f0aa506e3339a31e9c187955f1bb"
+  },
+  {
+   "question": "방은 싱글룸으로 신청하면 좋겠어요? 그리고 여행 출발일을 뒤로 변경할 수 있을지요?",
+   "ids": [
+    3,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 223,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 6.1811875,
+   "sha256": "4f42e2a319cf362506c0d8af39fe27163c4ab22be546366de71160fd45c8ae44"
+  },
+  {
+   "question": "식사 포함된 내역은 어디서 보나요? 그리고 버스 안에 온수가 준비되나요?",
+   "ids": [
+    4
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 224,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 6.698375,
+   "sha256": "7f4bef9071d7ce40693aebca0b448381584c8148985818d8a4e201d409083cf1"
+  },
+  {
+   "question": "출발하는 날짜를 옮겨 보려고요? 또 식사가 들어가는지 어떻게 확인할까요?",
+   "ids": [
+    7,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 225,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 6.8983125,
+   "sha256": "5de67aa722a8f16c1b07e22f149b05591fe4bd2f3b256777518b49552eba8efa"
+  },
+  {
+   "question": "독실 침대는 무슨 재질인가요? 그리고 항공 수하물 허용 기준 어디에 나와요?",
+   "ids": [
+    5
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 226,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 6.9881875,
+   "sha256": "009f611e025cada54516048f57040c6daae584ca6a1edb9fec31de2dfe7a187c"
+  },
+  {
+   "question": "여행 출발일을 뒤로 변경할 수 있을지요? 그리고 이 상품은 출발 확정이 난 건가요?",
+   "ids": [
+    7,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 227,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.4131875,
+   "sha256": "362d73e148d7885bf9f331b745db0b1c9271da40829d8773db7b8224c1d6c756"
+  },
+  {
+   "question": "처음 만나는 장소를 좀 짚어 주세요? 그 다음에 일행 없이 독실을 쓰고 싶은데요? 그 다음에 여행 일정표 다시 전송해 주실래요?",
+   "ids": [
+    0,
+    3,
+    1
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 228,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 9.239375,
+   "sha256": "47d9a8d8245720a3caf67d395adb4ee36a3fb76d0ca88fc939b65a5edf7b35e5"
+  },
+  {
+   "question": "비행기 수하물 규정을 어디서 읽어 보죠? 또 여행 첫날 어디에 모이는지 알고 싶어요?",
+   "ids": [
+    5,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 229,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 8.3383125,
+   "sha256": "3ca6936d54046add529077d0bb677360d2eacf4785e9da2764bb4233e982adb1"
+  },
+  {
+   "question": "이 상품은 출발 확정이 난 건가요? 그리고 관광버스 자리 지정할 수 있는지요?",
+   "ids": [
+    8,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 230,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 8.1244375,
+   "sha256": "a080f05a2d7a43411b06c102c70f86eb71e4640fbf398db3f1b0a830c696882b"
+  },
+  {
+   "question": "버스 좌석을 골라서 탈 수 있나요? 그리고 여행 출발일을 뒤로 변경할 수 있을지요?",
+   "ids": [
+    2,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 231,
+   "quality": 3,
+   "rate": -1,
+   "seconds": 8.2488125,
+   "sha256": "e3e03355238708abe2e563c1fcbb6d21a8d0b997973e55ee4b2ea20c94f59531"
+  },
+  {
+   "question": "버스 좌석을 골라서 탈 수 있나요? 그 다음에 제가 일정표를 못 찾아서 다시 받을까요?",
+   "ids": [
+    2,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 232,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 7.000875,
+   "sha256": "9ef176d56555f2c95c14b4789998f623fb43518f367dd2c55e0075f7968c05c1"
+  },
+  {
+   "question": "예정대로 출발하는지 확정됐을까요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 233,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 3.2235625,
+   "sha256": "f550a0f201a5e1adf4e9722ee49b3c4aea35ad60ce2bdf15e987a19528726fbe"
+  },
+  {
+   "question": "아이들 데리고 가족 여행 가고 싶은데요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 234,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 3.1288125,
+   "sha256": "b0a9dd932acbcc14f74b0a6591bc43f1b962e4adc3ae4601bb88f31118218f1d"
+  },
+  {
+   "question": "방은 싱글룸으로 신청하면 좋겠어요? 그 다음에 식사가 들어가는지 어떻게 확인할까요?",
+   "ids": [
+    3,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 235,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.9186875,
+   "sha256": "b80514160540a84c1d08b2f82cdac5d16c0f5aefc038b64e0e39b27173761c49"
+  },
+  {
+   "question": "비행기 수하물 규정을 어디서 읽어 보죠?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 236,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.528875,
+   "sha256": "467d28d216fbc2ed747b1a6e1a3846e105bed38391a7aaecc5705aa797c65568"
+  },
+  {
+   "question": "식사가 들어가는지 어떻게 확인할까요? 그리고 온 가족이 갈 만한 여행 문의할게요?",
+   "ids": [
+    4,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 237,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.2733125,
+   "sha256": "7be4dc9d6c89683ded53d7ac8de6fefa2ca50aeea6ce2558c1a384a87b03cd2d"
+  },
+  {
+   "question": "방은 싱글룸으로 신청하면 좋겠어요? 그 다음에 버스 좌석을 골라서 탈 수 있나요?",
+   "ids": [
+    3,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 238,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.4481875,
+   "sha256": "0526dec65270f544c6c06b2a3323f7d6de1dff0c83272da53d8ca0647f652094"
+  },
+  {
+   "question": "여행 출발일을 뒤로 변경할 수 있을지요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 239,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.6289375,
+   "sha256": "26b49a25045fbae5edde5dfef5864f164c8539e3aed641dad70ce0531838e50d"
+  },
+  {
+   "question": "제가 일정표를 못 찾아서 다시 받을까요? 또 식사 포함된 내역은 어디서 보나요?",
+   "ids": [
+    1,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 240,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 6.057875,
+   "sha256": "1224aff03d558800cc7bd357fb67b1e43345dac5ba9f703f723966ccd43f524e"
+  },
+  {
+   "question": "버스 좌석을 골라서 탈 수 있나요? 그리고 식사가 들어가는지 어떻게 확인할까요?",
+   "ids": [
+    2,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 241,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.8191875,
+   "sha256": "9f27942db1280601ce1e301fec937b5a3f49dade51ba02c5206d46e518729ecc"
+  },
+  {
+   "question": "방은 싱글룸으로 신청하면 좋겠어요? 또 버스 좌석을 골라서 탈 수 있나요? 또 비행기 수하물 규정을 어디서 읽어 보죠?",
+   "ids": [
+    3,
+    2,
+    5
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 242,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 8.9753125,
+   "sha256": "293f8ab7ff7bf84c2c1fc0773b028a90498ddeaed66560046794473829f52b45"
+  },
+  {
+   "question": "여행 첫날 어디에 모이는지 알고 싶어요?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 243,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 2.8489375,
+   "sha256": "7a3b213464837b58671636c23048ab2b10d5467e815423d872dc24f80b449da8"
+  },
+  {
+   "question": "버스 좌석에 열선도 들어오나요? 그리고 일행 없이 독실을 쓰고 싶은데요?",
+   "ids": [
+    3
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 244,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 6.6483125,
+   "sha256": "4fdd870fc319ec208118e4a4202e0903ca5c3f8d4ff915b1c82eae10b46bb4f3"
+  },
+  {
+   "question": "식사 포함된 내역은 어디서 보나요?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 245,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.3188125,
+   "sha256": "1636029cc1f47c2743fbd50bfba263a27664b2d9db31f63ff91062294b0b764c"
+  },
+  {
+   "question": "제가 일정표를 못 찾아서 다시 받을까요? 또 처음 만나는 장소를 좀 짚어 주세요?",
+   "ids": [
+    1,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 246,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.8031875,
+   "sha256": "35749a96ebc16b64cb6fb5c0ac655042a374c46ca66d627f49bb7c7a28dab992"
+  },
+  {
+   "question": "아이들 데리고 가족 여행 가고 싶은데요? 그리고 여행 첫날 어디에 모이는지 알고 싶어요?",
+   "ids": [
+    6,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 247,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.4880625,
+   "sha256": "8e8582b379c9aa7c2e55f52e76803abc8c298d3089432dcf2c37b116e2bb1dfc"
+  },
+  {
+   "question": "제가 일정표를 못 찾아서 다시 받을까요?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 248,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 3.444,
+   "sha256": "8e67fbae252dcda702c2e0b648aef60b4bff1a1f86a98d4bc3a261f9a8b19045"
+  },
+  {
+   "question": "독실 침대는 무슨 재질인가요? 그리고 제가 일정표를 못 찾아서 다시 받을까요?",
+   "ids": [
+    1
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 249,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 6.7300625,
+   "sha256": "41233e94f23517f53a1b1698d6b6fe76c58cd63a0915fe2149766a3e11ea5e3f"
+  },
+  {
+   "question": "온 가족이 갈 만한 여행 문의할게요? 그리고 이 상품은 출발 확정이 난 건가요?",
+   "ids": [
+    6,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 250,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.4250625,
+   "sha256": "81c36a98231a9ddc9fa5cb919195aff830ec77f1fff3ba1c9366df2331067374"
+  },
+  {
+   "question": "버스 좌석에 열선도 들어오나요? 그리고 여행 출발일을 뒤로 변경할 수 있을지요?",
+   "ids": [
+    7
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 251,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.4794375,
+   "sha256": "d573c3dd314895ec2356781c332317a2ff3a4074a87df16a04fdaf8da3fec546"
+  },
+  {
+   "question": "제가 일정표를 못 찾아서 다시 받을까요? 그 다음에 이 상품은 출발 확정이 난 건가요? 그 다음에 처음 만나는 장소를 좀 짚어 주세요?",
+   "ids": [
+    1,
+    8,
+    0
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 252,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 9.6693125,
+   "sha256": "2246bbeef3c859ebde265ddff0363a4890a1a324684333d94198c75a6d98b307"
+  },
+  {
+   "question": "항공 수하물 허용 기준 어디에 나와요? 그 다음에 온 가족이 갈 만한 여행 문의할게요?",
+   "ids": [
+    5,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 253,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.9346875,
+   "sha256": "0ec9d86d4b40b00f066ff08c47b43d81effe33ae71905f4aae6e7faefd9103c7"
+  },
+  {
+   "question": "식사가 들어가는지 어떻게 확인할까요?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 254,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 2.7961875,
+   "sha256": "444834ec1b2b2a4ccc5b4342f5ab07f191c42296bb491fc019e586211dff7b16"
+  },
+  {
+   "question": "버스 안에 온수가 준비되나요? 그리고 여행 첫날 어디에 모이는지 알고 싶어요?",
+   "ids": [
+    0
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 255,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.5778125,
+   "sha256": "0194d0ae58202f71f44b653fcf69fac4c0f07292bb19c5b7385cca39f9862343"
+  }
+ ],
+ "숙박업": [
+  {
+   "question": "헤어드라이기 방마다 비치되어 있나요? 또 아침 식사를 하는 장소를 여쭤봐요?",
+   "ids": [
+    1,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 256,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 7.8258125,
+   "sha256": "951d16d42eaaede175fa60081499de03df6573e7ef8c56d1528d5b20d9f29806"
+  },
+  {
+   "question": "객실 한 곳당 차를 몇 대 받으시죠?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 257,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 4.0063125,
+   "sha256": "be621abb6c6b31ddf0b3089b0fbc9e4f7ad3b6b956b5cb7041c9f646b61d22e8"
+  },
+  {
+   "question": "숙소에서 세탁실을 어디로 찾아가죠?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 258,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 4.0183125,
+   "sha256": "61cb1643d528632c7304681882d86c27df1b43f6a6e4772d2bf6ab4bf04c52ad"
+  },
+  {
+   "question": "방을 잡으면 주차 몇 대까지 되나요? 그 다음에 일찍 도착하면 짐부터 맡길 수 있죠?",
+   "ids": [
+    4,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 259,
+   "quality": 3,
+   "rate": -1,
+   "seconds": 8.5479375,
+   "sha256": "d145229869e2dd42138d6a0b84fc9807b236791f6cc2749161636730fd265ace"
+  },
+  {
+   "question": "이불이 하나 더 있어야 할 것 같아요?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 260,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 2.81,
+   "sha256": "e5c480575a2a6aedcc4cb077c2dfb8b5a9e158d2481b2564a676912cad4fdea3"
+  },
+  {
+   "question": "토요일에 비어 있는 방이 있을까요? 그리고 숙소에서 세탁실을 어디로 찾아가죠? 그리고 덮는 이불을 추가하고 싶은데요?",
+   "ids": [
+    6,
+    5,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 261,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 8.5504375,
+   "sha256": "de6bde60fccd06551ba28bf288b859145b94bf16d85ac702d37d45244567109e"
+  },
+  {
+   "question": "퇴실을 늦게 하는 것도 가능할까요? 그 다음에 세탁실은 건물 어디쯤 있나요?",
+   "ids": [
+    8,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 262,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.2225625,
+   "sha256": "227c5e24f59517672d653247f34f9341c8372e9ced0c546ed640b19388f27f3f"
+  },
+  {
+   "question": "세탁실에 자동판매기가 있나요? 그리고 토요일에 비어 있는 방이 있을까요?",
+   "ids": [
+    6
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 263,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.0300625,
+   "sha256": "fa3949668fda3dcd69746e33cc81ecfadb0c6472103d2122fe04efcefe72a242"
+  },
+  {
+   "question": "이불이 하나 더 있어야 할 것 같아요? 또 헤어드라이기 방마다 비치되어 있나요?",
+   "ids": [
+    2,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 264,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 6.823375,
+   "sha256": "7bcddef44ddff03777e9b1769a00abfbd63aff0d47929faebc502c1839e6b163"
+  },
+  {
+   "question": "일찍 도착하면 짐부터 맡길 수 있죠? 그리고 객실에 비데가 설치되어 있나요?",
+   "ids": [
+    0
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 265,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.0783125,
+   "sha256": "99c28b2db1e5b2de5f56e1deccb2f9a58cc13ae28ce8d9cc6d947355f9ed329f"
+  },
+  {
+   "question": "아침 식사를 하는 장소를 여쭤봐요? 또 입실 전에 가방 보관 좀 부탁드려요?",
+   "ids": [
+    3,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 266,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.2883125,
+   "sha256": "8668ee954522d5987a8da30b48ae52faeed46ad3398dbbe9bdc8e24814168e88"
+  },
+  {
+   "question": "세탁실은 건물 어디쯤 있나요? 그리고 여분 이불 재질이 뭔지 궁금해요?",
+   "ids": [
+    5
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 267,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 6.7333125,
+   "sha256": "bc3670b63c2da69c09a3ca01235f40b9c8fda59a3c32896e2c542ede799d46ce"
+  },
+  {
+   "question": "호텔 방에 드라이어를 제공하시나요? 그리고 조기 입실을 원해서 연락드렸어요?",
+   "ids": [
+    1,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 268,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 5.6105625,
+   "sha256": "0da72eba9a62b17ac9a5bdfc0766a8e0d3b0b84a184fe30a1a55966137b2a2a9"
+  },
+  {
+   "question": "객실에 비데가 설치되어 있나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 269,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 2.3860625,
+   "sha256": "f06e7b647d95a16cfb1e55be39e4fb7ebcbe307653f9c45be91a31ac2ba217fe"
+  },
+  {
+   "question": "체크인보다 먼저 입실해도 될지요? 또 조식 먹으러 어느 층에 가면 돼요? 또 헤어드라이기 방마다 비치되어 있나요?",
+   "ids": [
+    7,
+    3,
+    1
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 270,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 8.4045625,
+   "sha256": "2637237ccb0a3c2551fcdf1d9229f1100a58a026f78f789d52575806942c96e9"
+  },
+  {
+   "question": "일찍 도착하면 짐부터 맡길 수 있죠? 그 다음에 체크인보다 먼저 입실해도 될지요? 그 다음에 호텔 방에 드라이어를 제공하시나요?",
+   "ids": [
+    0,
+    7,
+    1
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 271,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 9.2118125,
+   "sha256": "2d76cdf8952919eec8c7e88366ae90306cfe368e5d4d8a8482a49a89e744574e"
+  },
+  {
+   "question": "아침 식사를 하는 장소를 여쭤봐요? 또 퇴실을 늦게 하는 것도 가능할까요?",
+   "ids": [
+    3,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 272,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.078375,
+   "sha256": "2f12341d025883a81f4004ea0dc3f52d11e3a487ca6ff8f5e8d22c47e1dcbc20"
+  },
+  {
+   "question": "퇴실을 늦게 하는 것도 가능할까요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 273,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.2488125,
+   "sha256": "4d74e80c7b689c38a3a2113cd847f2a497380268eaf26f79d36023ac6f2d64ee"
+  },
+  {
+   "question": "아침 식사를 하는 장소를 여쭤봐요? 또 세탁실은 건물 어디쯤 있나요? 또 덮는 이불을 추가하고 싶은데요?",
+   "ids": [
+    3,
+    5,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 274,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 8.2938125,
+   "sha256": "d4fbed05b8fec0f3eb118a870114225c8b11f4a460bdfd8927486fc449633ab8"
+  },
+  {
+   "question": "조식 먹으러 어느 층에 가면 돼요? 그 다음에 체크인보다 먼저 입실해도 될지요?",
+   "ids": [
+    3,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 275,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 6.9781875,
+   "sha256": "ddca918a3a4c0756e94212b89c81a14c6d31ce1f087f5c34e500dd67185e7554"
+  },
+  {
+   "question": "체크아웃을 조금만 늦추고 싶은데요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 276,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 3.1021875,
+   "sha256": "4a01b3364f30d1d816ad3f2493396ef6235af6419e3c66f9a600a1630b570de8"
+  },
+  {
+   "question": "체크인보다 먼저 입실해도 될지요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 277,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 2.9314375,
+   "sha256": "f02c9454f93b3baa12fda059a87befbc99f9c274e345615d34a76be34bd3795d"
+  },
+  {
+   "question": "여분 이불 재질이 뭔지 궁금해요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 278,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 2.8415625,
+   "sha256": "c272fe3a7ba96a9c82560c83a807e4515f371ce29112104e14276e338ad909e0"
+  },
+  {
+   "question": "호텔 방에 드라이어를 제공하시나요?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 279,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 2.8860625,
+   "sha256": "c9d035afc50a12be105d12b78ce3ccb1d9ac43501f62bfcab76b332957aeb6ad"
+  },
+  {
+   "question": "숙소에서 세탁실을 어디로 찾아가죠? 그리고 퇴실을 늦게 하는 것도 가능할까요? 그리고 조식 먹으러 어느 층에 가면 돼요?",
+   "ids": [
+    5,
+    8,
+    3
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 280,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.7895625,
+   "sha256": "290a3432a77c8cd9951cdee257bd63df62e846b948d8d94003cf1459d8096568"
+  },
+  {
+   "question": "토요일에 비어 있는 방이 있을까요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 281,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 2.4716875,
+   "sha256": "138c0b7a6c0e8d82adbf36f6f6ed6cd24a6193f142ed1de12d1e3b23a5be8b2d"
+  },
+  {
+   "question": "여분 이불 재질이 뭔지 궁금해요? 그리고 호텔 방에 드라이어를 제공하시나요?",
+   "ids": [
+    1
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 282,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 5.5271875,
+   "sha256": "5ab22e0b48872898a5ef298eccbccc78d292f5c8e458ecb8f5fd240dd03e0ad8"
+  },
+  {
+   "question": "입실 전에 가방 보관 좀 부탁드려요? 또 호텔 방에 드라이어를 제공하시나요?",
+   "ids": [
+    0,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 283,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.8091875,
+   "sha256": "8cfb310e68409b1b7764d0da51c4f88e065939274ab27329075fa3b664c58af2"
+  },
+  {
+   "question": "세탁실에 자동판매기가 있나요? 그리고 덮는 이불을 추가하고 싶은데요?",
+   "ids": [
+    2
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 284,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 6.6033125,
+   "sha256": "7e116741acfb3302f6e1b68b867ff0c819e097df22459e3272e491143dfd9209"
+  },
+  {
+   "question": "덮는 이불을 추가하고 싶은데요? 또 숙소에서 세탁실을 어디로 찾아가죠?",
+   "ids": [
+    2,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 285,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 6.9831875,
+   "sha256": "32bfdf03d05b863f2ec2045d2ddf01b5928df7274ba1ae352f22ff64981c15e3"
+  },
+  {
+   "question": "세탁실에 자동판매기가 있나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 286,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 3.1189375,
+   "sha256": "8644cbadc81b2669fdd98491eed044272a33d8867db6b96b99f341d745ddc220"
+  },
+  {
+   "question": "숙소에서 세탁실을 어디로 찾아가죠? 그 다음에 객실 한 곳당 차를 몇 대 받으시죠?",
+   "ids": [
+    5,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 287,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.8431875,
+   "sha256": "6a026e81e609cec20f77803a263efc3b36c80f0544311e9db172c26f74e9d171"
+  },
+  {
+   "question": "퇴실을 늦게 하는 것도 가능할까요? 또 호텔 방에 드라이어를 제공하시나요?",
+   "ids": [
+    8,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 288,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 7.7208125,
+   "sha256": "60cf15bc0c92b1d9dd79759150cde32d365256e8fa9d55f8975bc3d6e8255962"
+  },
+  {
+   "question": "퇴실을 늦게 하는 것도 가능할까요? 그 다음에 일찍 도착하면 짐부터 맡길 수 있죠?",
+   "ids": [
+    8,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 289,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 8.4111875,
+   "sha256": "0285a906822b8568dc234c64ddf9d1408c25e706f88c2f668c5a03df7b4034ac"
+  },
+  {
+   "question": "토요일에 비어 있는 방이 있을까요? 또 입실 전에 가방 보관 좀 부탁드려요?",
+   "ids": [
+    6,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 290,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 7.7948125,
+   "sha256": "a98216c85e4c253f957e4b293d2c4aef9e3d2f52975668ea0f71c37f88a911b9"
+  },
+  {
+   "question": "입실 전에 가방 보관 좀 부탁드려요?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 291,
+   "quality": 3,
+   "rate": -1,
+   "seconds": 3.9773125,
+   "sha256": "4557103f2902c161838d01d8fe926af36dc66f2ec5a75039df694084d558f8bc"
+  },
+  {
+   "question": "조기 입실을 원해서 연락드렸어요? 또 덮는 이불을 추가하고 싶은데요?",
+   "ids": [
+    7,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 292,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 6.06075,
+   "sha256": "9e3edacde3e239ea6c6a8d2274f96e25347e1d99ba6c10fa6b0beeef3b3691bd"
+  },
+  {
+   "question": "덮는 이불을 추가하고 싶은데요?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 293,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 2.6844375,
+   "sha256": "f886950eb9031056322ea3d667161fae567db42793a929d77b6e5c39647d6c61"
+  },
+  {
+   "question": "체크인보다 먼저 입실해도 될지요? 또 입실 전에 가방 보관 좀 부탁드려요? 또 이불이 하나 더 있어야 할 것 같아요?",
+   "ids": [
+    7,
+    0,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 294,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 8.5730625,
+   "sha256": "d5a97da6b61a9ea4c07e20122c7971924188d76d054f619ea408f4db2e343b9f"
+  },
+  {
+   "question": "체크아웃을 조금만 늦추고 싶은데요? 그리고 객실 한 곳당 차를 몇 대 받으시죠? 그리고 호텔 방에 드라이어를 제공하시나요?",
+   "ids": [
+    8,
+    4,
+    1
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 295,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 9.0380625,
+   "sha256": "fb3048489e242c4d1059d1064ead436b00b79f2303fd2af823932044f713377e"
+  },
+  {
+   "question": "일찍 도착하면 짐부터 맡길 수 있죠? 그리고 이불이 하나 더 있어야 할 것 같아요?",
+   "ids": [
+    0,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 296,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.17325,
+   "sha256": "87e151df53583909c5d9b213be3e7d94c3efd7cb3c1079b8f1b7e644b2dc79a6"
+  },
+  {
+   "question": "이불이 하나 더 있어야 할 것 같아요? 그 다음에 일찍 도착하면 짐부터 맡길 수 있죠? 그 다음에 객실 한 곳당 차를 몇 대 받으시죠?",
+   "ids": [
+    2,
+    0,
+    4
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 297,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.3779375,
+   "sha256": "e7d4507b22ddec2959c2eba4fc99902557fe29d450f4b5df8031ae1ae0ecfadf"
+  },
+  {
+   "question": "이번 주말에 예약할 객실 있나요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 298,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 3.0590625,
+   "sha256": "06106150fbcb1d3c7535b4a7e688807ce984d9650bcc937c6c1e475df15c4d39"
+  },
+  {
+   "question": "조식 식당에 유아용 식기가 있나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 299,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.1889375,
+   "sha256": "d53fcd74bf7f3297c96b5dcd1d9cc0f91f1ff65f3139edbe9c9b9c88241d3184"
+  },
+  {
+   "question": "조식 먹으러 어느 층에 가면 돼요?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 300,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 2.464,
+   "sha256": "5d4a5448996d4b34cbfcfede44b5c73008aaca2147cdc1805fe68467e4da98d9"
+  },
+  {
+   "question": "토요일에 비어 있는 방이 있을까요? 또 체크인보다 먼저 입실해도 될지요?",
+   "ids": [
+    6,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 301,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.4344375,
+   "sha256": "f9c69cd21e52c90f631ccfc210fddecb0c4037272ea8fe7de1a34d324955b0c3"
+  },
+  {
+   "question": "이번 주말에 예약할 객실 있나요? 또 숙소에서 세탁실을 어디로 찾아가죠?",
+   "ids": [
+    6,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 302,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 5.6833125,
+   "sha256": "ad54ee530c93af231397dc495c57f68f5a8a635464d15eae0f94a747c8055f72"
+  },
+  {
+   "question": "조식 식당에 유아용 식기가 있나요? 그리고 조식 먹으러 어느 층에 가면 돼요?",
+   "ids": [
+    3
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 303,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.4218125,
+   "sha256": "bbadf3a5710108081e23cb9b237b52a8cf84bed57a9fd77667aa1ef3553a4156"
+  },
+  {
+   "question": "숙소에서 세탁실을 어디로 찾아가죠? 그 다음에 조기 입실을 원해서 연락드렸어요? 그 다음에 헤어드라이기 방마다 비치되어 있나요?",
+   "ids": [
+    5,
+    7,
+    1
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 304,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 9.2295625,
+   "sha256": "f204e9c73f18275715b8c2e2c81597e7fad10e93385245bdeaee6209f8773657"
+  },
+  {
+   "question": "세탁실은 건물 어디쯤 있나요?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 305,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.1039375,
+   "sha256": "ebbb2d74c95a25c2aa41ba4637d304610258f6ff6a7b89b9993823512529bdc0"
+  },
+  {
+   "question": "덮는 이불을 추가하고 싶은데요? 그리고 아침 식사를 하는 장소를 여쭤봐요?",
+   "ids": [
+    2,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 306,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 6.8130625,
+   "sha256": "319a9cf95a11d8984c27412c4276c44ce98855c280e22ee732824d1cae7ebccf"
+  },
+  {
+   "question": "객실 한 곳당 차를 몇 대 받으시죠? 그 다음에 조기 입실을 원해서 연락드렸어요?",
+   "ids": [
+    4,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 307,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.5231875,
+   "sha256": "01c9602f1ada0204a01c7ede88b23d8a9a37b66b06bad784f17151381913ab66"
+  },
+  {
+   "question": "숙소에서 세탁실을 어디로 찾아가죠? 그 다음에 일찍 도착하면 짐부터 맡길 수 있죠?",
+   "ids": [
+    5,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 308,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 7.0895625,
+   "sha256": "ffe71f19e72a9cd4999cbb2065e1a71186d2fe551f216c2628b378e3be28cb28"
+  },
+  {
+   "question": "객실에 비데가 설치되어 있나요? 그리고 객실 한 곳당 차를 몇 대 받으시죠?",
+   "ids": [
+    4
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 309,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 6.3304375,
+   "sha256": "16b025d513fabedd11148f23dac34055e717fc2901f4bf547835023d7f696153"
+  },
+  {
+   "question": "체크아웃을 조금만 늦추고 싶은데요? 또 헤어드라이기 방마다 비치되어 있나요? 또 세탁실은 건물 어디쯤 있나요?",
+   "ids": [
+    8,
+    1,
+    5
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 310,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 8.5630625,
+   "sha256": "cdb78152497723555e43eb61a86ac363cbb6634f803d23a2e9cfa92e3b703c31"
+  },
+  {
+   "question": "숙소에서 세탁실을 어디로 찾아가죠? 그리고 헤어드라이기 방마다 비치되어 있나요?",
+   "ids": [
+    5,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 311,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.6036875,
+   "sha256": "aa8f718ff672b2838c531b7dfff39764ca622c29e3e7d63c386ca924ca545216"
+  },
+  {
+   "question": "아침 식사를 하는 장소를 여쭤봐요?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 312,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 2.7155625,
+   "sha256": "a2515e1d931c1d126ab07f24973b9d4e1c0ba4caae5c8ce3dab898c9b024f562"
+  },
+  {
+   "question": "헤어드라이기 방마다 비치되어 있나요?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 313,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 2.6249375,
+   "sha256": "8c50a92a6b3c192a6daa3b13ea880f02b8e471722984637343eb9c265613f3af"
+  },
+  {
+   "question": "방을 잡으면 주차 몇 대까지 되나요? 그 다음에 체크아웃을 조금만 늦추고 싶은데요?",
+   "ids": [
+    4,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 314,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 6.0229375,
+   "sha256": "382192cc3c188f9612d7d424b90397c5cbe4118123a0bbb780d213dab6750d6f"
+  },
+  {
+   "question": "조기 입실을 원해서 연락드렸어요? 그리고 조식 식당에 유아용 식기가 있나요?",
+   "ids": [
+    7
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 315,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.6178125,
+   "sha256": "6203d27983b1bd31c5dd7e6c252617c15226a98c1bdde0c26724bec43de6cb9e"
+  },
+  {
+   "question": "일찍 도착하면 짐부터 맡길 수 있죠?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 316,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.623875,
+   "sha256": "21f7d92e1b3351d45d2d85b934aab16543840f8d419a083c952f4717cbe078bc"
+  },
+  {
+   "question": "조기 입실을 원해서 연락드렸어요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 317,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.2989375,
+   "sha256": "dd8cbb3f43002bc05c08de4f62a31e6727b905e392fee4b5d06817ed21d90508"
+  },
+  {
+   "question": "이번 주말에 예약할 객실 있나요? 그리고 체크아웃을 조금만 늦추고 싶은데요?",
+   "ids": [
+    6,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 318,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 6.9981875,
+   "sha256": "4877fedccce7a39adc8e1b69e2cfe1161500621fdf1579cd74e77e81ac158057"
+  },
+  {
+   "question": "방을 잡으면 주차 몇 대까지 되나요?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 319,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.3739375,
+   "sha256": "71aae7eb6d07dc202d86014d1ee5dbb3aed2b5f68138c0605b5e488062f86ec9"
+  }
+ ],
+ "주차장": [
+  {
+   "question": "전기차를 충전하려면 어느 구역으로 가죠? 그 다음에 주차 할인 등록하는 곳 좀 알려주시겠어요?",
+   "ids": [
+    3,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 320,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 7.512375,
+   "sha256": "eeb8392b918f5123f701f45cd98fbae1c6b85c54d30b4e583a17aa3a2c8bf6a0"
+  },
+  {
+   "question": "보행자 출구는 자동문인가요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 321,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 2.7606875,
+   "sha256": "eb8ab1eb7b1b4f82f2b86f81d6b0599ebb84ef8e96e383563c32837e028dedb3"
+  },
+  {
+   "question": "주차 할인 등록하는 곳 좀 알려주시겠어요? 그리고 정산기에서 외화도 받아요?",
+   "ids": [
+    1
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 322,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.3935625,
+   "sha256": "32b6f52c213cc48b3279358dc1b1341f38cbe13a7635308216ac58cfc7cc8758"
+  },
+  {
+   "question": "차량 번호를 쳐도 안 뜨는데요? 그리고 전기차를 충전하려면 어느 구역으로 가죠?",
+   "ids": [
+    7,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 323,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.4606875,
+   "sha256": "2d685879e2ed54ec13f2996e18a5f03c42f9feb8d8356f4f3971a6f74d846afe"
+  },
+  {
+   "question": "출구에서 차단봉이 움직이질 않아요? 그 다음에 할인이 빠진 채로 정산이 됐어요?",
+   "ids": [
+    6,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 324,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 6.96825,
+   "sha256": "299f74321261d1e96d1dd42a47ddad8540f6d80df7eeefebb41e5ee231805c8f"
+  },
+  {
+   "question": "자동 정산기 위치 좀 여쭤봐도 돼요?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 325,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.5538125,
+   "sha256": "608a7014dc6b3c34d43f1fad665639d315e71b4eecb01e23f29bf6e15a8f6fd9"
+  },
+  {
+   "question": "제 차 번호가 화면에 안 나오는데요? 그 다음에 출구에서 차단봉이 움직이질 않아요?",
+   "ids": [
+    7,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 326,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.1483125,
+   "sha256": "06eec5ed7f4b296186005db2225287ebd27dce08782fab2c43a4197a92bab210"
+  },
+  {
+   "question": "정산을 끝내면 몇 분 안에 나가야 하죠?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 327,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.5138125,
+   "sha256": "7645758528f028e758b116c0b6838b6382da094dfdc1c32667af94dd125f9d60"
+  },
+  {
+   "question": "주차비 할인 처리가 안 된 것 같아요? 그리고 자동 정산기 위치 좀 여쭤봐도 돼요?",
+   "ids": [
+    8,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 328,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 5.9900625,
+   "sha256": "7cfeabf4e7b670b24640348a5d4910d5e460f92f85f268a9902c027dd1974f30"
+  },
+  {
+   "question": "정산기에서 외화도 받아요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 329,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 2.1548125,
+   "sha256": "76a5cb52820bbcb69f55060a97e641a35c69653aad752538e92ca5e36fd9afb3"
+  },
+  {
+   "question": "주차 영수증 발급받을 곳이 어딘지요? 그리고 전기차 충전기 제조사를 알려주세요?",
+   "ids": [
+    4
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 330,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 6.2518125,
+   "sha256": "88f95c4dcbcd017d3a7fcba4f07426b2e85c1844d63616c869aac03a2f38d502"
+  },
+  {
+   "question": "출구에서 차단봉이 움직이질 않아요? 그리고 주차 영수증 유효기간이 며칠인가요?",
+   "ids": [
+    6
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 331,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.8241875,
+   "sha256": "d155d04d713c0d6013770fd0f340db1b4ff7261e2938d50dab04e85583d7312a"
+  },
+  {
+   "question": "할인이 빠진 채로 정산이 됐어요? 그 다음에 차단기가 내려간 채로 안 열립니다? 그 다음에 전기차를 충전하려면 어느 구역으로 가죠?",
+   "ids": [
+    8,
+    6,
+    3
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 332,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 9.1865,
+   "sha256": "89dd52f5bdca993457a674c3172df567b708c3644fc226442921708bbfb71f0b"
+  },
+  {
+   "question": "전기차 충전기를 어디로 찾아갈까요? 그리고 정산하고 영수증은 어디서 뽑죠?",
+   "ids": [
+    3,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 333,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.2531875,
+   "sha256": "dd2b07ef9489bc07b1404548fcaca2b896a3ccfdcf5f0cda097f2b48ea31f812"
+  },
+  {
+   "question": "주차 요금 할인을 어떻게 등록하나요? 그리고 정산을 끝내면 몇 분 안에 나가야 하죠?",
+   "ids": [
+    1,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 334,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.4231875,
+   "sha256": "d088b228bbb473f1e544bbfc464492e950c4c947ed36bab0fbb2b732260743ae"
+  },
+  {
+   "question": "제 차 번호가 화면에 안 나오는데요? 그리고 차 없이 걸어 나가는 출구가 어디예요?",
+   "ids": [
+    7,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 335,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.0334375,
+   "sha256": "2b2efb5d37422d6933339dc494fe36f2c573635501122079d004b35d73f52457"
+  },
+  {
+   "question": "제 차 번호가 화면에 안 나오는데요? 그 다음에 출구에서 차단봉이 움직이질 않아요? 그 다음에 할인이 빠진 채로 정산이 됐어요?",
+   "ids": [
+    7,
+    6,
+    8
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 336,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.7315,
+   "sha256": "1429a8bd413547100c5737abee3e808303a6f334bfe5d3472fa5e28986dd421d"
+  },
+  {
+   "question": "주차비 결제 뒤 출차 시간 제한이 있죠? 그 다음에 자동 정산기 위치 좀 여쭤봐도 돼요?",
+   "ids": [
+    2,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 337,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 7.1705625,
+   "sha256": "5b74ccc5f7df3383c597144056ceefe4cea6eceae99291a9300ee9a7ce14ba3f"
+  },
+  {
+   "question": "차 없이 걸어 나가는 출구가 어디예요?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 338,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 2.9985625,
+   "sha256": "b9ae9c6ce6cc73321c01aa9136519f389b45588e1f14791dc1e5195ef3f82843"
+  },
+  {
+   "question": "자동 정산기 위치 좀 여쭤봐도 돼요? 그리고 차량 번호를 쳐도 안 뜨는데요?",
+   "ids": [
+    0,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 339,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.2813125,
+   "sha256": "9e3d820a77a59f0ba6de92761eaf12e7d27dc604f2a37aeabb184a883244d7eb"
+  },
+  {
+   "question": "주차비 결제 뒤 출차 시간 제한이 있죠?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 340,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 3.0098125,
+   "sha256": "e1882a3065264d013eda078bde34b23157d691ca7148f532ea6fae95815045bf"
+  },
+  {
+   "question": "주차 영수증 발급받을 곳이 어딘지요? 또 차량 번호를 쳐도 안 뜨는데요?",
+   "ids": [
+    4,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 341,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.5851875,
+   "sha256": "a92aaff252d62668f45f466a9de035e4bc5fb8c241f015c295b9b5740910bc4b"
+  },
+  {
+   "question": "제 차 번호가 화면에 안 나오는데요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 342,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 2.5873125,
+   "sha256": "79d4b900543113e064d647c93af68bf8a8b445a9b2db2c2e8111709f2c5d200e"
+  },
+  {
+   "question": "보행자는 어디로 빠져나가면 될까요? 그리고 정산기에서 외화도 받아요?",
+   "ids": [
+    5
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 343,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.3109375,
+   "sha256": "915cc71b8a131cb14d1af18700f21e4f483ebb9d71dd3f2d1e1afa42e2ba161c"
+  },
+  {
+   "question": "보행자는 어디로 빠져나가면 될까요? 또 주차비 결제 뒤 출차 시간 제한이 있죠?",
+   "ids": [
+    5,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 344,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.5984375,
+   "sha256": "a0a1f19c72759c4a88ea4a69d37f421b0ee7b12f5fb0b3ad93270869d060af4b"
+  },
+  {
+   "question": "자동 정산기 위치 좀 여쭤봐도 돼요? 그리고 전기차를 충전하려면 어느 구역으로 가죠? 그리고 주차비 결제 뒤 출차 시간 제한이 있죠?",
+   "ids": [
+    0,
+    3,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 345,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.6946875,
+   "sha256": "5b608f0e99f2a223e9961963bdc8268529d66b9ee111b455d8ac19502db7a1e4"
+  },
+  {
+   "question": "전기차 충전기를 어디로 찾아갈까요?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 346,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 3.5488125,
+   "sha256": "e2785592a3fde40c10ba7e8768871fea4ea442f8c1a1df9caed7dd387516984a"
+  },
+  {
+   "question": "차량 번호를 쳐도 안 뜨는데요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 347,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 2.9288125,
+   "sha256": "621a13edcc2b437c43afc3a726c856ae608e6a9eba458f4c10ab576c4d25e384"
+  },
+  {
+   "question": "차단기가 내려간 채로 안 열립니다?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 348,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 3.6441875,
+   "sha256": "3ba65baeb4034d5d5576202412727bb081c29d63a59de9c22f8590c00588cb76"
+  },
+  {
+   "question": "출구에서 차단봉이 움직이질 않아요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 349,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 3.6459375,
+   "sha256": "a25150954d71966e657214e5cff155e62e6ddf3525d84a7bb3495ecd7e4f3f59"
+  },
+  {
+   "question": "주차 영수증 발급받을 곳이 어딘지요? 그리고 정산을 끝내면 몇 분 안에 나가야 하죠?",
+   "ids": [
+    4,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 350,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 8.4768125,
+   "sha256": "e3a855b41c82e022c349ac888211074db747faa4b1344e53f506aaaf8ba5fc22"
+  },
+  {
+   "question": "주차비 결제 뒤 출차 시간 제한이 있죠? 또 할인이 빠진 채로 정산이 됐어요? 또 보행자는 어디로 빠져나가면 될까요?",
+   "ids": [
+    2,
+    8,
+    5
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 351,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 8.8970625,
+   "sha256": "087d3aae2f76df13fad8ddb7c786c9417673f598a1684be57ac906036f78f239"
+  },
+  {
+   "question": "차량 번호를 쳐도 안 뜨는데요? 그 다음에 주차비 결제 뒤 출차 시간 제한이 있죠?",
+   "ids": [
+    7,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 352,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 6.57325,
+   "sha256": "02a3c86772f0833654ec68b2a08d0ff4d9b9daabf1f6f8da32011c5199f726b6"
+  },
+  {
+   "question": "정산하고 영수증은 어디서 뽑죠?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 353,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 2.8998125,
+   "sha256": "ea62d75830fe31d3e787b0ae0dbcd7a36ea50a93b6328db7eb1cc235318b82aa"
+  },
+  {
+   "question": "정산하고 영수증은 어디서 뽑죠? 그 다음에 자동 정산기 위치 좀 여쭤봐도 돼요?",
+   "ids": [
+    4,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 354,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.7073125,
+   "sha256": "10760180a16ea4d50dd4e173e3f5c93445fc7d2bf1b46b2f72d299ca722b049a"
+  },
+  {
+   "question": "주차 영수증 유효기간이 며칠인가요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 355,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 3.1654375,
+   "sha256": "27f248d5d59cb5fbd6ed5f619d0ee6e1c3004e9f65b73f44a4a4fa892ac19114"
+  },
+  {
+   "question": "주차 할인 등록하는 곳 좀 알려주시겠어요? 그 다음에 전기차를 충전하려면 어느 구역으로 가죠? 그 다음에 정산하고 영수증은 어디서 뽑죠?",
+   "ids": [
+    1,
+    3,
+    4
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 356,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 9.8380625,
+   "sha256": "a3c6fce7da074ada09026aae049b30f324a539b95b7fdd0b3359b074ac16b1a9"
+  },
+  {
+   "question": "전기차를 충전하려면 어느 구역으로 가죠? 그 다음에 정산을 끝내면 몇 분 안에 나가야 하죠?",
+   "ids": [
+    3,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 357,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.9031875,
+   "sha256": "e67d8a51c27eb9865f412544cfc44c8924dd4d173e9e3c25f10306682d8f94ae"
+  },
+  {
+   "question": "주차 요금 할인을 어떻게 등록하나요? 그리고 출구에서 차단봉이 움직이질 않아요?",
+   "ids": [
+    1,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 358,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.1981875,
+   "sha256": "de09bccbfeda83f671557a79b876e76199dc11c8e5965828cf73330de816f8dc"
+  },
+  {
+   "question": "주차비 결제 뒤 출차 시간 제한이 있죠? 그리고 주차비 할인 처리가 안 된 것 같아요?",
+   "ids": [
+    2,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 359,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.6281875,
+   "sha256": "687a8c7c7b535a35948b7dd1b4b4590e3ce2b260b06653406e4812d1c077ed33"
+  },
+  {
+   "question": "주차 영수증 발급받을 곳이 어딘지요?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 360,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 2.8841875,
+   "sha256": "35901a9cac21eacd5a0d829b3afafb3d720b2c8189a87f189d2a6a00b88c7946"
+  },
+  {
+   "question": "전기차 충전기를 어디로 찾아갈까요? 또 주차 영수증 발급받을 곳이 어딘지요? 또 제 차 번호가 화면에 안 나오는데요?",
+   "ids": [
+    3,
+    4,
+    7
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 361,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.0058125,
+   "sha256": "6af5ff074f7f61d8a3f3987cc2551a6ab1a492f6b0ffe1bd969ca6eae404bf31"
+  },
+  {
+   "question": "전기차 충전기 제조사를 알려주세요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 362,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 2.9571875,
+   "sha256": "28b9651843c6f83a6f43a46eedc1ff5b5c0e008436babc75e7bc8d00785c42fc"
+  },
+  {
+   "question": "주차 요금 할인을 어떻게 등록하나요? 그리고 출구에서 차단봉이 움직이질 않아요? 그리고 전기차 충전기를 어디로 찾아갈까요?",
+   "ids": [
+    1,
+    6,
+    3
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 363,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 9.0631875,
+   "sha256": "960807ad19627fb84e19a0340ed7dd0b85a89e43d75c2dca52ab2f8492086115"
+  },
+  {
+   "question": "요금 내는 정산기가 어디에 설치됐죠? 그리고 전기차 충전기 제조사를 알려주세요?",
+   "ids": [
+    0
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 364,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.8381875,
+   "sha256": "8af652a7b3a5efcdbe36e7271e1d83fd1263940def809a47898739a5fa788430"
+  },
+  {
+   "question": "차단기가 내려간 채로 안 열립니다? 또 전기차를 충전하려면 어느 구역으로 가죠?",
+   "ids": [
+    6,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 365,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.4383125,
+   "sha256": "b36df3355f48ddadba1b85758118083cd66ec9c219d63f3d238a1adc98a2dd13"
+  },
+  {
+   "question": "주차비 결제 뒤 출차 시간 제한이 있죠? 또 주차비 할인 처리가 안 된 것 같아요? 또 자동 정산기 위치 좀 여쭤봐도 돼요?",
+   "ids": [
+    2,
+    8,
+    0
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 366,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 9.2646875,
+   "sha256": "2a3e9304db4815c55fb5814a2bc5c980a02819cba3a78da3bfd66a2f085f8a2e"
+  },
+  {
+   "question": "전기차를 충전하려면 어느 구역으로 가죠?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 367,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.7388125,
+   "sha256": "609cdbb046ed26634ccd3ff45e464d233d46b79e53d1a955abf75ac1d7713604"
+  },
+  {
+   "question": "주차비 할인 처리가 안 된 것 같아요? 또 전기차 충전기를 어디로 찾아갈까요?",
+   "ids": [
+    8,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 368,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 6.605,
+   "sha256": "45c64c36a977e022f7ce62005be8da9484a3847ba07f4953bfc82b466250c0d9"
+  },
+  {
+   "question": "주차 요금 할인을 어떻게 등록하나요?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 369,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 3.0756875,
+   "sha256": "39fa658f5b9f4935bc25295a7d3c44082188cbbf8e3cce3ba400cf82c9504b41"
+  },
+  {
+   "question": "주차 영수증 유효기간이 며칠인가요? 그리고 주차비 결제 뒤 출차 시간 제한이 있죠?",
+   "ids": [
+    2
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 370,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.9731875,
+   "sha256": "46c208d1f1b4aebf175fbe9aab3e8f1145979277ef747398369640ae455e0bba"
+  },
+  {
+   "question": "할인이 빠진 채로 정산이 됐어요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 371,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 2.7693125,
+   "sha256": "90ec3b1aa276d897b847ce21f34f8d0c80cc4750441f34ce6f86758d29a909f3"
+  },
+  {
+   "question": "주차 영수증 발급받을 곳이 어딘지요? 또 주차비 할인 처리가 안 된 것 같아요?",
+   "ids": [
+    4,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 372,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 5.91475,
+   "sha256": "05d422fd9cc588e49e6d4de5e3b41f871172ae53427eae116ed3f303c3315d0c"
+  },
+  {
+   "question": "보행자 출구는 자동문인가요? 그리고 차량 번호를 쳐도 안 뜨는데요?",
+   "ids": [
+    7
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 373,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.2330625,
+   "sha256": "f1dc0aae0c3f72ba3379de12c694a8aee7374c76aae7d47db2673642f3ad1d52"
+  },
+  {
+   "question": "자동 정산기 위치 좀 여쭤봐도 돼요? 그리고 출구에서 차단봉이 움직이질 않아요?",
+   "ids": [
+    0,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 374,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 5.9048125,
+   "sha256": "7801d14f3450c563b2766b114c311e0b30e53e25cfb890ef2abb049d336272fc"
+  },
+  {
+   "question": "주차비 할인 처리가 안 된 것 같아요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 375,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 2.7054375,
+   "sha256": "c353c6a9274813203eceea9661253ec671240e265fd659693545fa6703f4e0c6"
+  },
+  {
+   "question": "주차 할인 등록하는 곳 좀 알려주시겠어요?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 376,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.9488125,
+   "sha256": "518be85166bf939364e3d0ad21102b35d14aed92c24b35ae10b6aae4014493fb"
+  },
+  {
+   "question": "차량 번호를 쳐도 안 뜨는데요? 그리고 전기차를 충전하려면 어느 구역으로 가죠? 그리고 정산을 끝내면 몇 분 안에 나가야 하죠?",
+   "ids": [
+    7,
+    3,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 377,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.0078125,
+   "sha256": "aa1680bd3a9df560d7caae0fd647a094e2844580e02f12ca4c15bb4b715c8f3c"
+  },
+  {
+   "question": "차량 번호를 쳐도 안 뜨는데요? 그리고 주차비 할인 처리가 안 된 것 같아요?",
+   "ids": [
+    7,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 378,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 6.8181875,
+   "sha256": "432f8a97e27ba14839564825932033cf5c3c0c60db98a90921a559d74335def3"
+  },
+  {
+   "question": "주차비 할인 처리가 안 된 것 같아요? 또 요금 내는 정산기가 어디에 설치됐죠? 또 전기차 충전기를 어디로 찾아갈까요?",
+   "ids": [
+    8,
+    0,
+    3
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 379,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 9.1765625,
+   "sha256": "39ceca40cd9ddc0fd143803bd4043ea502631241af7fed4128ff6606914e0b9a"
+  },
+  {
+   "question": "전기차 충전기를 어디로 찾아갈까요? 또 요금 내는 정산기가 어디에 설치됐죠?",
+   "ids": [
+    3,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 380,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 8.491125,
+   "sha256": "8d3958529a89a65ee3d44f8eaca90cb3741fd077db7070f710c89d2ccb94951d"
+  },
+  {
+   "question": "요금 내는 정산기가 어디에 설치됐죠?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 381,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 4.0776875,
+   "sha256": "bd2120499dee7186e4c41e30114f1ae6b1f79ddaa1aac99675574396671b5593"
+  },
+  {
+   "question": "보행자 출구는 자동문인가요? 그리고 전기차를 충전하려면 어느 구역으로 가죠?",
+   "ids": [
+    3
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 382,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 8.1885625,
+   "sha256": "9b2caf02864d7151bc1a9b9344c2c57918df7d714e1f5ece3510f173779fdf73"
+  },
+  {
+   "question": "보행자는 어디로 빠져나가면 될까요?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 383,
+   "quality": 3,
+   "rate": -1,
+   "seconds": 3.8330625,
+   "sha256": "e6fb12f0dbb5f93940bb4d35f5884537707989a31fc40a97e8cbdaaf0adeb1e3"
+  }
+ ],
+ "CS 콜센터": [
+  {
+   "question": "비밀번호 사용 기한이 있나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 384,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 2.8741875,
+   "sha256": "e333437708f3f8623ae4282d8866cd8b51f4b9caa270172aae9cfd086df3fe82"
+  },
+  {
+   "question": "상품 교환 신청하려면 어디를 누르죠? 그리고 결제 영수증을 직접 인쇄하고 싶거든요? 그리고 접속 비번을 잊어서 로그인 못 해요?",
+   "ids": [
+    1,
+    2,
+    4
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 385,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.3524375,
+   "sha256": "064094258dcf4b4533648278bcf15db4ed0d51f89f6cbafac6035ea300140999"
+  },
+  {
+   "question": "비밀번호를 까맣게 잊고 말았어요? 그 다음에 배송받은 물품이 파손되어 있네요?",
+   "ids": [
+    4,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 386,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.0633125,
+   "sha256": "4108970e5802a852e81fe7db03708f6758dc984867a4fd8298df6d6eae7c8900"
+  },
+  {
+   "question": "운송장 번호는 어느 화면에서 조회해요?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 387,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.7389375,
+   "sha256": "1b2d02c79897df47159817043ac3292e01f48e990280ac31e2b22997ddb0cf5e"
+  },
+  {
+   "question": "구매한 내역 영수증을 뽑으려 해요? 그리고 비밀번호 사용 기한이 있나요?",
+   "ids": [
+    2
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 388,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 5.167625,
+   "sha256": "1496e6029937ea6c1f165215e8771be94b42d1176c3b691c8bf66abe414dae04"
+  },
+  {
+   "question": "비밀번호를 까맣게 잊고 말았어요?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 389,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 2.5596875,
+   "sha256": "0532afe36c2837f621fcec9c151a05101f0155179dd29d18ee91da90020d5029"
+  },
+  {
+   "question": "접속 비번을 잊어서 로그인 못 해요? 또 송장번호를 어디서 확인할 수 있는지요?",
+   "ids": [
+    4,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 390,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 5.8139375,
+   "sha256": "e5a197e0961fbd74c72037da6d4b2b7b40138b335a997d2b8e0b471f541cad54"
+  },
+  {
+   "question": "반품 처리 현황은 어디서 확인하죠? 또 배송받은 물품이 파손되어 있네요?",
+   "ids": [
+    3,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 391,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.7563125,
+   "sha256": "b291f18b089b3ec38a40afdc57fde777407b57adccec9e561c030ffa49d69c17"
+  },
+  {
+   "question": "상품 교환 신청하려면 어디를 누르죠?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 392,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.6288125,
+   "sha256": "ef17adcba4914ff5f8b335c0c7685cb5552b7338497fcaeb0837374d0938ce02"
+  },
+  {
+   "question": "문의 남긴 것 답변을 찾아보려 합니다? 그 다음에 비밀번호를 까맣게 잊고 말았어요?",
+   "ids": [
+    5,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 393,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.2081875,
+   "sha256": "b9666437774874ad4b7285e02557d917da3f856aa96db374b903dba0588e5e00"
+  },
+  {
+   "question": "신청한 것과 다른 상품을 받았네요? 그리고 구매한 내역 영수증을 뽑으려 해요?",
+   "ids": [
+    7,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 394,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 6.9731875,
+   "sha256": "77b346e63fe719419f3dba2509e6ec43fb75caa9dd5f8eee1fb4a31ec412728f"
+  },
+  {
+   "question": "지난번에 문의한 답을 어디서 보나요?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 395,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.2038125,
+   "sha256": "bf1c53be06e04ff1c6b15a82050f39b010dd838659c6e45aa7433ec447ec73c1"
+  },
+  {
+   "question": "송장번호를 어디서 확인할 수 있는지요? 또 구매한 내역 영수증을 뽑으려 해요? 또 주문한 거 교환 접수는 어디로 가요?",
+   "ids": [
+    0,
+    2,
+    1
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 396,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.6233125,
+   "sha256": "e2c4159f886f6984e363550cab9084cfa89ac168c4a7c63ddaccefbca120f227"
+  },
+  {
+   "question": "반품 처리 현황은 어디서 확인하죠? 또 지난번에 문의한 답을 어디서 보나요?",
+   "ids": [
+    3,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 397,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 6.3620625,
+   "sha256": "c55daf0b76d2588c473c13715cb9fa755dbc2ab0e13a359622356fa3bd61edd6"
+  },
+  {
+   "question": "주문한 거 교환 접수는 어디로 가요?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 398,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 2.8998125,
+   "sha256": "df2ac79232f3af7f4f67bf32e93a9f6a3786ec03704349884130c05f0b3fb559"
+  },
+  {
+   "question": "택배가 예정일보다 늦어서 전화했어요? 또 운송장 번호는 어느 화면에서 조회해요?",
+   "ids": [
+    6,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 399,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.9949375,
+   "sha256": "8a7c959dca7670e43d88a02c1e62077fdcf0b2f8304b85582df07e368829b694"
+  },
+  {
+   "question": "접속 비번을 잊어서 로그인 못 해요? 그 다음에 받자마자 보니까 상품이 깨졌어요? 그 다음에 기다리는 택배가 오지 않고 있어요?",
+   "ids": [
+    4,
+    8,
+    6
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 400,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.904875,
+   "sha256": "99666c5688c3094c42973b1c26f3a0a410812ba99ed09d2e2e818cf317d146ea"
+  },
+  {
+   "question": "주문한 거 교환 접수는 어디로 가요? 그 다음에 받자마자 보니까 상품이 깨졌어요?",
+   "ids": [
+    1,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 401,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.9019375,
+   "sha256": "705cfebd33b62e48f4cc3fe15fa45520e0487ed9710cac651be2742f7669acd7"
+  },
+  {
+   "question": "주문하고 보니 다른 제품이 배송됐어요? 그 다음에 주문한 거 교환 접수는 어디로 가요?",
+   "ids": [
+    7,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 402,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 6.0404375,
+   "sha256": "e76bf78ec246611e9bae99de4590b31211facd25b56cd5bd2b8d459cb7ad7558"
+  },
+  {
+   "question": "결제 영수증을 직접 인쇄하고 싶거든요? 그리고 비밀번호를 까맣게 잊고 말았어요?",
+   "ids": [
+    2,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 403,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 6.0404375,
+   "sha256": "f68d0fb6b40d8418e0c484eedc73aac4f4442aad090919ac0fb8d1864b360b49"
+  },
+  {
+   "question": "주문하고 보니 다른 제품이 배송됐어요? 그 다음에 기다리는 택배가 오지 않고 있어요?",
+   "ids": [
+    7,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 404,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.39325,
+   "sha256": "fe4fde7200b73484fd2d175b0c97ffabc51bab965d9f00e30bd37963f29d335d"
+  },
+  {
+   "question": "받자마자 보니까 상품이 깨졌어요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 405,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.4939375,
+   "sha256": "dd6dbbd7abeb4d0caa4c5b00eb05340c1eda5c31b6f550672e2a5afdc8fcbfb7"
+  },
+  {
+   "question": "택배가 예정일보다 늦어서 전화했어요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 406,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 3.6788125,
+   "sha256": "597cf86636b467e41aa56bc1b1d966e7593a96b9615d63c72934dfd188700122"
+  },
+  {
+   "question": "결제 영수증을 직접 인쇄하고 싶거든요?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 407,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.8338125,
+   "sha256": "b2e0797d3538b33038781021496cc65049e98cea8f1aa798989485ddeebf1a71"
+  },
+  {
+   "question": "교환 수수료가 따로 붙는지요? 그리고 주문한 거 교환 접수는 어디로 가요?",
+   "ids": [
+    1
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 408,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 7.313875,
+   "sha256": "5c18a6c5474507a139571bcfcb98bf28633f6a01dc1f17283602741520e585cc"
+  },
+  {
+   "question": "운송장 조회는 며칠까지 유효한가요? 그리고 접속 비번을 잊어서 로그인 못 해요?",
+   "ids": [
+    4
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 409,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 8.2268125,
+   "sha256": "b34e9015c1b68411130238ebfec87800291d044f8be4ce2420d62f93069867e4"
+  },
+  {
+   "question": "기다리는 택배가 오지 않고 있어요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 410,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 3.4578125,
+   "sha256": "a9e2547ae2571b2b2b569a070e1e4bbc31d1860ce5cd993deef3a31bb5460386"
+  },
+  {
+   "question": "구매한 내역 영수증을 뽑으려 해요?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 411,
+   "quality": 3,
+   "rate": -1,
+   "seconds": 3.3993125,
+   "sha256": "e78386e99e980cf2bdd84c619bd70994db65491943092d7e5031602ceae9e490"
+  },
+  {
+   "question": "주문하고 보니 다른 제품이 배송됐어요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 412,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 3.2729375,
+   "sha256": "309fa6cd330ac2ec7da13c5550315fbb64a9c5ef149476bb6086c4083b133ba5"
+  },
+  {
+   "question": "영수증 우편 배송도 가능해요? 그리고 신청한 것과 다른 상품을 받았네요?",
+   "ids": [
+    7
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 413,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 6.4063125,
+   "sha256": "33e1edafd65f4d3f7a6622f9ef3e5a3ea3f2301e4144c2340913d75a4ddd85bf"
+  },
+  {
+   "question": "배송받은 물품이 파손되어 있네요? 또 신청한 것과 다른 상품을 받았네요?",
+   "ids": [
+    8,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 414,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.4479375,
+   "sha256": "4d7373c2ab4a083be1d38a3b4d781bc31023232c1b42b328fc6672b8b8fa3886"
+  },
+  {
+   "question": "운송장 조회는 며칠까지 유효한가요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 415,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 3.2956875,
+   "sha256": "3b0d7788ed5a913c705ea1e01fdb65b16f6aff2512ec8e3bced043998f91e155"
+  },
+  {
+   "question": "문의 남긴 것 답변을 찾아보려 합니다? 그 다음에 배송받은 물품이 파손되어 있네요? 그 다음에 접속 비번을 잊어서 로그인 못 해요?",
+   "ids": [
+    5,
+    8,
+    4
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 416,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.97,
+   "sha256": "9cdeb93094dd4c289af22cd93579d6ef12f5654d594be70e65173efbca305e93"
+  },
+  {
+   "question": "접속 비번을 잊어서 로그인 못 해요?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 417,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.1988125,
+   "sha256": "0a741d247f148a9eb1373c7b86cbe43929cd6191ee3895523dbb9e32940cb54d"
+  },
+  {
+   "question": "비밀번호를 까맣게 잊고 말았어요? 그 다음에 접수한 반품은 지금 어떤 상태인가요?",
+   "ids": [
+    4,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 418,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.5530625,
+   "sha256": "5e7171e0ef50a34316851881978a32a1f6a30ec0128e0818f7df8fec4b3a8873"
+  },
+  {
+   "question": "영수증 우편 배송도 가능해요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 419,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.1990625,
+   "sha256": "2619e25941c22095d82ea9c1eae852b5c82b4eceac8a3367b2024e37bfeb71be"
+  },
+  {
+   "question": "접수한 반품은 지금 어떤 상태인가요?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 420,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 3.034875,
+   "sha256": "8b3818fe60e54e13c5cf1b88572a0709bf9fa1e44807040426b246f970c960f5"
+  },
+  {
+   "question": "송장번호를 어디서 확인할 수 있는지요?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 421,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 2.9043125,
+   "sha256": "1f810f218152cc2c0246d56d2ac99a1e854d3f06520d15cb52c4623f8eb64bb6"
+  },
+  {
+   "question": "문의 남긴 것 답변을 찾아보려 합니다? 그리고 운송장 번호는 어느 화면에서 조회해요?",
+   "ids": [
+    5,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 422,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 6.0853125,
+   "sha256": "b100d5ff2a81252b210035b9c7038e76cd214de40a72959a53876c53f046bd76"
+  },
+  {
+   "question": "반품 처리 현황은 어디서 확인하죠?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 423,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 2.7658125,
+   "sha256": "e93555e8241620667e81db51f041ea7de537ddc52238a26da9f242881e6740c4"
+  },
+  {
+   "question": "배송받은 물품이 파손되어 있네요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 424,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.3189375,
+   "sha256": "2ce5b71261b2d6334c607904b9912416d428d8759f746700f57a0d3492bc1363"
+  },
+  {
+   "question": "문의 남긴 것 답변을 찾아보려 합니다?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 425,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.4038125,
+   "sha256": "9faf6c8b8fb17d9794ba6154e71fb16603b23caf5340a9ff0a1563fd3fc6bc89"
+  },
+  {
+   "question": "상품 교환 신청하려면 어디를 누르죠? 또 반품 처리 현황은 어디서 확인하죠?",
+   "ids": [
+    1,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 426,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.4781875,
+   "sha256": "2d637e21c7b20eea772452db3e0c84468509c1e7e2a45f9914a62319ee34581c"
+  },
+  {
+   "question": "주문한 거 교환 접수는 어디로 가요? 그 다음에 지난번에 문의한 답을 어디서 보나요? 그 다음에 기다리는 택배가 오지 않고 있어요?",
+   "ids": [
+    1,
+    5,
+    6
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 427,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 8.7288125,
+   "sha256": "61236f7233177978fe40bac9b8b7e1113efb2532a76fea6877c60d9a637b2d96"
+  },
+  {
+   "question": "주문한 거 교환 접수는 어디로 가요? 그리고 구매한 내역 영수증을 뽑으려 해요?",
+   "ids": [
+    1,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 428,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 6.06575,
+   "sha256": "95467b614e9f574e90e07a500223004ddf65eb0c2a603f57e03d5ce7474c42d5"
+  },
+  {
+   "question": "교환 수수료가 따로 붙는지요? 그리고 지난번에 문의한 답을 어디서 보나요?",
+   "ids": [
+    5
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 429,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 5.8846875,
+   "sha256": "03ff0a547e2b448f5d913d563cf0e8d4907d926c99f28e8a1037e615e81e9890"
+  },
+  {
+   "question": "신청한 것과 다른 상품을 받았네요? 그리고 운송장 번호는 어느 화면에서 조회해요?",
+   "ids": [
+    7,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 430,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.8416875,
+   "sha256": "c78c9ecd3169743dea7e095106cf9c1302f7ff9f5d9ce2bccdf5c46edbe0a120"
+  },
+  {
+   "question": "반품 처리 현황은 어디서 확인하죠? 또 결제 영수증을 직접 인쇄하고 싶거든요?",
+   "ids": [
+    3,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 431,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.8831875,
+   "sha256": "8551b7b85278bb8d5767e23ed9ef4ba0c3356facfeeec120fcd161cfc0ab63c3"
+  },
+  {
+   "question": "구매한 내역 영수증을 뽑으려 해요? 그리고 받자마자 보니까 상품이 깨졌어요?",
+   "ids": [
+    2,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 432,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 5.6455,
+   "sha256": "aafe7ab38f4ace04072b4744624d486299b82ff486512381d5e103812ab19df1"
+  },
+  {
+   "question": "지난번에 문의한 답을 어디서 보나요? 그리고 주문한 거 교환 접수는 어디로 가요? 그리고 구매한 내역 영수증을 뽑으려 해요?",
+   "ids": [
+    5,
+    1,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 433,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 8.4094375,
+   "sha256": "0669f2fd2885f73fa72d1e02b3186b48b26fefa88232f728776024fda352333e"
+  },
+  {
+   "question": "교환 수수료가 따로 붙는지요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 434,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 2.2829375,
+   "sha256": "bfd769e75f6cc150f100874e9c018dec22f5393b0f79a9537e40a669285e7959"
+  },
+  {
+   "question": "배송받은 물품이 파손되어 있네요? 또 문의 남긴 것 답변을 찾아보려 합니다? 또 반품 처리 현황은 어디서 확인하죠?",
+   "ids": [
+    8,
+    5,
+    3
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 435,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 8.8696875,
+   "sha256": "2bcef2fdb7b5308a4630cda00d443f1adf3005d0efcbe0930836d45233cfdfa9"
+  },
+  {
+   "question": "지난번에 문의한 답을 어디서 보나요? 또 주문하고 보니 다른 제품이 배송됐어요?",
+   "ids": [
+    5,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 436,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.23325,
+   "sha256": "848aa9f34e36d7805350659429cf10687c14946444a66698bcb98c1fea576340"
+  },
+  {
+   "question": "운송장 번호는 어느 화면에서 조회해요? 그리고 반품 처리 현황은 어디서 확인하죠?",
+   "ids": [
+    0,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 437,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.6833125,
+   "sha256": "00150d441a9b239d43b8bb09eb3b9212e158396aa8bbb0704916e3149808161b"
+  },
+  {
+   "question": "기다리는 택배가 오지 않고 있어요? 그리고 비밀번호 사용 기한이 있나요?",
+   "ids": [
+    6
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 438,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 6.4685625,
+   "sha256": "37628b2f44f371ca6125b7f9f717e742cc69a236065cd1b30c6d3099e8f2b8a8"
+  },
+  {
+   "question": "영수증 우편 배송도 가능해요? 그리고 접수한 반품은 지금 어떤 상태인가요?",
+   "ids": [
+    3
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 439,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.4181875,
+   "sha256": "f411b321f25c7379b4cb4ff677f57e83f7e58dce470e1d261c303fadf2cad0a6"
+  },
+  {
+   "question": "주문한 거 교환 접수는 어디로 가요? 또 운송장 번호는 어느 화면에서 조회해요?",
+   "ids": [
+    1,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 440,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 8.184625,
+   "sha256": "a3aae0ec88e6e0f6fd101208385f27b00f69f77b6754b3e08fe33e8fa72be721"
+  },
+  {
+   "question": "택배가 예정일보다 늦어서 전화했어요? 그 다음에 상품 교환 신청하려면 어디를 누르죠? 그 다음에 송장번호를 어디서 확인할 수 있는지요?",
+   "ids": [
+    6,
+    1,
+    0
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 441,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.8606875,
+   "sha256": "58e849e0e38a6328f6c7573c938d7bbb998a9e20989b9418ef461c16dd72a326"
+  },
+  {
+   "question": "신청한 것과 다른 상품을 받았네요? 그리고 비밀번호를 까맣게 잊고 말았어요?",
+   "ids": [
+    7,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 442,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 7.9494375,
+   "sha256": "be1c731261be345c12d65bffed99227c49a2e6a7bd67d9ff1d529ba489a7d325"
+  },
+  {
+   "question": "운송장 조회는 며칠까지 유효한가요? 그리고 송장번호를 어디서 확인할 수 있는지요?",
+   "ids": [
+    0
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 443,
+   "quality": 3,
+   "rate": -1,
+   "seconds": 8.6598125,
+   "sha256": "2e01f323c1df5e3806ae440171a579a43be4163f101db8a402557a36d1ea0481"
+  },
+  {
+   "question": "반품 처리 현황은 어디서 확인하죠? 그리고 기다리는 택배가 오지 않고 있어요?",
+   "ids": [
+    3,
+    6
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 444,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 6.32525,
+   "sha256": "7b58c40ea3662ce28ae96ba7431f7f4f332212a891b5f3e7bdaa696ba2aba84b"
+  },
+  {
+   "question": "신청한 것과 다른 상품을 받았네요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 445,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 3.1060625,
+   "sha256": "306693fd00ec002689f4a300c2f0eb0b992a31734dee09bfcefee72418d1bf9f"
+  },
+  {
+   "question": "기다리는 택배가 오지 않고 있어요? 또 지난번에 문의한 답을 어디서 보나요? 또 결제 영수증을 직접 인쇄하고 싶거든요?",
+   "ids": [
+    6,
+    5,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 446,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 8.8195625,
+   "sha256": "e9ed0f39b828776744100cbd8403aa7c38f19b61a3e2305a6c5f4eb3f8b01bd1"
+  },
+  {
+   "question": "반품 처리 현황은 어디서 확인하죠? 그 다음에 접속 비번을 잊어서 로그인 못 해요? 그 다음에 결제 영수증을 직접 인쇄하고 싶거든요?",
+   "ids": [
+    3,
+    4,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 447,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 9.4553125,
+   "sha256": "9acc26c302dfc36e2ea8d9d0e40fcfe8e044572c6982bdb71730b052602def70"
+  }
+ ],
+ "병원": [
+  {
+   "question": "진료비 영수증 수령 장소가 어디인가요? 또 처음으로 진료 예약을 하고 싶네요? 또 휠체어 타고 들어갈 입구를 찾습니다?",
+   "ids": [
+    5,
+    6,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 448,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.8619375,
+   "sha256": "ee9e04e4d035c1afdb253ab0bc3d71f036c17a6ab27521d1dd5939341aeb98ea"
+  },
+  {
+   "question": "잡혀 있는 진료 일정을 옮기려고요? 또 주차 등록을 누구한테 요청할까요? 또 보호자랑 같이 진료실 들어가도 되죠?",
+   "ids": [
+    7,
+    3,
+    4
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 449,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 8.7514375,
+   "sha256": "c5547f3bd6b52bd3aa8a039e65015d01f9f0c79cb8c5b753df78346fff9b24fe"
+  },
+  {
+   "question": "진료 예약을 하려면 어떻게 할까요? 또 초진이라 접수 위치부터 여쭤봅니다?",
+   "ids": [
+    6,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 450,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 5.7060625,
+   "sha256": "440d3435e10b6d7bbca698cfcda232f65db2e0f31756df103f03a6476c807706"
+  },
+  {
+   "question": "진료비 영수증 수령 장소가 어디인가요?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 451,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 3.0700625,
+   "sha256": "bcf0b02a85f6266f79426751726e5beb80d9b64abda7c49cd87752a9b311ab5e"
+  },
+  {
+   "question": "진단서 발급 기한이 따로 정해져 있죠?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 452,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.548875,
+   "sha256": "b801b739a3e0dfb1f021220dd1bbb0a6826a73aaa0851fc3c150c1177b3ec70d"
+  },
+  {
+   "question": "초진이라 접수 위치부터 여쭤봅니다? 그리고 진단서 발급 기한이 따로 정해져 있죠?",
+   "ids": [
+    0
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 453,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.4783125,
+   "sha256": "8e23463bd1b645505760266732e3b0ad74893c1b9889d915a3b5a283414fb18c"
+  },
+  {
+   "question": "진료비 영수증을 어디서 발급하나요? 그리고 휠체어로 병원 안에 어떻게 들어가요? 그리고 처음 온 사람은 접수를 어디서 합니까?",
+   "ids": [
+    5,
+    2,
+    0
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 454,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 9.0634375,
+   "sha256": "e6dc9ec7c4cb64e015040f89aa5dbe9e60261e338f0334748d2da9dd891ddbcb"
+  },
+  {
+   "question": "보호자 한 분도 동행이 되는지요?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 455,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.1489375,
+   "sha256": "85728a24c25d0556d0fe7734ee77ce4f76d582d4d88cc037cc81c68373b4ddda"
+  },
+  {
+   "question": "보호자랑 같이 진료실 들어가도 되죠?",
+   "ids": [
+    4
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 456,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 3.137625,
+   "sha256": "eb1e0e00db9bc4a5a81f4f731cbc2adc3693cb345bd517895d6592485f3827c3"
+  },
+  {
+   "question": "진단서 받으러 가야 할 곳이 어디죠? 또 초진이라 접수 위치부터 여쭤봅니다? 또 진료 예약을 하려면 어떻게 할까요?",
+   "ids": [
+    1,
+    0,
+    6
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 457,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 8.6736875,
+   "sha256": "a184f4c1597ec612aa1e655964141611ed98d18c8d2d0ef6f3d97841cbea2240"
+  },
+  {
+   "question": "진료 받는 날짜를 변경하고 싶습니다?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 458,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 3.2453125,
+   "sha256": "851a0616fd241ab572d758ed79fd31076da27b7ac08e2ca53b5dcaceac66a0ee"
+  },
+  {
+   "question": "초진 접수할 때 사진이 필요한가요? 그리고 처음으로 진료 예약을 하고 싶네요?",
+   "ids": [
+    6
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 459,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.2225625,
+   "sha256": "48fd5e3886e84d32afbb4535c6f15065507de558e398a4a1774df923b95dccf6"
+  },
+  {
+   "question": "휠체어로 병원 안에 어떻게 들어가요?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 460,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 2.6528125,
+   "sha256": "9f4eec7ad4b107be42565bbff185cfffcf19403c5ecf510be0ebdb250f6a5472"
+  },
+  {
+   "question": "잡혀 있는 진료 일정을 옮기려고요? 또 제가 아닌 사람이 서류를 받아도 괜찮나요?",
+   "ids": [
+    7,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 461,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 6.0203125,
+   "sha256": "dd504952daf2ccb6c38126f974b396e394262524750ebd0c2f2e29997bfd60d5"
+  },
+  {
+   "question": "초진이라 접수 위치부터 여쭤봅니다? 또 진료 예약을 하려면 어떻게 할까요? 또 차량 주차 등록할 데가 어디쯤이죠?",
+   "ids": [
+    0,
+    6,
+    3
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 462,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 8.7163125,
+   "sha256": "db73790364dafdbbb5f5fbd476faac3bb588e7cf8cece80bc824b8a40ca8094f"
+  },
+  {
+   "question": "진료비 영수증 수령 장소가 어디인가요? 또 보호자 한 분도 동행이 되는지요?",
+   "ids": [
+    5,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 463,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.9144375,
+   "sha256": "b655e611c4a3447d06c5d58a455a42b09eff2f49dc4e1b978840c882e4f27789"
+  },
+  {
+   "question": "휠체어 타고 들어갈 입구를 찾습니다?",
+   "ids": [
+    2
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 464,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.3038125,
+   "sha256": "da961babd2ec797ae845e52105d894b548286b33603d70df450c4abc66cb9538"
+  },
+  {
+   "question": "진료 예약을 하려면 어떻게 할까요? 그 다음에 잡혀 있는 진료 일정을 옮기려고요?",
+   "ids": [
+    6,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 465,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.0581875,
+   "sha256": "404abd4d820961e7f2f658f7b30e537131619f019589b61c6397c9793b2c81c3"
+  },
+  {
+   "question": "차량 주차 등록할 데가 어디쯤이죠?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 466,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 3.3440625,
+   "sha256": "4c9912eaf1636bf6658543660b1c6c018f0f72ded7ac35b94dd719db2587be42"
+  },
+  {
+   "question": "초진이라 접수 위치부터 여쭤봅니다? 그 다음에 가족한테 서류 대리 수령을 맡겨도 돼요? 그 다음에 휠체어 타고 들어갈 입구를 찾습니다?",
+   "ids": [
+    0,
+    8,
+    2
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 467,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 9.4530625,
+   "sha256": "69700405ed8eb39f8703abb16d0076b83d9241f4692f2398cc01bb3ee57536b8"
+  },
+  {
+   "question": "진료비 영수증을 어디서 발급하나요?",
+   "ids": [
+    5
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 468,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 3.766375,
+   "sha256": "bb7e65d948be4102e848883218df4378e43a8615847bdf5db92ad36c3ebf5441"
+  },
+  {
+   "question": "초진이라 접수 위치부터 여쭤봅니다?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 469,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 3.8391875,
+   "sha256": "00489aae3d8f79bf75b382edc7d3dd8a5fdf237aad2266b781d5a91c2a02c1b4"
+  },
+  {
+   "question": "진단서 발급은 어디에 가서 요청하죠? 그 다음에 휠체어 타고 들어갈 입구를 찾습니다?",
+   "ids": [
+    1,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 470,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 8.4991875,
+   "sha256": "a330c261aa8a1d181f19ff1eef353ec4b57bae50439f96b128cceca39399b931"
+  },
+  {
+   "question": "초진 접수할 때 사진이 필요한가요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 471,
+   "quality": 3,
+   "rate": -1,
+   "seconds": 3.8058125,
+   "sha256": "12e7284d9eea91317edf02bf15ad736b30fd331ee3400eede05214970a96a9ec"
+  },
+  {
+   "question": "진료 예약을 하려면 어떻게 할까요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 472,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 2.8770625,
+   "sha256": "c5e6d2f318f21d5bb45985c81e780cbb0311f6bc16240a2f048691017f2977e6"
+  },
+  {
+   "question": "가족한테 서류 대리 수령을 맡겨도 돼요? 또 차량 주차 등록할 데가 어디쯤이죠?",
+   "ids": [
+    8,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 473,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 6.6680625,
+   "sha256": "e107b0cb6f3390d060715ca44b77916d90f9ec6fb9ae967633903c4f8f130f4c"
+  },
+  {
+   "question": "진단서 받으러 가야 할 곳이 어디죠?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 474,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 2.9313125,
+   "sha256": "746c289518484c1d047b2c881cd1bc847dcb6da784b1f28ffc9d08b8a6bc514e"
+  },
+  {
+   "question": "휠체어로 병원 안에 어떻게 들어가요? 또 진료비 영수증을 어디서 발급하나요?",
+   "ids": [
+    2,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 475,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.4075625,
+   "sha256": "556ef38b20bcbd16319a4449851a57cf7ec61a0f556e422acccb9d9cb4c4f01a"
+  },
+  {
+   "question": "처음 온 사람은 접수를 어디서 합니까?",
+   "ids": [
+    0
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 476,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.53875,
+   "sha256": "75f9f1569effbde06d0ed93ee496cb856721d75c61a31f55ec6969c81b31f192"
+  },
+  {
+   "question": "진료 받는 날짜를 변경하고 싶습니다? 그리고 진료비 영수증도 우편으로 보내시나요?",
+   "ids": [
+    7
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 477,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.6330625,
+   "sha256": "74c8df13b199684f63085d3dc2c63126e3355605c54d5d02fcaa4f7e3bdef35e"
+  },
+  {
+   "question": "잡혀 있는 진료 일정을 옮기려고요?",
+   "ids": [
+    7
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 478,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 3.2188125,
+   "sha256": "63e6caabe849596dadd5558eb858ea863fdbe3e048f176f1113fc6f3b74b108d"
+  },
+  {
+   "question": "처음 온 사람은 접수를 어디서 합니까? 또 휠체어로 병원 안에 어떻게 들어가요?",
+   "ids": [
+    0,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 479,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.2881875,
+   "sha256": "61a61f389e71b1dd16fdde7388a746428fd46b424db28066596b2be4e390d60d"
+  },
+  {
+   "question": "진단서 받으러 가야 할 곳이 어디죠? 또 보호자랑 같이 진료실 들어가도 되죠? 또 처음으로 진료 예약을 하고 싶네요?",
+   "ids": [
+    1,
+    4,
+    6
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 480,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 8.5376875,
+   "sha256": "f5737e4ef1bee0625e7d1f20aa4235b45eab5380cf5b88dcda990593ba282fdc"
+  },
+  {
+   "question": "진료 받는 날짜를 변경하고 싶습니다? 그리고 휠체어로 병원 안에 어떻게 들어가요?",
+   "ids": [
+    7,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 481,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.9596875,
+   "sha256": "46fd09dd4caecf7148076762a9748a76703f0c696d9a360e48a2696f0b29b5a7"
+  },
+  {
+   "question": "진료 받는 날짜를 변경하고 싶습니다? 그리고 처음 온 사람은 접수를 어디서 합니까? 그리고 처음으로 진료 예약을 하고 싶네요?",
+   "ids": [
+    7,
+    0,
+    6
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 482,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 9.0133125,
+   "sha256": "26c612d2ac62ee9c8f6fff9e424759de944d882bf3a697373af1d4e84dacbfe4"
+  },
+  {
+   "question": "잡혀 있는 진료 일정을 옮기려고요? 그리고 보호자 한 분도 동행이 되는지요?",
+   "ids": [
+    7,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 483,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.5374375,
+   "sha256": "113c528c1396ac0fab808cf5faa95a469a58a3d2bffc5f4a633de7bcab1ea892"
+  },
+  {
+   "question": "처음으로 진료 예약을 하고 싶네요?",
+   "ids": [
+    6
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 484,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 3.008875,
+   "sha256": "c98b0a33b494f43ee73fb3bbd7db35c53542c3fae8589d7d45577e58d14e28d3"
+  },
+  {
+   "question": "진료비 영수증 수령 장소가 어디인가요? 그리고 진단서 발급은 어디에 가서 요청하죠?",
+   "ids": [
+    5,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 485,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.8881875,
+   "sha256": "5ed30ce5ed00ed7e15d226dbd7d21827e7168c773edce9ecef9acaffba29f775"
+  },
+  {
+   "question": "제가 아닌 사람이 서류를 받아도 괜찮나요? 그 다음에 진료비 영수증을 어디서 발급하나요?",
+   "ids": [
+    8,
+    5
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 486,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.8681875,
+   "sha256": "580b306ed7f476b3f7a607aebafe42c777129052259d763398889da009b23e3b"
+  },
+  {
+   "question": "잡혀 있는 진료 일정을 옮기려고요? 그 다음에 보호자 한 분도 동행이 되는지요? 그 다음에 진료비 영수증을 어디서 발급하나요?",
+   "ids": [
+    7,
+    4,
+    5
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 487,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 8.9021875,
+   "sha256": "01d7eea4ef24d1fa73af293107efd7addb396b1143dd6acebe332ccfab121f70"
+  },
+  {
+   "question": "보호자랑 같이 진료실 들어가도 되죠? 그 다음에 주차 등록을 누구한테 요청할까요?",
+   "ids": [
+    4,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 488,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 6.7073125,
+   "sha256": "048a9f0f089600e83e3313ad4ffc42be9d29a074469f9ed1be15d6f97ad2a4f1"
+  },
+  {
+   "question": "처음 온 사람은 접수를 어디서 합니까? 그리고 진료비 영수증 수령 장소가 어디인가요? 그리고 잡혀 있는 진료 일정을 옮기려고요?",
+   "ids": [
+    0,
+    5,
+    7
+   ],
+   "kind": "3항목",
+   "missing": false,
+   "index": 489,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 9.2721875,
+   "sha256": "9e89382ab8892b18409f29331a4cd2e875f39843c8396b0009b02dcfccc26c5c"
+  },
+  {
+   "question": "초진이라 접수 위치부터 여쭤봅니다? 그 다음에 주차 등록을 누구한테 요청할까요?",
+   "ids": [
+    0,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 490,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.6629375,
+   "sha256": "63d9def2629ac3a06319ee8dfdf6682812d79108a2c485fd5e86a1d7112ea5ce"
+  },
+  {
+   "question": "처음으로 진료 예약을 하고 싶네요? 그 다음에 차량 주차 등록할 데가 어디쯤이죠?",
+   "ids": [
+    6,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 491,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.3125625,
+   "sha256": "e4335caf1fa8f64faa786c009852e9634ca2ff35882c69a67e277cc56ac37f98"
+  },
+  {
+   "question": "제가 아닌 사람이 서류를 받아도 괜찮나요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 492,
+   "quality": 0,
+   "rate": 2,
+   "seconds": 3.0778125,
+   "sha256": "0ee2884e2e8c9d045557cf1817e3b713d9798b98a99e427683fb980621832758"
+  },
+  {
+   "question": "진단서 발급은 어디에 가서 요청하죠? 그리고 접수 창구 옆에 정수기가 있나요?",
+   "ids": [
+    1
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 493,
+   "quality": 1,
+   "rate": 2,
+   "seconds": 5.8920625,
+   "sha256": "ab43f3e7ddb80ea7644abf5a63076ffd5682fd3f7764f213c8074612eb759f2e"
+  },
+  {
+   "question": "진단서 발급 기한이 따로 정해져 있죠? 그리고 보호자랑 같이 진료실 들어가도 되죠?",
+   "ids": [
+    4
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 494,
+   "quality": 2,
+   "rate": 2,
+   "seconds": 6.0605625,
+   "sha256": "5f3f86c76c565dea893d45a15758b92f5ef5236e6d7c6fe466285690c716cc00"
+  },
+  {
+   "question": "보호자랑 같이 진료실 들어가도 되죠? 그 다음에 진단서 받으러 가야 할 곳이 어디죠?",
+   "ids": [
+    4,
+    1
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 495,
+   "quality": 3,
+   "rate": 2,
+   "seconds": 5.9521875,
+   "sha256": "2b0a246ec6e56912633043fe44b644cb18e22943c2591c35d9399ef26c86b348"
+  },
+  {
+   "question": "휠체어로 병원 안에 어떻게 들어가요? 그리고 제가 아닌 사람이 서류를 받아도 괜찮나요?",
+   "ids": [
+    2,
+    8
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 496,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.628125,
+   "sha256": "e47b3b69315907dac08b03d0fdfd925d2affaeb8cfc00a2e69ae4d6edc37702a"
+  },
+  {
+   "question": "진료비 영수증을 어디서 발급하나요? 그 다음에 주차 등록을 누구한테 요청할까요?",
+   "ids": [
+    5,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 497,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 7.3483125,
+   "sha256": "60f285765e04da6d0055b91c21340cf02f3e64d118e25d2b5545f690eba7ec51"
+  },
+  {
+   "question": "제가 아닌 사람이 서류를 받아도 괜찮나요? 그리고 보호자랑 같이 진료실 들어가도 되죠?",
+   "ids": [
+    8,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 498,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.8031875,
+   "sha256": "3a380663137f52b42e3eef8750522a3671ee509bf7ad8c171bc2b55f033e4fb1"
+  },
+  {
+   "question": "접수 창구 옆에 정수기가 있나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 499,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 3.2289375,
+   "sha256": "8a466332f4f85224a37c9e06df5ef45f448462b45acaecb51c68f7e5e0e3a3c4"
+  },
+  {
+   "question": "진료 예약을 하려면 어떻게 할까요? 또 보호자랑 같이 진료실 들어가도 되죠?",
+   "ids": [
+    6,
+    4
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 500,
+   "quality": 0,
+   "rate": -1,
+   "seconds": 7.936,
+   "sha256": "d6f991e6021cabbd48d74a406a7e3beda8cba87b188dbb5fc2c8f8fc17e328b6"
+  },
+  {
+   "question": "보호자랑 같이 진료실 들어가도 되죠? 그리고 휠체어로 병원 안에 어떻게 들어가요?",
+   "ids": [
+    4,
+    2
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 501,
+   "quality": 1,
+   "rate": -1,
+   "seconds": 8.1380625,
+   "sha256": "157f71f0bc3be7edf495cd86a7f072d1cf5b95c2157b3c8cdd988994e145458d"
+  },
+  {
+   "question": "가족한테 서류 대리 수령을 맡겨도 돼요?",
+   "ids": [
+    8
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 502,
+   "quality": 2,
+   "rate": -1,
+   "seconds": 4.0756875,
+   "sha256": "8660f2bf1a73d2418a99f748e1d5b25e024a76e97ce0ee80f3b76355c96b8726"
+  },
+  {
+   "question": "진단서 받으러 가야 할 곳이 어디죠? 또 주차 등록을 누구한테 요청할까요?",
+   "ids": [
+    1,
+    3
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 503,
+   "quality": 3,
+   "rate": -1,
+   "seconds": 7.8160625,
+   "sha256": "ee22753c3f03560bd581b7951ea45ba48b4bc54d098f6eef8890783a0a67f6f5"
+  },
+  {
+   "question": "진단서 발급은 어디에 가서 요청하죠?",
+   "ids": [
+    1
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 504,
+   "quality": 0,
+   "rate": 1,
+   "seconds": 3.2504375,
+   "sha256": "23e48a678de6b79558a13c215f66ad8243532dcac129967ce22506d29b878804"
+  },
+  {
+   "question": "주차 등록을 누구한테 요청할까요?",
+   "ids": [
+    3
+   ],
+   "kind": "1항목",
+   "missing": false,
+   "index": 505,
+   "quality": 1,
+   "rate": 1,
+   "seconds": 2.9758125,
+   "sha256": "65e97bda865d75fd687ad1c98bc2a5bdbedea1a48703e900af183417494a95fa"
+  },
+  {
+   "question": "진료비 영수증도 우편으로 보내시나요? 그리고 차량 주차 등록할 데가 어디쯤이죠?",
+   "ids": [
+    3
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 506,
+   "quality": 2,
+   "rate": 1,
+   "seconds": 6.6036875,
+   "sha256": "af616d3dba08e97f481663dbfc31c8f40a7eb616216456b72053301a8a386ec5"
+  },
+  {
+   "question": "접수 창구 옆에 정수기가 있나요? 그리고 진료비 영수증을 어디서 발급하나요?",
+   "ids": [
+    5
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 507,
+   "quality": 3,
+   "rate": 1,
+   "seconds": 6.4024375,
+   "sha256": "87d496847cfe2f2e31c166bcca6f192ed7d1bf65c42651e1fd184ac5d952ca11"
+  },
+  {
+   "question": "휠체어로 병원 안에 어떻게 들어가요? 그리고 초진 접수할 때 사진이 필요한가요?",
+   "ids": [
+    2
+   ],
+   "kind": "혼합",
+   "missing": true,
+   "index": 508,
+   "quality": 0,
+   "rate": 0,
+   "seconds": 7.1833125,
+   "sha256": "d7ef863f89844588bc6cf81c4253607a2a16ed9807ca870a87452b983caee39c"
+  },
+  {
+   "question": "진료비 영수증도 우편으로 보내시나요?",
+   "ids": [],
+   "kind": "미등록",
+   "missing": true,
+   "index": 509,
+   "quality": 1,
+   "rate": 0,
+   "seconds": 3.5089375,
+   "sha256": "1d3b732e1c55cb11c236951362559f1439be4748f3f1d15dd29e3a91fd2d82e7"
+  },
+  {
+   "question": "진단서 발급은 어디에 가서 요청하죠? 그 다음에 잡혀 있는 진료 일정을 옮기려고요?",
+   "ids": [
+    1,
+    7
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 510,
+   "quality": 2,
+   "rate": 0,
+   "seconds": 7.4733125,
+   "sha256": "51f879fb4428cee821a23c3523c67e54330daae4e8eeb04e07839f7f6e1ef330"
+  },
+  {
+   "question": "가족한테 서류 대리 수령을 맡겨도 돼요? 그 다음에 초진이라 접수 위치부터 여쭤봅니다?",
+   "ids": [
+    8,
+    0
+   ],
+   "kind": "2항목",
+   "missing": false,
+   "index": 511,
+   "quality": 3,
+   "rate": 0,
+   "seconds": 7.7480625,
+   "sha256": "99c8cbee766311c3488d65349068af78b23ba7c03b5d83b1d0cc249cb9b04037"
+  }
+ ]
+}

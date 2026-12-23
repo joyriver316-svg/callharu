@@ -23,7 +23,7 @@ const devDesk=(()=>{
    ${group('답변 확인과 개선',[
     ['상담 테스트','고객처럼 질문하기','답변과 근거를 직접 확인'],
     [pages[0],'답변 개선','반복 질문을 보완하고 재검사'],
-    ['개통 전 리허설','개통 전 점검','일반 문의와 예외 요청 연습']])}
+    ['개통 전 리허설','AI 상담 준비 점검','상담 답변과 예약 흐름 확인']])}
    ${group('전화 업무 연습',[
     [pages[2],'예약·업무 연습','접수부터 승인·변경까지'],
     [pages[3],'AI 발신 연습','전화 없이 고객 반응별 대화 연습'],
@@ -170,11 +170,11 @@ const devDesk=(()=>{
  async function tasks(body,target){
   let filter='진행 중',busy=false,items=[],today=''
   const kinds=['예약','다시 전화','직원 확인']
-  body.innerHTML=`<div class="dd">${intro(2,'예약과 후속 업무 연습','모의 기록으로만 저장합니다. 실제 예약, 전화, 문자 발송은 일어나지 않습니다.')}
-   <div class="ddGrid ddTasks"><form class="ddCard" id="ddTask"><h3 id="ddTaskTitle">모의 업무 접수</h3>
+  body.innerHTML=`<div class="dd ddPractice"><div class="ddNotice"><span><b>모의 연습</b> · 실제 예약, 전화, 문자 발송은 진행되지 않습니다.</span><button data-view="상담 테스트">상담 테스트 →</button></div>
+   <div class="ddGrid ddTasks"><form class="ddCard" id="ddTask"><div class="ddHead"><h3 id="ddTaskTitle">모의 업무 접수</h3></div><div class="ddPair">
    <label>업무 유형<select name="kind">${opts(kinds,target?.kind||'예약')}</select></label>
    <label>테스트 별칭<input name="label" placeholder="예) 방문자 A" maxlength="32" required></label>
-   <label>요청 내용<textarea name="note" rows="3" maxlength="160" required placeholder="예) 커트 1명, 담당자 지정 없음"></textarea></label>
+   </div><label>요청 내용<textarea name="note" rows="2" maxlength="160" required placeholder="예) 커트 1명, 담당자 지정 없음"></textarea></label>
    <small>실명, 연락처 등 개인정보를 넣지 마세요.</small>
    <button type="button" id="ddTaskJump">업무 목록으로 ↓</button>
    <div class="ddTime"></div><div class="ddBubble" id="ddTicket"></div>
@@ -185,11 +185,11 @@ const devDesk=(()=>{
   const f=$('ddTask'),fields=f.elements,list=$('ddList')
   const schedule=(slot='',minutes=30)=>`<label>희망 일시 · 한국 시간<input type="datetime-local" name="slot" required value="${esc(slot)}"></label>
     <label>소요 시간<select name="minutes">${[15,30,60,90].map(m=>`<option value="${m}" ${m===minutes?'selected':''}>${m}분</option>`).join('')}</select></label>
-    <small>한 명이 처리하는 일정으로 연습합니다. 대기와 승인 모두 시간을 차지합니다.</small>`
+    <small>1인 일정 기준으로 대기·승인된 시간은 중복 접수할 수 없습니다.</small>`
   f.querySelector('.ddTime').innerHTML=schedule()+'<div id="ddSlots"></div>'
   const jump=$('ddTaskJump'),board=list.closest('section')
   jump.onclick=()=>board.scrollIntoView({block:'start'})
-  f.prepend(jump)
+  f.querySelector('.ddHead').append(jump)
   function slots(){
    const node=$('ddSlots')
    node.replaceChildren()
@@ -232,7 +232,7 @@ const devDesk=(()=>{
     if(!body.isConnected)return
     items=res.items;today=res.today
     fields.slot.min=today+'T00:00'
-    jump.textContent='진행 중인 업무 '+items.filter(t=>['승인','대기'].includes(t.state)).length+'건 · 목록 보기 ↓'
+    jump.textContent='진행 중 '+items.filter(t=>['승인','대기'].includes(t.state)).length+'건 · 목록 보기 ↓'
     slots()
     if(data.action!=='list')filter=({cancel:'취소',finish:'완료'})[data.action]||'진행 중'
     render()

@@ -14,6 +14,35 @@ const tabs=[
  ['accounts','계정·권한','M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-3q6-8 12 0v3M16 8h6M19 5v6'],
  ['system','시스템 관리','M3 4h18v6H3zM3 14h18v6H3zM7 7h1M7 17h1']
 ]
+const isolated=location.host==='127.0.0.1:8030'
+const groups={
+ live:[['operations','운영 대시보드','/operations'],['monitor','실시간 상담 관제','/monitor'],['calls','고객 통화 이력','/calls'],['pending','미처리 상담','/pending']],
+ ai:[['policy','상담 AI 관리','/admin/policies'],['direct','내 목소리로 상담 테스트','/stream?mode=direct'],['simulate','AI 모의 통화','/stream'],['local','로컬 모의 통화','/admin/local']],
+ reports:[['diagnosis','AI 상담 역량 진단','/diagnosis'],['quality','상담 품질 평가','/quality'],['training','협상 자동 훈련','/training'],['recordings','녹음 분석','/recordings'],['engines','AI 엔진 비교','/admin/engines']],
+ billing:[['budget','운영 비용','/admin/engines#budget']],
+ accounts:[['roles','계정 및 권한','/admin/policies#accounts']],
+ system:[['settings','시스템 설정','/admin/policies#system']]
+}
+if(isolated){
+ tabs.splice(5,0,['live','상담 관제','M2 12h4l3-8 5 16 3-8h5'],['ai','상담 AI','M4 4h16v13H9l-5 4zM8 9h8M8 13h5'])
+}
+function toolsBar(active){
+ const items=groups[view]
+ if(!isolated||!items)return ''
+ const defaults={reports:'서비스 요약',billing:'요금·손익',accounts:'담당자',system:'상태·백업'}
+ const choices=defaults[view]?[['',defaults[view]],...items]:items
+ return '<div class="tabs lab-tabs">'+choices.map(([key,label])=>'<a href="#'+view+(key?'/'+key:'')+'" '+(key===active?'class="active" aria-current="page"':'')+'>'+label+'</a>').join('')+'</div>'
+}
+function toolPage(raw){
+ if(!isolated||!groups[view])return false
+ const items=groups[view]
+ const item=items.find(([key])=>key===raw)||(['live','ai'].includes(view)&&items[0])
+ if(!item)return false
+ const [key,label,src]=item
+ document.title=label+' · Answerly 관리'
+ page.innerHTML='<div class="heading"><h1>'+label+'</h1><div class="actions"><small>개발 전용 · 실제 발신 없음</small><a class="btn" target="_blank" rel="noopener" href="'+src+'">크게 보기 ↗</a></div></div>'+toolsBar(key)+'<iframe class="lab-frame" title="'+label+'" allow="microphone \'self\'" src="'+src+'"></iframe>'
+ return true
+}
 let user,data,view,uid,detail,seq=0,timer
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const n=v=>Number(v||0).toLocaleString('ko-KR')
@@ -48,7 +77,7 @@ async function api(path,body){
 }
 function login(setup){
  nav.hidden=true;$('user').innerHTML=''
- page.innerHTML='<div class="login">'+tag('Answerly · 개발 DB')+'<h1>'+(setup?'첫 관리자 등록':'관리자 로그인')+'</h1><p>'+(setup?'이 PC의 개발 환경에서 사용할 관리자 계정을 만드세요.':'고객 앱과 구분된 관리자 계정을 사용하세요.')+'</p><form class="stack" data-form="'+(setup?'setup':'login')+'">'+(setup?field('name','관리자 이름','text','required maxlength="50"'):'')+field('login','아이디','text','autocomplete="username" required minlength="3" maxlength="48"')+field('password',setup?'비밀번호 · 12자 이상':'비밀번호','password',setup?'autocomplete="new-password" minlength="12" required':'autocomplete="current-password" required')+submit(setup?'등록하고 시작하기':'로그인')+'</form><p id="error" class="error" role="alert"></p><div class="actions">'+go('신청 담당자','/leads')+go('정책 관리','/admin/policies')+'</div></div>'
+ page.innerHTML='<div class="login">'+tag(isolated?'Answerly · 개발 DB':'Answerly · 공유 DB')+'<h1>'+(setup?'첫 관리자 등록':'관리자 로그인')+'</h1><p>'+(setup?'이 PC의 개발 환경에서 사용할 관리자 계정을 만드세요.':'고객 앱과 구분된 관리자 계정을 사용하세요.')+'</p><form class="stack" data-form="'+(setup?'setup':'login')+'">'+(setup?field('name','관리자 이름','text','required maxlength="50"'):'')+field('login','아이디','text','autocomplete="username" required minlength="3" maxlength="48"')+field('password',setup?'비밀번호 · 12자 이상':'비밀번호','password',setup?'autocomplete="new-password" minlength="12" required':'autocomplete="current-password" required')+submit(setup?'등록하고 시작하기':'로그인')+'</form><p id="error" class="error" role="alert"></p><div class="actions">'+go('신청 담당자','/leads')+go('정책 관리','/admin/policies')+'</div></div>'
 }
 function heading(title,sub,actions=''){
  return '<div class="heading"><div><h1>'+e(title)+'</h1><p>'+e(sub)+'</p></div><div class="actions">'+actions+btn('새로고침','reload')+'</div></div>'
@@ -56,7 +85,7 @@ function heading(title,sub,actions=''){
 function navigation(){
  $('user').innerHTML='<span>'+e(user.name)+'</span>'+btn('로그아웃','logout')
  nav.hidden=false
- nav.innerHTML=tabs.map(([id,title,d],i)=>(i===4?'<small>운영</small>':i===9?'<small>관리</small>':'')+'<a href="#'+id+'" '+(id===view?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'+title+'</a>').join('')
+ nav.innerHTML=tabs.map(([id,title,d],i)=>(i===4?'<small>운영</small>':id==='accounts'?'<small>관리</small>':'')+'<a href="#'+id+'" '+(id===view?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'+title+'</a>').join('')
  nav.querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function shops(rows,mode){
@@ -69,10 +98,10 @@ function shops(rows,mode){
 function dashboard(){
  const all=data.shops,waiting=data.tasks.filter(t=>t.state==='대기')
  const focus=all.filter(s=>s.pending||s.stale||s.unresolved)
- return heading('운영 현황',date(data.now)+' 기준 · 개발 DB',go('고객 앱','/app'))+
+ return heading('운영 현황',date(data.now)+' 기준 · '+(isolated?'개발 DB':'공유 DB'),go('고객 앱','/app'))+
  metrics([['등록 매장',n(all.length)],['검토할 질문',n(sum(all,'pending'))],['대기 업무',n(waiting.length)],['연결된 매장',n(all.filter(s=>s.line?.linked&&s.line.active).length)]])+
  '<div class="split">'+card('처리할 일',table(['항목','건수',''],[['답변 학습',sum(all,'pending'),go('검토','#answers')],['전화 정책 변경',all.filter(s=>s.stale&&s.line.active).length,go('확인','#phone')],['미처리 업무',waiting.length,go('일정','#tasks')]]))+
- card('시스템 상태',table(['항목','상태'],[['고객 앱 모델',tag(data.models?'연결됨':'미연결',data.models?'good':'warn')],['전화 수신',tag(data.kat?'서명 키 설정됨':'키 없음',data.kat?'':'warn')],['최근 백업',e(data.backups[0]?.slice(0,15)||'백업 없음')]]),go('시스템 관리','#system'))+'</div>'+
+ card('시스템 상태',table(['항목','상태'],[[isolated?'모의 상담 모델':'고객 앱 모델',tag(data.models?'연결됨':'미연결',data.models?'good':'warn')],['전화 수신',tag(data.kat?'서명 키 설정됨':'키 없음',data.kat?'':'warn')],['최근 백업',e(data.backups[0]?.slice(0,15)||'백업 없음')]]),go('시스템 관리','#system'))+'</div>'+
  card('확인이 필요한 매장',focus.length?shops(focus,'shops'):empty('현재 검토할 질문이나 변경된 전화 정책이 없습니다.'),go('전체 매장','#shops'))+
  card('최근 활동',audit(data.audit.slice(0,5)),go('전체 기록','#system'))
 }
@@ -162,10 +191,10 @@ function audit(list){
  return table(['시각','담당자','작업','매장','대상'],list.map(r=>[date(r.at),e(r.actor),e(r.action),e(shop(r.uid)?.shop||'—'),e(r.detail)]))
 }
 function system(){
- return heading('시스템 관리','로컬 개발 환경 · 127.0.0.1:8030',go('정책 시스템 설정','/admin/policies#system'))+
- metrics([['고객 앱 모델',data.models?'연결됨':'미연결'],['전화 서명 키',data.kat?'설정됨':'없음'],['디스크 여유',(data.free/1073741824).toFixed(1)+' GB'],['검증된 백업',data.backups.length]])+
- card('연결 상태',table(['서비스','상태'],[['고객 앱 음성·답변',e(data.transport)],['데이터 저장소','공유 개발 MariaDB · answerly_dev'],['KAT 수신 경로','/phone/stream · /phone-dev/stream']])+note('서명 키 설정은 외부 전화 연결 여부를 의미하지 않습니다.'))+
- card('개발 데이터 백업',note('고객·관리자·매장 데이터를 data/development/backups에 보관합니다. 로그인 세션은 제외됩니다. 계정과 상담 정보가 포함되어 있으니 외부 공유에 주의하세요.')+
+ return heading('시스템 관리','관리 환경 · '+location.host,isolated?'':go('정책 시스템 설정','/admin/policies#system'))+
+ metrics([[isolated?'모의 상담 모델':'고객 앱 모델',data.models?'연결됨':'미연결'],['전화 서명 키',data.kat?'설정됨':'없음'],['디스크 여유',(data.free/1073741824).toFixed(1)+' GB'],['검증된 백업',data.backups.length]])+
+ card('연결 상태',table(['서비스','상태'],[[isolated?'모의 상담':'고객 앱 음성·답변',e(data.transport)],['데이터 저장소',isolated?'개발 MariaDB · answerly_dev':'공유 MariaDB · answerly'],['KAT 수신 경로',isolated?'사용 안 함':'/phone/stream · /phone-dev/stream']])+note('서명 키 설정은 외부 전화 연결 여부를 의미하지 않습니다.'))+
+ card(isolated?'개발 데이터 백업':'공유 데이터 백업',note('고객·관리자·매장 데이터를 data/development/backups에 보관합니다. 로그인 세션은 제외됩니다. 계정과 상담 정보가 포함되어 있으니 외부 공유에 주의하세요.')+
  (data.backups.length?table(['최근 백업 폴더','생성 시 검사','현재 상태'],data.backups.slice(0,5).map(b=>[e(b),tag('무결성 확인','good'),btn('다시 검사','verify',b)])):''),btn('백업 만들기','backup','','primary'))+
  card('관리자 활동 · 최근 100건',audit(data.audit))
 }
@@ -185,14 +214,30 @@ async function load(){
   view=tabs.some(t=>t[0]===id)?id:'home'
   uid=['shops','materials','answers','phone','tasks','reports'].includes(view)?Number(raw)||0:0
   navigation()
+  if(toolPage(raw))return
   page.innerHTML='<p role="status">불러오는 중입니다…</p>'
   const [overview,item,staff]=await Promise.all([api(base+'overview'),uid?api(base+'shops/'+uid):null,view==='accounts'?api(auth+'accounts'):null])
   if(ticket!==seq)return
   data=overview;detail=item
+  if(isolated&&['home','system'].includes(view)){
+   const status=await api('/admin/ready')
+   if(ticket!==seq)return
+   data.models=status.voice==='ready'&&status.model==='ready'
+   data.transport=data.models?'로컬 음성·답변 준비 완료':'음성 '+status.voice+' · 답변 '+status.model
+  }
   document.title=tabs.find(t=>t[0]===view)[1]+' · Answerly 관리'
   if(uid)page.innerHTML=detailView()
   else if(['shops','materials','answers','phone'].includes(view))page.innerHTML=listView()
   else page.innerHTML=({home:dashboard,tasks:()=>heading('예약·업무','개발용 일정입니다. 실제 연락이나 발송은 일어나지 않습니다.')+tasks(),reports:()=>heading('서비스 분석','체험 질문과 전화 기록을 구분해 집계합니다.')+reports(),billing,sales,accounts:()=>accounts(staff),system})[view]()
+  if(!uid)page.insertAdjacentHTML('afterbegin',toolsBar(''))
+  if(isolated){
+   page.querySelectorAll('a[href]').forEach(a=>{
+    for(const [group,items] of Object.entries(groups)){
+     const match=items.find(item=>item[2]===a.getAttribute('href'))
+     if(match)a.href='#'+group+'/'+match[0]
+    }
+   })
+  }
  }catch(err){
   if(ticket===seq)page.innerHTML=card('화면을 열 수 없습니다.',text(err.message)+go('관리 홈','#home')+btn('다시 시도','reload'))
  }

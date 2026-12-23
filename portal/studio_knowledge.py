@@ -184,7 +184,8 @@ def install(portal):
     def audit(db,uid,profile,docs):
         from portal import studio_learning as learning
         learned=learning.read(db,uid,learning.version(profile,docs))
-        return studio_gaps.audit(portal,profile,docs,studio_questions.load(db,uid),learned)
+        from portal.store_guidance import bind
+        return studio_gaps.audit(portal,bind(db,uid,profile),docs,studio_questions.load(db,uid),learned)
 
     @portal.app.post('/api/studio-guide')
     def guide(request:Request):

@@ -5,9 +5,9 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 
 if __package__:
-    from . import local_vectors as vectors, local_knowledge as kb, local_understanding as phone
+    from . import local_relevance as relevance, local_vectors as vectors, local_knowledge as kb, local_understanding as phone
 else:
-    import local_vectors as vectors, local_knowledge as kb, local_understanding as phone
+    import local_relevance as relevance, local_vectors as vectors, local_knowledge as kb, local_understanding as phone
 
 
 # A model choice must independently match a local subject. No owner content
@@ -84,10 +84,13 @@ def candidates(shop, question):
             probe=probe.replace('교육비','수강료')
         if not vectors.supported(probe,topic,answer):
             del options[topic]
-    if re.search('깜빡|분실|놓고|두고|잃어',q):
+    if re.search('깜[빡박]|분실|놓고|두고|잃어|그냥나왔',q) or not re.search('맡|보관|두려|둘수|놔두',q):
         options.pop('짐 보관',None)
     if not options and getattr(shop,'library',None):
         options.update(shop.library.candidates(question))
+        if not options:
+            options.update(relevance.weak_labels(shop.library,q))
+        options={k:a for k,a in options.items() if not relevance.mismatch(shop,question,a)}
     return options
 
 
@@ -111,7 +114,7 @@ DESCRIPTIONS = {
 
 def payload(question, labels):
     # The only outputs allowed on the wire are one of the codes or 0.
-    system='고객 질문의 주제를 고르세요. 말투나 표현이 달라도 의미가 같으면 해당 번호를 답하세요. 무관한 질문만 0입니다.'
+    system='질문 대상과 요청한 정보가 모두 일치하는 주제 번호만 고르세요. 이름만 비슷하거나 위치, 시설, 요금, 기한이 다르거나 의미가 모호하면 0을 답하세요.'
     choices='\n'.join(f'{code}. {DESCRIPTIONS.get(label,label)}' for code,label in labels.items())
     question=f'{question}\n{choices}\n0. 다른 주제\n정답 번호:'
     return dict(messages=[dict(role='system',content=system),dict(role='user',content=question)],

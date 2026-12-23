@@ -1,0 +1,31 @@
+#studio.withReadiness{grid-template-columns:minmax(0,1fr);gap:12px}
+#studio.withReadiness>.knowledge,#studio.withReadiness>.practice{display:none}
+#studio.withReadiness>#expectedPanel{background:white;border:1px solid var(--line);padding:14px;border-radius:12px}
+.readyCheck{grid-column:1/-1;display:grid;gap:10px;color:#122744;font-size:14px}
+.readyCheck small{display:block;color:#526783;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.rcTop,.rcTop>div:last-child,.rcTop label{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.rcTop{justify-content:space-between;background:#edf4ff;border:1px solid #d4e3fb;padding:12px 16px;border-radius:13px}
+.rcTop strong{font-size:18px;display:block;margin-top:3px}
+.rcTop label{gap:6px;font-size:13px}
+#studio .rcTop input{width:16px;height:16px;min-height:0;margin:0}
+.rcRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rcRows>div{background:white;border:1px solid var(--line);border-radius:13px;padding:0 14px 4px;min-width:0}
+.rcRows h3{font-size:15px;margin:0;padding:10px 0 7px}
+.rcRow{display:grid;grid-template-columns:minmax(0,1fr) 68px 86px;align-items:center;gap:6px;padding:7px 0;border-top:1px solid #e7edf5}
+.rcRow b{font-size:14px}
+.rcRow span{justify-self:center;font-size:12px;font-weight:650;background:#f0f4fa;color:#4d637e;border-radius:7px;padding:3px 7px}
+.rcRow [data-state=ok]{background:#dcf7ef;color:#066453}
+.rcRow :is([data-state=fix],[data-state=manual]){color:#994405;background:#fff0dc}
+#studio .rcRow button{min-height:32px;font-size:12px;padding:5px 4px;border-radius:8px}
+#studio .rcRows details{padding:6px;font-size:13px;color:#894106;overflow-wrap:anywhere}
+@media(max-width:880px){
+ .rcRows{grid-template-columns:minmax(0,1fr);gap:8px}
+ .rcTop{padding:10px}
+ .rcTop>div:last-child{justify-content:space-between;width:100%}
+ .rcTop button{font-size:13px;padding:7px 10px}
+ .rcRows>div{padding-inline:10px}
+ .rcRow{grid-template-columns:minmax(0,1fr) 62px 72px;gap:3px}
+ .rcRow span{font-size:11px;padding-inline:4px}
+ .rcRow b{font-size:13px}
+ #studio .rcRow button{min-height:36px}
+}

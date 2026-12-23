@@ -1,9 +1,7 @@
-"""Loopback portal with shared Answerly MariaDB data and remote speech."""
+"""Loopback portal with isolated development MariaDB data and remote speech."""
 import base64
-import http.client
 import json
 import os
-import re
 from pathlib import Path
 import sys
 import threading
@@ -14,22 +12,30 @@ sys.path[:0] = [str(root), str(root / 'scripts'), str(root / '.home')]
 for name in list(os.environ):
     if name.startswith(('CG_', 'OPENAI_', 'NAVER_', 'ANTHROPIC_', 'SOLAPI_', 'SMTP_', 'AWS_', 'LLAMA_')):
         os.environ.pop(name)
+os.environ['ANSWERLY_DEV_VOICE']='1'
 from fastapi import HTTPException
-from starlette.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, PlainTextResponse, JSONResponse, Response
-from portal import answerly_portal as p
 from shared import sqlstore
 import dev_maria
+# Fail closed even for modules imported before the app starts.
+dev_maria.enable()
+from portal import answerly_portal as p
 from admin import policy_center
 from model_link import link, api as model_api
-from dev_booking_sqlite import prepare_contacts
+from cryptography.fernet import Fernet
 from local_service import local_service, configure_phone
 import local_vectors
 from local_speech import spoken as spoken_korean
 import dev_desk
-from shared_portal import upstream, headers
+import local_shop
+import dev_outbound
+from dev_gateway import unified
 
-marker = 'Answerly local development | MariaDB answerly | remote speech'
+headers = {'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
+           'Referrer-Policy':'no-referrer',
+           'Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'"}
+
+marker = 'Answerly local development | MariaDB answerly_dev | remote speech'
 stop = root/'.home/stop.flag'
 
 
@@ -39,45 +45,39 @@ p.ADMIN = policy_center.DB = directory / 'policy_center.sqlite'
 
 
 def prepare():
-    if p.HOST or not sqlstore.local_binding or any(not sqlstore.target(path)
-            for path in (p.DB,p.ADMIN,policy_center.DB)):
-        raise RuntimeError('Development MariaDB required')
-    with p.database() as db:
-        if not sqlstore.has(db,'businesses'):
-            raise RuntimeError('Answerly schema missing')
-        db.executescript(p.SCHEMA + p.lead_alerts.SCHEMA)
-        key_path = root / '.home' / 'booking-sqlite.key'
-        if isinstance(db, sqlstore.Maria) and db.cfg['database'] == 'answerly' and not key_path.is_file():
-            raise RuntimeError('Shared booking key required')
-        prepare_contacts(db, key_path)
-        p.studio_history.migrate(db)
-        p.lead_alerts.lead_receipts.migrate(db)
+    # Never bootstrap, migrate, or clean a DB from this launcher.
+    cfg = dev_maria.config()
+    if p.HOST or cfg['database'] != 'answerly_dev' or any(
+            sqlstore.target(path) != dict(cfg,prefix=prefix)
+            for path,prefix in [(p.DB,'portal_'),(p.ADMIN,'admin_'),(policy_center.DB,'admin_')]):
+        raise RuntimeError('Expected the dedicated development database')
+    import pymysql
+    with pymysql.connect(**cfg,connect_timeout=4) as db:
+        with db.cursor() as cur:
+            cur.execute('START TRANSACTION READ ONLY')
+            cur.execute('SELECT DATABASE(),SUBSTRING_INDEX(CURRENT_USER(),"@",1),@@hostname')
+            if cur.fetchone()!=('answerly_dev','answerly_dev','25662051cc49'):
+                raise RuntimeError('Unexpected database identity')
+            for table in ('portal_businesses','portal_shop_data','portal_store_contacts','admin_accounts'):
+                cur.execute(f'SELECT 1 FROM {table} LIMIT 0')
+        db.rollback()
+    key = (root/'.home/dev-booking.key').read_bytes()
+    Fernet(key)
+    os.environ['ANSWERLY_BOOKING_KEY'] = key.decode('ascii')
+    os.environ['ANSWERLY_BOOKING_RETENTION_DAYS'] = '30'
 
 
 def remote(path, payload):
     # No browser headers, session identifiers or user documents cross this boundary.
     if path not in ('/api/listen','/api/speak') or payload.get('personal') is not False:
         raise RuntimeError('Invalid speech request')
-    if dev_maria.PRIVATE:
-        try:
-            op='listen' if path=='/api/listen' else 'demo'
-            return json.loads(link.call(dict(op=op,**payload)))
-        except model_api.InvalidSpeech as exc:
-            raise HTTPException(422,'음성이나 질문을 다시 확인해 주세요.') from exc
-        except (RuntimeError,ValueError) as exc:
-            raise HTTPException(503,'개발 음성 모델 연결을 확인해 주세요.') from exc
     try:
-        code, mime, raw, _ = upstream(path, 'POST', json.dumps(payload).encode(), '')
-        if code == 422:
-            raise HTTPException(422, '음성이나 질문을 다시 확인해 주세요.')
-        if code != 200 or 'application/json' not in mime:
-            raise ValueError('Speech service unavailable')
-        result = json.loads(raw)
-        if not isinstance(result, dict):
-            raise ValueError()
-        return result
-    except (OSError, ValueError, http.client.HTTPException) as exc:
-        raise HTTPException(503, '서버 음성 서비스에 연결할 수 없습니다. 채팅으로 입력해 주세요.') from exc
+        op='listen' if path=='/api/listen' else 'demo'
+        return json.loads(link.call(dict(op=op,**payload)))
+    except model_api.InvalidSpeech as exc:
+        raise HTTPException(422,'음성이나 질문을 다시 확인해 주세요.') from exc
+    except (RuntimeError,ValueError) as exc:
+        raise HTTPException(503,'개발 음성 모델 연결을 확인해 주세요.') from exc
 
 
 def agreement(a,b,sector):
@@ -204,8 +204,11 @@ p.speech = ServerSpeech()
 p.recognize = recognize
 p.semantic_search.encoder = lambda: None
 p.LOCAL_BOOKING_TEST = True
-p.COOKIE = 'answerly_sqlite_dev_8030'
+p.COOKIE = 'answerly_dev_8030'
 p.MONTHLY_OFFLINE = True
+dev_desk.install(p,link)
+dev_outbound.install(p)
+local_shop.install(p, directory)
 
 
 @p.app.middleware('http')
@@ -217,26 +220,6 @@ async def development(request, call_next):
         return JSONResponse(dict(connected=link.ready(),state=link.state,transport=link.state if link.state in ('private','https') else 'ssh' if link.ready() else None),headers=headers)
     if path == '/__home':
         return PlainTextResponse(marker,headers=headers)
-    # Only relay these exact routes. The server resolves the account from the
-    # shared session, never from a browser-supplied shop identifier.
-    if path in ('/api/shop','/api/shop-listen','/api/dev-style','/api/dev-improve',
-                '/api/dev-tasks','/api/dev-outbound'):
-        h = request.headers
-        if (request.method != 'POST' or h.get('origin') != 'http://127.0.0.1:8030'
-                or h.get('x-answerly') != '1' or h.get('content-type','').split(';')[0] != 'application/json'):
-            return JSONResponse({'detail':'같은 사이트에서 다시 시도해 주세요.'},403)
-        if not re.fullmatch(r'[0-9]{1,6}',h.get('content-length','')) or int(h['content-length']) > 560000 or 'transfer-encoding' in h:
-            return JSONResponse({'detail':'요청이 너무 큽니다.'},413)
-        token = request.cookies.get(p.COOKIE,'')
-        if not re.fullmatch(r'[A-Za-z0-9_-]{43}',token):
-            return JSONResponse({'detail':'로그인해 주세요.'},401)
-        try:
-            status, mime, body, _ = await run_in_threadpool(upstream, path, 'POST', await request.body(), token)
-        except (OSError,ValueError,http.client.HTTPException):
-            return JSONResponse({'detail':'매장 서버에 연결하지 못했습니다.'},502)
-        if mime.split(';')[0] not in ('application/json','application/x-ndjson'):
-            return JSONResponse({'detail':'매장 서버의 응답을 확인해 주세요.'},502)
-        return Response(body,status,media_type=mime,headers=headers)
     if path in ('/portal', '/app') and request.method == 'GET':
         html = (p.WEB/'index.html').read_text('utf8')
         voice = 'on' if link.ready() else 'off'
@@ -254,7 +237,7 @@ async def development(request, call_next):
     return await call_next(request)
 
 
-app = local_service(p, root)
+app = unified(local_service(p, root))
 
 
 def run():
@@ -262,7 +245,7 @@ def run():
     dev_maria.ensure_server()
     dev_maria.enable()
     prepare()
-    if '--prepare' in sys.argv:
+    if '--check-db' in sys.argv or '--prepare' in sys.argv:
         print('Development MariaDB ready')
         sys.exit(0)
     configure_phone(root)
@@ -283,21 +266,11 @@ def run():
         server.should_exit=True
     stop.unlink(missing_ok=True)
     threading.Thread(target=watch,daemon=True).start()
-    # The models are the server's too. With the signed key they answer over HTTPS; without it,
-    # ask for the SSH connection now rather than waiting for Answerly-Models.cmd.
-    if not (root/'.home/model-api.key').is_file() and (root/'.home/answerly_known_hosts').is_file():
-        (root/'.home/models-connect.flag').touch()
     threading.Thread(target=link.watch,daemon=True).start()
     threading.Thread(target=local_vectors.encoder,daemon=True).start()
-    from portal.store_notifications import worker as message_worker
-    stop_messages=threading.Event()
-    messages=threading.Thread(target=message_worker,args=(p,stop_messages),daemon=True)
-    messages.start()
-    try:
-        server.run()
-    finally:
-        stop_messages.set()
-        messages.join(timeout=3)
+    # No outbound notification worker in development.
+    server.run()
+
 
 if __name__ == '__main__':
     run()
