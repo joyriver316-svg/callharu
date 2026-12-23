@@ -167,7 +167,6 @@ function landing(){
   audio.pause();audio.hidden=true;audio.removeAttribute('src');audio.load()
   $('listen').hidden=false
   $('listen').innerHTML=svg('play')+' 답변 듣기'
-  if('speechSynthesis' in window)speechSynthesis.cancel()
  }
  function choose(k){
   selected=k
@@ -175,36 +174,28 @@ function landing(){
   const [name,rows]=config.examples[k]
   $('store').textContent=name+'에 걸려온 전화'
   $('chips').replaceChildren()
-  rows.forEach(([,q,a],i)=>{
+  rows.forEach(([,q,a,clip],i)=>{
    const btn=document.createElement('button')
    btn.textContent=q
    btn.onclick=()=>{
     stopAudio()
     for(const chip of $('chips').children)chip.setAttribute('aria-pressed',chip===btn)
     $('output').textContent=a
-    src='/audio/'+sectors.indexOf(k)+'/'+i
+    src=clip||'/audio/'+sectors.indexOf(k)+'/'+i
    }
    $('chips').append(btn)
   })
   $('chips').firstChild.click()
  }
  $('listen').onclick=async()=>{
-  if(window.speechSynthesis?.speaking){stopAudio();return}
   const current=src
   try{
-   if(location.protocol==='file:')throw Error()
    audio.src=current
    await audio.play()
    if(current===src){audio.hidden=false;$('listen').hidden=true}
   }catch(err){
    if(current!==src||err.name==='AbortError')return
-   if(!window.speechSynthesis)return toast('지금은 글로만 답변을 확인할 수 있어요.')
-   const speech=new SpeechSynthesisUtterance($('output').textContent)
-   speech.lang='ko-KR'
-   speech.onend=()=>{$('listen').textContent='답변 다시 듣기'}
-   speech.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))toast('기기에서 한국어 음성을 재생할 수 없어요.');$('listen').textContent='답변 듣기'}
-   $('listen').textContent='기기 음성 재생 중 · 정지'
-   speechSynthesis.speak(speech)
+   toast('하루의 음성을 불러오지 못했어요. 잠시 후 다시 눌러 주세요.')
   }
  }
  document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>choose(b.dataset.kind))

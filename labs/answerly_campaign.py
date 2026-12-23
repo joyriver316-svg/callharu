@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 from portal import answerly_portal as portal
 from portal import lead_alerts
+from labs.haru_preview import with_voice, CLIPS
 
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None,redirect_slashes=False)
 portal.lead_appointments.public(portal,app)
@@ -61,13 +62,20 @@ async def guard(request:Request,call_next):
 def options(request:Request):
     with portal.database() as db:
         channels=lead_alerts.lead_receipts.channels(db)
-    return dict(site=request.state.site,receipts=channels,examples=portal.EXAMPLES,volumes=portal.VOLUME,needs=portal.NEEDS)
+    return dict(site=request.state.site,receipts=channels,examples=with_voice(portal.EXAMPLES),volumes=portal.VOLUME,needs=portal.NEEDS)
 
 
 @app.post('/api/apply')
 def apply(data:dict):
     if data.get('website'):return {'ok':True}
     return portal.apply(data)
+
+
+@app.get('/haru-audio/{filename}')
+def haru_audio(filename:str):
+    if filename not in CLIPS:
+        raise HTTPException(404)
+    return FileResponse(ROOT/'campaign'/'audio'/filename,media_type='audio/mpeg')
 
 
 @app.get('/audio/{group}/{position}')
