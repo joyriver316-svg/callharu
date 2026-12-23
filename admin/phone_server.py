@@ -67,6 +67,8 @@ def customer_portal():
     """The customer portal on the same address: /portal, /app, /leads and /api. Whatever the
     management pages above do not answer goes to it, with its own request checks."""
     from portal import answerly_portal as portal
+    from portal import shop_service
+    shop_service.install(portal)
     running = portal.lifespan(portal.app)   # a mounted application is not started for us
 
     async def start():

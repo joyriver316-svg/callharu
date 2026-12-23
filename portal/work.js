@@ -93,14 +93,7 @@ const ownerRoutes=new Map([
 if(typeof devDesk!=='undefined'){
  const [quality,style,tasks,outbound,models]=devDesk.pages
  ownerMenus[1][2].splice(1,0,outbound)
- if(document.documentElement.dataset.storeBooking==='local'){
-  ownerMenus[2][2].splice(1,0,tasks)
- }else{
-  ownerMenus[2][2]=ownerMenus[2][2].filter(name=>name!=='매장 예약')
-  ownerRoutes.delete('bookings')
-  ownerMenus[2][1]=tasks
-  ownerMenus[2][2].unshift(tasks)
- }
+ ownerMenus[2][2].splice(1,0,tasks)
  ownerMenus[3][2].splice(1,0,quality)
  ownerMenus[4][2].splice(1,0,style)
  ownerMenus[4][2].splice(-1,0,models)

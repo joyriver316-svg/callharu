@@ -10,7 +10,7 @@ def local(path):
     with opener.open('http://127.0.0.1:8030/'+path,timeout=5) as r:
         return r.read()
 assert local('__home')==b'Answerly local development | MariaDB answerly | remote speech'
-assert '개발 DB'.encode() in local('app')
+assert 'data-store-booking="local"'.encode() in local('app')
 print('8030 development OK',local('__models'))
 def check_audio(encoded):
     raw=base64.b64decode(encoded,validate=True)

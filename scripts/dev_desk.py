@@ -1,4 +1,4 @@
-"""Account-scoped tools installed only by the loopback development portal."""
+"""Account-scoped consultation settings and simulated tasks."""
 import json
 import re
 from datetime import datetime, timedelta, timezone
@@ -96,7 +96,8 @@ def install(p, link):
         if not link.ready():
             raise HTTPException(503,'음성 서버가 연결되지 않았습니다.')
         text=settings['greeting'] or '안녕하세요. '+profile['shop']+'입니다. 무엇을 도와드릴까요?'
-        return dict(audio=p.speech.audio(text,voice,speed))
+        with p.engine():
+            return dict(audio=p.speech.audio(text,voice,speed))
 
     @p.app.post('/api/dev-tasks')
     def tasks(request: Request, data: dict):

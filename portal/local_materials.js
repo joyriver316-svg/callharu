@@ -31,9 +31,9 @@ async function localMaterials(body,tab,imported,documentId){
  body.dirty=()=>dirty
  body.saving=()=>busy
  body.textContent='상담 자료를 불러오는 중입니다.'
- const call=(action,data={})=>api('local-shop',{action,account:state.account,revision:state.revision,...data})
+ const call=(action,data={})=>api('shop',{action,account:state.account,revision:state.revision,...data})
  try{
-  state=await api('local-shop',{action:'load'})
+  state=await api('shop',{action:'load'})
   items=(await call('materials')).materials
  }catch(e){body.textContent=e.message;return}
  if(!body.isConnected)return

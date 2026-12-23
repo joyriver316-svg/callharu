@@ -3,6 +3,7 @@ import base64
 import http.client
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import threading
@@ -14,19 +15,18 @@ for name in list(os.environ):
     if name.startswith(('CG_', 'OPENAI_', 'NAVER_', 'ANTHROPIC_', 'SOLAPI_', 'SMTP_', 'AWS_', 'LLAMA_')):
         os.environ.pop(name)
 from fastapi import HTTPException
+from starlette.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, PlainTextResponse, JSONResponse, Response
 from portal import answerly_portal as p
 from shared import sqlstore
 import dev_maria
 from admin import policy_center
 from model_link import link, api as model_api
-import local_shop
 from dev_booking_sqlite import prepare_contacts
 from local_service import local_service, configure_phone
 import local_vectors
 from local_speech import spoken as spoken_korean
 import dev_desk
-import dev_outbound
 from shared_portal import upstream, headers
 
 marker = 'Answerly local development | MariaDB answerly | remote speech'
@@ -43,7 +43,7 @@ def prepare():
             for path in (p.DB,p.ADMIN,policy_center.DB)):
         raise RuntimeError('Development MariaDB required')
     with p.database() as db:
-        if not sqlstore.has(db,'businesses') or not sqlstore.has(db,'shop_data'):
+        if not sqlstore.has(db,'businesses'):
             raise RuntimeError('Answerly schema missing')
         db.executescript(p.SCHEMA + p.lead_alerts.SCHEMA)
         key_path = root / '.home' / 'booking-sqlite.key'
@@ -206,32 +206,42 @@ p.semantic_search.encoder = lambda: None
 p.LOCAL_BOOKING_TEST = True
 p.COOKIE = 'answerly_sqlite_dev_8030'
 p.MONTHLY_OFFLINE = True
-dev_desk.install(p,link)
-dev_outbound.install(p)
-local_shop.install(p, directory)
 
 
 @p.app.middleware('http')
 async def development(request, call_next):
     path = request.url.path
     if request.headers.get('x-answerly-mode') == 'shared':
-        return JSONResponse({'detail':'개발 DB 화면으로 전환했습니다. 새로고침하세요.'},409)
+        return JSONResponse({'detail':'매장 화면이 변경되었습니다. 새로고침하세요.'},409)
     if path == '/__models':
         return JSONResponse(dict(connected=link.ready(),state=link.state,transport=link.state if link.state in ('private','https') else 'ssh' if link.ready() else None),headers=headers)
     if path == '/__home':
         return PlainTextResponse(marker,headers=headers)
+    # Only relay these exact routes. The server resolves the account from the
+    # shared session, never from a browser-supplied shop identifier.
+    if path in ('/api/shop','/api/shop-listen','/api/dev-style','/api/dev-improve',
+                '/api/dev-tasks','/api/dev-outbound'):
+        h = request.headers
+        if (request.method != 'POST' or h.get('origin') != 'http://127.0.0.1:8030'
+                or h.get('x-answerly') != '1' or h.get('content-type','').split(';')[0] != 'application/json'):
+            return JSONResponse({'detail':'같은 사이트에서 다시 시도해 주세요.'},403)
+        if not re.fullmatch(r'[0-9]{1,6}',h.get('content-length','')) or int(h['content-length']) > 560000 or 'transfer-encoding' in h:
+            return JSONResponse({'detail':'요청이 너무 큽니다.'},413)
+        token = request.cookies.get(p.COOKIE,'')
+        if not re.fullmatch(r'[A-Za-z0-9_-]{43}',token):
+            return JSONResponse({'detail':'로그인해 주세요.'},401)
+        try:
+            status, mime, body, _ = await run_in_threadpool(upstream, path, 'POST', await request.body(), token)
+        except (OSError,ValueError,http.client.HTTPException):
+            return JSONResponse({'detail':'매장 서버에 연결하지 못했습니다.'},502)
+        if mime.split(';')[0] not in ('application/json','application/x-ndjson'):
+            return JSONResponse({'detail':'매장 서버의 응답을 확인해 주세요.'},502)
+        return Response(body,status,media_type=mime,headers=headers)
     if path in ('/portal', '/app') and request.method == 'GET':
-        html = (p.WEB/'index.html').read_text('utf8').replace('<title>','<title>[개발 DB] ')
-        html=html.replace('<script src="/portal/work.js"', '<link rel="stylesheet" href="/portal/local_shop.css"><script defer src="/portal/local_shop.js"></script><script defer src="/portal/local_materials.js"></script><link rel="stylesheet" href="/portal/dev_desk.css"><link rel="stylesheet" href="/portal/dev_outbound.css"><script defer src="/portal/dev_outbound.js"></script><script defer src="/portal/dev_desk.js"></script><script src="/portal/work.js"')
-        html = html.replace('</svg>Answerly','</svg>Answerly · 개발 DB')
-        ready = link.ready()
-        html = html.replace('<html lang="ko">','<html lang="ko" data-store-booking="local" data-voice="'+('on' if ready else 'off')+'">')
-        mode = '서버 모델 연결됨' if ready else '채팅 가능 · 음성 답변 미연결'
-        html = html.replace('</header>','</header><details id="ownerDevNote"><summary>개발용 · '+mode+'</summary><p>계정과 작업은 공유 개발 MariaDB에 저장합니다. 마이크 입력은 서버로 전송됩니다. 모의 발신과 예약 연습에는 실제 전화나 문자가 발송되지 않습니다.</p></details>')
+        html = (p.WEB/'index.html').read_text('utf8')
+        voice = 'on' if link.ready() else 'off'
+        html = html.replace('<html lang="ko">',f'<html lang="ko" data-store-booking="local" data-voice="{voice}">')
         return HTMLResponse(html,headers=headers)
-    if path in ('/portal/local_materials.js','/portal/local_shop.js','/portal/local_shop.css','/portal/dev_desk.js','/portal/dev_desk.css','/portal/dev_outbound.js','/portal/dev_outbound.css'):
-        content=(p.WEB/path.split('/')[-1]).read_text('utf-8-sig')
-        return Response(content,media_type='text/css' if path.endswith('.css') else 'text/javascript',headers=headers)
     if path == '/portal/studio.js' and not link.ready():
         js = (p.WEB/'studio.js').read_text('utf8')
         js = js.replace('마이크로 질문하면 음성으로 답합니다.', '마이크로 질문하면 서버에서 인식하고 텍스트로 답합니다.')

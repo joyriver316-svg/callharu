@@ -8,6 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def run():
     from verify_dev_maria import database,dev
     import uvicorn,dev_maria
+    from portal import shop_service
     from unittest.mock import patch
     p=dev.p
     def block(*args): raise AssertionError('External service called')
@@ -22,14 +23,17 @@ def run():
             p.lead_alerts.lead_receipts.migrate(db)
             db.execute("""INSERT INTO store_bookings(id,uid,source,mode,status,start_at,version,created_at,updated_at)
                  VALUES(1,1,'demo','test','confirmed',?,3,1,1),(2,2,'demo','test','confirmed',?,1,1,1)""",(p.now()+86400,p.now()+86400))
+        shop_service.install(p)
         dev.upstream=block
         sock.bind(('127.0.0.1',0))
         url='http://127.0.0.1:'+str(sock.getsockname()[1])
+        # Exercise the server without the desktop forwarding middleware.
+        p.app.user_middleware = [m for m in p.app.user_middleware if m.kwargs.get('dispatch') is not dev.development]
         async def app(scope,receive,send):
             scope['headers']=[(k,v.replace(url[7:].encode(),b'127.0.0.1:8030') if k in (b'host',b'origin') else v) for k,v in scope['headers']]
-            await dev.app(scope,receive,send)
+            await p.app(scope,receive,send)
         service=uvicorn.Server(uvicorn.Config(app,lifespan='off',log_level='error'))
-        with patch.object(p.speech,'_complete',return_value='B'), patch.object(p.speech,'audio',return_value='YWJj'), patch.object(dev.dev_outbound,'listen',return_value={'text':'네'}):
+        with patch.object(p.speech,'_complete',return_value='B'), patch.object(p.speech,'audio',return_value='YWJj'), patch.object(shop_service.dev_outbound,'listen',return_value={'text':'네'}):
             thread=threading.Thread(target=service.run,kwargs={'sockets':[sock]},daemon=True)
             thread.start()
             try:

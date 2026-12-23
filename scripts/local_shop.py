@@ -1,16 +1,13 @@
-"""PC-only setup and previews. Never use the production profile or trial writers."""
+"""Authenticated shop operations shared by the server and standalone benchmark fixtures."""
 import threading
 import time
 import base64
-import local_experience
-import local_voice
-import local_materials
-import model_link
-import local_asr,local_candidates
-import local_learning
-import local_dialogue
-import local_graph
-import local_semantic
+if __package__:
+    from . import (local_experience, local_voice, local_materials, local_asr, local_candidates,
+                   local_learning, local_dialogue, local_graph, local_semantic, local_stream)
+else:
+    import local_experience, local_voice, local_materials, local_asr, local_candidates
+    import local_learning, local_dialogue, local_graph, local_semantic, local_stream
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
@@ -18,7 +15,7 @@ lock = threading.Lock()
 
 
 def install(p, home):
-    audio_cache = local_experience.AudioCache()
+    import model_link
     router = local_semantic.Router(model_link.link)
 
     def synthesize(text,voice):
@@ -46,10 +43,18 @@ def install(p, home):
 
     bank=local_voice.VoiceBank(home,prepare_audio)
 
-    import local_stream
+    install_routes(p, lambda uid: local_learning.get(home/f'shop-{int(uid)}.json'),
+                   router, synthesize, home, bank)
+
+
+def install_routes(p, get_shop, router, synthesize, home=None, bank=None):
+    # The server uses database snapshots and on-demand audio. File caches and
+    # graph introspection are only available to offline benchmark fixtures.
+    server = home is None
+    audio_cache = local_experience.AudioCache()
     streams=local_stream.Streams()
 
-    @p.app.post('/api/local-listen')
+    @p.app.post('/api/shop-listen' if server else '/api/local-listen')
     def listen(request: Request,data: dict):
         import re
         if request.headers.get('x-answerly')!='1':
@@ -57,10 +62,12 @@ def install(p, home):
         with p.database() as db:
             uid,profile=p.current(db,request)
         with lock:
-            store=local_learning.get(home/f'shop-{int(uid)}.json')
+            store=get_shop(uid)
             saved=store.data
-            if data.get('account')!=uid or data.get('revision')!=saved.get('revision'):
+            if type(data.get('account')) is not int or data.get('account')!=uid or data.get('revision')!=saved.get('revision'):
                 raise HTTPException(409,'가게 정보를 다시 확인해 주세요.')
+            if not saved:
+                raise HTTPException(409, '가게 정보를 먼저 저장해 주세요.')
             sector=saved['values']['sector']
             key=(uid,p.digest(request.cookies.get(p.COOKIE,'')),store.generation,data.get('stream'))
         n=data.get('seq')
@@ -73,38 +80,39 @@ def install(p, home):
         except (ValueError,RuntimeError,ImportError,OSError) as err:
             raise HTTPException(422,'전체 녹음으로 다시 확인합니다.') from err
 
-    @p.app.post('/api/local-shop')
+    @p.app.post('/api/shop' if server else '/api/local-shop')
     def shop(request: Request, data: dict):
         if request.headers.get('x-answerly') != '1':
             raise HTTPException(403)
         with p.database() as db:
             uid, profile = p.current(db, request)
-        path = home / f'shop-{int(uid)}.json'
         action = p.field(data, 'action', 12, choices=('materials','publish','remove','sample','preview','load', 'warm', 'wait', 'graph', 'save', 'ask', 'voice', 'report', 'learn', 'review', 'ignore', 'undo'))
         with lock:
-            store = local_learning.get(path)
+            if server and action in ('graph','warm','wait'):
+                raise HTTPException(404)
+            store = get_shop(uid)
             saved = store.data
             revision = saved.get('revision', 0)
-            local_graph.sync(store)
+            if not server: local_graph.sync(store)
             def phone_status():
                 check=getattr(p,'local_line_status',None)
                 return check(p,uid,profile,store.data) if check else '미연결'
             if action == 'load':
-                if saved:
+                if bank and saved:
                     bank.prepare(uid,store)
                 return JSONResponse(dict(values=saved.get('values'), revision=revision, account=uid, phoneStatus=phone_status(),
                                          library=local_materials.config(saved.get('values',{}).get('sector') or profile.get('sector')),
                                          rules=saved.get('rules', []),
                                          pending=sum(x['state']=='pending' for x in saved.get('inbox', []))),
                                     headers={'Cache-Control': 'no-store'})
-            if data.get('account') != uid or data.get('revision') != revision:
+            if type(data.get('account')) is not int or data.get('account') != uid or data.get('revision') != revision:
                 raise HTTPException(409, '계정이나 저장 내용이 바뀌었습니다. 새로고침해 주세요.')
             if action == 'materials':
                 return dict(materials=saved.get('materials', []))
             if action in ('publish','remove'):
                 result=local_materials.update(store,data)
-                local_graph.sync(store)
-                if uid in bank.plans:
+                if not server: local_graph.sync(store)
+                if bank and uid in bank.plans:
                     bank.prepare(uid,store)
                 return result
             if action == 'sample':
@@ -132,6 +140,8 @@ def install(p, home):
                     p.field(values, key, 300, optional=True)
                 p.field(values, 'shop', 60)
                 p.sector(values)
+                if server:
+                    p.field(values, 'voice', 2, choices=('F1','F2','M1'))
                 p.field(values, 'first', 120)
                 p.field(values, 'last', 120)
                 rows = data.get('rules')
@@ -140,8 +150,8 @@ def install(p, home):
                 rules = [[p.field(r, 'topic', 40), p.field(r, 'answer', 350),
                           p.field(r, 'question', 100)] for r in rows]
                 store.save(values, rules, revision+1)
-                local_graph.sync(store)
-                bank.prepare(uid,store)
+                if not server: local_graph.sync(store)
+                if bank: bank.prepare(uid,store)
                 return dict(revision=revision+1,phoneStatus=phone_status())
 
             if action == 'report':
@@ -160,7 +170,7 @@ def install(p, home):
                             value = resolve()
                         finally:
                             lock.acquire()
-                        if local_learning.get(path) is not store or store.generation != scope[-1]:
+                        if get_shop(uid) is not store or store.generation != scope[-1]:
                             raise HTTPException(409, '가게 정보가 바뀌었습니다. 다시 질문해 주세요.')
                         return value
                     question=p.field(data,'question',160)
@@ -176,14 +186,19 @@ def install(p, home):
                         if clarify and (data.get('uncertain') is True or not data.get('context') or '요일' in clarify):
                             return dict(topic='질문 확인',source='음성 재확인',answer=clarify,recognized=question,
                                         review=False,context=data.get('context',''),clarify=True)
+                    if not isinstance(data.get('context',''),str):
+                        raise HTTPException(422)
                     result=local_dialogue.ask(store,question,scope,data.get('context',''),router=router,wait=wait)
+                    if server and not result.get('review') and not result.get('clarify'):
+                        from .dev_desk import style_reply
+                        result = dict(result, answer=style_reply(result['answer'],profile.get('devStyle',{})))
                     store.remember_reply(question,result)
                     if data.get('spoken') is True:
                         result['recognized']=question
-                        bank.observe(uid,store,result)
+                        if bank: bank.observe(uid,store,result)
                     return result
                 result = store.edit(data)
-                local_graph.sync(store)
+                if not server: local_graph.sync(store)
                 return result
 
         if action == 'voice':
@@ -200,11 +215,15 @@ def install(p, home):
                             break
                         yield json.dumps(dict(index=index,audio=clip['audio']))+'\n'
                 return StreamingResponse(packets(),media_type='application/x-ndjson',headers={'Cache-Control':'no-store'})
-            key=(uid,revision,store.generation,voice,text)
+            key=(uid,revision,store.generation,voice,profile.get("speed"),text)
             audio=audio_cache.get(key)
             if audio:
                 return dict(audio=audio,cached=True)
 
+            if server:
+                audio=synthesize(text,voice,profile['speed'])
+                audio_cache.put(key,audio)
+                return dict(audio=audio,cached=False)
             audio=bank.read(uid,voice,text)
             if audio:
                 audio_cache.put(key,audio)

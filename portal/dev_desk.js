@@ -1,9 +1,9 @@
 'use strict'
-// Loaded only in the loopback portal.
+// Owner tools and simulated tasks.
 const devDesk=(()=>{
  const pages=['답변 개선','말투·목소리','모의 업무',...outboundLab.labels]
  const nav=(index,label=pages[index])=>`<button data-view="${pages[index]}">${esc(label)} →</button>`
- const intro=(n,heading,copy)=>`<section class="ddIntro"><div><span>개발 전용 · ${pages[n]}</span><h2>${heading}</h2><p>${copy}</p></div><button data-view="상담 테스트">상담 테스트 →</button></section>`
+ const intro=(n,heading,copy)=>`<section class="ddIntro"><div><span>${pages[n]}</span><h2>${heading}</h2><p>${copy}</p></div><button data-view="상담 테스트">상담 테스트 →</button></section>`
  const empty=(s)=>`<div class="ddEmpty">${s}</div>`
  function overview(body,p,step){
   const pending=me.rows.filter(r=>r.review&&!r.done).length
@@ -32,7 +32,7 @@ const devDesk=(()=>{
  }
  function shortcuts(){
   const n=me.rows.filter(r=>r.review&&!r.done).length
-  return `<nav class="ddLinks" aria-label="개발 도구">${nav(0,n?'답변 개선 · '+n+'건':'답변 개선')}${nav(1)}${nav(2,'예약·업무 연습')}${nav(3)}${nav(4)}</nav>`
+  return `<nav class="ddLinks" aria-label="상담 도구">${nav(0,n?'답변 개선 · '+n+'건':'답변 개선')}${nav(1)}${nav(2,'예약·업무 연습')}${nav(3)}${nav(4)}</nav>`
  }
  const hasContact=s=>/\d{7,}|@/.test(s.replace(/[\s.-]/g,''))
  function quality(body,focus){
@@ -118,7 +118,7 @@ const devDesk=(()=>{
   const tones={'기본':'','친절':'문의해 주셔서 감사합니다. ','정중':'문의하신 내용에 대해 안내드리겠습니다. ','간결':''}
   const greeting='안녕하세요. '+p.shop+'입니다. 무엇을 도와드릴까요?'
   const options=[['기본','서버 연결 시 자동 안내'],['친절','감사 인사로 시작'],['정중','격식 있는 안내'],['간결','규정 원문만 전달']]
-  body.innerHTML=`<div class="dd">${intro(1,'우리 매장에 어울리는 말투','첫인사와 말투는 개발 상담 테스트에 적용됩니다. 목소리와 속도는 기존 상담 규정 화면과 공유합니다.')}
+  body.innerHTML=`<div class="dd">${intro(1,'우리 매장에 어울리는 말투','첫인사와 말투는 상담 테스트에 적용됩니다. 목소리와 속도는 기존 상담 규정 화면과 공유합니다.')}
   <div class="ddGrid"><form id="ddStyle" class="ddCard">
    <h3>상담 스타일</h3><div class="ddTones">${options.map(([v,h])=>`<label><input type="radio" name="tone" value="${v}" ${v===(settings.tone||'기본')?'checked':''}><b>${v}</b><small>${h}</small></label>`).join('')}</div>
    <label>첫인사<textarea name="greeting" rows="3" maxlength="120" placeholder="${esc(greeting)}">${esc(settings.greeting||'')}</textarea></label>
@@ -148,10 +148,8 @@ const devDesk=(()=>{
    field.value=greeting;update();field.focus()
   }
   f.oninput=update;update()
-  fetch('/__models').then(r=>r.json()).then(r=>{
-   listen.disabled=!r.connected
-   msg.textContent=r.connected?'듣기를 누르면 첫인사만 서버로 보냅니다.':'서버 모델 미연결 · 지금은 글로만 미리 볼 수 있어요.'
-  }).catch(()=>msg.textContent='음성 서버 상태를 확인하지 못했습니다.')
+  listen.disabled=false
+  msg.textContent='듣기를 누르면 첫인사만 서버로 보냅니다.'
   listen.onclick=async()=>{
    listen.disabled=true
    try{const r=await api('dev-style',{...data(),action:'listen'});if(body.isConnected){cleanup();player=new Audio('data:audio/wav;base64,'+r.audio);await player.play()}}
@@ -172,7 +170,7 @@ const devDesk=(()=>{
  async function tasks(body,target){
   let filter='진행 중',busy=false,items=[],today=''
   const kinds=['예약','다시 전화','직원 확인']
-  body.innerHTML=`<div class="dd">${intro(2,'예약과 후속 업무 연습','개발 계정에만 저장합니다. 실제 예약, 전화, 문자 발송은 일어나지 않습니다.')}
+  body.innerHTML=`<div class="dd">${intro(2,'예약과 후속 업무 연습','모의 기록으로만 저장합니다. 실제 예약, 전화, 문자 발송은 일어나지 않습니다.')}
    <div class="ddGrid ddTasks"><form class="ddCard" id="ddTask"><h3 id="ddTaskTitle">모의 업무 접수</h3>
    <label>업무 유형<select name="kind">${opts(kinds,target?.kind||'예약')}</select></label>
    <label>테스트 별칭<input name="label" placeholder="예) 방문자 A" maxlength="32" required></label>
@@ -263,7 +261,7 @@ const devDesk=(()=>{
     const action=b.dataset.act
     show('모의 업무 · '+b.textContent,`<form class="stack" id="ddAction"><b>${esc(t.kind)} · ${esc(t.label)}</b><p>${esc(t.note)}</p>
      ${action==='move'?schedule(t.slot,t.minutes)+'<small>변경하면 다시 승인 대기 상태가 됩니다.</small>':esc(t.slot.replace('T',' '))}
-     <small>개발용 기록만 바뀝니다. 외부 연락은 발송되지 않습니다.</small>
+     <small>모의 기록만 바뀝니다. 외부 연락은 발송되지 않습니다.</small>
      ${submit(b.textContent+' 확인')}</form>`)
     form('ddAction',async d=>{
      if(!body.isConnected)return

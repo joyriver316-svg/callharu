@@ -6,7 +6,7 @@ function localMicrophone(account,revision,show){
   const current=seq++
   queue=queue.then(async()=>{
    if(disabled)return null
-   const r=await api('local-listen',{account,revision,stream,seq:current,chunk,end})
+   const r=await api('shop-listen',{account,revision,stream,seq:current,chunk,end})
    if(!closed&&r.partial)show(r.partial)
    return r
   }).catch(()=>{disabled=true;return null})
@@ -32,7 +32,7 @@ function localMicrophone(account,revision,show){
 
 // Each line contains a complete playable WAV. Fall back per sentence on an interrupted response.
 async function localSpokenReply(account,revision,voice,parts,tail){
- const response=await fetch('/api/local-shop',{method:'POST',headers:{'Content-Type':'application/json','X-Answerly':'1'},
+ const response=await fetch('/api/shop',{method:'POST',headers:{'Content-Type':'application/json','X-Answerly':'1'},
   body:JSON.stringify({action:'voice',account,revision,voice,text:parts.join(' '),sequence:true})})
  if(!response.ok||!response.body||!response.headers.get('content-type')?.includes('ndjson'))throw Error('음성 연결을 확인해 주세요.')
  const reader=response.body.getReader(),decoder=new TextDecoder()
@@ -92,12 +92,12 @@ async function localSequence(first,tail,fetchAudio,valid,started){
 'use strict'
 
 async function localShopHome(body, profile){
- body.innerHTML='<p role="status">개발 DB에 저장한 가게 정보를 불러오고 있습니다…</p>'
+ body.innerHTML='<p role="status">가게 정보를 불러오고 있습니다…</p>'
  let state
- try{state=await api('local-shop',{action:'load'})}
+ try{state=await api('shop',{action:'load'})}
  catch(e){body.textContent=e.message;return}
  if(!body.isConnected)return
- const call=(action,data={})=>api('local-shop',{action,account:state.account,revision:state.revision,...data})
+ const call=(action,data={})=>api('shop',{action,account:state.account,revision:state.revision,...data})
  const bySector={
   음식점:['대표 메뉴','단체 예약','포장','배달','반려동물'],
   미용실:['시술 가격','디자이너','당일 예약','예약 변경'],
@@ -184,8 +184,7 @@ async function localShopHome(body, profile){
    <div class="lsTools"><label><input type="checkbox" id="lsVoice" checked> 음성으로 듣기</label><button id="lsEnd">통화 마치기</button>
    <button id="lsInbox" data-view="확인할 상담">답변 학습${state.pending?" · "+state.pending+"건":""}</button></div>
    <button id="lsBack">↑ 가게 정보로 이동</button></div>
-   <details id="lsGraph"><summary>개발용 · 저장된 정보 관계 보기</summary><div aria-live="polite"></div></details>
-   <small>음성 처리와 일부 미해결 질문의 의미 분류에 서버 모델을 사용합니다. 답변은 등록한 정보에서 가져옵니다. <span id="lsPhoneState">개발 전화 · ${esc(state.phoneStatus||"미연결")}</span></small>
+   <small>음성 처리와 일부 미해결 질문의 의미 분류에 서버 모델을 사용합니다. 답변은 등록한 정보에서 가져옵니다.</small>
   </section></aside></div></div>`
  const form=$('lsForm'),el=k=>form.elements.namedItem(k),panel=$('lsTest'),preview=$('lsPreview')
  $('lsSample').onclick=()=>downloadMaterial(call,'가게 안내서')
@@ -364,45 +363,9 @@ async function localShopHome(body, profile){
   box.querySelector('button').onclick=()=>play(a)
   if($('lsVoice').checked)play(a)
  }
- const graph=$('lsGraph'),tree=graph.querySelector('div')
- graph.ontoggle=async()=>{
-  if(!graph.open)return
-  tree.textContent='관계를 불러오는 중입니다.'
-  try{
-   const groups=await call('graph')
-   tree.replaceChildren()
-   if(!Object.keys(groups).length){tree.textContent='저장된 관계가 없거나 그래프를 사용할 수 없습니다.';return}
-   const title=document.createElement('strong')
-   title.textContent=groups['기본 안내']?.['상호']||'가게'
-   tree.append(title)
-   for(const [group,facts] of Object.entries(groups)){
-    const branch=document.createElement('details'),label=document.createElement('summary')
-    label.textContent=group+' · '+Object.keys(facts).length+'개'
-    branch.append(label)
-    for(const [key,value] of Object.entries(facts)){
-     const row=document.createElement('p')
-     row.textContent=key+' → '+(typeof value==='boolean'?(value?'예':'아니요'):value)
-     branch.append(row)
-    }
-    tree.append(branch)
-   }
-  }catch(e){tree.textContent=e.message}
- }
- let warmId=0
- async function warmStatus(id){
-  if(id!==warmId||dirty||!panel.isConnected)return
-  try{
-   const r=await call('warm')
-   if(id!==warmId||dirty||!panel.isConnected||!r.total)return
-   status.textContent='개발 DB에 저장됨 · '+(r.ready===r.total?'음성 준비 완료':r.done?'미준비 음성은 요청 시 생성':'음성 준비 중 '+r.ready+'/'+r.total)
-   if(!r.done)setTimeout(()=>warmStatus(id),1800)
-  }catch{}
- }
  function showTest(){
-  graph.open=false;tree.replaceChildren()
   context=''
-  dirty=false;status.textContent='개발 DB에 저장됨'
-  warmStatus(++warmId)
+  dirty=false;status.textContent='저장됨'
   preview.hidden=false;$('lsSave').hidden=true;box.replaceChildren()
   $('lsHelp').textContent='한 번에 여러 가지를 묻거나 이어서 질문해 보세요.'
   const hello=preview.querySelector('.lsHello')
@@ -453,7 +416,6 @@ async function localShopHome(body, profile){
   try{
    const r=await call('save',{values:data,rules:rows})
    state.revision=r.revision
-   $('lsPhoneState').textContent='개발 전화 · '+(r.phoneStatus||'미연결')
    buttons.forEach(b=>b.disabled=false)
    showTest();panel.scrollTop=0;panel.scrollIntoView({block:'start'})
   }catch(err){status.textContent='저장 실패';toast(err.message)}
@@ -492,20 +454,22 @@ async function localShopHome(body, profile){
 
 // Both test screens read the same account and revision. Stale tabs fail closed.
 async function localShopTest(body,profile,target){
- body.textContent='개발 DB의 가게 정보를 불러오고 있습니다…'
+ body.textContent='가게 정보를 불러오고 있습니다…'
  try{
-  const {values,rules,account,revision}=await api('local-shop',{action:'load'})
+  const {values,rules,account,revision}=await api('shop',{action:'load'})
   if(!body.isConnected)return
   if(!values){
    body.innerHTML='<section class="card stack"><h2>상담 테스트</h2><p>홈에서 가게 정보를 먼저 저장해 주세요. 저장한 내용으로 질문에 답합니다.</p><button class="primary" data-view="내 홈">가게 정보 등록하기</button></section>'
    return
   }
-  const request=(action,data)=>api('local-shop',{action,account,revision,...data})
+  if(profile.devStyle){
+   values.voice=profile.voice
+   values.first=profile.devStyle.greeting||values.first
+  }
+  const request=(action,data)=>api('shop',{action,account,revision,...data})
   const audio=async text=>(await request('voice',{voice:values.voice,text})).audio
   const prompts=rules.flatMap(([topic,,sample])=>topic==='영업시간'?['가게 오픈 시간은 몇 시예요?','몇 시에 문을 닫나요?','영업시간이 어떻게 되나요?']:[sample])
   if(['영업시간','주차'].every(t=>rules.some(row=>row[0]===t)))prompts.unshift('몇 시에 열고 주차도 되나요?')
-  let promptAudio=''
-  request('wait',{voice:values.voice}).then(r=>{promptAudio=r.audio||''}).catch(()=>{})
   const local={prompts,audio,microphone:show=>crypto.randomUUID?localMicrophone(account,revision,show):null,last:values.last,feedback:(node,r)=>localFeedback(node,r,request),first(r){
    const [first,...tail]=localParts(r.answer)
    r.tail=tail
@@ -513,14 +477,6 @@ async function localShopTest(body,profile,target){
    return localSpokenReply(account,revision,values.voice,[first,...tail],tail).catch(()=>{
     tail.cancel?.();delete tail.read;return audio(first)
    })
-  },waiting(node){
-   let clip
-   const timer=setTimeout(()=>{
-    if(!node.isConnected||!promptAudio)return
-    clip=new Audio('data:audio/wav;base64,'+promptAudio)
-    clip.play().catch(()=>{})
-   },1100)
-   return ()=>{clearTimeout(timer);if(clip)clip.pause()}
   },async ask(question,spoken,context,fromMic,uncertain,recognition){
    const received=performance.now()
    const r=await request('ask',{question,context,spoken:fromMic,uncertain,alternate:recognition?.alternate,warning:recognition?.reason,candidate:recognition?.candidate,streamed:recognition?.streamed})
@@ -545,10 +501,10 @@ async function localShopReview(body,target){
  body.saving=()=>saving
  body.textContent='질문을 불러오는 중입니다…'
  try{
-  const {account,revision,values,library}=await api('local-shop',{action:'load'})
+  const {account,revision,values,library}=await api('shop',{action:'load'})
   if(!body.isConnected)return
   localLibraryHeader(body,values?.sector||me.profile.sector,library)
-  const call=(action,data={})=>api('local-shop',{account,revision,action,...data})
+  const call=(action,data={})=>api('shop',{account,revision,action,...data})
   async function refresh(){
    const data=await call('review')
    rows=data.rows;options=data.options
@@ -557,7 +513,7 @@ async function localShopReview(body,target){
   function render(){
    const items=rows.filter(x=>x.state===active)
    body.innerHTML=`<section id="lsReview">
-    <div class="lrIntro"><strong>답변 학습</strong><span>검토한 답변은 개발 DB의 현재 매장에만 적용됩니다.</span></div>
+    <div class="lrIntro"><strong>답변 학습</strong><span>검토한 답변은 현재 매장에만 적용됩니다.</span></div>
     <div class="lrBar">
     <div class="lrTabs">${Object.entries(tabs).map(([key,title])=>`<button data-tab="${key}" aria-pressed="${key===active}">${title} · ${rows.filter(x=>x.state===key).length}</button>`).join('')}</div>
     <label>정렬 <select id="lrSort"><option value="recent">최근 순</option><option value="count">질문 많은 순</option><option value="reports">오답 신고 우선</option></select></label>

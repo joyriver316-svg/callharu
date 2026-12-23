@@ -710,7 +710,7 @@ export function studio(body,p,docs,target=null,page='',local=null){
   })||null
   capture(async pcm=>{
    const startedAt=performance.now()
-   const finishWait=local&&!dictating&&autoVoice.checked?local.waiting(box):null
+   const finishWait=local&&!dictating&&autoVoice.checked?local.waiting?.(box):null
    try{
    note.textContent='음성을 인식하고 있습니다.'
    const r=(await live?.finish())||await api('listen',{sector:p.sector,pcm,verify:!!local&&!dictating,dictating:local?true:dictating,personal:true})

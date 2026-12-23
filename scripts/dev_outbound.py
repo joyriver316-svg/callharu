@@ -1,6 +1,5 @@
-"""Development-only browser simulations. No phone provider or dialer."""
+"""Browser simulations. No phone provider or dialer."""
 import json
-import subprocess
 from datetime import datetime, timedelta, timezone
 import re
 from fastapi import HTTPException, Request
@@ -202,27 +201,13 @@ def classify(p,state,text):
         key=choices.get(answer,'clarify')
         if key!='clarify':
             return 'suggest:'+key
-    except RuntimeError:
+    except (RuntimeError, OSError, ValueError, HTTPException):
         pass
     return 'clarify'
 
-def private_request(op,payload):
-    import dev_maria as m
-    if m.PRIVATE:
-        from model_client import request
-        return request(op,payload)
-    # Send only the input via stdin. No customer or model data in shell arguments.
-    cmd="""docker exec -i -w /app/scripts answerly-private-app python -c 'import sys,json,model_client as m; assert m.PRIVATE; print(m.request(*json.load(sys.stdin)))'"""
-    return subprocess.run(m.SSH+[m.SERVER,cmd],input=json.dumps([op,payload]).encode(),capture_output=True,
-                          check=True,timeout=90).stdout.decode().strip()
-
-
 def listen(p,profile,data):
     payload=dict(sector=profile['sector'],personal=False,pcm=p.field(data,'pcm',512000),verify=True,dictating=True)
-    try:
-        return json.loads(private_request('listen',payload))
-    except (RuntimeError,ValueError,subprocess.SubprocessError,OSError):
-        raise HTTPException(422,'음성을 인식하지 못했어요. 다시 말하거나 직접 입력하세요.') from None
+    return p.recognize(payload)
 
 
 def summary(p,scenario,state):
@@ -244,7 +229,7 @@ def summary(p,scenario,state):
                 temperature=0,max_tokens=200)).strip()
             if answer in candidates:
                 quote=answer
-        except RuntimeError:
+        except (RuntimeError, OSError, ValueError, HTTPException):
             pass
     return facts+' — “'+quote+'”'
 
@@ -270,25 +255,18 @@ def install(p):
             text=p.field(data,'text',1500)
             voice=profile.get('voice','F1')
             speed=profile.get('speed',1.0)
-            try:
+            with p.engine():
                 return dict(audio=p.speech.audio(text,voice,speed))
-            except HTTPException as exc:
-                import dev_maria
-                if exc.status_code!=503 or dev_maria.PRIVATE:
-                    raise
-                # The desktop model sleeps after inactivity. Use the always-on private worker.
-                try:
-                    from local_speech import spoken
-                    return dict(audio=private_request('audio',dict(text=spoken(text),voice=voice,speed=speed)))
-                except (RuntimeError,subprocess.SubprocessError,OSError):
-                    raise exc
         with p.database() as db:
             db.execute('CREATE TABLE IF NOT EXISTS dev_model_plan(uid INTEGER PRIMARY KEY,plan TEXT NOT NULL)')
             db.execute("""CREATE TABLE IF NOT EXISTS dev_outbound(
               id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER NOT NULL, token TEXT NOT NULL,
               created INTEGER NOT NULL, detail TEXT NOT NULL, UNIQUE(uid,token))""")
             if not sqlstore.has(db,'dev_tasks'):
-                import dev_desk
+                if __package__:
+                    from . import dev_desk
+                else:
+                    import dev_desk
                 dev_desk.manage_tasks(p,db,uid,'list',{})
             row=db.execute('SELECT plan FROM dev_model_plan WHERE uid=?',(uid,)).fetchone()
             plan=json.loads(row[0]) if row else DEFAULTS

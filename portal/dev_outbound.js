@@ -16,7 +16,7 @@ const outboundLab=(()=>{
   [icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 10v1m8-1v1m-8 3q4 5 8 0'),'이용 후기와 불편 사항 확인']
  ]
  function head(index,title,copy){
-  return `<section class="ddIntro"><div><span>개발 전용 · 모의 테스트</span><h2>${title}</h2><p>${copy}</p></div>
+  return `<section class="ddIntro"><div><span>모의 테스트 · 실제 발신 없음</span><h2>${title}</h2><p>${copy}</p></div>
    <button data-view="${labels[1-index]}">${index?phone:compare} ${labels[1-index]} →</button></section>`
  }
  function models(body,{plan,models,history}){
@@ -253,7 +253,7 @@ const outboundLab=(()=>{
   history()
  }
  async function mount(body,tab,p,target){
-  body.innerHTML='<p role="status">개발용 설정을 불러오고 있습니다.</p>'
+  body.innerHTML='<p role="status">발신 연습 설정을 불러오고 있습니다.</p>'
   try{
    const data=await post({action:'open'})
    if(!body.isConnected)return
