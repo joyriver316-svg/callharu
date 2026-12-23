@@ -1,5 +1,7 @@
 """Parking call three-engine lab. Only the server holds the OpenAI credential."""
 import asyncio
+from contextvars import ContextVar
+
 import base64
 import hashlib
 import io
@@ -23,6 +25,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
+server_session = ContextVar("server_session", default=None)
 MODEL = "gpt-realtime-2.1"
 HERE = Path(__file__).resolve().parent
 from admin import policy_delivery
@@ -187,9 +190,13 @@ async def realtime(config, hybrid=False, meter=None):
 
 async def local(config, adaptive=False, meter=None, caller=None):
     pending=None
-    headers={"Cookie":"cg_policy_session="+meter.ws.cookies.get("cg_policy_session","")} if "projectId" in config else {}
+    headers={"Cookie":"cg_policy_session="+meter.ws.cookies.get("cg_policy_session","")} if meter and "projectId" in config else {}
+    url, origin = "ws://127.0.0.1:8016/call", "http://127.0.0.1:8016"
+    if server_session.get():
+        url, origin = "ws://127.0.0.1:8017/phone/admin/call", "http://127.0.0.1:8017"
+        headers = {"Cookie": "cg_policy_session=" + server_session.get()}
     try:
-        async with connect("ws://127.0.0.1:8016/call",origin="http://127.0.0.1:8016",
+        async with connect(url, origin=origin,
                            additional_headers=headers,max_size=12000000,close_timeout=2) as sock:
             parallel=caller is not None and caller.autonomous
             await sock.send(json.dumps(dict(config,adaptive=adaptive,earlyAudio="projectId" in config,parallelOpening=parallel)))
@@ -272,7 +279,7 @@ def sample():
 
 @app.websocket("/compare")
 async def compare(ws:WebSocket):
-    if ws.headers.get("origin") not in ("http://127.0.0.1:8017","http://localhost:8017"):
+    if not ws.scope.get("answerly_admin") and ws.headers.get("origin") not in ("http://127.0.0.1:8017","http://localhost:8017"):
         return await ws.close()
     await ws.accept()
     try:

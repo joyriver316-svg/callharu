@@ -122,7 +122,7 @@ async function decode(file,mode){
  })
 }
 function request(channels,mode,receive,fail){
- const ws=socket=new WebSocket('ws://'+location.host+'/recordings/analyze')
+ const ws=socket=new WebSocket((location.protocol==='https:'?'wss://'+location.host+'/phone/admin':'ws://'+location.host)+'/recordings/analyze')
  ws.onopen=async()=>{
   if(ws!==socket)return
   ws.send(JSON.stringify({size:channels[0].byteLength,mode,pause:+$('pause').value}))

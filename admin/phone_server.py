@@ -1,12 +1,4 @@
-"""Phone service for a shared server: policy centre, call history and the phone lines.
-
-The comparison labs are left out. The local speech and language models are loaded when their
-files are in .models (infra/install.sh downloads them); without them the service still answers
-the phone with Naver speech. Run it behind a proxy that exposes only kat_phone.PATH; the
-management pages answer on a local address (policy_access), reached through an SSH tunnel.
-
-  python -m uvicorn admin.phone_server:app --host 0.0.0.0 --port 8017
-"""
+"""Shared phone service, customer portal and authenticated operations console."""
 import logging
 from pathlib import Path
 from fastapi import FastAPI
@@ -16,11 +8,14 @@ from admin import policy_center
 HERE = Path(__file__).parent
 log = logging.getLogger("uvicorn.error")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-policy_center.install(app, True)
+policy_center.install(app, True, page_path="/admin/policies")
 
 
 def local_models():
     """Start the local models when they are installed. True when loading began."""
+    import sys
+    if sys.platform == "win32":
+        return False
     try:
         from shared.setup_models import ASR_PATH, TTS_PATH
         from shared.setup_policy import SERVER, SMALL_MODEL
@@ -57,10 +52,19 @@ def home():
 
 
 # Files the management pages load, served by the labs in the full application.
-for name, file, kind in (("sidebar.js", "sidebar.js", "text/javascript"),
-                         ("feature-help.js", "feature-help.js", "text/javascript"),
-                         ("PretendardVariable.woff2", "../web/fonts/PretendardVariable.woff2", "font/woff2")):
-    app.get("/" + name)(lambda file=file, kind=kind: FileResponse(HERE / file, media_type=kind))
+@app.get("/sidebar.js")
+def sidebar():
+    return FileResponse(HERE / "console_tools.js", media_type="text/javascript", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/feature-help.js")
+def feature_help():
+    return FileResponse(HERE / "feature-help.js", media_type="text/javascript")
+
+
+@app.get("/PretendardVariable.woff2")
+def font():
+    return FileResponse(HERE.parent / "web/fonts/PretendardVariable.woff2", media_type="font/woff2")
 
 
 def customer_portal():
@@ -68,7 +72,8 @@ def customer_portal():
     management pages above do not answer goes to it, with its own request checks."""
     from portal import answerly_portal as portal
     from portal import shop_service
-    shop_service.install(portal)
+    from admin import server_console
+    server_console.install(app, portal, shop_service.install(portal))
     running = portal.lifespan(portal.app)   # a mounted application is not started for us
 
     async def start():

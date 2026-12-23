@@ -1,4 +1,4 @@
-"""Loopback-only operations console. Reuses staff sessions, customer data and KAT policies."""
+"""Answerly operations console. Reuses staff sessions, customer data and KAT policies."""
 from contextlib import closing
 from datetime import datetime
 import hashlib
@@ -12,12 +12,11 @@ from pathlib import Path
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from admin import policy_center as center, policy_access as access, service_codes, kat_phone
-import dev_desk
 from shared import sqlstore
-import dev_maria
-import local_learning
-import local_shop
-from model_link import link
+if __package__:
+    from . import dev_desk, local_learning, local_shop
+else:
+    import dev_desk, local_learning, local_shop
 
 PREFIX = '/policy-auth/console'
 backup_lock = threading.Lock()
@@ -54,6 +53,7 @@ def shop_path(p, uid):
 
 
 def saved(p, uid):
+    import dev_maria
     path = shop_path(p, uid)
     if dev_maria.shop_db(path):
         return dev_maria.load_shop(path)[0]
@@ -156,14 +156,18 @@ def backups(p):
     return sorted([d.name for d in base.glob('20*') if (d/'manifest.json').is_file()],reverse=True)
 
 
-def backup(p):
+def backup(p, dump=None):
     base=p.DB.parent/'backups'
     base.mkdir(exist_ok=True)
     name=datetime.now().strftime('%Y%m%d-%H%M%S-%f')
     with backup_lock, local_shop.lock:
         tmp=Path(tempfile.mkdtemp(dir=base))
         try:
-            if dev_maria.shop_db(p.DB):
+            if dump is None:
+                import dev_maria
+            if dump:
+                dump(tmp/'answerly.sql')
+            elif dev_maria.shop_db(p.DB):
                 dev_maria.dump(tmp/'answerly.sql')
             else:
                 for path in [p.DB,p.ADMIN]:
@@ -190,7 +194,13 @@ def backup(p):
     return name
 
 
-def install(app,p,root):
+def install(app,p,root, *, get_shop=None, dump=None, model_status=None):
+    if model_status is None:
+        from model_link import link
+        model_status = lambda: (link.ready(), link.state)
+    def store_for(uid):
+        return get_shop(uid) if get_shop else local_learning.get(shop_path(p,uid))
+
     assets=root/'admin'
     p.local_line_status=line_status
     @app.middleware('http')
@@ -247,9 +257,14 @@ def install(app,p,root):
             tasks=rows(db,'SELECT * FROM dev_tasks ORDER BY id DESC') if sqlstore.has(db,'dev_tasks') else []
             requests=rows(db,"SELECT uid,created,reason,question,reply FROM studio_requests ORDER BY id DESC LIMIT 200")
             leads=rows(db,'SELECT stage,count(*) total FROM leads GROUP BY stage')
+            if get_shop:
+                payloads={uid:json.loads(raw) for uid,raw in db.execute('SELECT uid,payload FROM shop_data')}
             billing=p.studio_billing.report(db,None,p.now(),admin=True)
         for s in shops:
-            data=saved(p,s['uid'])
+            if get_shop:
+                data=payloads.get(s['uid'], {})
+            else:
+                data=saved(p,s['uid'])
             record=content(json.loads(s.pop('profile')),data)
             line=lines.get(s['uid'])
             stamp=fingerprint(record)
@@ -258,8 +273,9 @@ def install(app,p,root):
                      pending=sum(r['state']=='pending' for r in data.get('inbox',[])),
                      learned=sum(r['state']=='learned' for r in data.get('inbox',[])),
                      line=line,stale=bool(line and line['fingerprint']!=stamp))
+        models,transport=model_status()
         return dict(shops=shops,tasks=tasks,requests=requests,leads=leads,billing=billing,audit=audit,
-                    backups=backups(p),models=link.ready(),transport=link.state,kat=bool(kat_phone.secret()),
+                    backups=backups(p),models=models,transport=transport,kat=bool(kat_phone.secret()),
                     free=shutil.disk_usage(p.DB.parent).free,now=p.now())
 
     @app.get(PREFIX+'/shops/{uid}')
@@ -269,7 +285,7 @@ def install(app,p,root):
             sources=rows(db,'SELECT name,kind,created,facts FROM studio_sources WHERE uid=? ORDER BY id DESC',uid)
             history=rows(db,'SELECT created,question,answer,review,done FROM trials WHERE uid=? ORDER BY id DESC LIMIT 50',uid)
         with local_shop.lock:
-            store=local_learning.get(shop_path(p,uid))
+            store=store_for(uid)
             data=store.data
             record=content(profile,data)
             stamp=fingerprint(record)
@@ -293,7 +309,7 @@ def install(app,p,root):
                 log(db,actor,{'approve':'일정 승인','cancel':'일정 취소','finish':'업무 완료'}[action],uid,str(body['id']))
         elif action in ('connect','disconnect','learn','restore','undo','ignore','test'):
             with local_shop.lock:
-                store=local_learning.get(shop_path(p,uid))
+                store=store_for(uid)
                 record=content(profile,store.data)
                 if action in ('connect','disconnect'):
                     with center.connection(True) as db:
@@ -339,7 +355,7 @@ def install(app,p,root):
 
     @app.post(PREFIX+'/backup')
     def create_backup(actor=Depends(authorized)):
-        name=backup(p)
+        name=backup(p,dump)
         with center.connection(True) as db:
             log(db,actor,'백업 생성',detail=name)
         return dict(name=name)

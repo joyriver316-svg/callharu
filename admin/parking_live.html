@@ -59,8 +59,8 @@ grid>aside p small{font-size:12px}
 <main><script src="/quality.js"></script><script src="/sidebar.js"></script>
 <div class="local-title"><h1>생성형 AI 통화 실험실</h1><small>한빛 주차장 · 로컬 모의 통화</small></div>
 <section id="guide"><div class="row"><h2>상담 AI 대응 기준</h2><span id="policyTitle"></span></div>
-<p id="policyText" role="status"></p><div class="row"><small id="policyInfo"></small><a href="http://127.0.0.1:8017/#caseForm">기업 정책 설정 ↗</a></div></section>
-<grid><aside><div class="callHead"><h2>통화 설정</h2><a class="manageLink" href="http://127.0.0.1:8017/admin">정책 관리센터 ↗</a></div>
+<p id="policyText" role="status"></p><div class="row"><small id="policyInfo"></small><a href="/admin/engines#caseForm">기업 정책 설정 ↗</a></div></section>
+<grid><aside><div class="callHead"><h2>통화 설정</h2><a class="manageLink" href="/admin/policies">정책 관리센터 ↗</a></div>
 <label for="project">상담 프로젝트</label><select id="project"><option value="">한빛 주차장 · 기본 실험</option></select>
 
 <fieldset id="custom" hidden style="border:none;padding:0;margin:0;min-width:0">
@@ -258,7 +258,7 @@ async function play(s){
 $('start').onclick=()=>{
  ctx??=new AudioContext();ctx.resume();$('replay').pause();$('replay').hidden=true
  if(url)URL.revokeObjectURL(url)
- const ws=new WebSocket('ws://'+location.host+'/call')
+ const ws=new WebSocket((location.protocol==='https:'?'wss://'+location.host+'/phone/admin':'ws://'+location.host)+'/call')
  const s=session={ws,parts:[],logs:[],start:ctx.currentTime,config:{scenario:$('scenario').value,limit:+$('limit').value,context:$('context').value.trim()}}
  if($('usePolicy').checked)Object.assign(s.config,{localFacts:callFacts(),policyVersion})
  const p=selectedProject()

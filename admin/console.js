@@ -23,24 +23,23 @@ const groups={
  accounts:[['roles','계정 및 권한','/admin/policies#accounts']],
  system:[['settings','시스템 설정','/admin/policies#system']]
 }
-if(isolated){
- tabs.splice(5,0,['live','상담 관제','M2 12h4l3-8 5 16 3-8h5'],['ai','상담 AI','M4 4h16v13H9l-5 4zM8 9h8M8 13h5'])
-}
+document.querySelector('.env').textContent=isolated?'개발 DB':'공유 DB'
+tabs.splice(5,0,['live','상담 관제','M2 12h4l3-8 5 16 3-8h5'],['ai','상담 AI','M4 4h16v13H9l-5 4zM8 9h8M8 13h5'])
 function toolsBar(active){
  const items=groups[view]
- if(!isolated||!items)return ''
+ if(!items)return ''
  const defaults={reports:'서비스 요약',billing:'요금·손익',accounts:'담당자',system:'상태·백업'}
  const choices=defaults[view]?[['',defaults[view]],...items]:items
  return '<div class="tabs lab-tabs">'+choices.map(([key,label])=>'<a href="#'+view+(key?'/'+key:'')+'" '+(key===active?'class="active" aria-current="page"':'')+'>'+label+'</a>').join('')+'</div>'
 }
 function toolPage(raw){
- if(!isolated||!groups[view])return false
+ if(!groups[view])return false
  const items=groups[view]
  const item=items.find(([key])=>key===raw)||(['live','ai'].includes(view)&&items[0])
  if(!item)return false
  const [key,label,src]=item
  document.title=label+' · Answerly 관리'
- page.innerHTML='<div class="heading"><h1>'+label+'</h1><div class="actions"><small>개발 전용 · 실제 발신 없음</small><a class="btn" target="_blank" rel="noopener" href="'+src+'">크게 보기 ↗</a></div></div>'+toolsBar(key)+'<iframe class="lab-frame" title="'+label+'" allow="microphone \'self\'" src="'+src+'"></iframe>'
+ page.innerHTML='<div class="heading"><h1>'+label+'</h1><div class="actions"><small>'+(isolated?'개발 전용 · 실제 발신 없음':'공유 서버')+'</small><a class="btn" target="_blank" rel="noopener" href="'+src+'">크게 보기 ↗</a></div></div>'+toolsBar(key)+'<iframe class="lab-frame" title="'+label+'" allow="microphone \'self\'" src="'+src+'"></iframe>'
  return true
 }
 let user,data,view,uid,detail,seq=0,timer
@@ -77,7 +76,7 @@ async function api(path,body){
 }
 function login(setup){
  nav.hidden=true;$('user').innerHTML=''
- page.innerHTML='<div class="login">'+tag(isolated?'Answerly · 개발 DB':'Answerly · 공유 DB')+'<h1>'+(setup?'첫 관리자 등록':'관리자 로그인')+'</h1><p>'+(setup?'이 PC의 개발 환경에서 사용할 관리자 계정을 만드세요.':'고객 앱과 구분된 관리자 계정을 사용하세요.')+'</p><form class="stack" data-form="'+(setup?'setup':'login')+'">'+(setup?field('name','관리자 이름','text','required maxlength="50"'):'')+field('login','아이디','text','autocomplete="username" required minlength="3" maxlength="48"')+field('password',setup?'비밀번호 · 12자 이상':'비밀번호','password',setup?'autocomplete="new-password" minlength="12" required':'autocomplete="current-password" required')+submit(setup?'등록하고 시작하기':'로그인')+'</form><p id="error" class="error" role="alert"></p><div class="actions">'+go('신청 담당자','/leads')+go('정책 관리','/admin/policies')+'</div></div>'
+ page.innerHTML='<div class="login">'+tag(isolated?'Answerly · 개발 DB':'Answerly · 공유 DB')+'<h1>'+(setup?'첫 관리자 등록':'관리자 로그인')+'</h1><p>'+(setup?'서버에 직접 연결하여 첫 관리자 계정을 만드세요.':'고객 앱과 구분된 관리자 계정을 사용하세요.')+'</p><form class="stack" data-form="'+(setup?'setup':'login')+'">'+(setup?field('name','관리자 이름','text','required maxlength="50"'):'')+field('login','아이디','text','autocomplete="username" required minlength="3" maxlength="48"')+field('password',setup?'비밀번호 · 12자 이상':'비밀번호','password',setup?'autocomplete="new-password" minlength="12" required':'autocomplete="current-password" required')+submit(setup?'등록하고 시작하기':'로그인')+'</form><p id="error" class="error" role="alert"></p><div class="actions">'+go('신청 담당자','/leads')+go('정책 관리','/admin/policies')+'</div></div>'
 }
 function heading(title,sub,actions=''){
  return '<div class="heading"><div><h1>'+e(title)+'</h1><p>'+e(sub)+'</p></div><div class="actions">'+actions+btn('새로고침','reload')+'</div></div>'
@@ -108,7 +107,7 @@ function dashboard(){
 function listView(){
  let all=data.shops.slice()
  if(view==='answers')all.sort((a,b)=>b.pending-a.pending)
- const intro={shops:'고객 계정과 매장별 설정을 함께 확인하세요.',materials:'가게 안내, 업로드 자료와 기존 문서를 매장별로 조회합니다.',answers:'미답변이 많은 매장부터 확인합니다. 학습 결과는 고객 앱에 반영됩니다.',phone:'개발용 KAT 서비스 코드를 관리합니다. 외부 전화번호 착신은 변경하지 않습니다.'}
+ const intro={shops:'고객 계정과 매장별 설정을 함께 확인하세요.',materials:'가게 안내, 업로드 자료와 기존 문서를 매장별로 조회합니다.',answers:'미답변이 많은 매장부터 확인합니다. 학습 결과는 고객 앱에 반영됩니다.',phone:'KAT 서비스 코드를 관리합니다. 외부 전화번호 착신은 변경하지 않습니다.'}
  const links=view==='phone'?go('상담 정책','/admin/policies')+go('실시간 관제','/monitor')+go('통화 이력','/calls')+go('미처리 상담','/pending'):''
  return heading(tabs.find(t=>t[0]===view)[1],intro[view],links)+card('전체 '+all.length+'곳','<div id="results">'+shops(all,view)+'</div>','<input id="filter" type="search" aria-label="매장 검색" placeholder="매장명, 아이디, 업종 검색">')
 }
@@ -130,7 +129,7 @@ function detailView(){
  '<div class="actions">'+(r.state==='pending'?btn('제외','ignore',i):btn('검토 대기로 되돌리기','undo',i))+(r.previous&&!r.protected?btn('이전 답변 복원','restore',i):'')+'</div></details>').join('')||empty('검토할 질문이 없습니다.'))+
  card('학습 결과 확인',s.revision?testForm():empty('가게 정보 저장 후 사용 가능합니다.'))+
  card('최근 체험 기록',table(['일시','질문','답변','상태'],d.history.map(r=>[date(r.created),text(r.question),text(r.answer),r.review&&!r.done?'검토 필요':'처리'])) )
- if(view==='phone')return top+card('전화 정책',line(s)+note('매장별 4자리 서비스 코드로 개발용 전화 프로젝트를 연결합니다. 가게 안내와 활성 자료, 직접 학습한 답변을 적용합니다. 개발 통화 음성과 안내 문구는 앱의 서버 음성 모델에서 처리합니다. 외부 착신은 별도입니다.')+
+ if(view==='phone')return top+card('전화 정책',line(s)+note('매장별 4자리 서비스 코드로 전화 프로젝트를 연결합니다. 가게 안내와 활성 자료, 직접 학습한 답변을 적용합니다. 외부 착신은 별도입니다.')+
  '<form class="actions" data-form="connect">'+field('code','서비스 코드','text','inputmode="numeric" pattern="[0-9]{4}" required value="'+e(s.line?.code)+'"')+submit(s.line?.active?'변경 사항 적용':'프로젝트 연결')+(s.line?.active?btn('연결 해제','disconnect','','danger'):'')+'</form>',go('정책 보기','/admin/policies'+(s.line?'?project='+s.line.project:'')))+
  card('적용할 안내 '+d.rules.length+'건',note('첫인사 · '+d.greeting)+rules())
  return top+(view==='tasks'?tasks():reports())
@@ -184,7 +183,7 @@ function accounts(list){
  return heading('계정·권한','고객 계정은 고객·매장에서 확인하세요. 담당자는 배정된 상담만 볼 수 있습니다.',go('신청 담당자 화면','/leads'))+
  card('관리자와 담당자',table(['이름','아이디','권한','최근 로그인','상태','접근 관리'],list.map(r=>[e(r.name),e(r.login),r.admin?'관리자':'담당자',e(r.last_login||'—'),tag(r.enabled?'사용 중':'중지',r.enabled?'good':'muted'),r.id===user.id?'본인':btn(r.enabled?'중지':'활성화',r.enabled?'disable':'enable',r.id)])))+
  card('담당자 추가','<form class="actions" data-form="staff">'+field('name','이름','text','required maxlength="50"')+field('login','아이디','text','required minlength="3" maxlength="48"')+field('password','비밀번호 · 12자 이상','password','required minlength="12" autocomplete="new-password"')+submit('계정 만들기')+'</form>')+
- card('프로젝트 권한',projectRoles()+note('개발 환경에서는 편집·승인 권한을 부여해도 기존 정책 화면의 직접 수정은 제한됩니다.'))+
+ card('프로젝트 권한',projectRoles()+note('프로젝트별로 담당자의 역할을 지정하세요.'))+
  card('내 비밀번호 변경','<form class="actions" data-form="password">'+field('old','현재 비밀번호','password','required')+field('password','새 비밀번호','password','required minlength="12" autocomplete="new-password"')+submit('변경')+'</form>')
 }
 function audit(list){
@@ -194,7 +193,7 @@ function system(){
  return heading('시스템 관리','관리 환경 · '+location.host,isolated?'':go('정책 시스템 설정','/admin/policies#system'))+
  metrics([[isolated?'모의 상담 모델':'고객 앱 모델',data.models?'연결됨':'미연결'],['전화 서명 키',data.kat?'설정됨':'없음'],['디스크 여유',(data.free/1073741824).toFixed(1)+' GB'],['검증된 백업',data.backups.length]])+
  card('연결 상태',table(['서비스','상태'],[[isolated?'모의 상담':'고객 앱 음성·답변',e(data.transport)],['데이터 저장소',isolated?'개발 MariaDB · answerly_dev':'공유 MariaDB · answerly'],['KAT 수신 경로',isolated?'사용 안 함':'/phone/stream · /phone-dev/stream']])+note('서명 키 설정은 외부 전화 연결 여부를 의미하지 않습니다.'))+
- card(isolated?'개발 데이터 백업':'공유 데이터 백업',note('고객·관리자·매장 데이터를 data/development/backups에 보관합니다. 로그인 세션은 제외됩니다. 계정과 상담 정보가 포함되어 있으니 외부 공유에 주의하세요.')+
+ card(isolated?'개발 데이터 백업':'공유 데이터 백업',note('고객·관리자·매장 데이터를 '+(isolated?'data/development/backups':'data/backups')+'에 보관합니다. 로그인 세션은 제외됩니다. 계정과 상담 정보가 포함되어 있으니 외부 공유에 주의하세요.')+
  (data.backups.length?table(['최근 백업 폴더','생성 시 검사','현재 상태'],data.backups.slice(0,5).map(b=>[e(b),tag('무결성 확인','good'),btn('다시 검사','verify',b)])):''),btn('백업 만들기','backup','','primary'))+
  card('관리자 활동 · 최근 100건',audit(data.audit))
 }
@@ -228,16 +227,14 @@ async function load(){
   document.title=tabs.find(t=>t[0]===view)[1]+' · Answerly 관리'
   if(uid)page.innerHTML=detailView()
   else if(['shops','materials','answers','phone'].includes(view))page.innerHTML=listView()
-  else page.innerHTML=({home:dashboard,tasks:()=>heading('예약·업무','개발용 일정입니다. 실제 연락이나 발송은 일어나지 않습니다.')+tasks(),reports:()=>heading('서비스 분석','체험 질문과 전화 기록을 구분해 집계합니다.')+reports(),billing,sales,accounts:()=>accounts(staff),system})[view]()
+  else page.innerHTML=({home:dashboard,tasks:()=>heading('예약·업무','예약과 업무의 처리 상태를 확인합니다.')+tasks(),reports:()=>heading('서비스 분석','체험 질문과 전화 기록을 구분해 집계합니다.')+reports(),billing,sales,accounts:()=>accounts(staff),system})[view]()
   if(!uid)page.insertAdjacentHTML('afterbegin',toolsBar(''))
-  if(isolated){
-   page.querySelectorAll('a[href]').forEach(a=>{
+  page.querySelectorAll('a[href]').forEach(a=>{
     for(const [group,items] of Object.entries(groups)){
      const match=items.find(item=>item[2]===a.getAttribute('href'))
      if(match)a.href='#'+group+'/'+match[0]
     }
-   })
-  }
+  })
  }catch(err){
   if(ticket===seq)page.innerHTML=card('화면을 열 수 없습니다.',text(err.message)+go('관리 홈','#home')+btn('다시 시도','reload'))
  }
@@ -266,7 +263,7 @@ async function act(action,button,values={},id=''){
    await api(auth+'accounts',{id:Number(id),enabled:action==='enable'})
   }else if(action==='verify'){await api(base+'verify',{name:id})
   }else if(action==='backup'){
-   if(!confirm('현재 개발 데이터를 현재 서버에 백업할까요?'))return
+   if(!confirm('현재 데이터를 이 서버에 백업할까요?'))return
    await api(base+'backup',{})
   }else if(['approve','cancel','finish'].includes(action)){
    const t=data.tasks.find(r=>r.id===Number(id))

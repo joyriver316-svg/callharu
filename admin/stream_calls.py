@@ -628,7 +628,7 @@ class Session:
 
 async def live(ws:WebSocket):
     from admin.compare_calls import lock,LabError
-    if ws.headers.get("origin") not in ("http://127.0.0.1:8017","http://localhost:8017"):
+    if not ws.scope.get("answerly_admin") and ws.headers.get("origin") not in ("http://127.0.0.1:8017","http://localhost:8017"):
         return await ws.close()
     await ws.accept()
     try:

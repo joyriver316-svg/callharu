@@ -61,3 +61,4 @@ def install(p):
     local_shop.install_routes(p, get_shop, local_semantic.Router(Models), synthesize)
     dev_desk.install(p, Models)
     dev_outbound.install(p)
+    return get_shop

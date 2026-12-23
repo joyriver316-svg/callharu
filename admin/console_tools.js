@@ -30,7 +30,7 @@
    const login=document.getElementById('login')
    if(login)login.hidden=true
    message.style.color='#435675'
-   message.textContent='관제할 수 있는 개발 프로젝트가 없습니다. '
+   message.textContent='관제할 수 있는 프로젝트가 없습니다. '
    const link=document.createElement('a')
    link.textContent='상담 AI 관리에서 프로젝트 등록·권한 확인 →'
    link.href='/admin#ai/policy';link.target='_top'
@@ -48,7 +48,7 @@
  }
  if(window===parent){
   const home=document.createElement('a')
-  home.href='/admin';home.className='lab-return';home.textContent='← Answerly 통합 관리 · 개발 DB'
+  home.href='/admin';home.className='lab-return';home.textContent='← Answerly 통합 관리'
   document.body.prepend(home)
  }
  document.addEventListener('click',ev=>{

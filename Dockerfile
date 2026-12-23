@@ -7,6 +7,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm 
 WORKDIR /srv/answerly
 COPY requirements-server.txt .
 RUN pip install --no-cache-dir -r requirements-server.txt
+RUN apt-get update && apt-get install -y --no-install-recommends mariadb-client && rm -rf /var/lib/apt/lists/*
 COPY . .
 USER 10002:10002
+RUN python -B tests/test_server_console.py
 CMD ["python", "-W", "ignore::DeprecationWarning", "-m", "uvicorn", "admin.phone_server:app", "--host", "0.0.0.0", "--port", "8017"]

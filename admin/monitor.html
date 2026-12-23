@@ -240,7 +240,7 @@ async function join(alert=null){
   const media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
   if(s!==session){media.getTracks().forEach(t=>t.stop());return}
   s.stream=media
-  const ws=s.ws=new WebSocket('ws://'+location.host+'/operator/'+pid+'/'+id+(alert?'?alert='+encodeURIComponent(alert.key):''))
+  const ws=s.ws=new WebSocket((location.protocol==='https:'?'wss://'+location.host+'/phone/admin':'ws://'+location.host)+'/operator/'+pid+'/'+id+(alert?'?alert='+encodeURIComponent(alert.key):''))
   ws.binaryType='arraybuffer'
   ws.onclose=()=>stop(s,'참여가 종료됐습니다. 통화 상태와 권한을 확인하세요.')
   ws.onmessage=e=>{

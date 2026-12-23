@@ -539,7 +539,7 @@ $('go').onclick=async()=>{
   $('err').textContent='프로젝트, 녹음 동의 및 전화번호 끝 4자리를 확인하세요.';return
  }
  const ctx=new AudioContext({sampleRate:rate,latencyHint:'interactive'})
- const s=latest=live={ctx,ledger:{},fx:systemDefaults.fx??Costs.read().fx,ws:new WebSocket('ws://'+location.host+'/stream-call'),logs:[],audio:[],cuts:0,cfg:{speaker:$('speaker').value,barge:$('auto').checked,mode:$('mode').value,scenario:$('scenario').value,limit:+$('limit').value,context:$('memo').value.trim()}}
+ const s=latest=live={ctx,ledger:{},fx:systemDefaults.fx??Costs.read().fx,ws:new WebSocket((location.protocol==='https:'?'wss://'+location.host+'/phone/admin':'ws://'+location.host)+'/stream-call'),logs:[],audio:[],cuts:0,cfg:{speaker:$('speaker').value,barge:$('auto').checked,mode:$('mode').value,scenario:$('scenario').value,limit:+$('limit').value,context:$('memo').value.trim()}}
  if(selected()){
   s.cfg={mode:s.cfg.mode,barge:s.cfg.barge,speaker:'original',...projectConfig()}
   if(customerMode){

@@ -591,7 +591,7 @@ async function select(p){
  $('persona').textContent=[a.warmth,a.tone,'협상 '+a.strength,a.voice,Number(a.speed).toFixed(2)+'배'].join(' · ')
  $('rights').textContent='안내 권한 · '+(a.permissions.join(', ')||'전체 직원 확인')
  $('status').textContent=!p.active?'설정에서 사용을 켜 주세요.':!p.published?'정책을 등록하면 바로 통화할 수 있습니다.':'적용 중인 문서 '+p.published+'건 · 정책 v'+p.revision
- $('call').hidden=location.port==='8030'||!p.active||!p.published;$('call').href='http://127.0.0.1:8016/?project='+p.id
+ $('call').hidden=location.port==='8030'||!p.active||!p.published;$('call').href='/admin/local?project='+p.id
  $('liveLink').hidden=$('compareLink').hidden=$('call').hidden
  $('liveLink').href='/stream?project='+p.id
  $('compareLink').href='/?project='+p.id
@@ -764,7 +764,7 @@ preview.onended=resetPreview
 $('listen').onclick=async()=>{
  if(!preview.paused){resetPreview();return}
  const p=current
- preview.src='http://127.0.0.1:8016/project-greeting/'+p.id+'?revision='+p.revision
+ preview.src='/project-greeting/'+p.id+'?revision='+p.revision
  $('listen').textContent='재생 중지'
  try{await preview.play()}catch(e){if(e.name!=='AbortError'&&current===p){resetPreview();notice('설정과 로컬 음성 서버를 확인해 주세요.')}}
 }

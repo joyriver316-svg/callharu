@@ -192,7 +192,7 @@ function turnCount(keys){return keys.reduce((n,k)=>n+(profiles&&['gate','hours']
 function startRound(keys){
  const repeat=[]
  let finished=false
- const sock=ws=new WebSocket('ws://'+location.host+'/training/run')
+ const sock=ws=new WebSocket((location.protocol==='https:'?'wss://'+location.host+'/phone/admin':'ws://'+location.host)+'/training/run')
  let label='',ended=false,base=$('meter').value
  controls();status('로컬 음성 서버 연결 중')
  sock.onopen=()=>!cancelled&&sock.send(JSON.stringify({keys,profiles}))

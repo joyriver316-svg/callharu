@@ -736,7 +736,7 @@ function controls(){
 }
 function run(n,c){
  return new Promise(resolve=>{
- const r=runs[n],sock=ws=new WebSocket('ws://'+location.host+'/compare')
+ const r=runs[n],sock=ws=new WebSocket((location.protocol==='https:'?'wss://'+location.host+'/phone/admin':'ws://'+location.host)+'/compare')
  let chunks=[]
  let finished=false,preview=null,voiceEnd=null,audioEnd=null,priorRole=null,gap=null
  function deadline(t){
