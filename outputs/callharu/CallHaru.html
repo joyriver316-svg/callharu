@@ -26,7 +26,7 @@ nav,.brand,#links,.between,.buttons,.buttons a,.primary,.early,.hello,.kinds but
 nav,.between{justify-content:space-between}
 nav{height:76px}
 .brand{font-size:26px;font-weight:880;letter-spacing:-.055em;gap:7px}
-.brand svg{width:40px;height:40px}
+.brand svg{width:124px;height:auto}
 #links{gap:40px;font-weight:600;color:#31516b}
 #links a:hover{color:var(--blue)}
 #actions button{padding:10px 23px;border-radius:24px}
@@ -103,7 +103,7 @@ dialog .primary{justify-content:center;width:100%}
 #toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;border-radius:18px;padding:15px;width:max-content;max-width:90%}
 @media(max-width:900px){.buttons a,.buttons button{font-size:16px;padding:13px 15px}.hello{font-size:14px;top:4%}.reasons{gap:22px}}
 @media(max-width:740px){
- nav{height:62px}.brand{font-size:23px}.brand svg{width:34px}#links{display:none}#actions button{font-size:14px;padding:8px 18px}
+ nav{height:62px}.brand{font-size:23px}.brand svg{width:105px}#links{display:none}#actions button{font-size:14px;padding:8px 18px}
  .stage{display:flex;flex-direction:column;text-align:center;padding:32px 0 24px}.pitch{display:contents}
  .early{font-size:12px}h1{font-size:clamp(35px,9.8vw,50px);margin:15px 0 12px}
  .pitch p{font-size:15px;max-width:350px}.scene{width:min(79vw,320px);margin:9px 0}
@@ -158,10 +158,20 @@ dialog .primary{justify-content:center;width:100%}
 
 
 
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MCA3MiIgd2lkdGg9IjgwIiBoZWlnaHQ9IjcyIiBhcmlhLWxhYmVsPSLsvZztlZjro6giIHJvbGU9ImltZyI+DQo8cGF0aCBmaWxsPSIjMDc5RkU2IiBkPSJNMjEgNjBDOSA2MCAxIDUxLjYgMSA0MC42YzAtOS4zIDYuNC0xNy40IDE1LjgtMTkuMkMyMC40IDExLjMgMjkuNCA1IDQwLjQgNWMxMi40IDAgMjIuMiA4LjMgMjQuNyAxOS41QzczLjUgMjYuNiA3OSAzMy41IDc5IDQyYzAgMTAuMy04LjIgMTgtMTguNyAxOEg0MEwyNi42IDY4Yy0xLjcgMS0zLjYtLjEtMy42LTJ2LTZaIi8+DQo8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Ik0yMCAzN3Y1bTEwLTEzdjE3bTEwLTI0djI5bTEwLTIwdjE0bTEwLTl2NiIvPg0KPC9zdmc+">
 </head>
 <body>
 <header><nav class="wrap">
-<a class="brand" href="#about"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="13" fill="#099be5"/><path d="M10 23v-5m6 10V11m7 18V15m6 8v-5" stroke="white" stroke-width="3.6" stroke-linecap="round"/></svg>콜하루</a>
+<a class="brand" href="#about" aria-label="콜하루 홈"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 255 72" width="255" height="72" aria-label="콜하루" role="img">
+<path fill="#079FE6" d="M21 60C9 60 1 51.6 1 40.6c0-9.3 6.4-17.4 15.8-19.2C20.4 11.3 29.4 5 40.4 5c12.4 0 22.2 8.3 24.7 19.5C73.5 26.6 79 33.5 79 42c0 10.3-8.2 18-18.7 18H40L26.6 68c-1.7 1-3.6-.1-3.6-2v-6Z"/>
+<path fill="none" stroke="#fff" stroke-width="6.4" stroke-linecap="round" d="M20 37v5m10-13v17m10-24v29m10-20v14m10-9v6"/>
+<g fill="none" stroke="#0B3056" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M97 10h34v14M97 19h33m-17 4v9M92 33h44M97 42h34v9H97v9h35"/>
+<path d="M155 11h13m-22 11h31M186 11v48m1-26h8" stroke-width="8"/>
+<circle cx="161.5" cy="43.5" r="10.8" stroke-width="8"/>
+<path d="M209 11h34v10.5h-34V32h35M204 43h45m-22.5 1v15" stroke-width="7.8"/>
+</g>
+</svg></a>
 <div id="links"></div><div id="actions"></div>
 </nav></header>
 <main id="root"><p class="wrap pad" role="status">서비스를 불러오고 있습니다.</p></main>
