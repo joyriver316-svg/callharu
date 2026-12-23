@@ -34,7 +34,7 @@ def with_voice(examples, offline=False):
     return result
 
 
-def build():
+def build(target=None, registration=False):
     # Read only the public data literals, without initializing the portal or database.
     source = (ROOT / 'portal' / 'answerly_portal.py').read_text(encoding='utf8')
     data = {n.targets[0].id: ast.literal_eval(n.value) for n in ast.parse(source).body
@@ -45,14 +45,33 @@ def build():
         '/portal/font.woff2', uri(ROOT / 'web/fonts/PretendardVariable.woff2', 'font/woff2'))
     js = (SITE / 'site.js').read_text(encoding='utf8')
     settings = json.dumps(config, ensure_ascii=False).replace('<', r'\u003c')
-    js = js.replace("api('options').then", "Promise.resolve(" + settings + ").then")
+    if registration:
+        # Fetch the live switch and public contact details from the existing portal.
+        # Keep audio tied to the matching offline examples, even if settings are unavailable.
+        loader = '''async function registrationOptions() {
+ const local = SETTINGS
+ try {
+  const {site} = await api('options')
+  if(site && site.domain===location.host && site.company && site.contact){
+   local.site={company:site.company, contact:site.contact, live:Boolean(site.live)}
+  }
+ } catch { toast('현재 접수 상태를 확인할 수 없어 미리보기만 제공합니다.') }
+ return local
+}
+registrationOptions().then'''.replace('SETTINGS', settings)
+        js = js.replace("api('options').then", loader)
+        js = js.replace("data.channel=(", "data.channel=('콜하루 · '+(").replace("||'직접 방문').slice", "||'직접 방문')).slice")
+        appointment = (ROOT/'portal/appointment.js').read_text(encoding='utf8')
+        js += '\n;\n' + appointment.replace("['/','/portal']", "['/','/portal','/registration']")
+    else:
+        js = js.replace("api('options').then", "Promise.resolve(" + settings + ").then")
     js = js.replace('/haru.png', uri(SITE / 'haru.png', 'image/png'))
     html = (SITE / 'index.html').read_text(encoding='utf8')
     html = html.replace('<link rel="stylesheet" href="/haru.css">', '<style>' + css + '</style>')
     html = html.replace('<script src="/site.js" defer></script>', '')
     html = html.replace('<script src="/portal/appointment.js" defer></script>', '')
     html = html.replace('/haru-symbol.svg', uri(SITE / 'haru-symbol.svg', 'image/svg+xml'))
-    target = ROOT / 'outputs/callharu/CallHaru.html'
+    target = target or ROOT / 'outputs/callharu/CallHaru.html'
     target.parent.mkdir(exist_ok=True, parents=True)
     target.write_text(html.replace('</body>', '<script>' + js + '</script></body>'), encoding='utf8')
 

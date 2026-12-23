@@ -67,6 +67,7 @@ server {
     resolver 127.0.0.11 valid=30s;
     set $answerly http://answerly-phone:8017;
 
+    include /etc/nginx/conf.d/answerly-registration/*.inc;
     # KAT Cloud opens one signed WebSocket per call.
     include /etc/nginx/conf.d/answerly-models/*.inc;
     location /phone/ {
