@@ -94,6 +94,9 @@ def begin_public(p, row, version, data, q):
         cfg = store_booking.config(db, uid)
         if cfg['mode']=='off':
             return
+        if cfg.get('intakePaused'):
+            return dict(answer='현재 신규 예약 접수를 잠시 중단했습니다. 기존 예약은 매장에 문의해 주세요.',
+                        question='예약 상담', audio='', receipt='', conversation='')
         latest = live(p, db, row['access'], now)
         require(latest['revision']==row['revision'] and latest['verified']==version, '상담 설정이 변경되었습니다.')
         previous = data.get('conversation')
@@ -115,6 +118,7 @@ def begin_public(p, row, version, data, q):
 
 def process(p, db, uid, data, channel, revision, now):
     cfg = store_booking.config(db, uid)
+    require(not cfg.get('intakePaused'), '신규 예약 접수를 잠시 중단했습니다.')
     require(cfg['mode']!='off', '예약 설정에서 예약 방식을 먼저 선택하세요.')
     action = data.get('action')
     if channel=='local' and action=='start':

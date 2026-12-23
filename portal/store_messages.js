@@ -16,6 +16,7 @@ export async function mount(root,get,esc,saved){
  const prefs=state.prefs
  const checkbox=(key,title)=>`<label><input name="${key}" type="checkbox" ${prefs[key]?'checked':''}>${title}</label>`
  root.innerHTML=`<div class="sm-banner ${state.live?'sm-live':''}">${state.live?'실제 문자 발송 · 이용료 발생':'모의 발송 · 실제 문자는 전송되지 않습니다'}</div>
+ ${prefs.paused?'<div class="sm-banner sm-live">발송 일시 중지 · 설정을 저장해도 발송되지 않습니다. 예약 현황의 운영 관리에서 해제하세요.</div>':''}
  <nav aria-label="예약 문자"><button type="button">설정</button><button type="button">문자 미리보기</button><button type="button">처리 내역</button><button type="button">만족도</button></nav>
  <form autocomplete="off">
   ${checkbox('enabled','예약 문자 자동화 사용')}

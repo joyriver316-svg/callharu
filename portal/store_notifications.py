@@ -63,7 +63,7 @@ def preferences(db,uid):
 
 
 def allowed(prefs,kind,mode):
-    if not prefs['enabled'] or prefs.get('liveConsent',False)!=live_mode():
+    if prefs.get('paused') or not prefs['enabled'] or prefs.get('liveConsent',False)!=live_mode():
         return False
     if kind=='request':
         return prefs['owner']
@@ -93,6 +93,7 @@ def configure(db,uid,settings):
         raise HTTPException(422,'신규 요청 알림을 받을 휴대전화 번호를 입력하세요.')
     prefs=settings.model_dump(exclude={'phone','clearPhone','revision'})
     prefs['liveConsent']=live_mode()
+    prefs['paused']=old.get('paused',False)
     db.execute('INSERT OR REPLACE INTO store_message_settings(uid,revision,prefs,owner_cipher) VALUES(?,?,?,?)',
                (uid,settings.revision+1,json.dumps(prefs),cipher))
     # Revoke queued messages immediately. Re-enabling never replays a backlog.

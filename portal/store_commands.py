@@ -81,7 +81,7 @@ def contact_expires(db, uid, contact_id, start):
 
 
 def create(db, uid, cfg, cmd, now, actor):
-    require(cfg['mode'] != 'off', '예약 접수가 중지되었습니다.')
+    require(cfg['mode'] != 'off' and not cfg.get('intakePaused'), '예약 접수가 중지되었습니다.')
     staff_id = cmd.staffId
     if cfg['policy'].get('template')=='음식점' and not staff_id and cfg['mode']!='naver_manual':
         day = dt.datetime.fromtimestamp(cmd.startAt,store_schedule.SEOUL).date()

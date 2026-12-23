@@ -3,7 +3,7 @@ import hashlib
 import json
 from datetime import date as Date, datetime, time
 
-from portal import store_contacts, store_schedule, store_notifications
+from portal import store_contacts, store_schedule, store_notifications, store_operations
 
 from fastapi import HTTPException, Path, Request
 
@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS store_bookings(
  id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, source TEXT NOT NULL, mode TEXT NOT NULL, status TEXT NOT NULL,
  start_at INTEGER, end_at INTEGER, busy_until INTEGER, staff_id TEXT, service_id TEXT, snapshot TEXT,
  contact_id INTEGER, version INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS store_booking_created ON store_bookings(uid,created_at);
 CREATE INDEX IF NOT EXISTS store_booking_staff ON store_bookings(uid,staff_id,start_at);
 CREATE INDEX IF NOT EXISTS store_booking_queue ON store_bookings(uid,status,created_at);
 CREATE TABLE IF NOT EXISTS store_contacts(
@@ -69,10 +70,12 @@ def config(db, uid, *, internal=False):
     if row is None:
         return dict(mode='off', revision=0, timezone='Asia/Seoul', slotMin=15, policy={}, naverUrl='')
     policy = json.loads(row['policy_json'])
+    paused = policy.get('_intakePaused', False)
     if not internal:
+        policy.pop('_intakePaused', None)
         policy.pop('_retired', None)
         policy.pop('_naverAfter', None)
-    return dict(mode=row['mode'], revision=row['revision'], timezone=row['timezone'], slotMin=row['slot_min'],
+    return dict(mode=row['mode'], intakePaused=paused, revision=row['revision'], timezone=row['timezone'], slotMin=row['slot_min'],
                 policy=policy, naverUrl=row['naver_url'])
 
 
@@ -94,6 +97,8 @@ def save_config(db, uid, command, now):
         raise HTTPException(409, dict(message='미처리 또는 설정과 충돌하는 예약이 있습니다.', bookingIds=blocked))
 
     policy = command.policy.model_dump()
+    if old.get('intakePaused'):
+        policy['_intakePaused'] = True
     retired = old['policy'].get('_retired', {})
     for kind in ('staff', 'services'):
         previous = {item['id'] for item in old['policy'].get(kind, [])}
@@ -176,6 +181,8 @@ def _views(db, uid, cfg, condition, args):
                           feedbackEnabled=survey and r['mode']!='naver_manual',
                           feedbackConsented=bool(r['consented']),
                           needsReview=bool(r['needs_review']), change=change,
+                          longWait=bool(change or r['status']=='requested') and
+                                   current-(change['createdAt'] if change else r['created_at'])>=1800,
                           urgent=bool(change or r['status'] == 'requested') and any(0 <= t-current <= 7200 for t in times),
                           **store_contacts.masked_fields(r)))
     return items
@@ -239,7 +246,13 @@ def install(portal) -> None:
             from portal.store_templates import suggest
             uid = owner(db, request)
             profile = json.loads(db.execute('SELECT profile FROM businesses WHERE id=?',(uid,)).fetchone()[0])
-            return dict(config(db,uid),suggested=suggest(profile))
+            cfg = config(db,uid)
+            return dict(cfg,suggested=suggest(profile),operations=store_operations.status(db,uid,cfg))
+
+    @portal.app.post('/api/store-booking/operations')
+    def operations(request: Request, command: store_operations.Change):
+        with portal.database(True) as db:
+            return store_operations.change(db, owner(db,request), command, portal.now())
 
     @portal.app.get('/api/store-booking/bookings/{booking_id}')
     def get_booking(request: Request, booking_id: int = Path(ge=1, le=2**63 - 1)):
@@ -249,6 +262,12 @@ def install(portal) -> None:
             if not items:
                 raise HTTPException(404, '예약을 찾을 수 없습니다.')
             return items[0]
+
+    @portal.app.get('/api/store-booking/report')
+    def get_report(request: Request, days: int = 14):
+        from portal.store_report import report
+        with portal.database() as db:
+            return report(db, owner(db,request), days, portal.now())
 
     @portal.app.get('/api/store-booking/day')
     def get_day(request: Request, date: str):

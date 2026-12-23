@@ -45,6 +45,7 @@ function entry(item,queue=false){
    <span class="sb-time">${queue?'<small>'+dateLabel(dateKey(startAt*1000))+'</small>':''}${clock(startAt)}${!queue&&endAt>startAt?'<small>'+clock(endAt)+'</small>':''}</span>
    <span class="sb-person"><b>${esc(title)}</b><small>${esc(fields.join(' · '))}</small>
     ${item.phone?'<small class="sb-phone">'+esc(item.phone)+'</small>':''}
+    ${item.longWait?'<em>30분 이상 대기</em>':''}
     ${notice?'<em>'+notice+'</em>':''}</span>
    <span class="sb-tag"><span class="sb-state sb-${change?'requested':status}">${label}</span>
     ${queue?'<small>'+age(change?.createdAt||item.createdAt)+'</small>':''}</span>${icon('next')}</button>`
@@ -52,6 +53,37 @@ function entry(item,queue=false){
 
 function empty(message,kind='calendar'){
  return `<div class="sb-empty">${icon(kind)}<p>${message}</p></div>`
+}
+
+function openOperations(ctx){
+ const cfg=ctx.config, ops=cfg.operations
+ const labels={pause_intake:'접수 중지',resume_intake:'접수 중지 해제',pause_messages:'문자 중지',resume_messages:'문자 중지 해제'}
+ const row=(target,title,paused,enabled,caption)=>{
+  const state=paused?'일시 중지':enabled?'사용 중':'사용 안 함'
+  const button=paused?'중지 해제':'일시 중지'
+  return `<section><div><strong>${title}</strong><span>${state}</span></div>
+   <p>${caption}</p>
+   ${paused||enabled?`<button data-target="${target}" class="${paused?'sb-primary':'sb-danger'}">${title} ${button}</button>`:''}</section>`
+ }
+ const panel=ctx.open('운영 관리',`<div class="sb-ops">
+  ${row('intake','신규 접수',ops.intakePaused,cfg.mode!=='off',cfg.mode==='off'?
+    '예약 설정에서 예약 방식을 켜 주세요.':'직접 등록, AI 상담, 수신 전화의 신규 접수만 멈춥니다. 기존 예약은 계속 관리할 수 있어요.')}
+  ${row('messages','문자 발송',ops.messagesPaused,ops.messagesEnabled,
+    (ops.live?'실제 유료 발송':'모의 발송')+' · 대기 '+ops.queued+'건 · 처리 중 '+ops.sending+'건<br>'+
+    (!ops.messagesEnabled?'문자·리마인드에서 자동화를 켜 주세요.':'중지하면 대기 문자가 제외됩니다. 해제해도 지난 문자는 다시 보내지 않습니다.'))}
+  ${ops.unknown?`<p class="sb-warn">결과 확인 필요 ${ops.unknown}건 · 문자 처리 내역에서 확인하세요.</p>`:''}
+  ${ops.last?`<small>최근 변경 · ${ctx.stamp(ops.last.at)} · ${labels[ops.last.action]}</small>`:''}
+ </div>`)
+ for(const button of panel.querySelectorAll('[data-target]')){
+  button.onclick=()=>{
+   const target=button.dataset.target, sms=target==='messages'
+   const paused=!(sms?ops.messagesPaused:ops.intakePaused)
+   const warning=sms?(paused?'대기 문자는 제외되며 이미 처리 중인 문자는 발송될 수 있어요.':
+      ops.live&&ops.messagesEnabled?'이후 예약부터 실제 문자 비용이 발생할 수 있어요.':'이전 대기 문자는 다시 보내지 않습니다.'):'기존 예약은 유지됩니다.'
+   if(!confirm(button.textContent+' 작업을 진행할까요?\n'+warning))return
+   ctx.save('operations',{target,paused,revision:sms?ops.messageRevision:cfg.revision},button,'운영 상태를 변경했습니다.')
+  }
+ }
 }
 
 function dashboard(ctx,day,pending,todays,showQueue){
@@ -71,11 +103,15 @@ function dashboard(ctx,day,pending,todays,showQueue){
   return `<button class="sb-entry sb-block" data-block="${b.id}"><span class="sb-time">${clock(b.startAt)}<small>${clock(b.endAt)}</small></span>
    <span class="sb-person"><b>${esc(b.reason||'예약 차단')}</b><small>${esc(who)}</small></span><span class="sb-state">차단</span>${icon('next')}</button>`
  }).join('')
+ const ops=cfg.operations||{}
  const paused=cfg.mode==='off'
+ const stopped=[ops.intakePaused?'신규 접수':'',ops.messagesPaused?'문자 발송':''].filter(Boolean)
  return `<div class="sb-tools">
-   <div><span class="sb-mode">${modes[cfg.mode]}</span><button class="sb-refresh" aria-label="새로고침" title="새로고침" data-do="refresh">${icon('reload')}</button></div>
-   ${paused?'<button data-do="settings">예약 접수 설정하기</button>':
-    `<button class="sb-primary" data-do="new">${icon('plus')}예약 등록</button>`}</div>
+   <div><span class="sb-mode ${ops.intakePaused||paused?'sb-inactive':''}">${ops.intakePaused?'접수 중지':modes[cfg.mode]}</span><button class="sb-refresh" aria-label="새로고침" title="새로고침" data-do="refresh">${icon('reload')}</button></div>
+   <div>${cfg.revision&&cfg.operations?'<button data-do="operations">운영 관리</button>':''}
+   ${paused?'<button data-do="settings">접수 설정</button>':ops.intakePaused?'':
+    `<button class="sb-primary" data-do="new">${icon('plus')}예약 등록</button>`}</div></div>
+  ${stopped.length?`<p class="sb-warn sb-paused">${stopped.join(' · ')} 일시 중지 · 운영 관리에서 해제하세요.</p>`:''}
   ${manual?`<p class="sb-note">Answerly에서 접수한 건만 표시합니다. 네이버에서 실제 일정을 확인하세요.
    <strong>마지막 수동 확인 ${day.lastExternalCheckedAt?stamp(day.lastExternalCheckedAt):'기록 없음'}</strong></p>`:''}
   <div class="sb-totals">
@@ -111,16 +147,32 @@ export function mountStoreBooking(root,bookingSession){
  const local=document.documentElement.dataset.storeBooking==='local'
  root.innerHTML=`<div class="sb-sections" role="group" aria-label="매장 예약 메뉴" hidden>
    <button data-section="overview">예약 현황</button>
+   <button data-section="report" aria-label="예약 리포트"><span>예약 </span>리포트</button>
    <button data-section="settings">예약 설정</button>
    <button data-section="messages">문자·리마인드</button>
    ${local?'<button data-section="test">AI 예약 테스트</button>':''}
   </div>
+  <div class="sb-long" role="status"><button hidden></button></div>
   <div class="sb-inline" hidden></div>
   <div class="sb-board"></div><p class="sb-error" role="alert" hidden></p>
   <dialog id="sb-dialog" aria-labelledby="sb-title"><div class="sb-heading">
    <h2 id="sb-title"></h2><button aria-label="닫기" type="button">×</button></div>
    <div class="sb-panel"></div><div role="alert" class="sb-error" hidden></div></dialog>`
  const nav=root.querySelector('.sb-sections'),inline=root.querySelector('.sb-inline')
+ const waitButton=root.querySelector('.sb-long button')
+ function updateAlert(items){
+  const count=items.filter(item=>item.longWait).length
+  waitButton.hidden=!count
+  const label='30분 이상 대기 '+count+'건 · 대기함 보기 ›'
+  if(count && waitButton.textContent!==label)waitButton.textContent=label
+ }
+ waitButton.onclick=()=>{
+  if(active!=='overview')navigate('overview')
+  if(active!=='overview')return
+  showQueue=true
+  if(day)draw()
+  board.querySelector('.sb-queue')?.scrollIntoView({block:'nearest'})
+ }
  let active=''
  const board=root.querySelector('.sb-board'),failure=board.nextElementSibling
  const dialog=root.querySelector('dialog'),panel=dialog.querySelector('.sb-panel'),error=panel.nextElementSibling
@@ -208,6 +260,13 @@ export function mountStoreBooking(root,bookingSession){
   failure.hidden=true
   if(key==='settings'){
    openSettings({...ctx,container:inline})
+  }else if(key==='report'){
+   const holder=document.createElement('div')
+   holder.className='sr-report'
+   inline.append(holder)
+   import('./store_report.js').then(m=>{
+    if(holder.isConnected)m.mountReport(holder,get,local)
+   }).catch(()=>holder.textContent='예약 리포트를 열 수 없습니다. 새로고침해 주세요.')
   }else if(key==='messages'){
    inline.innerHTML='<div class="sm-root">문자 설정을 불러오는 중…</div>'
    const holder=inline.firstElementChild
@@ -215,7 +274,7 @@ export function mountStoreBooking(root,bookingSession){
     if(holder.isConnected)dirty=false
    })).catch(()=>holder.textContent='문자 설정을 불러오지 못했습니다.')
   }else if(key==='test'&&local){
-   inline.innerHTML=ctx.config.mode==='off'
+   inline.innerHTML=ctx.config.intakePaused?'<div class="sb-note">신규 접수가 중지되었습니다. 예약 현황의 운영 관리에서 해제하세요.</div>':ctx.config.mode==='off'
     ?'<div class="sb-note">예약 방식을 켜고 저장하면 테스트할 수 있어요. <button data-do="settings">예약 접수 설정하기</button></div>'
     :'<div class="si-pair"><button class="si-test" data-do="intake">AI 예약 상담 테스트</button><button class="si-test" data-do="phone-test">수신 전화 테스트</button></div>'
   }
@@ -305,6 +364,7 @@ export function mountStoreBooking(root,bookingSession){
    day=selected
    todayData=summary||selected
    pending=queue.pending
+   updateAlert(pending)
    if(!active)selectSection(cfg.revision===0?'settings':'overview')
    if(active!=='overview')return
    draw()
@@ -343,6 +403,7 @@ export function mountStoreBooking(root,bookingSession){
   if(d.block)return openBlock(ctx,day.blocks.find(item=>item.id===Number(d.block)))
   if(d.date)return changeDate(d.date)
   switch(d.do){
+   case 'operations':return openOperations(ctx)
    case 'phone-test':
    case 'intake':{
     const phone=d.do==='phone-test'
@@ -377,7 +438,12 @@ export function mountStoreBooking(root,bookingSession){
  function poll(){
   if(!root.isConnected)return dispose()
   if(document.hidden||busy||board.hasAttribute('aria-busy'))return
-  if(dialog.open||(active&&active!=='overview'))get('config').catch(()=>{})
+  if(dialog.open||(active&&active!=='overview')){
+   const seq=sequence
+   get('pending').then(data=>{
+    if(seq===sequence&&!signal.aborted)updateAlert(data.pending)
+   }).catch(()=>{})
+  }
   else refresh(true)
  }
  document.addEventListener('visibilitychange',poll,{signal})

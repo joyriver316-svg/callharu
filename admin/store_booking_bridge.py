@@ -78,6 +78,8 @@ class BookingCall:
                     if not self.step:
                         return None
                     reply = handoff()
+                elif cfg.get('intakePaused'):
+                    reply = output('handoff', '현재 신규 예약 접수를 잠시 중단했습니다. 기존 예약은 직원에게 문의해 주세요.')
                 elif self.binding and self.binding!=(uid,cfg['revision']):
                     reply = handoff()
                 else:

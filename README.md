@@ -1,5 +1,7 @@
 # Answerly
 
+새 컴퓨터에서는 [Windows 설치·실행 및 7개 주소 점검 안내](docs/windows-new-pc.md)를 먼저 확인하세요.
+
 Windows에서 Answerly-start.cmd를 실행해 [고객 앱](http://127.0.0.1:8030/app)이나 [통합 관리자](http://127.0.0.1:8030/admin)를 엽니다. 로컬과 서버의 개발 앱은 전용 MariaDB answerly_dev의 portal_ 및 admin_ 테이블을 공유합니다. 관리자 로그인은 [사전 신청 관리](http://127.0.0.1:8030/leads)에도 적용됩니다.
 
 로컬 실행에는 등록된 SSH 키, .home/answerly_known_hosts, .home/remote-dev.key, .home/booking-sqlite.key가 필요합니다. 터널은 127.0.0.1:33309를 서버 내부 127.0.0.1:33307에 연결합니다. 터널이나 DB를 사용할 수 없으면 개발 앱의 DB 작업이 중단됩니다. 운영 DB와 기존 SQLite 파일로 자동 전환하지 않습니다. [개발 DB 운영 안내](docs/development-mariadb.md)를 참고하세요.
