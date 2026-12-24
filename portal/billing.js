@@ -4,14 +4,19 @@ const labels=['상담','음성','AI 응답'],units=['건','분','회']
 const basis='한국 시간 · 기능 적용 이후 고객 상담만 집계합니다. 같은 날 30분 안에 이어진 대화는 한 건이며 해결·이관 후 새로 셉니다. 음성은 고객 입력과 합성 답변 길이의 합계로, 월 합계에서 분 단위로 올립니다. AI 응답은 상담 엔진의 답변 판단 횟수이며 단순 연결과 부재중 안내는 제외합니다.'
 const field=(k,v,title,optional=false)=>`<label>${title}<input aria-label="${title}" name="${k}" type="number" step="1" min="0" max="${optional?999999999999:999999999}" ${optional?'placeholder="자동 추정"':'required'} value="${v??''}"></label>`
 function owner(d){
- const best=d.best,now=d.tier,price=d.prices[best],current=d.prices[now]
- const note=current==null?'무료 한도 초과 · 유료 전환 전 확인하세요.':current===price?'현재 요금제가 가장 경제적입니다.':'현재 요금제 대비 '+won(current-price)+' 절감 가능'
- return `<section class="blHero"><div><small>사용량 기준 추천</small><h2>${d.names[best]} · 월 ${won(price)}</h2><p>${note}</p></div><span class="tag">현재 ${d.names[now]}</span></section>
- <div class="blTiles">${d.usage.map((v,i)=>`<div class="card"><small>${labels[i]} ${i===1?'시간':'사용량'}</small><strong>${i===1?duration(d.ms):num(v)+units[i]}</strong><small>${i===1?'요금 계산 '+v+'분 · ':''}기본 제공 ${num(d.plans[now][i+1])}${units[i]}</small></div>`).join('')}</div>
- <section class="card"><h3>요금제별 예상 월 비용</h3>
- <div class="blScroll"><table><thead><tr><th>요금제</th><th>기본료</th><th>상담</th><th>음성</th><th>AI 응답</th><th>초과 비용</th><th>합계</th></tr></thead>
- <tbody>${d.plans.map((r,i)=>`<tr class="${i===best?'blBest':''}"><td>${d.names[i]} ${i===best?'✓ 추천':''}</td><td>${won(r[0])}</td>${r.slice(1,4).map((v,k)=>'<td>'+num(v)+units[k]+'</td>').join('')}<td>${d.prices[i]==null?'—':won(d.prices[i]-r[0])}</td><td><b>${d.prices[i]==null?'한도 초과':won(d.prices[i])}</b></td></tr>`).join('')}</tbody></table></div>
- <details><summary>초과 단가와 사용량 계산 기준</summary><p>${basis}</p>${d.plans.slice(1).map((r,i)=>'<p>'+d.names[i+1]+' · 상담 1건 '+won(r[4])+' / 음성 1분 '+won(r[5])+' / AI 응답 1회 '+won(r[6])+'</p>').join('')}</details></section>`
+ const best=d.best,now=d.tier,price=d.prices[best],current=d.prices[now],plan=d.plans[now]
+ const [title,text]=current==null?['<em>무료 한도</em>를 넘었습니다',`계속 쓰려면 ${d.names[best]} 요금제가 가장 저렴합니다. 이번 달 예상 금액은 ${won(price)}입니다.`]
+  :best===now?['지금 요금제가 가장 알맞습니다',`이번 달 예상 금액은 ${won(price)}입니다.`]
+  :[`<em>${d.names[best]}</em> 요금제가 더 저렴합니다`,`지금보다 ${won(current-price)} 줄어듭니다.`]
+ const titles=['상담','음성 통화','AI 답변']
+ return `<section class="rpHero"><div><h2>${title}</h2><small>${text}</small></div><span class="stTag on">현재 ${d.names[now]}</span></section>
+ <div class="rpKpis three">${d.usage.map((v,i)=>{const limit=plan[i+1],over=v-limit
+  return `<div class="rpCard plUse ${over>0?'over':''}"><span>${titles[i]}</span><strong>${num(v)}${units[i]}</strong><i style="--w:${Math.min(100,limit?100*v/limit:0)}%"></i><small>${over>0?`제공량 ${num(limit)}${units[i]}보다 ${num(over)}${units[i]} 더 썼습니다`:`제공량 ${num(limit)}${units[i]} 중 ${num(limit-v)}${units[i]} 남음`}</small></div>`}).join('')}</div>
+ <section class="rpCard"><h3>요금제 비교</h3><div class="plCards">${d.plans.map((r,i)=>`<div class="plCard ${i===best?'best':''}"><div><b>${d.names[i]}</b>${i===now?'<span class="stTag on">현재</span>':''}${i===best?'<span class="tag">추천</span>':''}</div>
+  <strong>${won(r[0])}</strong><small>상담 ${num(r[1])}건 · 하루 약 ${num(Math.max(1,Math.round(r[1]/30)))}건</small><small>음성 ${num(r[2])}분</small><small>AI 답변 ${num(r[3])}회</small><hr>
+  <small>이번 달 사용량이면</small><b>${d.prices[i]==null?'한도 초과':won(d.prices[i])}</b></div>`).join('')}</div></section>
+ <details class="rpNote"><summary>초과 요금과 계산 기준</summary>${d.plans.slice(1).map((r,i)=>'<p>'+d.names[i+1]+' · 상담 1건 '+won(r[4])+' / 음성 1분 '+won(r[5])+' / AI 답변 1회 '+won(r[6])+'</p>').join('')}<p>${basis}</p></details>
+ <p class="rpNote">자동으로 결제되거나 요금제가 바뀌지 않습니다.</p>`
 }
 function admin(page,d,reload){
  const total=k=>d.rows.reduce((s,x)=>s+x[k],0)
@@ -53,11 +58,11 @@ function admin(page,d,reload){
 }
 export async function mount(body,internal=false,period=''){
  const page=document.createElement('section')
- page.id='billingPanel';page.textContent='월 사용량 집계 중…';body.replaceChildren(page)
+ page.id='billingPanel';if(!internal)page.className='rp';page.textContent='월 사용량 집계 중…';body.replaceChildren(page)
  try{
   const d=await api((internal?'billing':'usage')+'?period='+encodeURIComponent(period))
   if(!page.isConnected)return
-  page.innerHTML=`<div class="between"><h2>${internal?'고객별 매출과 손익':'요금제 및 사용량'}</h2><div class="blTools"><select id="blMonth" aria-label="사용 월">${opts(d.months,d.period)}</select>${internal?'<button id="blRates">월 단가 설정</button>':''}<button id="blRefresh">새로고침</button></div></div>
+  page.innerHTML=`<div class="between"><h2>${internal?'고객별 매출과 손익':d.period.replace('-','년 ')+'월 사용량'}</h2><div class="blTools"><select id="blMonth" aria-label="사용 월">${opts(d.months,d.period)}</select>${internal?'<button id="blRates">월 단가 설정</button>':''}<button id="blRefresh">새로고침</button></div></div>
   <small>${d.example?'예시 요금표':'월 설정 요금표'} · ${d.months[0]===d.period?'이번 달 누적':'선택한 달'} · 한국 시간 · 자동 결제 없음</small>
   <div class="blMain">${internal?'':owner(d)}</div>`
   const reload=()=>mount(body,internal,d.period)

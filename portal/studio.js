@@ -85,7 +85,7 @@ export function studio(body,p,docs,target=null,page='',local=null){
    })
   return
  }
- const labels=local?local.prompts:docs.some(d=>d.salon)?['커트 가격','영업시간','휴무일','시술 예약','예약 변경','예약 취소','주차','할인']:[...new Set([...docs.flatMap(d=>d.suggestions?.length?d.suggestions:d.facts.map(f=>f.subject)),...p.rules.map(r=>r[0])])].slice(0,8)
+ const labels=local?local.prompts:docs.some(d=>d.salon)?['커트 가격','영업시간','휴무일','서비스 예약','예약 변경','예약 취소','주차','할인']:[...new Set([...docs.flatMap(d=>d.suggestions?.length?d.suggestions:d.facts.map(f=>f.subject)),...p.rules.map(r=>r[0])])].slice(0,8)
  const modeBtn=(mode,label)=>`<button type="button" data-mode="${mode}">${label}</button>`
  body.innerHTML=`<div id="studio">
  <section id="guidePanel" class="launchCheck">
@@ -116,7 +116,7 @@ export function studio(body,p,docs,target=null,page='',local=null){
   <form id="studioAsk"><input aria-label="상담 질문" id="question" maxlength="160" required placeholder="예) 월요일에도 영업하나요?"><button id="mic" type="button" aria-label="마이크로 질문">${svg('mic')}</button><button class="primary">전송</button></form>
   <div class="between testActions"><label><input type="checkbox" id="autoVoice" ${local?'checked':''}> 음성으로 듣기</label>
    ${local?'<button type="button" id="endCall">통화 마치기</button>':''}</div>
-  <button hidden type="button" id="goRehearsal" data-view="개통 전 리허설">AI 상담 준비 점검으로 이동 →</button>
+  <button hidden type="button" id="goRehearsal" data-view="개통 전 리허설">준비 점검으로 이동 →</button>
   <small id="studioState" role="status">질문과 답변은 30일간 보관합니다.</small>
   ${docs.some(d=>d.kind==='문서')?'<div id="expectedPanel"><small role="status">문서로 예상 고객 질문을 만들고 있어요…</small></div>':''}
   <details id="voiceTerms"><summary>음성 인식 사전 <small id="termCount"></small></summary>
@@ -432,7 +432,7 @@ export function studio(body,p,docs,target=null,page='',local=null){
    const size=audit.total+(documentItems||[]).length
    const value=documentItems===null||!size?'점검 중':Math.round(100*done/size)+'%'
    panel.innerHTML=`<div class="launchLine">상담 준비도<strong id="launchPercent">${value}</strong></div>
-    <button data-view="개통 전 리허설">AI 상담 준비 점검 →</button>`
+    <button data-view="개통 전 리허설">준비 점검 →</button>`
    return
   }
   if(page!=='상담 지식'&&documentItems!==null&&!rehearsal.hasChildNodes()){

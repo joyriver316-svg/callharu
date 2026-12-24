@@ -1,4 +1,4 @@
-const steps=['매장','영업시간','시술·가격','예약','방문','추가 안내','미리보기']
+const steps=['매장','영업시간','서비스·가격','예약','방문','추가 안내','미리보기']
 const groups=[['area'],['hours','sat','sun','off','holiday'],['shoulder','chest','length','vat','discount'],['mode','channels','change','cancel'],['parking','payment'],['staff','complaint','student','tone','note']]
 const options={tone:['친절하고 따뜻하게','전문적이고 정중하게','간결하고 명확하게'],length:['펌·염색','펌','염색'],mode:['예약 우선','100% 예약제','현장 방문 우선'],vat:['포함','별도']}
 const examples={
@@ -10,10 +10,10 @@ const examples={
  channels:['네이버 예약, 전화, 방문','네이버 예약, 전화','전화'],
  change:['예약 2시간 전까지 전화로 변경해 주세요.','예약 변경은 매장에 문의해 주세요.'],
  cancel:['예약 전날까지 취소할 수 있습니다.','당일 취소는 매장에 문의해 주세요.'],
- parking:['시술 고객은 지하 주차장 2시간 무료입니다.','건물 주차는 유료입니다.','매장에 주차 공간이 없습니다.'],
+ parking:['서비스 고객은 지하 주차장 2시간 무료입니다.','건물 주차는 유료입니다.','매장에 주차 공간이 없습니다.'],
  payment:['카드와 현금으로 결제할 수 있습니다.','계좌이체도 가능합니다.'],
  staff:['지은 원장은 여성 펌, 민수 실장은 남성 커트와 다운펌을 전문으로 합니다.','예약할 때 원하는 디자이너를 말씀해 주세요.'],
- complaint:['시술 불만이나 환불 요청은 담당 직원이 확인 후 안내합니다.','재시술은 담당 디자이너와 상담해 주세요.'],
+ complaint:['서비스 불만이나 환불 요청은 담당 직원이 확인 후 안내합니다.','재작업은 담당 디자이너와 상담해 주세요.'],
  student:['학생증을 보여 주시면 커트 10% 할인을 받으실 수 있습니다.','학생 할인은 없습니다.'],
  note:['펌과 염색은 영업 종료 2시간 전까지 접수합니다.','예약 없이 방문하시면 대기하실 수 있습니다.'],
  ...options
@@ -56,9 +56,9 @@ export async function mount(body,p,initial){
  const pendingImport=()=>Boolean(importPanel?.querySelector('#slRaw').value||importPanel?.querySelector('#slFile').files.length)
  body.draftLabel='매장 정보 등록'
  body.dirty=()=>imported||pendingImport()||snapshot()!==saved
- const photoFields={area:'매장은 어디에 있나요?',hours:'평일에 몇 시부터 몇 시까지 여나요?',off:'정기 휴무일은 언제인가요?',mode:'어떤 방식으로 예약을 받나요?',channels:'예약은 어디에서 받나요?',change:'예약은 언제까지 변경할 수 있나요?',cancel:'취소 조건은 어떻게 되나요?',parking:'주차는 가능한가요?',length:'어떤 시술에 기장 요금이 붙나요?'}
+ const photoFields={area:'매장은 어디에 있나요?',hours:'평일에 몇 시부터 몇 시까지 여나요?',off:'정기 휴무일은 언제인가요?',mode:'어떤 방식으로 예약을 받나요?',channels:'예약은 어디에서 받나요?',change:'예약은 언제까지 변경할 수 있나요?',cancel:'취소 조건은 어떻게 되나요?',parking:'주차는 가능한가요?',length:'어떤 서비스에 기장 요금이 붙나요?'}
  function uploadPanel(){
-  return `<div class="slUpload"><div><strong>가격표로 시술 등록</strong><small>가격표만 정면으로 찍어 주세요. 사진은 저장하지 않습니다.</small></div>
+  return `<div class="slUpload"><div><strong>가격표로 서비스 등록</strong><small>가격표만 정면으로 찍어 주세요. 사진은 저장하지 않습니다.</small></div>
    <div class="slLine"><button type="button" class="primary" data-photo="camera">사진 촬영</button><button type="button" data-photo="gallery">사진 선택</button></div>
    <input hidden id="slCamera" type="file" accept="image/*" capture="environment"><input hidden id="slGallery" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">
    <small role="status" id="slScan"></small></div>`
@@ -95,14 +95,14 @@ export async function mount(body,p,initial){
   dialog.setAttribute('aria-labelledby','slReviewTitle')
   const normalize=s=>s.replace(/\s/g,'')
   const existing=name=>form.items.find(t=>normalize(t.name)===normalize(name))
-  dialog.innerHTML=`<div class="slLine"><h3 id="slReviewTitle">시술 ${items.length}개 확인</h3><button data-exit>닫기</button></div>
-   <small>노란 행은 원본과 대조 후 체크하세요. 같은 이름은 기존 시술을 갱신합니다.</small>
+  dialog.innerHTML=`<div class="slLine"><h3 id="slReviewTitle">서비스 ${items.length}개 확인</h3><button data-exit>닫기</button></div>
+   <small>노란 행은 원본과 대조 후 체크하세요. 같은 이름은 기존 서비스를 갱신합니다.</small>
    <div class="slPhotoGrid"><details open><summary>원본 사진</summary></details><div class="slRead">
     ${items.map((t,i)=>{
      const old=t.name&&existing(t.name),conflict=old&&String(old.price)!==String(t.price)
      return `<div class="slReadRow">
       <label><input type="checkbox" aria-label="${i+1}번 포함" ${!conflict&&t.name&&t.price&&!t.warning?'checked':''}> ${i+1}</label>
-      <input aria-label="시술명" placeholder="시술명" maxlength="32" value="${safe(t.name)}">
+      <input aria-label="서비스명" placeholder="서비스명" maxlength="32" value="${safe(t.name)}">
       <input aria-label="가격(원)" placeholder="가격(원)" data-money inputmode="numeric" value="${safe(formatAmount(t.price))}">
       <label><input inputmode="numeric" placeholder="분" aria-label="소요 시간(분)" value="${safe(t.minutes)}">분</label>
       <label><input type="checkbox" ${t.minimum?'checked':''}>시작가</label>
@@ -139,7 +139,7 @@ export async function mount(body,p,initial){
      const [include,nameEl,priceEl,timeEl,start]=row.querySelectorAll('input')
      if(!include.checked)continue
      const name=nameEl.value.trim(),price=plainAmount(priceEl.value),minutes=timeEl.value.trim()
-     if(!name||!/^\d{1,8}$/.test(price)||!price||minutes&&!/^\d{1,4}$/.test(minutes))throw Error((i+1)+'번의 시술명, 가격, 시간을 확인해 주세요.')
+     if(!name||!/^\d{1,8}$/.test(price)||!price||minutes&&!/^\d{1,4}$/.test(minutes))throw Error((i+1)+'번의 서비스명, 가격, 시간을 확인해 주세요.')
      if(seen.has(normalize(name)))throw Error(name+' 항목이 중복됩니다. 하나만 선택하세요.')
      seen.add(normalize(name))
      const old=existing(name)
@@ -174,7 +174,7 @@ export async function mount(body,p,initial){
     input.value=''
     const status=query('#slScan')
     try{
-     collect();busy=true;box.inert=true;status.textContent='사진에서 시술명과 가격을 읽고 있어요…'
+     collect();busy=true;box.inert=true;status.textContent='사진에서 서비스명과 가격을 읽고 있어요…'
      const {photos,preview}=await preparePhoto(file)
      const result=await api('salon/import',{photos})
      if(!box.isConnected)return
@@ -195,7 +195,7 @@ export async function mount(body,p,initial){
   const row=item?services[idx]:null
   const formatItem=t=>[t.name,t.price!==''&&t.price!=null?formatAmount(t.price)+'원'+(t.minimum?'부터':''):'',t.minutes?t.minutes+'분':''].filter(Boolean).join(' ')
   const current=item?formatItem(form.items[idx]):k==='off'&&/^[월화수목금토일]+$/.test(form.off)?[...form.off].map(t=>t+'요일').join(', '):String(form[k]??'')
-  const title=item?'시술명 · 가격 · 소요 시간':state.fields[k]
+  const title=item?'서비스명 · 가격 · 소요 시간':state.fields[k]
   const dialog=document.createElement('dialog')
   dialog.className='slDialog'
   dialog.setAttribute('aria-labelledby','slAssistTitle')
@@ -317,7 +317,7 @@ export async function mount(body,p,initial){
  function preview(){
   const {missing,changes,sections,origin,refs}=state
   const jump=label=>{
-   const key=({'시술 가격':'items','기장 요금 대상':'length','휴무일 충돌':'off'})[label]||
+   const key=({'서비스 가격':'items','기장 요금 대상':'length','휴무일 충돌':'off'})[label]||
     Object.keys(state.fields).find(k=>state.fields[k]===label)
    const index=key==='items'?2:groups.findIndex(group=>group.includes(key))
    return index<0?safe(label):`<button data-step="${index}" data-jump="${key}">${safe(label)}</button>`
@@ -340,7 +340,7 @@ export async function mount(body,p,initial){
   body.innerHTML=`<section class="card salonBox"><div class="slLine"><h2>매장 정보</h2><small>${safe(p.shop)} · ${state.version?'적용 v'+state.version:'적용 전'}</small></div>
    ${state.studentGap?'<button data-step="5">확인할 질문 · 학생 할인 대상과 조건은 어떻게 되나요? →</button>':''}
    <div class="slSteps">${steps.map((x,i)=>`<button data-step="${i}" aria-pressed="${i===step}">${x}</button>`).join('')}</div>
-   <h3>${gaps.length?'빠진 정보 '+gaps.length+'개만 입력하세요':last?'적용할 매장 정책':(step+1)+' / 6　'+['매장은 어디에 있나요?','언제 문을 여시나요?','시술별 가격은 얼마인가요?','예약은 어떻게 받으시나요?','주차와 결제는 어떻게 하나요?','추가로 알려 주실 내용이 있나요?'][step]}</h3>
+   <h3>${gaps.length?'빠진 정보 '+gaps.length+'개만 입력하세요':last?'적용할 매장 정책':(step+1)+' / 6　'+['매장은 어디에 있나요?','언제 문을 여시나요?','서비스별 가격은 얼마인가요?','예약은 어떻게 받으시나요?','주차와 결제는 어떻게 하나요?','추가로 알려 주실 내용이 있나요?'][step]}</h3>
    ${last?'':'<small class="slGuide">항목별 추천 버튼에서 예시 선택 · 음성 입력 · AI 문장 다듬기</small>'}
    ${step===0?`<div class="slGrid">${field('area')}</div>`:''}
    ${step===0||step===2?uploadPanel():''}
@@ -349,9 +349,9 @@ export async function mount(body,p,initial){
    <label for="slRaw">매장 정책 또는 메모</label><textarea id="slRaw" rows="2" maxlength="20000" placeholder="예) 남성 커트 20,000원 30분&#10;평일 10:00~20:00"></textarea>
    <div class="slLine"><button data-do="mic">말하기</button><button data-do="import">초안에 채우기</button></div>
    <small>PDF · XLSX · DOCX 1개(12MB 이하) 또는 한 줄에 한 항목씩 입력하세요. 파일이 우선하며 읽은 항목만 바꿉니다.</small></details>`:''}
-   ${step===2?`<datalist id="slNames">${['남성 커트','여성 커트','일반펌','전체 염색','뿌리 염색','다운펌','샴푸 및 드라이'].map(t=>'<option>'+t+'</option>').join('')}</datalist><div class="slTable"><small id="slHelp">소요 시간은 예상 시술 시간입니다. 시작가를 체크하면 “20,000원부터”, 해제하면 “20,000원”으로 안내합니다.</small><div class="slItemHead"><span>시술</span><span>가격(원)</span><span>소요 시간(분)</span><span>시작가</span></div>
-    ${form.items.map((t,i)=>`<div class="slItem"><input list="slNames" placeholder="예) 남성 커트" aria-label="시술명" maxlength=32 value="${safe(t.name)}"><label><span>가격(원)</span><input placeholder="20,000" data-money inputmode=numeric aria-label="가격(원)" value="${safe(formatAmount(t.price))}"></label><label><span>소요 시간(분)</span><input placeholder="30" inputmode=numeric aria-label="소요 시간(분)" aria-describedby="slHelp" value="${safe(t.minutes)}"></label><label><span>시작가</span><input aria-label="시작가" aria-describedby="slHelp" type=checkbox ${t.minimum?'checked':''}></label>${helpButton("item",(i+1)+"번 시술",i)}<button data-remove-row="${i}" aria-label="시술 삭제">×</button></div>`).join('')}
-    <button data-do="add">＋ 시술 추가</button></div><small>기장 추가금은 한 번만 적용합니다. 첫 방문 할인은 펌·염색 기본료에만 적용하며 중복되지 않습니다.</small>`:''}
+   ${step===2?`<datalist id="slNames">${['남성 커트','여성 커트','일반펌','전체 염색','뿌리 염색','다운펌','샴푸 및 드라이'].map(t=>'<option>'+t+'</option>').join('')}</datalist><div class="slTable"><small id="slHelp">소요 시간은 예상 서비스 시간입니다. 시작가를 체크하면 “20,000원부터”, 해제하면 “20,000원”으로 안내합니다.</small><div class="slItemHead"><span>서비스</span><span>가격(원)</span><span>소요 시간(분)</span><span>시작가</span></div>
+    ${form.items.map((t,i)=>`<div class="slItem"><input list="slNames" placeholder="예) 남성 커트" aria-label="서비스명" maxlength=32 value="${safe(t.name)}"><label><span>가격(원)</span><input placeholder="20,000" data-money inputmode=numeric aria-label="가격(원)" value="${safe(formatAmount(t.price))}"></label><label><span>소요 시간(분)</span><input placeholder="30" inputmode=numeric aria-label="소요 시간(분)" aria-describedby="slHelp" value="${safe(t.minutes)}"></label><label><span>시작가</span><input aria-label="시작가" aria-describedby="slHelp" type=checkbox ${t.minimum?'checked':''}></label>${helpButton("item",(i+1)+"번 서비스",i)}<button data-remove-row="${i}" aria-label="서비스 삭제">×</button></div>`).join('')}
+    <button data-do="add">＋ 서비스 추가</button></div><small>기장 추가금은 한 번만 적용합니다. 첫 방문 할인은 펌·염색 기본료에만 적용하며 중복되지 않습니다.</small>`:''}
    ${gaps.length?'<div class="slGrid slGaps">'+gaps.map(k=>field(k).replace(state.fields[k],photoFields[k])).join('')+'</div>':last?preview():step===0?'':step===1?`<div class="slSchedule"><div>${groups[step].slice(0,3).map(field).join('')}</div><div>${groups[step].slice(3).map(field).join('')}</div></div>`:'<div class="slGrid">'+groups[step].map(field).join('')+'</div>'}
    <div role=status id="slStatus"></div>
    <div class="slFoot">${step?'<button data-step="'+(step-1)+'">이전</button>':''}
@@ -392,7 +392,7 @@ export async function mount(body,p,initial){
      const reset=err=>{b.textContent='말하기';if(err)toast(err.message)}
      await capture(async pcm=>{
       const r=await api('listen',{sector:p.sector,pcm,dictating:true,personal:true})
-      if(box.isConnected){query('#slRaw').value+=r.text+'\n';reset();toast('인식된 금액과 시술명을 확인하세요.')}
+      if(box.isConnected){query('#slRaw').value+=r.text+'\n';reset();toast('인식된 금액과 서비스명을 확인하세요.')}
      },reset,b).catch(reset)
      return
     }
@@ -402,9 +402,9 @@ export async function mount(body,p,initial){
      if(f?.size>12582912)throw Error('12MB 이하 파일을 선택하세요.')
      const file=f?await new Promise((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result.split(',')[1]);reader.onerror=no;reader.readAsDataURL(f)}):''
      const r=await api('salon/import',{form,file,name:f?.name,text:query('#slRaw').value})
-     if(!Object.keys(r.refs).length)throw Error('읽은 항목이 없습니다. 시술명과 원 단위를 확인하세요.')
+     if(!Object.keys(r.refs).length)throw Error('읽은 항목이 없습니다. 서비스명과 원 단위를 확인하세요.')
      state.origin=f?.name||'메모 또는 음성';state.refs=r.refs;form=r.form;imported=true;importPanel=null;draw()
-     query('#slStatus').textContent=Object.keys(r.refs).length+'개 항목 · 시술 '+form.items.length+'개를 확인하세요. '+r.warnings.join(' ')
+     query('#slStatus').textContent=Object.keys(r.refs).length+'개 항목 · 서비스 '+form.items.length+'개를 확인하세요. '+r.warnings.join(' ')
      return
     }
     if(action==='test'||action==='rehearse'){

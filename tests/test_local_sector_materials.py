@@ -9,7 +9,7 @@ from scripts.local_materials import CATALOG, LAYOUTS, TYPES, preview, sample, up
 
 class SectorMaterialsTest(unittest.TestCase):
     def test_round_trip(self):
-        self.assertEqual(set(CATALOG), set('음식점 병원 미용실 학원 여행사 숙박업 주차장'.split()) | {'CS 콜센터'})
+        self.assertEqual(set(CATALOG), set('음식점 병원 미용실 네일아트 학원 여행사 숙박업 주차장'.split()) | {'CS 콜센터'})
         for sector, spec in CATALOG.items():
             with self.subTest(sector=sector), tempfile.TemporaryDirectory() as folder:
                 shop = Shop(Path(folder)/'shop-777.json', 'before')
@@ -17,7 +17,7 @@ class SectorMaterialsTest(unittest.TestCase):
                 for i, name in enumerate(TYPES):
                     file = sample(name, sector)
                     title = spec['titles'][i]
-                    self.assertEqual(file['filename'], 'Answerly '+title+'.xlsx')
+                    self.assertEqual(file['filename'], '콜하루 '+title+'.xlsx')
                     result = preview(dict(name=file['filename'], content=file['content']))
                     self.assertEqual(result['layout'], LAYOUTS[i])
                     rows = result['entries']

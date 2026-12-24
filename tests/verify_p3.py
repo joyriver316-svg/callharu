@@ -21,7 +21,7 @@ def verify(page, url):
         assert response.headers['cache-control'] == 'no-store'
 
     def title(label):
-        expect(page).to_have_title(label + ' · Answerly')
+        expect(page).to_have_title(label + ' · 콜하루')
 
     def go(name):
         page.locator(f'[data-view="{name}"]:visible').first.click()
@@ -39,7 +39,8 @@ def verify(page, url):
     page.fill('[name=password]', 'fixture-password')
     page.click('#account button')
     title('시작 홈')
-    labels = {'미용실 간편 설정': '매장 정보 등록', '상담 지식': '추가 상담 자료', '상담 규정': '규정·목소리', '상담 이력': '테스트 기록', '확인할 상담': '확인할 테스트'}
+    labels = {'미용실 간편 설정': '매장 정보 등록', '상담 지식': '추가 상담 자료', '상담 규정': '규정·목소리', '상담 이력': '테스트 기록', '상담 테스트': '전화 테스트', '개통 전 리허설': '준비 점검', '개통 관리': '상담 시작',
+              '운영 대시보드': '오늘 현황', '성과 분석': '상담 성과', '상담 성장': '음성 검증', '학습 이력': '답변 변경 이력', '고객 문의함': '고객 요청', '확인할 상담': '확인할 테스트'}
     menus = [
         '미용실 간편 설정', '상담 지식', '대화형 설정', '상담 규정', '상담 테스트',
         '상담 이력', '확인할 상담', '개통 전 리허설', '운영 대시보드', '고객 문의함',

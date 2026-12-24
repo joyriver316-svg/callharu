@@ -1,4 +1,4 @@
-import {types,kind} from './store_industry.js'
+import {types,kind,wording,outdated} from './store_industry.js'
 // Keep edits in the dialog until the entire versioned configuration is accepted.
 const days = [...'월화수목금토일'];
 const all = (root, selector) => [...root.querySelectorAll(selector)];
@@ -56,31 +56,31 @@ export function openSettings(ctx,selected) {
   const {config,esc,container,save}=ctx;
   const template=selected||kind(config);
   const initial = config.revision === 0 || !!selected;
-  const [serviceTitle,resource,example,personName,duration,cleanup,,,extra]=types[template];
+  const extra=types[template][8];
+  const {service:serviceTitle,staff:resource,person:personName,duration,cleanup,items}=wording({policy:{template},sector:config.sector});
+  const fit=selected?'':outdated(config);
   const dining=template==='음식점', clinic=template==='병원';
   const policy=initial?{}:config.policy;
   const number=(label,key,n,min,max)=>`<label class="sb-field">${label}<input name="${key}" type="number" required value="${n}" min="${min}" max="${max}"></label>`;
   const {hours = {}, closedDates = [], staff = [], services = []} = config.policy;
   const defaults = Object.fromEntries(days.slice(0, 5).map((_, i) => [i, [['09:00', '18:00']]]));
   container.innerHTML = `<form class="sb-settings sb-form" novalidate>
-    <div class="sbs-col">
-    <h3>1. 예약을 어떻게 받을까요?</h3>
-    <div class="sb-pair">
-    <label class="sb-field">예약 업종<select name="template">
-      ${Object.keys(types).map(t=>`<option ${t===template?'selected':''}>${t}</option>`).join('')}
-    </select></label>
-
+    <div class="sbs-col" data-step="예약 방식">
+    <h3>예약을 어떻게 받을까요?</h3>
+    ${fit?`<p class="bk-change"><span>업종이 ${esc(fit)}(으)로 바뀌었습니다. 예약 항목도 새 업종에 맞게 바꿔 주세요.</span><button type="button" data-fit>${esc(fit)} 양식 쓰기</button></p>`:''}
       <label class="sb-field">예약 방식
         <select name="mode">${Object.entries(modes).map(([key, [title]]) =>
           `<option value="${key}" ${key === config.mode ? 'selected' : ''}>${title}</option>`).join('')}</select>
       </label>
-    </div>
     <small class="sb-muted" data-tip></small>
     <label class="sb-field" data-naver>네이버 예약 주소 (선택)
       <input name="naverUrl" type="url" maxlength="2048" placeholder="https://booking.naver.com/…" value="${esc(config.naverUrl)}">
     </label>
     ${initial ? '<small>아래 값은 예시입니다. 저장 전에 운영 시간과 예약 기준을 확인하세요.</small>' : ''}
     <details class="bk-advanced"><summary>고급 설정 · 예약 간격과 마감</summary>
+    <label class="sb-field">예약 양식<select name="template">
+      ${Object.keys(types).map(t=>`<option value="${t}" ${t===template?'selected':''}>${t==='일반'?'기타 업종':t}</option>`).join('')}
+    </select></label>
     <div class="sb-pair">
       ${number('예약 간격 (분)','slotMin',config.slotMin,5,1440)}
       ${number('마감 (방문 몇 분 전)','leadMin',policy.leadMin??0,0,10080)}
@@ -90,21 +90,23 @@ export function openSettings(ctx,selected) {
     ${dining?`<div class="sb-pair">${number('최소 인원','minParty',policy.minParty??1,1,200)}${number('최대 인원','maxParty',policy.maxParty??6,1,200)}</div>
       <small>한 팀에 테이블 하나를 배정합니다. 유아 의자와 룸은 요청 사항으로 접수합니다.</small>`:''}
     </div>
-    <div class="sbs-col">
-    <section><h3>2. ${dining?'어떤 식사 기준을 쓸까요?':serviceTitle+' 항목은 무엇인가요?'} ${add('service',serviceTitle+' 추가')}</h3>
+    <div class="sbs-col" data-step="${serviceTitle}">
+    <section><h3>${dining?'어떤 식사 기준을 쓸까요?':serviceTitle+' 항목은 무엇인가요?'} ${add('service',serviceTitle+' 추가')}</h3>
       <div data-services></div>
     </section>
-    <section><h3>3. ${dining?'테이블은 몇 개인가요?':'누가 담당하나요?'} ${add('staff',resource+' 추가')}</h3>
+    </div>
+    <div class="sbs-col" data-step="${resource}">
+    <section><h3>${dining?'테이블은 몇 개인가요?':'누가 담당하나요?'} ${add('staff',resource+' 추가')}</h3>
       <small class="sb-muted">${dining?'같은 크기의 테이블을 묶어 등록하세요.':resource+'별 시간과 '+serviceTitle+' 항목을 지정하세요.'}</small>
       ${dining?'<div class="sb-industry" data-total aria-live="polite"></div>':''}
       <div data-staff></div>
     </section>
     </div>
-    <div class="sbs-col">
-    <h3>4. 언제 예약을 받을까요?</h3>
+    <div class="sbs-col" data-step="예약 시간">
+    <h3>언제 예약을 받을까요?</h3>
     ${ctx.links?.home?'<button type="button" data-hours>홈의 영업시간 불러오기</button><small role="status" data-hours-tip></small>':''}
     <details class="sbs-hours">
-      <summary>${clinic?'진료 시간':dining?'영업시간 및 브레이크타임':'매장 영업시간'} · 한국 시간</summary>
+      <summary>${clinic?'진료 시간':dining?'영업시간 및 브레이크타임':'예약 가능 시간'} · 한국 시간</summary>
       <small class="sb-muted">＋ 시간대 추가 · − 삭제 · 시간대가 없으면 휴무</small>
       ${week(config.revision ? hours : dining ? Object.fromEntries(days.map((_,i)=>[i,[['11:00','15:00'],['17:00','21:00']]])) : defaults)}
     </details>
@@ -112,13 +114,13 @@ export function openSettings(ctx,selected) {
       <div data-dates>${closedDates.map(holiday).join('')}</div>
     </section>
     </div>
-    <div class="sbs-col">
-     <h3>5. 예약 안내 문자를 보낼까요?</h3>
+    <div class="sbs-col" data-step="안내 문자">
+     <h3>예약 안내 문자를 보낼까요?</h3>
      <small>${config.operations?.messagesPaused?'일시 중지':config.operations?.messagesEnabled?'사용 중':'사용 안 함'} · 예약 설정과 별도로 저장됩니다.</small>
      <button type="button" data-view="예약 알림">문자·리마인드 설정 →</button>
     </div>
-    <div class="sbs-save"><div role="alert"></div>
-    <button type="submit" class="sb-primary">설정 저장</button></div>
+    <div class="sbs-save"><div role="alert"></div><button type="button" data-prev>이전</button>
+    <button type="submit">설정 저장</button><button type="button" class="sb-primary" data-next>다음</button></div>
   </form>`;
   const form = container.querySelector('.sb-settings');
   form.elements.template.onchange=e=>{
@@ -126,6 +128,35 @@ export function openSettings(ctx,selected) {
       openSettings(ctx,e.target.value);
     else e.target.value=template;
   };
+  const steps=all(form,'[data-step]');
+  const rail=document.createElement('nav');
+  rail.className='suRail';
+  rail.setAttribute('aria-label','예약 설정 단계');
+  rail.innerHTML=steps.map((s,i)=>`<button type="button"><b></b>${esc(s.dataset.step)}</button>`).join('');
+  form.prepend(rail);
+  let current=0;
+  const prev=form.querySelector('[data-prev]'), next=form.querySelector('[data-next]'), submitButton=form.querySelector('[type=submit]');
+  function show(i){
+    current=i;
+    steps.forEach((s,n)=>{s.hidden=n!==i});
+    [...rail.children].forEach((b,n)=>n===i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+    prev.hidden=!i;
+    next.hidden=i===steps.length-1;
+    submitButton.classList.toggle('sb-primary',next.hidden);
+    rail.children[i].scrollIntoView({block:'nearest',inline:'center'});
+  }
+  [...rail.children].forEach((b,i)=>{b.onclick=()=>show(i)});
+  prev.onclick=()=>show(current-1);
+  next.onclick=()=>{
+    const wrong=all(steps[current],'input').find(input=>!input.disabled&&!input.checkValidity());
+    if(wrong){reveal(wrong);wrong.reportValidity();return}
+    show(current+1);
+  };
+  const fitButton=form.querySelector('[data-fit]');
+  if(fitButton)fitButton.onclick=()=>{
+    if(confirm('예약 항목과 담당 정보를 새 업종 예시로 바꿀까요? 저장하기 전에는 기존 설정이 유지됩니다.'))openSettings(ctx,fit);
+  };
+  show(0);
   const store = form.querySelector('.sbs-hours');
   const copy = form.querySelector('[data-hours]');
   if(copy)copy.onclick=async()=>{
@@ -209,7 +240,7 @@ export function openSettings(ctx,selected) {
     id: id(), name, serviceIds: all(serviceList, 'details').map(s => s.dataset.service),
   });
   if (initial) {
-    addService({id:id(),name:example,price:0,durationMin:duration,cleanupMin:cleanup},false);
+    for(const [name,minutes] of items)addService({id:id(),name,price:0,durationMin:minutes,cleanupMin:cleanup},false);
     if(dining) for(const seats of [2,4,6])
       addPerson({...newPerson(seats+'인 테이블'),seats,units:seats===6?1:2},false);
     else addPerson(newPerson(personName),false);
@@ -257,6 +288,8 @@ export function openSettings(ctx,selected) {
   };
 
   function reveal(field) {
+    const at=steps.indexOf(field.closest('[data-step]'));
+    if(at>=0&&at!==current)show(at);
     for (let parent = field.parentElement; parent !== form; parent = parent.parentElement)
       if (parent.tagName === 'DETAILS') parent.open = true;
     field.focus();

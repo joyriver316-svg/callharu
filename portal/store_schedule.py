@@ -72,7 +72,7 @@ class Policy(Strict):
                 raise ValueError('중복된 ID입니다.')
         ids = {service.id for service in self.services}
         if any(set(person.serviceIds) - ids for person in self.staff):
-            raise ValueError('시술 ID를 확인하세요.')
+            raise ValueError('서비스 ID를 확인하세요.')
         return self
 
 
@@ -95,7 +95,7 @@ class ConfigCommand(Strict):
                 raise ValueError('네이버 예약 주소를 확인하세요.')
         if self.mode in ('owner', 'auto') and not (
                 self.policy.hours and any(p.hours and p.serviceIds for p in self.policy.staff)):
-            raise ValueError('영업시간, 담당자와 시술을 설정하세요.')
+            raise ValueError('영업시간, 담당자와 서비스를 설정하세요.')
         return self
 
 

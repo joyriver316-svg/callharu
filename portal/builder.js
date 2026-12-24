@@ -2,20 +2,20 @@
 // Draft a set of public-facing rules. Only a reviewed diff is sent to the existing profile.
 const creator=(()=>{
  const templates=[
-  ['미용실','시술·예약 안내','시술 가격|예약 방법|디자이너|예약 변경','M9 9 20 3M9 15 20 21M8 8l8 8M8 16l8-8M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0','#5751cb','#edebff'],
+  ['미용실','서비스·예약 안내','서비스 가격|예약 방법|디자이너|예약 변경','M9 9 20 3M9 15 20 21M8 8l8 8M8 16l8-8M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0','#2a688c','#edebff'],
   ['음식점','식당 예약 안내','영업시간|단체 예약|대표 메뉴|주차','M4 3v6a3 3 0 0 0 6 0V3M7 3v18M19 21V3q-5 2-5 10h5','#bc5723','#fff0e3'],
   ['학원','수강 상담','수강료|수업 시간|체험 수업|상담 예약','m2 9 10-5 10 5-10 5ZM6 11v6q6 5 12 0v-6M22 9v7','#097965','#def7ef'],
   ['병원','진료·방문 안내','진료 시간|접수 마감|예약 방법|주차','M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z','#b74770','#fce9f2'],
-  ['숙박','객실 이용 안내','입퇴실|조식|주차|예약 취소','M3 20V5m0 11h18v4m0-4v-5q0-2-2-2h-7v7M3 13h9M9 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0','#2364bd','#e5f1ff'],
-  ['여행사','여행 대금·취소 안내','잔금|기한 연장|취소|상담 예약','M3 9h18v11H3zM8 9V5h8v4M7 13v3m10-3v3','#345ab2','#e5eeff'],
+  ['숙박','객실 이용 안내','입퇴실|조식|주차|예약 취소','M3 20V5m0 11h18v4m0-4v-5q0-2-2-2h-7v7M3 13h9M9 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0','#1c6b99','#def3ff'],
+  ['여행사','여행 대금·취소 안내','잔금|기한 연장|취소|상담 예약','M3 9h18v11H3zM8 9V5h8v4M7 13v3m10-3v3','#276487','#d9f1ff'],
   ['주차장','요금과 출차 안내','요금|할인|출차 장애|영업시간','M4 3h16v18H4zM10 17V7h3a3 3 0 0 1 0 6h-3','#147570','#def6f0'],
   ['CS 콜센터','고객 문의 응대','배송|환불|상담원|영업시간','M3 14V11a9 9 0 0 1 18 0v6a4 4 0 0 1-4 4h-5M3 12h4v6H3zM17 12h4v6h-4z','#7a4bb0','#efe9ff'],
   ['공통','매장 기본 안내','영업시간|휴무일|위치|주차','M4 11v10h16V11M3 8l2-5h14l2 5q0 6-6 2-3 4-6 0-6 4-6-2ZM9 21v-6h6v6','#936521','#fff4cd']
  ]
- const prompts={'영업시간':'몇 시에 열고 닫나요?',휴무일:'정기 휴무일이 있나요?',주차:'어디에 주차할 수 있고 요금은 얼마인가요?',위치:'주소와 찾아오는 방법을 알려주세요.','예약 방법':'어떤 경로로 예약하고 누가 확정하나요?', '시술 가격':'대표 시술의 가격은 얼마인가요?',디자이너:'담당자를 지정할 수 있나요?', '예약 변경':'언제까지 어떻게 바꿀 수 있나요?', '단체 예약':'몇 명부터 단체 예약이 필요한가요?', '대표 메뉴':'인기 메뉴와 가격을 알려주세요.',수강료:'반별 수강료는 얼마인가요?', '체험 수업':'체험 수업은 어떻게 신청하나요?', '상담 예약':'언제, 어떻게 상담을 신청하나요?', '수업 시간':'요일별 수업 시간이 어떻게 되나요?', '진료 시간':'진료 요일과 시간을 알려주세요.', '접수 마감':'마지막 접수는 몇 시인가요?',입퇴실:'입실과 퇴실은 몇 시인가요?',조식:'언제 어디서 이용하며 가격은 얼마인가요?', '예약 취소':'취소 기한과 환불 규정은 어떻게 되나요?'}
+ const prompts={'영업시간':'몇 시에 열고 닫나요?',휴무일:'정기 휴무일이 있나요?',주차:'어디에 주차할 수 있고 요금은 얼마인가요?',위치:'주소와 찾아오는 방법을 알려주세요.','예약 방법':'어떤 경로로 예약하고 누가 확정하나요?', '서비스 가격':'대표 서비스의 가격은 얼마인가요?',디자이너:'담당자를 지정할 수 있나요?', '예약 변경':'언제까지 어떻게 바꿀 수 있나요?', '단체 예약':'몇 명부터 단체 예약이 필요한가요?', '대표 메뉴':'인기 메뉴와 가격을 알려주세요.',수강료:'반별 수강료는 얼마인가요?', '체험 수업':'체험 수업은 어떻게 신청하나요?', '상담 예약':'언제, 어떻게 상담을 신청하나요?', '수업 시간':'요일별 수업 시간이 어떻게 되나요?', '진료 시간':'진료 요일과 시간을 알려주세요.', '접수 마감':'마지막 접수는 몇 시인가요?',입퇴실:'입실과 퇴실은 몇 시인가요?',조식:'언제 어디서 이용하며 가격은 얼마인가요?', '예약 취소':'취소 기한과 환불 규정은 어떻게 되나요?'}
  Object.assign(prompts,{잔금:'남은 비용은 언제까지 내야 하나요?', '기한 연장':'납부 기한을 연장할 수 있나요?',취소:'취소 방법과 수수료를 알려주세요.',요금:'기본 요금과 추가 요금을 알려주세요.',할인:'주차 할인은 어떻게 받나요?', '출차 장애':'출구가 열리지 않으면 어디로 연락하나요?',배송:'배송은 보통 며칠 걸리나요?',환불:'환불 조건과 신청 방법을 알려주세요.',상담원:'직원과 통화하려면 어떻게 하나요?'})
  const patterns=[
-  ['주차',/주차/],['예약 변경',/예약.{0,5}변경/],['예약 취소',/취소|환불/],['단체 예약',/단체/],['체험 수업',/체험/],['조식',/조식/],['입퇴실',/체크인|체크아웃|입퇴실/],['접수 마감',/접수.{0,4}마감/],['진료 시간',/진료/],['수업 시간',/수업.{0,4}시간/],['수강료',/수강료/],['휴무일',/휴무|쉬는 날|쉽니다|쉬어요|쉬고|문을 닫/],['예약 방법',/예약/],['위치',/주소|위치|찾아오|출구/],['영업시간',/영업|운영시간|오전|오후|\d시|\d:\d\d/],['시술 가격',/커트|염색|펌/],['가격',/가격|요금|원입니다|만원/]
+  ['주차',/주차/],['예약 변경',/예약.{0,5}변경/],['예약 취소',/취소|환불/],['단체 예약',/단체/],['체험 수업',/체험/],['조식',/조식/],['입퇴실',/체크인|체크아웃|입퇴실/],['접수 마감',/접수.{0,4}마감/],['진료 시간',/진료/],['수업 시간',/수업.{0,4}시간/],['수강료',/수강료/],['휴무일',/휴무|쉬는 날|쉽니다|쉬어요|쉬고|문을 닫/],['예약 방법',/예약/],['위치',/주소|위치|찾아오|출구/],['영업시간',/영업|운영시간|오전|오후|\d시|\d:\d\d/],['서비스 가격',/커트|염색|펌/],['가격',/가격|요금|원입니다|만원/]
  ]
  function orderedTemplates(sector){
   const match=templates.findIndex(([type])=>sector.startsWith(type))
@@ -33,7 +33,7 @@ const creator=(()=>{
    if(!explicit&&/해\s*줘|해\s*주세요|받아\s*줘|알려\s*줘|맡기|만들어|안내해|받아주|응대해/.test(s)){
     const matches=patterns.filter(([,re])=>re.test(s))
     for(const [key] of matches){
-     if(key==='가격'&&p.sector==='미용실')requested.add('시술 가격')
+     if(key==='가격'&&p.sector==='미용실')requested.add('서비스 가격')
      else if(key!=='예약 방법'||!matches.some(([k])=>k!=='예약 방법'&&k.includes('예약')))requested.add(key)
     }
     if(!matches.length)unknown.push(s)
@@ -46,7 +46,8 @@ const creator=(()=>{
     if(exact)topic=exact
    }
    if(!topic){unknown.push(s);continue}
-   if(topic==='시술 가격'&&p.sector!=='미용실')topic='가격'
+   if(topic==='시술 가격')topic='서비스 가격'
+   if(topic==='서비스 가격'&&p.sector!=='미용실')topic='가격'
    const answer=explicit?explicit[2].trim():s
    parsed.set(topic,[parsed.get(topic),answer].filter(Boolean).join('. '))
   }
@@ -55,14 +56,14 @@ const creator=(()=>{
  const icon=path=>`<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
  const spark=icon('M10 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6m-3-3h6')
  const art=`<svg class="acArt" viewBox="0 0 260 130" fill="none" aria-hidden="true">
- <defs><linearGradient id="acBlue" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#648dff"/><stop offset="1" stop-color="#2051d9"/></linearGradient></defs>
- <g stroke="#a7c3ff" stroke-linecap="round" stroke-width="4">${Array.from({length:31},(_,i)=>{let h=3+Math.sin(i*.62)**2*16;return '<path d="M'+(8+i*8)+' '+(74-h)+'v'+(h*2)+'"/>'}).join('')}</g>
- <g transform="rotate(-8 130 64)"><rect x="77" y="32" width="107" height="86" rx="38" fill="#c6d8ff"/><rect x="77" y="27" width="107" height="86" rx="38" fill="white"/>
- <rect x="87" y="46" width="87" height="53" rx="25" fill="#173776"/>
+ <defs><linearGradient id="acBlue" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#0099f1"/><stop offset="1" stop-color="#156391"/></linearGradient></defs>
+ <g stroke="#75cdff" stroke-linecap="round" stroke-width="4">${Array.from({length:31},(_,i)=>{let h=3+Math.sin(i*.62)**2*16;return '<path d="M'+(8+i*8)+' '+(74-h)+'v'+(h*2)+'"/>'}).join('')}</g>
+ <g transform="rotate(-8 130 64)"><rect x="77" y="32" width="107" height="86" rx="38" fill="#a8dfff"/><rect x="77" y="27" width="107" height="86" rx="38" fill="white"/>
+ <rect x="87" y="46" width="87" height="53" rx="25" fill="#113e57"/>
  <path d="M113 66v7m35-7v7m-24 8q7 7 14 0" stroke="#99f8ed" stroke-width="5" stroke-linecap="round"/>
- <path d="M74 72C69-7 192-7 187 72" stroke="#416aeb" stroke-width="8"/>
+ <path d="M74 72C69-7 192-7 187 72" stroke="#137ab6" stroke-width="8"/>
  <rect x="63" y="57" width="20" height="37" rx="10" fill="url(#acBlue)"/><rect x="178" y="57" width="20" height="37" rx="10" fill="url(#acBlue)"/>
- <path d="M188 86q0 22-29 22" stroke="#193eaa" stroke-width="4"/><rect x="143" y="103" width="20" height="10" rx="5" fill="#284dc0"/></g>
+ <path d="M188 86q0 22-29 22" stroke="#104d70" stroke-width="4"/><rect x="143" y="103" width="20" height="10" rx="5" fill="#1b5c82"/></g>
  <path d="M44 12q2 12 13 13-11 2-13 13-2-11-13-13 11-1 13-13" fill="#ffa738"/><path d="M218 23v14m-7-7h14" stroke="#429f9c" stroke-width="4" stroke-linecap="round"/></svg>`
  function shortcuts(p){
   return `<div class="acLinks"><button data-view="대화형 설정">질문에 답하며 설정</button><button data-view="상담 지식">자료 올리기</button>${p.sector==='미용실'?'<button data-view="기본정보">기본정보</button>':''}</div>`
@@ -287,7 +288,7 @@ const creator=(()=>{
   const form=root.querySelector('.auth')
   const shell=document.createElement('div')
   shell.className='acWelcome'
-  shell.innerHTML=`<section>${art}<span>Answerly · AI 직원</span><h2>우리 가게 전화 안내,<br>말 한마디로 시작해요.</h2>
+  shell.innerHTML=`<section>${art}<span>콜하루 · AI 직원</span><h2>우리 가게 전화 안내,<br>말 한마디로 시작해요.</h2>
    <p>영업시간이나 주차 방법을 말하거나 적어 주세요. 저장하고 바로 손님처럼 물어볼 수 있어요.</p>
    <div>${templates.slice(0,3).map(([type,name,,,c,b])=>`<span style="color:${c};background:${b}">${type} · ${name}</span>`).join('')}</div></section>`
   root.append(shell);shell.append(form)
@@ -302,7 +303,7 @@ function storeHome(body,p,live){
  const {art,split,icon,prompts}=creator
  const dev=typeof devDesk!=='undefined'
  const ready=p.rules.length||me.sources?.some(d=>d.facts.length)
- const topics=['영업시간','주차','예약 방법',p.sector==='미용실'?'시술 가격':'가격']
+ const topics=['영업시간','주차','예약 방법',p.sector==='미용실'?'서비스 가격':'가격']
  const marks=['M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2','M8 18V6h5a4 4 0 0 1 0 8H8','M4 5h16v16H4zM8 3v5m8-5v5M4 11h16m-12 5 2 2 5-5','M3 4h10l9 9-9 9L3 12ZM8 8h.2']
  const link=(key,label)=>`<button data-view="${key}">${esc(label)}</button>`
  body.innerHTML=`<section class="talkHome">
@@ -321,7 +322,7 @@ function storeHome(body,p,live){
   <div id="thIdeas"></div>
   <div id="thState"></div>
   <details class="thMore"><summary>더 많은 기능</summary>
-   <div>${link('상담사 만들기','업종별 설정')}${p.sector==='미용실'?link('기본정보','기본정보'):''}${link('대화형 설정','질문에 답하며 등록')}${link('상담 테스트','상담 테스트')}${dev?link('AI 발신 연습','AI 발신 연습'):''}${link('개통 전 리허설','AI 상담 준비 점검')}</div>
+   <div>${link('상담사 만들기','업종별 설정')}${p.sector==='미용실'?link('기본정보','기본정보'):''}${link('대화형 설정','질문에 답하며 등록')}${link('상담 테스트','상담 테스트')}${dev?link('AI 발신 연습','AI 발신 연습'):''}${link('개통 전 리허설','준비 점검')}</div>
    <div id="thJourney"></div>
    ${link('상담 규정','상세 정책 설정 (선택)')}
   </details>
@@ -607,7 +608,7 @@ async function mountBasicInfo(body,p,live){
  const button=(page,label)=>`<button type="button" data-view="${esc(page)}">${esc(label)} →</button>`
  tools.innerHTML=`<div class="biLinks">
   ${button('상담사 만들기','업종별 예시')}${button('대화형 설정','질문으로 입력')}${button('상담 규정','상담 규정')}
-  ${button('개통 전 리허설','AI 상담 준비 점검')}</div>`
+  ${button('개통 전 리허설','준비 점검')}</div>`
  if(form){
   form.querySelector('section').append(tools)
  }else{
@@ -710,7 +711,7 @@ async function mountBasicInfo(body,p,live){
   const step=body.querySelector('[aria-controls="lsPart1"]')
   if(step){step.dataset.filled='true';step.setAttribute('aria-label','영업시간 예약 연동 · 이동')}
  }else hours.append(summary)
- if(lines.some(r=>['시술 예약','진료 예약','예약 방법'].includes(r.topic))){
+ if(lines.some(r=>['서비스 예약','시술 예약','테이블 예약','진료 예약','상담 예약','입실 예약','방문 접수','콜백 예약','예약 방법'].includes(r.topic))){
   const input=form.elements.namedItem('r_예약 방법')
   const controls=input.previousElementSibling
   if(controls?.matches('fieldset')){

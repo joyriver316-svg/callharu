@@ -1,4 +1,4 @@
-import {types,kind,info,daily,capacity} from './store_industry.js'
+import {info,daily,capacity,wording,outdated} from './store_industry.js'
 import {openSettings} from './store_booking_settings.js'
 import {openNew, openDetail, openBlock, openMove} from './store_booking_actions.js'
 
@@ -37,11 +37,11 @@ function age(seconds){
  return mins<1?'방금':mins<60?mins+'분 전':mins<1440?Math.floor(mins/60)+'시간 전':Math.floor(mins/1440)+'일 전'
 }
 
-function entry(item,queue=false,next=false){
+function entry(item,w,queue=false,next=false){
  const {id,status,startAt,endAt,snapshot={},change}=item
  const title=item.customerName||snapshot.name||'예약 #'+id
- const fields=[item.source==='owner'&&'직접 등록',item.source==='web'&&'웹 AI 상담',info(snapshot),item.source==='phone'&&'수신 전화',item.customerName&&snapshot.name,snapshot.staffName||(snapshot.template==='음식점'?'테이블 미정':'담당 미정')].filter(Boolean)
- const label=change?(change.kind==='move'?'변경 요청':'취소 요청'):statuses[status]
+ const fields=[item.source==='owner'&&'직접 등록',item.source==='web'&&'웹 AI 상담',info(snapshot),item.source==='phone'&&'수신 전화',item.customerName&&snapshot.name,snapshot.staffName||w.staff+' 미정'].filter(Boolean)
+ const label=change?(change.kind==='move'?'변경 요청':'취소 요청'):(status==='completed'?w.done:statuses[status])
  const notice=item.needsReview?'일정 대조 필요':item.urgent?'방문 임박':''
  const quick=(act,text)=>`<button data-quick="${act}" data-target-id="${id}" type="button">${text}</button>`
  const future=startAt>Date.now()/1000
@@ -51,7 +51,7 @@ function entry(item,queue=false,next=false){
   shortcuts=(future?quick(item.staffId&&item.mode!=='naver_manual'?'confirm':'detail','승인'):'')+
    quick('decline','거절')+quick('move','변경')
  }else if(status==='confirmed'){
-  shortcuts=future?quick('move','변경'):quick(item.feedbackEnabled&&item.phone?'detail':'complete','방문 완료')
+  shortcuts=future?quick('move','변경'):quick(item.feedbackEnabled&&item.phone?'detail':'complete',w.done)
  }
  return `<div class="bk-row ${next?'bk-next':''}"><button class="sb-entry" data-id="${id}" type="button">
    <span class="sb-time">${queue?'<small>'+dateLabel(dateKey(startAt*1000))+'</small>':''}${clock(startAt)}${!queue&&endAt>startAt?'<small>'+clock(endAt)+'</small>':''}</span>
@@ -99,14 +99,13 @@ function openOperations(ctx){
  }
 }
 
-function dashboard(ctx,day,pending,todays,showQueue){
+function dashboard(ctx,day,pending){
  const {config:cfg,date,staffId}=ctx
- const [,resource]=types[kind(cfg)]
- const summary=daily(cfg,day)
- const staff=cfg.policy.staff||[], manual=cfg.mode==='naver_manual'
- const count=status=>todays.bookings.filter(b=>b.status===status).length
- const waiting=pending.length
- const filters=staff.map(p=>`<option value="${esc(p.id)}" ${p.id===staffId?'selected':''}>${esc(p.name)}</option>`).join('')
+ const w=wording(cfg), off=cfg.mode==='off', manual=cfg.mode==='naver_manual'
+ const staff=cfg.policy.staff||[], ops=cfg.operations||{}
+ const count=status=>day.bookings.filter(b=>b.status===status).length
+ const total=count('requested')+count('confirmed')+count('completed')
+ const heading=date===today()?'오늘':`${Number(date.slice(5,7))}월 ${Number(date.slice(8))}일 (${names[new Date(date).getUTCDay()]})`
  const schedule=[...day.bookings,...day.blocks.map(b=>({...b,block:true}))]
   .filter(b=>!staffId||b.staffId===staffId||(b.block&&!b.staffId))
   .sort((a,b)=>a.startAt-b.startAt)
@@ -114,32 +113,28 @@ function dashboard(ctx,day,pending,todays,showQueue){
  const past=schedule.filter(ended)
  const next=date===today()&&schedule.find(b=>b.status==='confirmed'&&b.startAt>=Date.now()/1000)
  const rows=schedule.filter(b=>!ended(b)).map(b=>{
-  if(!b.block)return entry(b,false,b===next)
-  const who=b.staffId?(staff.find(p=>p.id===b.staffId)?.name||'이전 담당자'):'매장 전체'
+  if(!b.block)return entry(b,w,false,b===next)
+  const who=b.staffId?(staff.find(p=>p.id===b.staffId)?.name||'이전 담당자'):'전체'
   return `<button class="sb-entry sb-block" data-block="${b.id}"><span class="sb-time">${clock(b.startAt)}<small>${clock(b.endAt)}</small></span>
    <span class="sb-person"><b>${esc(b.reason||'예약 차단')}</b><small>${esc(who)}</small></span><span class="sb-state">차단</span>${icon('next')}</button>`
  }).join('')
- const ops=cfg.operations||{}
- const paused=cfg.mode==='off'
+ const all=[{id:'',name:'전체'},...staff]
+ const filter=staff.length<2?'':staff.length>6?
+  `<select aria-label="${esc(w.staff)} 필터">${all.map(p=>`<option value="${esc(p.id)}" ${p.id===staffId?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:
+  `<div class="bk-chips" role="group" aria-label="${esc(w.staff)} 필터">${all.map(p=>`<button data-staff="${esc(p.id)}" aria-pressed="${p.id===staffId}">${esc(p.name)}</button>`).join('')}</div>`
  const stopped=[ops.intakePaused?'신규 접수':'',ops.messagesPaused?'문자 발송':''].filter(Boolean)
- return `<div class="sb-tools">
-   <div><span class="sb-mode ${ops.intakePaused||paused?'sb-inactive':''}">${ops.intakePaused?'접수 중지':modes[cfg.mode]}</span><button class="sb-refresh" aria-label="새로고침" title="새로고침" data-do="refresh">${icon('reload')}</button></div>
-   <div>${!paused?'<button data-do="settings">예약 설정</button>':''}${cfg.revision&&cfg.operations?'<button data-do="operations">운영 관리</button>':''}
-   ${paused?'<button data-do="settings">접수 설정</button>':ops.intakePaused?'':
-    `<button class="sb-primary" data-do="new">${icon('plus')}예약 등록</button>`}</div></div>
-  ${stopped.length?`<p class="sb-warn sb-paused">${stopped.join(' · ')} 일시 중지 · 운영 관리에서 해제하세요.</p>`:''}
-  ${manual?`<p class="sb-note">Answerly에서 접수한 건만 표시합니다. 네이버에서 실제 일정을 확인하세요.
+ const usable=!off&&!ops.intakePaused
+ const fact=(name,value)=>`<div><dt>${name}</dt><dd>${value}</dd></div>`
+ return `<header class="bk-top"><div><h2>${heading} ${esc(w.book)} <b>${total}건</b></h2>
+   <p>승인 대기 ${count('requested')} · 확정 ${count('confirmed')} · ${esc(w.done)} ${count('completed')}</p></div>
+   <div>${manual||off?'':`<button data-do="block">${icon('block')}시간 차단</button>`}
+   ${off?'<button class="sb-primary" data-do="settings">예약 받기 시작</button>':usable?`<button class="sb-primary" data-do="new">${icon('plus')}예약 등록</button>`:''}</div></header>
+  ${outdated(cfg)?`<p class="sb-note bk-change"><span>예약 항목이 아직 이전 업종 기준입니다. ${esc(outdated(cfg))}에 맞게 바꿔 주세요.</span><button data-do="settings">예약 설정</button></p>`:''}
+  ${stopped.length?`<p class="sb-warn bk-change"><span>${stopped.join(' · ')}을 일시 중지했습니다.</span><button data-do="operations">다시 시작</button></p>`:''}
+  ${manual?`<p class="sb-note">콜하루에서 접수한 건만 표시합니다. 네이버에서 실제 일정을 확인하세요.
    <strong>마지막 수동 확인 ${day.lastExternalCheckedAt?stamp(day.lastExternalCheckedAt):'기록 없음'}</strong></p>`:''}
-  <div class="sb-totals">
-   <button data-do="queue" class="sb-wait" ${waiting?"":"disabled"}><span>승인·변경 대기</span><strong>${waiting}</strong>
-   ${waiting?'<small>최장 대기 · '+age(pending[0].change?.createdAt||pending[0].createdAt)+'</small>':''}</button>
-   <button data-do="today"><span>오늘 확정</span><strong>${count('confirmed')}</strong></button>
-   <button data-do="today"><span>방문 완료</span><strong>${count('completed')}</strong></button>
-  </div>
-  ${showQueue&&waiting?`<section class="sb-queue bk-requests"><h2>처리할 요청 <span>${waiting}건</span><button data-do="list">접기</button></h2>
-   ${pending.map(b=>entry(b,true)).join('')}</section>`:''}
-  <div class="bk-agenda">
-   <section class="sb-list">
+  <div class="bk-grid ${pending.length?'bk-busy':''}">
+   <section class="sb-list" aria-label="일정">
     <div class="sb-dates">
      <label class="sb-pick">${Number(date.slice(0,4))}년 ${Number(date.slice(5,7))}월 ${icon('calendar')}
       <input type="date" aria-label="날짜 선택" min="1971-01-01" max="2999-12-31" value="${date}"></label>
@@ -147,44 +142,35 @@ function dashboard(ctx,day,pending,todays,showQueue){
       <button data-do="prev" aria-label="이전 주">${icon('back')}</button>
       <button data-do="next" aria-label="다음 주">${icon('next')}</button></div>
     </div>
-    <div class="sb-week" aria-label="날짜별 매장 예약 수, 취소 및 거절 제외">${week(date,ctx)}</div>
-    ${summary?`<div class="sb-industry">${esc(summary)}</div>`:''}
-    ${capacity(cfg,day,clock)}
-    <div class="sb-filter"><select aria-label="${resource} 필터"><option value="">전체 ${resource}</option>${filters}</select>
-     ${manual||paused?'':`<button data-do="block">${icon('block')}시간 차단</button>`}</div>
-    ${rows||(!past.length?empty(staffId?'선택한 일정이 없습니다.':'이날 예약이 없습니다.'):'')}
-    ${past.length?`<details class="bk-history"><summary>완료·취소·거절·노쇼 ${past.length}건</summary>${past.map(b=>entry(b)).join('')}</details>`:''}
+    <div class="sb-week" aria-label="날짜별 예약 수, 취소 및 거절 제외">${week(date,ctx)}</div>
+    ${filter}
+    ${rows||(!past.length?empty(staffId?'선택한 일정이 없습니다.':'이날은 비어 있습니다.'):'')}
+    ${past.length?`<details class="bk-history" ${rows?'':'open'}><summary>끝난 일정 ${past.length}건</summary>${past.map(b=>entry(b,w)).join('')}</details>`:''}
    </section>
+   <aside>
+    <section class="sb-queue bk-card"><h3>처리할 요청 <b>${pending.length}</b><button class="sb-refresh" aria-label="새로고침" title="새로고침" data-do="refresh">${icon('reload')}</button></h3>
+     ${pending.map(b=>entry(b,w,true)).join('')||`<p class="bk-clear">${icon('check')}모두 처리했습니다.</p>`}</section>
+    <section class="bk-card"><h3>${heading} 요약</h3><p class="bk-sum">${esc(daily(cfg,day))}</p>${capacity(cfg,day,clock)}</section>
+    <section class="bk-card"><h3>예약 운영</h3><dl>${fact('예약 방식',ops.intakePaused?'접수 중지':modes[cfg.mode])}${fact('안내 문자',ops.messagesPaused?'일시 중지':ops.messagesEnabled?'사용 중':'사용 안 함')}</dl>
+     <div class="bk-links"><button data-do="settings">예약 설정</button>${cfg.revision&&cfg.operations?'<button data-do="operations">일시 중지</button>':''}</div></section>
+   </aside>
   </div>`
 }
 
 export function mountStoreBooking(root,bookingSession,initialSection='overview',links={}){
   const local=document.documentElement.dataset.storeBooking==='local'
- root.innerHTML=`  <div class="sb-long" role="status"><button hidden></button></div>
-  <div class="sb-inline" hidden></div>
+ root.innerHTML=`  <div class="sb-inline" hidden></div>
   <div class="sb-board"></div><p class="sb-error" role="alert" hidden></p>
   <dialog id="sb-dialog" aria-labelledby="sb-title"><div class="sb-heading">
    <h2 id="sb-title"></h2><button aria-label="닫기" type="button">×</button></div>
    <div class="sb-panel"></div><div role="alert" class="sb-error" hidden></div></dialog>`
  const inline=root.querySelector('.sb-inline')
- const waitButton=root.querySelector('.sb-long button')
- function updateAlert(items){
-  const count=items.filter(item=>item.longWait).length
-  waitButton.hidden=!items.length||active!=='overview'
-  waitButton.textContent=(count?'30분 이상 대기 '+count+'건':'처리할 요청 '+items.length+'건')+' · 요청 보기 ›'
- }
- waitButton.onclick=()=>{
-  if(active!=='overview')return
-  showQueue=true
-  if(day)draw()
-  board.querySelector('.sb-queue')?.scrollIntoView({block:'nearest'})
- }
  let active=''
  const board=root.querySelector('.sb-board'),failure=board.nextElementSibling
  const dialog=root.querySelector('dialog'),panel=dialog.querySelector('.sb-panel'),error=panel.nextElementSibling
  const abort=new AbortController(),signal=abort.signal
  const ctx={counts:new Map(),links,esc,clock,stamp,open,close,save,get,date:links.date||today(),staffId:''}
- let day, pending, todayData, showQueue=!!links.queue, busy=false, sequence=0, timer, retry, dirty=false
+ let day, pending, busy=false, sequence=0, timer, retry, dirty=false
  let lastRender=''
  const closeButton=dialog.querySelector('button')
  root.saving=()=>busy
@@ -200,7 +186,7 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
   root.disposeBooking=null
   root.dirty=root.saving=null
   lastRender=''
-  day=pending=todayData=ctx.config=retry=null
+  day=pending=ctx.config=retry=null
   dirty=false
  }
  function open(title,html){
@@ -252,13 +238,13 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
    const msg=typeof details==='string'?details:details?.message||'입력한 날짜, 시간과 필수 항목을 확인해 주세요.'
    throw Object.assign(new Error(msg),{status:res.status,ids:details?.bookingIds})
   }
+  if(path==='config'&&!body)data.sector=links.sector
   return data
  }
  function selectSection(key){
   active=key
   dirty=false
   retry=null
-  updateAlert(pending||[])
   board.hidden=key!=='overview'
   inline.hidden=!board.hidden
   inline.replaceChildren()
@@ -270,7 +256,7 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
    holder.className='sr-report'
    inline.append(holder)
    import('./store_report.js').then(m=>{
-    if(holder.isConnected)m.mountReport(holder,get,local)
+    if(holder.isConnected)m.mountReport(holder,get,local,ctx.config)
    }).catch(()=>holder.textContent='예약 리포트를 열 수 없습니다. 새로고침해 주세요.')
   }else if(key==='messages'){
    inline.innerHTML='<div class="sm-root">문자 설정을 불러오는 중…</div>'
@@ -281,13 +267,13 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
   }else if(key==='test'&&local){
    inline.innerHTML=ctx.config.intakePaused?'<div class="sb-note">신규 접수가 중지되었습니다. 예약 관리의 운영 관리에서 해제하세요.</div>':ctx.config.mode==='off'
     ?'<div class="sb-note">예약 방식을 켜고 저장하면 테스트할 수 있어요. <button data-do="settings">예약 접수 설정하기</button></div>'
-    :'<div class="si-pair"><button class="si-test" data-do="intake">AI 예약 상담 테스트</button><button class="si-test" data-do="phone-test">수신 전화 테스트</button></div>'
-   inline.insertAdjacentHTML('afterbegin','<p class="sb-note">가상 고객으로 상담부터 접수까지 확인하세요. 최종 접수하면 개발 DB의 예약 관리와 리포트에 반영됩니다. 전화와 문자는 발송되지 않습니다.</p>')
+    :'<div class="phModes"><button class="si-test" data-do="phone-test"><b>전화로 예약하기</b><small>손님이 전화로 말하고 키패드로 번호를 누르는 흐름입니다.</small></button><button class="si-test" data-do="intake"><b>채팅으로 예약하기</b><small>질문하면 예약 양식이 열리고 손님이 직접 고르는 흐름입니다.</small></button></div>'
+   inline.insertAdjacentHTML('afterbegin','<p class="sb-note">가상 손님이 되어 예약을 끝까지 해 보세요. 마지막에 접수를 누르면 예약 관리에 등록되며, 전화와 문자는 나가지 않습니다.</p>')
   }
   if(key!=='overview'){
    const back=document.createElement('div')
    back.className='bk-back'
-   back.innerHTML='<button data-view="매장 예약">← 예약 관리</button>'+(key==='messages'?'<button data-view="예약 설정">예약 설정</button>':'')
+   back.innerHTML=(key==='test'?'<button data-view="상담 테스트">← 전화 테스트</button>':'<button data-view="매장 예약">← 예약 관리</button>')+(key==='messages'?'<button data-view="예약 설정">예약 설정</button>':'')
    inline.prepend(back)
   }
  }
@@ -319,7 +305,6 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
    close()
    if(path==='config'){
     ctx.staffId=''
-    showQueue=false
     if(links.go){
      links.go('overview')
      toast('예약 설정을 저장했습니다.')
@@ -330,7 +315,6 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
    if(data.startAt){
     ctx.date=dateKey(data.startAt*1000)
     ctx.staffId=''
-    showQueue=false
    }
    toast(result.contactExpiresBeforeVisit?'방문 전 연락처가 만료됩니다. 별도 확인이 필요합니다.':
      result.needsReview?'일정이 겹칩니다. 네이버에서 확인하세요.':message||'저장했습니다.')
@@ -360,7 +344,7 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
   }
  }
  function draw(){
-  const html=dashboard(ctx,day,pending,todayData,showQueue)
+  const html=dashboard(ctx,day,pending)
   if(lastRender===html)return
   lastRender=html
   const expanded=board.querySelector('.bk-history')?.open&&board.querySelector('.sb-pick input')?.value===ctx.date
@@ -422,14 +406,15 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
    ctx.config=cfg
    if(!cfg.policy.staff?.some(p=>p.id===ctx.staffId))ctx.staffId=''
    day=selected
-   todayData=summary||selected
    pending=queue.pending
-   updateAlert(pending)
    if(!active)selectSection('overview')
    if(active!=='overview')return
-   if(!pending.length)showQueue=false
    updateWeek(selected,summary,force)
    draw()
+   if(links.queue){
+    links.queue=false
+    board.querySelector('.sb-queue').scrollIntoView({block:'nearest'})
+   }
    failure.hidden=true
   }catch(e){
    if(seq!==sequence||signal.aborted)return
@@ -447,7 +432,6 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
    return
   }
   ctx.date=date
-  showQueue=false
   refresh()
  }
  board.onchange=e=>{
@@ -467,6 +451,7 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
    if(d.quick!=='detail')panel.querySelector('[data-action="'+d.quick+'"]')?.click()
    return
   }
+  if('staff' in d){ctx.staffId=d.staff;return draw()}
   if(d.id){
    const rows=b.closest('.sb-queue')?pending:day.bookings
    return openDetail(ctx,rows.find(item=>item.id===Number(d.id)))
@@ -478,13 +463,13 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
    case 'phone-test':
    case 'intake':{
     const phone=d.do==='phone-test'
-    const container=open(phone?'수신 전화 테스트':'AI 예약 상담 테스트','<p>상담 준비 중…</p>')
+    const container=open(phone?'전화로 예약하기':'채팅으로 예약하기','<p>상담 준비 중…</p>')
     import('./store_intake.js').then(({testIntake,testPhone})=>{
      if(!dialog.open||!container.querySelector(':scope > p'))return
      const run=phone?testPhone:testIntake
      const post=data=>{
       if((phone?data.keys==='1':data.action==='confirm')&&
-        !confirm('개발 DB에 예약을 등록할까요? 예약 시간과 통계에 반영됩니다. 연습만 하려면 취소하세요.')){
+        !confirm('예약 관리에 등록할까요? 예약 시간과 통계에 반영됩니다. 연습만 하려면 취소하세요.')){
        return Promise.reject(new Error('접수하지 않았습니다. 창을 닫으면 연습을 마칩니다.'))
       }
       return get(d.do,data)
@@ -494,7 +479,7 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
       if(!start)return
       const view=document.createElement('button')
       view.textContent=status==='requested'?'예약 관리에서 승인하기':'예약 관리에서 일정 보기'
-      view.onclick=()=>{close();if(links.go)return links.go('overview',{date:dateKey(start*1000),queue:status==='requested'});selectSection('overview');ctx.staffId='';ctx.date=dateKey(start*1000);showQueue=status==='requested';refresh()}
+      view.onclick=()=>{close();if(links.go)return links.go('overview',{date:dateKey(start*1000),queue:status==='requested'});selectSection('overview');ctx.staffId='';ctx.date=dateKey(start*1000);links.queue=status==='requested';refresh()}
       container.append(view)
      })
     }).catch(()=>{container.textContent='상담을 열지 못했습니다. 새로고침해 주세요.'})
@@ -507,23 +492,13 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
    case 'next':return changeDate(shift(ctx.date,7))
    case 'prev':return changeDate(shift(ctx.date,-7))
    case 'refresh':return refresh(false,true)
-   case 'list':case 'queue':
-    showQueue=d.do==='queue'&&pending.length>0
-    draw()
-    if(showQueue&&b.classList.contains('sb-wait'))board.querySelector('.sb-queue').scrollIntoView({block:'nearest'})
   }
  }
  function poll(){
   if(!root.isConnected)return dispose()
   if(document.hidden||busy||board.hasAttribute('aria-busy'))return
   if(initialSection!=='overview'&&active!=='overview')return
-  if(dialog.open){
-   const seq=sequence
-   get('pending').then(data=>{
-    if(seq===sequence&&!signal.aborted)updateAlert(data.pending)
-   }).catch(()=>{})
-  }
-  else refresh(true)
+  if(!dialog.open)refresh(true)
  }
  document.addEventListener('visibilitychange',poll,{signal})
  timer=setInterval(poll,30000)

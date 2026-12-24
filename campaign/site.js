@@ -17,6 +17,62 @@ const icons={
  shield:'M12 2 3 6v6q0 6 9 10 9-4 9-10V6ZM8 12l3 3 5-6',note:'M5 3h14v18H5ZM9 8h6m-6 4h6m-6 4h3'
 }
 const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
+// Haru's picture stays as drawn. A small overlay covers an eye or the mouth only while it moves.
+const calm=matchMedia('(prefers-reduced-motion:reduce)')
+let faces=0
+const haru=(alt='')=>{
+ const id='haru'+ ++faces
+ const eye=(x,y,rx,ry,tilt,skin,[hx,hy],[sx,sy])=>`<g class="eye" visibility="hidden"><ellipse cx="${x}" cy="${y}" rx="${rx+7}" ry="${ry+8}" transform="rotate(${tilt} ${x} ${y})" fill="${skin}" filter="url(#${id}s)"/>
+  <g class="open" data-at="${x} ${y}"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${tilt} ${x} ${y})" fill="#143168"/><ellipse cx="${hx}" cy="${hy}" rx="9" ry="13.5" transform="rotate(25 ${hx} ${hy})" fill="#fff"/><circle cx="${sx}" cy="${sy}" r="5.4" fill="#fff"/></g>
+  <path class="shut" d="M${x-32} ${y+4}q32 24 64 0" transform="rotate(9 ${x} ${y})" fill="none" stroke="#143168" stroke-width="9" stroke-linecap="round"/></g>`
+ return `<span class="haru"><img src="/haru.png" alt="${esc(alt)}"><svg viewBox="0 0 1254 1254" aria-hidden="true"><defs><filter id="${id}s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+  <linearGradient id="${id}g"><stop stop-color="#f7f8fd"/><stop offset="1" stop-color="#eff4fc"/></linearGradient><clipPath id="${id}c"><path class="lips"/></clipPath></defs>
+  ${eye(434,556.5,30,57,16,'#f9f9fc',[431,525],[446.3,566.6])}${eye(666.5,596.5,34,59,16,`url(#${id}g)`,[663,563],[680.8,606.6])}
+  <g class="mouth" visibility="hidden"><ellipse cx="534" cy="661" rx="86" ry="58" transform="rotate(8 534 661)" fill="#f8f9fc" filter="url(#${id}s)"/>
+  <g transform="translate(535 642) rotate(8)"><path class="lips" fill="#17397a" stroke="#143168" stroke-width="13" stroke-linejoin="round"/><g clip-path="url(#${id}c)"><ellipse class="tongue" cx="0" fill="#ff8f8a"/></g></g></g></svg></span>`
+}
+// Half width, upper lip and lower lip of each mouth shape. The first one is the smile in the picture.
+const lips=[[57,42,73],[38,4,88],[46,24,64],[23,-8,72],[42,25,48],[33,10,70]]
+function wake(node){
+ if(calm.matches)return {talk(){}}
+ const eyes=[...node.querySelectorAll('.eye')],mouth=node.querySelector('.mouth'),shapes=node.querySelectorAll('.lips'),tongue=node.querySelector('.tongue')
+ let blink=performance.now()+1200,again=false,until=0,from=lips[0],to=lips[0],start=0,length=1,rest=true,seen=true
+ new IntersectionObserver(list=>{seen=list.at(-1).isIntersecting}).observe(node)
+ function eyelids(now){
+  const t=now-blink
+  // Closing is quicker than opening.
+  const open=t<0?1:t<80?1-t/80:t<125?0:t<270?(t-125)/145:1
+  for(const e of eyes){
+   const [x,y]=e.querySelector('.open').dataset.at.split(' ').map(Number),squash=Math.max(open,.05)
+   e.setAttribute('visibility',open<1?'visible':'hidden')
+   e.querySelector('.open').setAttribute('transform',`translate(${x} ${y+8*(1-open)}) rotate(9) scale(1 ${squash}) rotate(-9) translate(${-x} ${-y})`)
+   e.querySelector('.open').style.opacity=open>.14?1:0
+   e.querySelector('.shut').style.opacity=open>.14?0:1
+  }
+  if(t>=270){again=!again&&Math.random()<.18;blink=now+(again?130:2300+Math.random()*3200)}
+ }
+ function speak(now){
+  const talking=now<until
+  if(now>=start+length){
+   if(!talking&&to===lips[0]){if(!rest){rest=true;mouth.setAttribute('visibility','hidden')}return}
+   from=to;start=now
+   // Syllables alternate between open and nearly closed shapes, with a short breath now and then.
+   to=!talking?lips[0]:from===lips[4]||from===lips[0]?lips[[1,2,3,5][Math.random()*4|0]]:Math.random()<.55?lips[4]:lips[[2,5][Math.random()*2|0]]
+   length=talking?(Math.random()<.1?210:85+Math.random()*65):150
+  }
+  rest=false;mouth.setAttribute('visibility','visible')
+  const k=Math.min(1,(now-start)/length),s=k*k*(3-2*k),[w,top,low]=from.map((v,i)=>v+(to[i]-v)*s)
+  shapes.forEach(p=>p.setAttribute('d',`M${-w} 0Q0 ${top} ${w} 0C${w} ${low} ${-w} ${low} ${-w} 0Z`))
+  const gap=.75*low-top/2
+  tongue.setAttribute('cy',.75*low+3);tongue.setAttribute('rx',w*.56);tongue.setAttribute('ry',Math.max(0,(gap-32)*.42))
+ }
+ requestAnimationFrame(function frame(now){
+  if(!node.isConnected)return
+  if(seen){eyelids(now);speak(now)}
+  requestAnimationFrame(frame)
+ })
+ return {talk(ms){until=ms?performance.now()+ms:0}}
+}
 let config,sectors,selected='미용실',timer
 async function api(path,body){
  const res=await fetch('/api/'+path,body?{method:'POST',headers:{'X-Answerly':'1','Content-Type':'application/json'},body:JSON.stringify(body)}:{})
@@ -111,11 +167,12 @@ function wireCall(){
   if(!/^010[0-9]{8}$/.test(n))throw Error('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
   $('callback').reset()
   show('전화 체험 미리보기',`<div class="result incoming">
-   <img src="/haru.png" alt=""><h3>AI 상담사 하루</h3>
+   ${haru()}<h3>AI 상담사 하루</h3>
    <p>010-****-${n.slice(-4)} 번호로 걸려오는 전화</p>
    <small>화면에서만 진행하는 체험입니다. 실제 발신이나 녹음은 없어요.</small>
    <div class="pick"><button id="decline">${svg('phone')} 거절</button><button id="answer">${svg('phone')} 받기</button></div>
    <button id="goApply">무료 사전예약</button></div>`)
+  wake(document.querySelector('.incoming .haru'))
   $('decline').onclick=()=>modal.close()
   $('answer').onclick=()=>{
    modal.close()
@@ -127,7 +184,27 @@ function wireCall(){
 }
 function landing(){
  $('links').innerHTML='<a href="#about">서비스 소개</a><a href="#demo">상담 체험</a><a href="#faq">자주 묻는 질문</a>'
- $('actions').innerHTML='<button class="primary" data-apply>사전예약</button>'
+ // Shown only where a login page is served, so the public page has no dead link.
+ const login=document.documentElement.dataset.login
+ $('actions').innerHTML=(login?'<a class="login" href="'+esc(login)+'">로그인</a>':'')+'<button class="primary" data-apply>사전예약</button>'
+ // Someone already signed in goes straight back to their shop.
+ if(login){
+  const link=$('actions').querySelector('.login')
+  link.style.visibility='hidden'
+  fetch('/api/me').then(async r=>{
+   if(!r.ok)return
+   const {shop}=(await r.json()).profile
+   link.href='/app';link.classList.add('shop');link.textContent=link.title=shop
+   const out=document.createElement('button')
+   out.type='button';out.className='logout';out.textContent='로그아웃'
+   out.onclick=async()=>{
+    out.disabled=true
+    if((await fetch('/api/logout',{method:'POST',headers:{'X-Answerly':'1','Content-Type':'application/json'},body:'{}'}).catch(()=>null))?.ok)location.reload()
+    else out.disabled=false
+   }
+   $('actions').querySelector('[data-apply]').replaceWith(out)
+  }).catch(()=>{}).finally(()=>{link.style.visibility=''})
+ }
  root.innerHTML=`
  <section class="intro" id="about"><div class="wrap stage">
  <div class="pitch">
@@ -139,29 +216,39 @@ function landing(){
  <div class="scene">
  <svg class="orbit" viewBox="0 0 530 450" aria-hidden="true"><path d="M24 350C-59 214 470 26 511 132S150 488 24 350" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6 8"/></svg>
  <span class="spark s1">✦</span><span class="spark s2">✦</span><span class="spark s3">✦</span>
- <img src="/haru.png" alt="하늘색 헤드셋을 쓰고 손을 흔드는 구름 상담사 하루">
+ ${haru('하늘색 헤드셋을 쓰고 손을 흔드는 구름 상담사 하루')}
  <div class="hello"><i></i> 제가 받을게요!</div>
  </div></div></section>
  <section id="demo" class="wrap listen">
- <div class="kicker">상담 체험</div><h2>하루는 어떻게 응대할까요?</h2>
+ <h2>하루는 어떻게 응대할까요?</h2>
  <p>업종과 질문을 골라 하루의 답변을 확인해 보세요.</p>
  <div class="sample">
  <div class="kinds">${sectors.map(k=>'<button data-kind="'+esc(k)+'">'+svg(icons[k]?k:'mic')+esc(k)+'</button>').join('')}</div>
  <div class="exchange"><div><h3 id="store"></h3><div class="stack tight" id="chips"></div></div>
- <div class="answer"><strong><img src="/haru.png" alt="">AI 상담사 하루</strong><p id="output" aria-live="polite"></p>
+ <div class="answer"><strong>${haru()}AI 상담사 하루</strong><p id="output" aria-live="polite"></p>
  <button id="listen">${svg('play')} 답변 듣기</button><audio id="player" controls hidden></audio></div></div>
  <small>가상 사업장의 상담 예시입니다. 실제 안내 내용은 우리 회사의 규정에 맞춰 설정할 수 있어요.</small>
  </div></section>
- <section class="why"><div class="wrap"><div class="kicker">콜하루가 하는 일</div><h2>반복되는 전화에 쓰던 시간을 돌려드려요.</h2>
- <div class="reasons">${[['shield','우리 회사 기준으로 안내','영업시간부터 취소 규정까지, 미리 정한 기준에 따라 답해요.'],['CS 콜센터','AI가 걸어온 전화도 응대','고객을 대신한 AI가 여러 번 물어봐도 같은 기준으로 안내해요.'],['note','담당자 확인이 필요할 때','예외 요청은 확인할 수 있도록 기록해요. 환불이나 예약을 임의로 처리하지 않아요.']].map(([i,t,d])=>'<article>'+svg(i)+'<h3>'+t+'</h3><p>'+d+'</p></article>').join('')}</div></div></section>
- <section id="faq" class="wrap questions"><h2>자주 묻는 질문</h2>
- ${[['사전예약을 하면 어떻게 되나요?','신청하신 연락처로 도입 상담을 진행합니다. 자주 받는 문의와 예상 통화량을 바탕으로 적용 방법을 함께 정해요.'],['지금 쓰는 전화번호로 받을 수 있나요?','기존 번호 착신과 직원 연결은 현재 사용 중인 회선에 따라 달라요. 도입 상담에서 확인해 드립니다.'],['사전예약에 비용이 드나요?','사전예약과 상담 체험은 무료입니다. 사전예약만으로 유료 서비스가 시작되지 않아요. 실제 회선 연결과 이용 요금은 별도로 안내합니다.']].map(([t,d])=>'<details><summary>'+t+'</summary><p>'+d+'</p></details>').join('')}
+ <section class="why"><div class="wrap duo"><div><h2>콜하루가 하는 일</h2>
+ <div class="reasons">${[['shield','우리 회사 기준으로 안내','영업시간부터 취소 규정까지, 미리 정한 기준에 따라 답해요.'],['CS 콜센터','AI가 걸어온 전화도 응대','고객을 대신한 AI가 여러 번 물어봐도 같은 기준으로 안내해요.'],['note','담당자 확인이 필요할 때','예외 요청은 기록해요. 환불이나 예약을 임의로 처리하지 않아요.']].map(([i,t,d])=>'<article>'+svg(i)+'<div><h3>'+t+'</h3><p>'+d+'</p></div></article>').join('')}</div></div>
+ <div id="faq" class="questions"><h2>자주 묻는 질문</h2>
+ ${[['사전예약을 하면 어떻게 되나요?','신청하신 연락처로 도입 상담을 진행합니다. 자주 받는 문의와 예상 통화량을 바탕으로 적용 방법을 함께 정해요.'],['지금 쓰는 전화번호로 받을 수 있나요?','기존 번호 착신과 직원 연결은 현재 사용 중인 회선에 따라 달라요. 도입 상담에서 확인해 드립니다.'],['사전예약에 비용이 드나요?','사전예약과 상담 체험은 무료입니다. 사전예약만으로 유료 서비스가 시작되지 않아요. 실제 회선 연결과 이용 요금은 별도로 안내합니다.']].map(([t,d])=>'<details name="faq"><summary>'+t+'</summary><p>'+d+'</p></details>').join('')}</div></div>
  </section>
- <section class="last"><h2>우리 회사 전화도 하루에게 맡겨보세요.</h2><button class="primary" data-apply>무료 사전예약 ${svg('arrow')}</button></section>
+ <section class="last"><div class="wrap"><h2>우리 회사 전화도 하루에게 맡겨보세요.</h2><button class="primary" data-apply>무료 사전예약 ${svg('arrow')}</button></div></section>
  <footer class="wrap between">© CallHaru <span>${esc(config.site.company)} ${config.site.contact?' · 개인정보 문의 '+esc(config.site.contact):''}</span></footer>`
  document.querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{stopAudio();applyForm()})
  wireCall()
- const audio=$('player')
+ const audio=$('player'),scene=document.querySelector('.scene'),host=wake(scene.querySelector('.haru')),guide=wake(document.querySelector('.answer .haru'))
+ // On the first screen Haru says the line in the bubble from time to time.
+ function greet(){
+  if(!scene.isConnected||calm.matches)return
+  host.talk(1500)
+  scene.classList.remove('saying');void scene.offsetWidth;scene.classList.add('saying')
+  setTimeout(greet,6500+Math.random()*3000)
+ }
+ setTimeout(greet,1000)
+ audio.onplaying=()=>guide.talk(3e5)
+ audio.onpause=audio.onended=audio.onwaiting=audio.onemptied=()=>guide.talk(0)
  let src
  function stopAudio(){
   audio.pause();audio.hidden=true;audio.removeAttribute('src');audio.load()

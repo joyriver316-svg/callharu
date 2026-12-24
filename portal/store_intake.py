@@ -35,7 +35,7 @@ def hints(q, cfg, now):
             day = None
     clock = CLOCK.search(q)
     time = ''
-    prompt = '예약 날짜와 시술, 담당자, 시간을 선택해 주세요.'
+    prompt = '예약 날짜와 서비스, 담당자, 시간을 선택해 주세요.'
     if clock:
         period, hour, minute, half, colon = clock.groups()
         hour = int(hour) if hour.isdigit() else HOURS.index(hour)+1
@@ -51,7 +51,7 @@ def hints(q, cfg, now):
     values = store_templates.infer(q,kind)
     if '오전인가요' not in prompt:
         prompt = {'음식점':'방문 인원과 희망 시간을 선택해 주세요.','병원':'초진인지 재진인지, 진료과와 의료진을 선택해 주세요.',
-                  '미용실':'시술과 모발 길이, 디자이너를 선택해 주세요.','네일아트':'시술과 기존 젤 제거 여부를 선택해 주세요.'}.get(kind,'예약 날짜와 서비스, 담당자를 선택해 주세요.')
+                  '미용실':'서비스와 모발 길이, 디자이너를 선택해 주세요.','네일아트':'서비스와 기존 젤 제거 여부를 선택해 주세요.'}.get(kind,'예약 날짜와 서비스, 담당자를 선택해 주세요.')
     def options(key):
         return [{k: row[k] for k in ('id','name','serviceIds','price','durationMin','seats') if k in row}
                 for row in policy.get(key, [])]

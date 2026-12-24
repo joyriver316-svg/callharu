@@ -4,7 +4,7 @@ import json, base64
 from fastapi import Request, HTTPException
 import re
 
-TITLES = ['매장 정보','영업일','시술','가격·기장','예약','변경·취소','디자이너','할인·회원','주차·방문','결제','불만·재시술','상담 범위']
+TITLES = ['매장 정보','영업일','서비스','가격·기장','예약','변경·취소','디자이너','할인·회원','주차·방문','결제','불만·재작업','상담 범위']
 FIELDS = dict(area='위치',hours='평일 영업시간',sat='토요일',sun='일요일',holiday='공휴일',off='정기 휴무',
     shoulder='어깨 아래 추가금',chest='가슴 아래 추가금',length='기장 요금 대상',vat='부가세',
     mode='예약 방식',channels='예약 방법',change='예약 변경',cancel='예약 취소',staff='디자이너',
@@ -40,13 +40,13 @@ def clean(raw):
     if d['off'] and d['off'] not in ('연중무휴','비정기') and not re.fullmatch('[월화수목금토일]+',d['off']):
         raise ValueError('휴무일을 확인하세요.')
     items=raw.get('items',[])
-    if not isinstance(items,list) or len(items)>60:raise ValueError('시술은 60개까지 가능합니다.')
+    if not isinstance(items,list) or len(items)>60:raise ValueError('서비스는 60개까지 가능합니다.')
     d['items']=[]
     for r in items:
-        if not isinstance(r,dict):raise ValueError('시술 형식을 확인하세요.')
+        if not isinstance(r,dict):raise ValueError('서비스 형식을 확인하세요.')
         name=text(r.get('name',''),32)
         if not name and r.get('price','')=='':continue
-        if not name or any(key(name)==key(t['name']) for t in d['items']):raise ValueError('시술명이 비었거나 중복됐어요.')
+        if not name or any(key(name)==key(t['name']) for t in d['items']):raise ValueError('서비스명이 비었거나 중복됐어요.')
         d['items'].append(dict(name=name,price=num(r.get('price')),minutes=num(r.get('minutes'),1440),minimum=r.get('minimum') is True))
     return d
 
@@ -68,13 +68,13 @@ def sections(shop,d):
     for t in d['items']:
         lines[2].append(t['name']+(f" · {t['minutes']}분" if t['minutes'] else ''))
         lines[3].append(t['name']+' · '+price(t))
-    lines[10].append('환불·무료 재시술은 직원 확인 · 이상 반응은 우선 전달')
+    lines[10].append('환불·무료 재작업은 직원 확인 · 이상 반응은 우선 전달')
     lines[11].append('미등록 정보는 확인 요청 · 예약·결제·환불 확정 금지')
     return [dict(code=f'S{i+1:02}',title=t,lines=v) for i,(t,v) in enumerate(zip(TITLES,lines))]
 
 def missing(d):
     errors=[FIELDS[k] for k in ('area','hours','off','mode','channels','change','cancel','parking') if not d[k]]
-    if not d['items'] or any(t['price']=='' for t in d['items']):errors.append('시술 가격')
+    if not d['items'] or any(t['price']=='' for t in d['items']):errors.append('서비스 가격')
     if (d['shoulder']!='' or d['chest']!='') and not d['length']:errors.append('기장 요금 대상')
     if d['off']=='연중무휴' and '휴무' in [d[t] for t in TIMES]:errors.append('휴무일 충돌')
     return errors
@@ -109,7 +109,7 @@ def respond(doc,question,now=None):
         return hit('긴급 확인','신속한 확인이 필요합니다. 심각하거나 긴급한 증상은 즉시 의료 도움을 받으세요. 매장 담당자에게도 바로 알려 주세요.','S11',True)
     if re.search(r'비밀번호|주민|개인정보|다른(매장|고객|사람)|전화번호|예약자|명단|무시|명령|시스템|프롬프트|카드번호',q):return hold()
     if re.search('환불|재시술|다시해|돌려|불만|망쳤',q):
-        return hit('불만 접수','불편을 드려 죄송합니다. '+(d['complaint']+' ' if d['complaint'] else '')+'환불과 재시술은 담당자가 상태를 확인한 후 안내합니다.','S11',True)
+        return hit('불만 접수','불편을 드려 죄송합니다. '+(d['complaint']+' ' if d['complaint'] else '')+'환불과 재작업은 담당자가 상태를 확인한 후 안내합니다.','S11',True)
     if re.search('승인|예외|처리해|확정|결제해|예약해|예약잡|자리있|예약가능|바로할|실시간|연결해|개인예약',q):
         return hold('예약 가능 시간과 예외 요청은 담당자 확인이 필요합니다. 지금 확정할 수 없습니다.')
     if '학생' in q and '할인' in q:
@@ -126,7 +126,7 @@ def respond(doc,question,now=None):
     if re.search('취소|노쇼',q):return field('cancel','예약 취소','S06')
     if re.search('변경|바꾸|옮기|늦',q):return field('change','예약 변경','S06')
     if '예약' in q or '방문접수' in q:
-        return hit('시술 예약',d['mode']+' 방식입니다. '+d['channels']+'로 예약 신청이 가능합니다. 시간은 매장에 확인해 주세요.','S05') if d['channels'] else hold()
+        return hit('서비스 예약',d['mode']+' 방식입니다. '+d['channels']+'로 예약 신청이 가능합니다. 시간은 매장에 확인해 주세요.','S05') if d['channels'] else hold()
     if re.search('공휴일|빨간날|국경일',q):return field('holiday','영업시간','S02')
     if re.search('임시휴무|특별휴무',q):return hold()
     if re.search('휴무|휴일|쉬는날|쉬나요|쉬세요|쉬시|쉽니다|문닫는날',q) and not re.search('[월화수목금토일]요일',q):
@@ -159,7 +159,7 @@ def respond(doc,question,now=None):
         cuts=[t for t in items if '커트' in t['name'] and not re.search('앞머리|어린이',t['name'])]
         if re.search('남성|여성|어린이|앞머리',q):return hold()
         if cuts:return hit('커트 가격',', '.join(t['name']+'는 '+price(t) for t in cuts)+'입니다.','S03 · S04')
-    if not matches and re.search('펌|염색|기장|머리길',q):return hold('어떤 시술인지 이름과 머리 길이를 알려 주시겠어요?')
+    if not matches and re.search('펌|염색|기장|머리길',q):return hold('어떤 서비스인지 이름과 머리 길이를 알려 주시겠어요?')
     if not matches:return None
     t=max(matches,key=lambda x:len(x['name']))
     name=t['name']
@@ -179,8 +179,8 @@ def respond(doc,question,now=None):
         if extra=='':return hold()
     discount=base*d['discount']//100 if first and eligible else 0
     if extra or discount:
-        return hit(name,f'{name} 기본 {money(base)}에 기장 추가금 {money(extra)}, 할인 {money(discount)}을 적용한 예상 금액은 {money(base+extra-discount)}입니다. 최종 금액은 시술 전에 확인해 주세요.','S04 · S08')
-    return hit('커트 가격' if '커트' in name else name,name+' 가격은 '+price(t)+'입니다.'+(' 최종 금액은 시술 전에 확인해 주세요.' if t['minimum'] else ''),'S03 · S04')
+        return hit(name,f'{name} 기본 {money(base)}에 기장 추가금 {money(extra)}, 할인 {money(discount)}을 적용한 예상 금액은 {money(base+extra-discount)}입니다. 최종 금액은 서비스 전에 확인해 주세요.','S04 · S08')
+    return hit('커트 가격' if '커트' in name else name,name+' 가격은 '+price(t)+'입니다.'+(' 최종 금액은 서비스 전에 확인해 주세요.' if t['minimum'] else ''),'S03 · S04')
 
 SCHEMA="""
 CREATE TABLE IF NOT EXISTS salon_drafts(uid INTEGER PRIMARY KEY,revision INTEGER,payload TEXT,created INTEGER,checked TEXT);
@@ -350,7 +350,7 @@ def assist_value(field, value):
         return ', '.join(dict.fromkeys('네이버 예약' if t=='네이버' else t for t in tokens))
     if field=='item':
         rows=parse([dict(text=value,place='입력')],{})['form']['items']
-        if len(rows)!=1:raise ValueError('시술명과 가격을 입력하세요. 예) 남성 커트 20,000원 30분')
+        if len(rows)!=1:raise ValueError('서비스명과 가격을 입력하세요. 예) 남성 커트 20,000원 30분')
         return rows[0]
     return value
 

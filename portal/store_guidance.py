@@ -4,6 +4,9 @@ import re
 from portal import store_booking
 
 DAYS = '월화수목금토일'
+# The same booking names as the desk list in store_industry.js.
+METHODS = {'미용실':'서비스 예약','네일아트':'서비스 예약','음식점':'테이블 예약','병원':'진료 예약','학원':'상담 예약',
+           '여행사':'상담 예약','숙박업':'입실 예약','주차장':'방문 접수','CS 콜센터':'콜백 예약'}
 
 
 def compact(text):
@@ -15,7 +18,7 @@ def category(topic):
     for group, aliases in {
         '영업시간': ('운영시간', '진료시간', '영업시간'),
         '휴무일': ('휴무일', '휴무', '정기휴무', '쉬는날'),
-        '예약방법': ('예약방법', '예약방식', '시술예약', '진료예약', '예약안내', '예약'),
+        '예약방법': ('예약방법', '예약방식', '예약안내', '예약', *map(compact, METHODS.values())),
         '예약인원': ('방문인원', '예약인원'),
     }.items():
         if label in aliases:
@@ -51,7 +54,7 @@ def guidance(cfg, profile):
         if dates:
             rest += ' 임시 휴무일은 '+', '.join(dates[:5])+(' 외 '+str(len(dates)-5)+'일' if len(dates)>5 else '')+'입니다.'
         add('휴무일', rest)
-    method = {'미용실':'시술 예약','네일아트':'시술 예약','병원':'진료 예약'}.get(profile.get('sector'), '예약 방법')
+    method = METHODS.get(profile.get('sector'), '예약 방법')
     if cfg.get('intakePaused'):
         rows.append(dict(topic=method, answer='현재 신규 예약 접수가 일시 중지되었습니다.', service='', override=None))
     else:

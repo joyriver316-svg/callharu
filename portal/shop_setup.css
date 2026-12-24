@@ -1,0 +1,281 @@
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk){max-width:1160px;margin:22px auto 70px;color:var(--ink)}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) *{min-width:0}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) h1{font-size:25px}:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) h2{font-size:23px;outline:0}:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) h3{display:flex;align-items:center;gap:7px;font-size:17px}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) h3 svg{width:19px;color:var(--blue)}
+.suHead{all:unset;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.suHead p{color:var(--muted);font-size:14px;margin-top:3px}
+#suState{flex:none;padding:5px 13px;border-radius:20px;background:#e2f4ff;color:#0b5d8f;font-size:13px;font-weight:650}
+.suGrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.suCard,.suSide{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px}
+.suSide{position:sticky;top:84px;padding:18px}
+.suTitle small{color:var(--blue);font-weight:700;font-size:13px}
+.suTitle h2{margin:3px 0 5px}.suTitle p{color:var(--muted);font-size:15px}
+.suBody{display:grid;gap:26px;margin-top:24px}
+.suField{display:grid;gap:9px}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suLabel{display:block;font-size:15px;font-weight:700}
+.suLabel input,.suLabel textarea{margin-top:8px}
+.suLabel small,.suField small{font-weight:500;font-size:12.5px;color:var(--muted)}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) textarea{display:block;width:100%;min-height:46px;line-height:1.5;resize:none;overflow:hidden}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suSay{display:block;font-weight:500}
+.suSay span{display:block;margin-bottom:4px;color:var(--muted);font-size:12.5px}
+.suChips{display:flex;flex-wrap:wrap;gap:7px}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suChips button,.suFile{min-height:38px;padding:7px 14px;border:1px solid #cbe0ec;border-radius:10px;background:#fff;font-size:14px;font-weight:600}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suDays button{padding:7px 12px}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) [aria-pressed=true]{border-color:var(--blue)!important;background:#e2f3fe!important;color:#075b8e}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suFile{display:inline-flex;align-items:center;position:relative;cursor:pointer}
+.suFile input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.suFile:focus-within{outline:3px solid #74c6f5}
+.suKinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suKinds button{justify-content:flex-start;gap:9px;padding:12px;font-size:15px;font-weight:650}
+.suKinds svg{flex:none;width:22px;height:22px;color:var(--blue)}
+.suPair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.suPair label{font-size:13px;color:var(--muted)}
+.suItems{display:grid;gap:7px}
+.suItem{display:grid;grid-template-columns:1.4fr 1fr 40px;gap:7px}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suItem button{padding:0;border:0;background:none;color:var(--muted);font-size:20px}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suAdd{justify-self:start;min-height:34px;padding:5px 0;border:0;background:none;color:var(--blue);font-size:14px;font-weight:650}
+.suCustom{display:grid;gap:12px}.suCustom:empty{display:none}
+.suQa{display:grid;gap:10px;padding:14px;border-radius:12px;background:#f3f9fd}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suQa button{justify-self:end;min-height:30px;padding:3px 8px;border:0;background:none;color:var(--muted);font-size:13px}
+.suLinks{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suLinks button{font-size:14px;min-height:36px}
+.suFoot{display:flex;justify-content:space-between;gap:10px;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.suFoot .primary{margin-left:auto;min-width:150px}
+.suTalk{display:grid;gap:8px;margin-top:14px;max-height:52vh;overflow:auto}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suTalk p{justify-self:start;max-width:92%;margin:0;padding:9px 12px;border-radius:13px;background:#eaf6fd;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suTalk p.me{justify-self:end;background:var(--blue);color:#fff}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suTalk p.empty{background:none;border:1px dashed #c4dce9;color:var(--muted)}
+.suReply{display:grid;gap:4px;justify-items:start}.suReply small{font-size:12px}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suSide button:not(.primary){min-height:32px;padding:4px 10px;font-size:13px}
+.suIdeas{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0;max-height:150px;overflow:auto}
+#suAsk{display:grid;grid-template-columns:1fr 40px auto;gap:6px;margin-bottom:10px}
+#suAsk input{font-size:14px;padding:9px 11px}:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) #suAsk button{min-height:44px;padding:0 12px}:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) #suMic{padding:0}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk)[data-kind=review] .suBody{gap:0}
+.suSum{padding:15px 0;border-top:1px solid var(--line)}.suSum:first-child{border:0;padding-top:0}
+:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suSum button{min-height:32px;padding:4px 12px;font-size:13px}
+.suSum dl{display:grid;grid-template-columns:108px 1fr;gap:6px 12px;margin:9px 0 0;font-size:14.5px}
+.suSum dt{color:var(--muted)}.suSum dd{margin:0;overflow-wrap:anywhere}
+.suSum small{display:block;margin-top:8px;font-size:13px}.suSum .need{color:#a04a08}
+@media(max-width:760px){
+ :is(#shopSetup,#materials,#phoneDesk,#settingsDesk){margin:14px auto 40px}:is(#shopSetup,#materials,#phoneDesk,#settingsDesk) h1{font-size:21px}
+ .suGrid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .suCard{padding:18px 16px}.suBody{gap:24px;margin-top:18px}
+ :is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suKinds button{flex-direction:column;justify-content:center;gap:5px;padding:10px 4px;font-size:13.5px}
+ .suSum dl{grid-template-columns:88px 1fr}.suFoot .primary{flex:1}
+ :is(#shopSetup,#materials,#phoneDesk,#settingsDesk) .suTalk{max-height:none}
+}
+/* consultation materials */
+#materials .suGrid{grid-template-columns:minmax(0,1fr) 340px}
+#materials .suCard>.between{align-items:flex-start;gap:14px}#materials .suCard>.between>button{flex:none}
+.mtWays{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
+#materials .mtWays button{flex-direction:column;align-items:flex-start;gap:4px;padding:18px 16px;text-align:left}
+#materials .mtWays button:first-child{border-color:var(--blue);background:#f0f9ff}
+.mtWays b{font-size:16px}.mtWays small,.mtDoc h3 small{font-weight:500;color:var(--muted);font-size:13px}
+.mtIdeas{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}.mtIdeas[hidden]{display:none}
+.mtIdeas p{margin:2px 0 11px;color:var(--muted);font-size:13.5px}.mtIdeas h3+.suChips{margin-top:10px}
+#materials .mtIdeas .suChips button{border-radius:20px;text-align:left}
+.mtDoc{margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.mtDoc .between>div{display:flex;gap:6px;flex:none}#materials .mtDoc button{min-height:32px;padding:4px 12px;font-size:13px}
+.mtDoc dl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:9px 16px;margin:12px 0 0;font-size:14.5px}
+.mtDoc dt{font-weight:650}.mtDoc dd{margin:0;color:#33566b;overflow-wrap:anywhere}
+.mtPaused{margin-top:12px!important;padding:10px 13px;border-radius:10px;background:#fff2e4;color:#984310;font-size:14px}
+.mtRows{display:grid;gap:12px;margin:22px 0 8px}
+.mtRow{display:grid;gap:11px;padding:15px;border-radius:14px;background:#f3f9fd}
+.mtPrices .mtRow{grid-template-columns:1.2fr .8fr 1.5fr 36px;gap:7px;padding:0;background:none}
+#materials .mtRow [data-drop]{min-height:30px;padding:2px 6px;border:0;background:none;color:var(--muted);font-size:13px}
+#materials .mtPrices [data-drop]{font-size:20px}
+.mtRow summary,.mtSource summary{cursor:pointer;color:var(--blue);font-size:13.5px;font-weight:650}.mtRow details label{margin-top:9px}
+.mtSource{margin-top:16px}.mtSource pre{max-height:220px;overflow:auto;white-space:pre-wrap;padding:12px;border-radius:10px;background:#f3f9fd;font:inherit;font-size:13.5px}
+.mtName{display:block;margin-top:24px}.mtTip{margin-top:10px!important;color:var(--muted);font-size:13px}
+#mtAsk{display:grid;grid-template-columns:1fr auto;gap:6px;margin-bottom:12px}#mtAsk input{font-size:14px;padding:9px 11px}#mtAsk button{min-height:44px}
+@media(max-width:1080px){#materials .suGrid{grid-template-columns:minmax(0,1fr)}#materials .suSide{grid-column:1}}
+@media(max-width:600px){
+ .mtWays{grid-template-columns:1fr}#materials .mtWays button{padding:14px}
+ .mtDoc dl{grid-template-columns:1fr;gap:2px}.mtDoc dd{margin-bottom:9px}
+ .mtPrices .mtRow{grid-template-columns:1fr 1fr 32px}.mtPrices [data-key=description]{grid-column:1/3;grid-row:2}
+}
+/* Step screens: one panel with the steps on top, input on the left and a phone preview on the right. */
+:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suGrid{grid-template-columns:minmax(0,1fr) 384px;gap:0;align-items:stretch;overflow:clip;border:1px solid var(--line);border-radius:20px;background:#fff}
+:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suRail{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;justify-content:stretch;align-items:start;width:auto;height:auto;padding:18px 20px 14px;border-bottom:1px solid var(--line);border-radius:0;background:#fbfdff}
+:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suRail button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;width:100%;min-height:0;padding:0 4px;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--muted);font-size:14px;font-weight:600;line-height:1.35;text-align:center}
+:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suRail button+button::before{content:'';position:absolute;top:13px;right:calc(50% + 20px);left:calc(-50% + 20px);height:2px;border-radius:1px;background:#8ccbef}
+:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suRail b{position:relative;display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid #d9effc;background:#d9effc;color:#0077bd;font-size:13px}
+:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suRail button:hover{background:none;color:var(--blue)}
+:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suRail [aria-current]{color:var(--ink);font-weight:750}
+:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suRail [aria-current] b{border-color:var(--blue);background:var(--blue);color:#fff;box-shadow:0 0 0 4px #dff2fd}
+:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suRail small{margin-left:4px;font-weight:500;font-size:12px}
+:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suCard{display:flex;flex-direction:column;padding:28px 34px 24px;border:0;border-radius:0;background:none}
+:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suFoot{margin-top:auto;padding-top:20px}:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suBody{margin-bottom:26px}
+:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suSide{position:static;padding:26px;border:0;border-left:1px solid var(--line);border-radius:0;background:linear-gradient(#e6f5fe,#f5fbff)}
+#phoneDesk .suGrid{grid-template-columns:minmax(0,1fr)}
+.suPhone{position:sticky;top:84px;padding:18px;border:1px solid #d3e9f6;border-radius:22px;background:#fff;box-shadow:0 10px 30px #0b4b7a12}
+.suWho{display:flex;align-items:center;gap:10px;padding-bottom:13px;border-bottom:1px solid var(--line)}
+.suWho img{width:46px;height:auto}.suWho div{display:grid;line-height:1.4}.suWho b{font-size:15.5px}.suWho small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}.suWho button{margin-left:auto;flex:none}
+/* Labels share one column so every input starts on the same line. */
+#shopSetup .suBody{gap:0}
+#shopSetup .suField{grid-template-columns:128px minmax(0,1fr);gap:10px 20px;padding:18px 0;border-top:1px solid var(--line)}
+#shopSetup .suField:first-child{border-top:0;padding-top:0}
+#shopSetup .suField>*{grid-column:2}#shopSetup .suField>.suLabel{grid-column:1;grid-row:1;padding-top:9px;line-height:1.45}
+#shopSetup .suField>.suLabel small{display:block}#shopSetup .suField>:is(input,textarea){margin:0}
+#shopSetup .suKinds button{min-height:46px;padding:8px 12px}#shopSetup .suKinds [aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--blue)}
+#shopSetup .suCustom+.suAdd{margin:8px 0 14px}
+#shopSetup .suTalk{max-height:46vh}
+@media(max-width:980px){
+ :is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suGrid{grid-template-columns:minmax(0,1fr)}:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suSide{border-left:0;border-top:1px solid var(--line);padding:18px}.suPhone{position:static}
+}
+@media(max-width:760px){
+ :is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suRail{padding:14px 8px 12px}:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suRail button{font-size:12.5px;padding:0 1px}:is(#shopSetup,#phoneDesk,#settingsDesk,.sb-inline .sm-root,.sb-inline .sb-settings) .suCard{padding:20px 16px 18px}
+ /* Seven names do not fit on a phone; the heading below names the current step. */
+ #shopSetup .suRail span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #shopSetup .suField{grid-template-columns:minmax(0,1fr);gap:9px}#shopSetup .suField>*{grid-column:1}#shopSetup .suField>.suLabel{padding-top:0}#shopSetup .suField>.suLabel small{display:inline}
+ #shopSetup .suTalk{max-height:none}
+}
+@media(max-width:760px){#shopSetup .suItem{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) 32px;gap:6px}#shopSetup .suItem input{padding-inline:10px}}
+/* Steps carry a dot instead of a number. */
+.suRail b:empty::before{content:'';width:8px;height:8px;border-radius:50%;background:#0077bd}
+.suRail [aria-current] b:empty::before{background:#fff}
+#shopSetup .suDays{gap:5px}#shopSetup .suDays button{padding:7px 10px}
+.suTimes{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13.5px}
+.suTimes span{flex:none;margin-right:2px}.suTimes i{flex:none;font-style:normal}
+#shopSetup .suTimes select{flex:1;width:auto;min-height:42px;margin:0;padding:8px 10px;font-size:15px}
+/* On a computer the whole form fits the window; only a long step scrolls, inside the panel. */
+@media(min-width:981px) and (min-height:600px){
+ .ownerPage:has(#shopSetup){padding-bottom:16px}
+ #shopSetup{display:flex;flex-direction:column;height:calc(100dvh - 90px);max-height:880px;margin:0 auto}
+ #shopSetup .suHead{margin-bottom:12px}
+ #shopSetup>.suGrid{flex:1;min-height:0;grid-template-rows:auto minmax(0,1fr)}
+ #shopSetup .suRail{padding:14px 20px 11px}
+ #shopSetup .suCard{min-height:0;padding:22px 0 18px}#shopSetup :is(.suTitle,.suFoot){margin-inline:34px}
+ #shopSetup .suBody{flex:1;min-height:0;align-content:start;margin:16px 0 0;padding:2px 34px 14px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#c3dcea transparent}
+ #shopSetup .suField{padding:15px 0}
+ #shopSetup .suFoot{margin-top:0;padding-top:14px}
+ #shopSetup .suSide{min-height:0;padding:22px;overflow-y:auto;scrollbar-width:none}
+ #shopSetup .suPhone{position:static}#shopSetup .suTalk{max-height:none}
+}
+@media(max-width:760px){
+ .suTimes{flex-wrap:wrap}.suTimes span{flex-basis:100%}
+}
+/* Add buttons sit at the right end of the list they extend. */
+#shopSetup :is([data-more],#suMore){justify-self:end;display:flex;width:max-content;min-height:40px;margin-left:auto;padding:8px 18px;border:1px solid var(--blue);border-radius:10px;background:#e2f3fe;color:#075b8e;font-size:14.5px;font-weight:700}
+#shopSetup :is([data-more],#suMore):hover{background:var(--blue);color:#fff}
+
+/* Answer learning: one card, the questions as plain rows, the form opens under its question. */
+.lmPage #lsReview{margin:22px auto 70px;max-width:1160px;font-size:15px;color:var(--ink)}
+.lmPage #lsReview h2{font-size:23px;color:var(--ink)}
+.lmPage #lsReview .lrLead{margin:5px 0 0;color:var(--muted);font-size:15px}.lmPage #lsReview .lrLead b{color:var(--blue)}
+.lmPage #lsReview .lrBar{flex-wrap:nowrap;margin:20px 0 0;padding:0 0 14px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+.lmPage #lsReview .lrTabs{gap:6px;flex-wrap:nowrap}
+.lmPage #lsReview button{min-height:38px;padding:7px 14px;border:1px solid #cbe0ec;border-radius:10px;background:#fff;color:var(--ink);font-size:14px;white-space:nowrap}
+.lmPage #lsReview button:hover{border-color:var(--blue);color:var(--blue)}
+.lmPage #lsReview .lrTabs button{border-color:transparent;color:var(--muted)}.lmPage #lsReview .lrTabs b{margin-left:3px;font-weight:700}
+.lmPage #lsReview .lrTabs button[aria-pressed=true]{border-color:transparent!important;background:#e2f3fe;color:#075b8e}
+.lmPage #lsReview button.primary{border-color:var(--blue);background:var(--blue);color:#fff}.lmPage #lsReview button.primary:hover{background:#005f9e;color:#fff}
+.lmPage #lsReview .lrTools{display:flex;gap:8px}.lmPage #lsReview .lrTools[hidden]{display:none}
+.lmPage #lsReview .lrTools select{width:auto;min-width:0;min-height:38px;margin:0;padding:6px 10px;border-color:#cbe0ec;font-size:14px}
+.lmPage #lsReview article{gap:6px 18px;margin:0;padding:18px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
+.lmPage #lsReview article[hidden]{display:none}.lmPage #lsReview article:last-child{border-bottom:0;padding-bottom:0}
+.lmPage #lsReview .lrLine{display:grid;gap:3px}.lmPage #lsReview .lrLine strong{font-size:16.5px}
+.lmPage #lsReview small{color:var(--muted);font-size:13px}.lmPage #lsReview .lrBadge{margin-right:7px}
+.lmPage #lsReview p{font-size:14.5px}
+.lmPage #lsReview .lrEmpty{display:grid;justify-items:center;gap:12px;padding:44px 0 26px;color:var(--muted)}
+.lmPage #lsReview .lrEdit{display:grid;grid-template-columns:1fr;gap:16px;margin-top:12px;padding:20px;border:0;border-radius:14px;background:#f3f9fd}
+.lmPage #lsReview .lrEdit>*{grid-column:1!important;grid-row:auto!important}
+.lmPage #lsReview .lrEdit label{font-size:14.5px;gap:7px}
+.lmPage #lsReview .lrEdit :is(select,textarea){margin:0;padding:11px 12px;border-color:#c7dfed;border-radius:10px;font-size:15px}
+.lmPage #lsReview .lrHint{margin-top:-10px}.lmPage #lsReview .lrEdit [data-suggest]{justify-self:start;order:-1}
+.lmPage #lsReview .lrMore summary{font-size:14px;color:var(--blue)}.lmPage #lsReview .lrMore label{margin:10px 0 6px}
+.lmPage #lsReview .lrEdit .lrActions{justify-self:end;grid-row:auto}
+@media(max-width:740px){
+ .lmPage #lsReview{margin:14px auto 40px;padding:18px 16px}
+ .lmPage #lsReview .lrBar{flex-direction:column;align-items:stretch;gap:10px}.lmPage #lsReview .lrTabs button{flex:1;padding:7px 4px;font-size:13px}
+ .lmPage #lsReview .lrTools select{flex:1}.lmPage #lsReview .lrEdit{padding:14px}
+}
+
+/* Consulting rules: topic and answer on one line, what the booking settings already answer beside them. */
+.owner #settings.ruDesk{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start;max-width:1160px;margin:22px auto 70px;color:var(--ink);font-size:15px}
+.owner #settings.ruDesk>*{grid-column:auto;min-width:0}
+.ruDesk .suCard h2{font-size:23px!important;margin:0}.ruDesk .ruLead{margin:5px 0 20px;color:var(--muted);font-size:15px}
+.ruDesk .rule{display:grid;grid-template-columns:190px minmax(0,1fr) auto;gap:10px;align-items:start;margin:0;padding:12px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none}
+.ruDesk .rule .row{display:contents}.ruDesk .rule textarea{grid-column:2;grid-row:1;resize:none;field-sizing:content;line-height:1.5;margin:0}.ruDesk .rule .danger{grid-column:3}
+.owner #settings.ruDesk .rule :is(input,textarea){width:100%;min-height:44px;margin:0;padding:10px 12px;border:1px solid #c7dfed;border-radius:10px;font-size:15px}
+.owner #settings.ruDesk .rule input{border-color:transparent;background:#f3f9fd;font-weight:650}.owner #settings.ruDesk .rule input:is(:hover,:focus,:placeholder-shown){border-color:#c7dfed;background:#fff}
+.owner #settings.ruDesk button:not(.primary){min-height:38px;padding:7px 14px;border:1px solid #cbe0ec;border-radius:10px;background:#fff;color:var(--ink);font-size:14px}
+.owner #settings.ruDesk button:not(.primary):hover{border-color:var(--blue);color:var(--blue)}
+.owner #settings.ruDesk .rule .danger{min-height:44px;padding:7px 10px;border-color:transparent;background:none;color:var(--muted);font-weight:500}.owner #settings.ruDesk .rule .danger:hover{color:#b22b4a}
+.ruDesk .ruAdd{display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid var(--line)}.ruDesk .ruAdd small{margin-right:auto;color:var(--muted)}
+.owner #settings.ruDesk #more{border-color:var(--blue);background:#e2f3fe;color:#075b8e}.owner #settings.ruDesk #more:hover{background:var(--blue);color:#fff}
+.ruDesk .ruCompare{margin-top:16px;padding:0;border:0}.ruDesk summary{cursor:pointer;color:var(--blue);font-size:14px;font-weight:650}.ruDesk .ruCompare .simBox{margin-top:12px}
+.ruDesk .ruFoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.ruDesk .ruFoot .error{order:-1;flex-basis:100%}.owner #settings.ruDesk .ruFoot button{min-height:44px;padding:9px 18px;font-size:15px}
+.ruDesk .suSide{display:grid;gap:22px;padding:22px}.ruDesk .suSide section+section{padding-top:20px;border-top:1px solid var(--line)}
+.ruDesk .suSide h3{margin:0 0 4px;font-size:17px}.ruDesk .suSide small{color:var(--muted)}
+.ruDesk dl{display:grid;gap:3px;margin:12px 0;font-size:14px}.ruDesk dl:empty{margin:0 0 12px}.ruDesk dt{font-weight:650}.ruDesk dd{margin:0 0 9px;color:#33566b;overflow-wrap:anywhere}
+.ruDesk .suSide details{margin:0 0 14px;padding:0;border:0}
+.ruDesk .ruVoice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.ruDesk .ruVoice select{width:100%;margin-top:5px}
+@media(max-width:960px){.owner #settings.ruDesk{grid-template-columns:minmax(0,1fr)}.ruDesk .suSide{position:static}}
+@media(max-width:740px){
+ .owner #settings.ruDesk{margin:14px auto 40px}.ruDesk .suCard{padding:18px 16px}
+ .ruDesk .rule{grid-template-columns:minmax(0,1fr) auto;gap:8px}.ruDesk .rule textarea{grid-column:1/-1;grid-row:2}.ruDesk .rule .danger{grid-column:2}
+ .ruDesk .ruAdd{flex-wrap:wrap}.ruDesk .ruAdd small{flex-basis:100%}.ruDesk .ruFoot button{flex:1}
+}
+
+/* Registration steps on a computer: choices and the sentence sit close together so a whole step shows at once. */
+@media(min-width:981px){
+ #shopSetup>.suGrid{grid-template-columns:minmax(0,1fr) 360px}
+ #shopSetup .suCard{padding:18px 0 14px}#shopSetup .suTitle h2{font-size:21px}
+ #shopSetup .suBody{margin-top:8px;padding-bottom:2px}
+ #shopSetup .suField{grid-template-columns:112px minmax(0,1fr);gap:6px 18px;padding:9px 0}
+ #shopSetup .suField>.suLabel{padding-top:7px;font-size:14.5px;line-height:1.4}#shopSetup .suField>.suLabel small{display:inline;font-size:12px}
+ #shopSetup .suField .suSay>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #shopSetup .suField .suSay{position:relative;gap:0}
+ #shopSetup .suField .suChips{gap:6px}#shopSetup .suField .suChips button{min-height:32px;padding:4px 12px;border-radius:9px;font-size:14px}
+ #shopSetup .suField textarea{min-height:40px;padding:8px 12px;font-size:14.5px;line-height:1.5}
+ #shopSetup .suFoot{padding-top:12px}#shopSetup .suFoot button{min-height:42px}
+}
+@media(min-width:981px) and (min-height:600px){
+ /* The preview shows the whole step; only a long test conversation scrolls. */
+ #shopSetup .suSide{padding:16px;overflow:hidden}
+ #shopSetup .suPhone{display:flex;flex-direction:column;max-height:100%;padding:14px 16px}
+ #shopSetup .suPhone>*{flex:none}#shopSetup .suWho{padding-bottom:9px}#shopSetup .suWho img{width:40px}
+ #shopSetup .suPhone>.suTalk{flex:0 1 auto;min-height:0;gap:6px;overflow-y:auto;scrollbar-width:none}
+ #shopSetup .suTalk p{max-width:94%;padding:6px 11px;font-size:13.5px;line-height:1.45}
+ #shopSetup .suIdeas{max-height:none;gap:5px;overflow:visible}#shopSetup .suIdeas button{min-height:28px;padding:3px 9px;font-size:12.5px}
+ /* Review: every answer in two columns instead of one long list. */
+ #shopSetup[data-kind=review] .suBody{display:block;columns:2;column-gap:28px}
+ #shopSetup .suSum{break-inside:avoid;margin:0 0 10px;padding:0 0 11px;border:0;border-bottom:1px solid var(--line);font-size:13.5px}
+ #shopSetup .suSum h3{font-size:15px}#shopSetup .suSum .between button{min-height:26px;padding:2px 9px;font-size:12.5px}
+ #shopSetup .suSum dl{grid-template-columns:74px minmax(0,1fr);gap:3px 8px;margin:4px 0 0;font-size:13.5px;line-height:1.4}
+}
+@media(min-width:981px) and (min-height:600px) and (max-height:840px){
+ #shopSetup{height:calc(100dvh - 82px)}.ownerPage:has(#shopSetup){padding-bottom:8px}
+ #shopSetup .suHead{margin-bottom:6px}#shopSetup :is(.suHead,.suTitle) p{display:none}#shopSetup .suHead h1{font-size:19px}
+ #shopSetup .suRail{padding:9px 20px 7px}#shopSetup .suRail button{gap:3px;font-size:13px}
+ #shopSetup .suCard{padding:12px 0 10px}#shopSetup .suBody{margin-top:6px}
+ #shopSetup .suField{padding:6px 0;gap:4px 18px}#shopSetup .suField textarea{min-height:36px;padding-block:6px}
+ #shopSetup .suField .suChips button{min-height:28px;padding-block:2px}
+ #shopSetup .suSide{padding:10px 14px}#shopSetup .suPhone{padding:10px 14px}#shopSetup .suTalk{gap:4px;margin-top:9px}#shopSetup .suTalk p{padding-block:4px}
+ #shopSetup .suFoot{padding-top:8px}#shopSetup .suFoot button{min-height:38px}
+}
+
+/* Consulting rules: the add buttons sit beside the title and the comparison beside the save button, so ten rules fit one screen. */
+.ruDesk .ruHead{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.ruDesk .ruHead .ruLead{margin:2px 0 0;font-size:14px}.ruDesk .ruHead h2 small{margin-left:6px;color:var(--muted);font-weight:500}
+.ruDesk .ruHead .ruAdd{flex:none;padding:0;border:0}
+.ruDesk .ruFoot .ruCompare{margin:0 auto 0 0}.ruDesk .ruFoot .ruCompare[open]{flex-basis:100%}
+@media(min-width:961px){
+ .ownerPage:has(.ruDesk){padding-bottom:12px}
+ .owner #settings.ruDesk{grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin:14px auto 0}
+ .ruDesk .suCard{padding:18px 24px 14px}.ruDesk .suCard h2{font-size:21px!important}
+ .ruDesk .rule{grid-template-columns:132px minmax(0,1fr) auto;gap:8px;padding:5px 0}
+ .owner #settings.ruDesk .rule :is(input,textarea){min-height:38px;padding:7px 11px;font-size:14.5px;line-height:1.5}
+ .owner #settings.ruDesk .rule .danger{min-height:38px;padding:5px 8px;font-size:13px}
+ .ruDesk .ruFoot{margin-top:6px;padding-top:12px}.owner #settings.ruDesk .ruFoot button{min-height:42px}
+ .ruDesk .suSide{gap:16px;padding:18px}.ruDesk .suSide section+section{padding-top:16px}
+}
+@media(min-width:961px) and (max-height:840px){
+ .ownerPage:has(.ruDesk){padding-bottom:6px}.owner #settings.ruDesk{margin-top:8px}
+ .ruDesk .suCard{padding:12px 22px 10px}.ruDesk .ruHead{margin-bottom:8px}.ruDesk .ruHead .ruLead{display:none}
+ .ruDesk .rule{padding:3px 0}.owner #settings.ruDesk .rule :is(input,textarea,.danger){min-height:34px;padding-block:5px;font-size:14px}
+ .ruDesk .ruFoot{margin-top:3px;padding-top:8px}.owner #settings.ruDesk .ruFoot button{min-height:36px;padding-block:5px}
+}
+@media(max-width:740px){.ruDesk .ruHead{display:grid}.ruDesk .ruFoot .ruCompare{flex-basis:100%}}

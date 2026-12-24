@@ -144,7 +144,7 @@ class ServerSpeech(p.Speech):
         elif re.fullmatch(r'어떻게예약(?:해요|하나요|하면되나요)|예약은?어떻게(?:해요|하나요|하면되나요)', q):
             topics = ('예약 방법',)
         elif re.fullmatch(r'(?:남자|여자|남성|여성)?(?:커트|컷트|염색|펌)(?:는|가|은|이)?(?:가격|비용)?(?:이|은)?얼마(?:예요|에요|인가요|죠)?', q):
-            topics = ('시술 가격', '가격')
+            topics = ('서비스 가격', '시술 가격', '가격')
             service = next(s for s in ('커트','컷트','염색','펌') if s in q)
             audience = next((s for s in ('남자','여자','남성','여성') if s in q), '')
             rules = [(t, a) for t, a in rules if service in a and audience in a]

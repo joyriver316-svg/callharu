@@ -6,6 +6,7 @@ const icons={
  mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3',
  send:'m4 12 8-8 8 8M12 4v16',play:'M6 4v16l13-8Z',arrow:'M4 12h16m-7-7 7 7-7 7',
  미용실:'M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 8l13 12M8 16 21 4',
+ 네일아트:'M10 3h4v7h-4ZM8 10h8l1 3v7a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-7ZM7 15h10',
  병원:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
  여행사:'M2 14 11 10V5a2 2 0 0 1 4 0v5l7 4v2l-7-2-1 5 3 2H8l3-2v-5l-9 2Z',
  주차장:'M3 3H21V21H3ZM9 17V7h4a3 3 0 0 1 0 6H9',
@@ -198,7 +199,7 @@ function landing(){
  <section class="wrap section" id="faq"><h2>자주 묻는 질문</h2><br>
  ${[['지금 실제 전화를 받을 수 있나요?','현재는 브라우저에서 직접 AI와 대화하는 체험 단계입니다. 기존 번호 착신, 담당자 연결과 회선 비용은 도입 상담 시 확인합니다.'],['무료로 어디까지 쓸 수 있나요?','샘플 음성 체험과 무료 계정의 상담 자료 30개 등록, 채팅과 음성 테스트를 이용할 수 있어요. 전화 요금제는 아직 확정되지 않았어요.'],['AI가 대신 건 전화에도 대응하나요?','AI 대리인의 반복 요청에도 매장 기준으로 답하는 서비스를 준비하고 있어요. 체험에서 고객 대신 질문해 보세요.'],['음성은 어떻게 처리하나요?','마이크 음성은 로컬 서버에서 인식 후 음성 파일로 보관하지 않습니다. 로그인한 고객의 체험 질문과 답변은 30일간 저장됩니다.']].map(([t,d])=>'<details><summary>'+t+'</summary><p>'+d+'</p></details>').join('')}
  <div class="banner between"><div><h2>전화 연결이나 도입 상담이 필요하신가요?</h2></div><button data-apply>도입 상담 신청 ${svg('arrow')}</button></div>
- <footer class="between">© Answerly　·　${esc(config.site.company)}　·　개인정보 문의 ${esc(config.site.contact)}<a href="/app?join=1">무료 체험 계정 만들기 →</a></footer></section>`
+ <footer class="between">© 콜하루　·　${esc(config.site.company)}　·　개인정보 문의 ${esc(config.site.contact)}<a href="/app?join=1">무료 체험 계정 만들기 →</a></footer></section>`
  document.querySelectorAll('[data-apply]').forEach(b=>b.onclick=applyForm)
  $('hear').onclick=()=>{$('demo').scrollIntoView({block:'center'});$('chips').firstChild?.click()}
  wireDemo()

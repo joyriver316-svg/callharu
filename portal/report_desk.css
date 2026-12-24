@@ -1,0 +1,67 @@
+/* Report menu: today, results, missed questions, bookings and the monthly report. */
+.rp,.rpMain,.sr-report,.sr-body{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;font-size:14.5px;color:var(--ink)}
+.owner #root .rp :is(h2,h3,p),.owner #root .sr-report :is(h2,h3,p){margin:0}
+.rpHero{all:unset;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:6px 2px 4px}
+.owner #root .rpHero h2{font-size:23px;line-height:1.4;letter-spacing:-.02em;word-break:keep-all}
+.rpHero em{font-style:normal;color:var(--blue)}
+.rp small,.sr-report small{color:var(--muted);font-size:13px}
+.rpTools{display:flex;gap:8px;flex-wrap:wrap}
+.rpCard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+.owner #root .rpCard h3{font-size:16.5px}
+.owner #root .rp button{min-height:36px;padding:6px 13px;font-size:14px;white-space:nowrap}
+.rpKpis,.rpPair{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.rpKpis.three,#opsCards.rpKpis{grid-template-columns:repeat(3,minmax(0,1fr))}.rpPair{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.rpKpis .rpCard{display:grid;gap:4px;align-content:start}.rpKpis span{font-size:14px;font-weight:650}
+.rpKpis strong{font-size:27px;line-height:1.3;letter-spacing:-.02em;overflow-wrap:anywhere}
+.owner #root .rp #opsEdit{min-height:24px;padding:0 4px;border:0;background:none;color:var(--blue);font-size:13px;text-decoration:underline}
+.rpRow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
+h3+.rpRow,.between+div>.rpRow:first-child{margin-top:12px}
+.rpRow>div{min-width:0}.rpRow b{display:block;overflow-wrap:anywhere}.rpRow small{display:block;margin-top:2px}.rpRow p{margin-top:5px!important;font-size:14px}
+.rpEmpty{padding:26px 0;text-align:center;color:var(--muted)}
+.rpNote{color:var(--muted);font-size:13.5px;padding:2px}.rpNote summary,.rpCard summary{cursor:pointer;font-size:13.5px;font-weight:650;color:#0b5d8f}
+.owner #root .rpNote p{margin-top:8px;font-size:13.5px;line-height:1.6}
+.rpRank{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:12px}
+.rpRank li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px}.rpRank span{overflow-wrap:anywhere}
+.rp .rpRank i{grid-column:1/-1;display:block;height:8px;border-radius:0 4px 4px 0;background:#0077bd}
+.owner #root .rpRank+p{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+.rpKey{display:flex;align-items:center;gap:5px}.rp .rpKey i{width:10px;height:10px;border-radius:3px;background:#8fd0f5}.rp .rpKey i.solved{background:#0b5d8f;margin-left:8px}
+.rp .pfTabs button[aria-pressed=true]{color:#0b5d8f}
+.rp .pfChart{position:relative;height:150px;gap:2px;margin:26px 0 34px;background:repeating-linear-gradient(to top,#e8f1f7 0 1px,transparent 1px 50%)}
+.owner #root .rp .pfChart button{min-height:0;padding:0;border-radius:6px}
+.rp .pfChart span{width:62%;max-width:30px;background:#8fd0f5}.rp .pfChart em{background:#0b5d8f;border-radius:0}
+.rp .pfChart small{bottom:-22px;font-size:12px}.rp .pfPoint{font-size:14px;font-weight:600;color:var(--ink)}
+.rp .pfTable{font-size:13.5px}.rp .pfPoint+details{margin-top:10px}
+.rpBars{display:flex;align-items:end;gap:2px;height:118px;margin:34px 0 30px;border-bottom:1px solid #c9deea}
+.rpBars>div{position:relative;flex:1;height:100%;display:flex;align-items:end;justify-content:center}
+.rp .rpBars i{position:relative;width:70%;max-width:24px;border-radius:4px 4px 0 0;background:#0077bd;font-style:normal}
+.rpBars b{position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);font-size:12.5px}
+.rpBars small{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px}
+[data-tip]:is(:hover,:focus-visible)::after{content:attr(data-tip);position:absolute;z-index:5;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:6px 10px;border-radius:8px;background:#0b3056;color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap;pointer-events:none}
+[data-tip]:first-child::after{left:0!important;transform:none!important}[data-tip]:nth-last-child(-n+3)::after{left:auto!important;right:0;transform:none!important}
+.rpBars>div:hover b{visibility:hidden}
+/* missed questions */
+.rpFix{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+.rpFix .rpCard{display:grid;gap:18px;padding:24px}
+.rpFix .ddList{gap:7px;max-height:none}.owner #root .rpFix .ddList button{min-height:52px;padding:11px 14px;background:#fff;white-space:normal;text-align:left;border-radius:12px}
+.owner #root .rpFix .ddList [aria-pressed=true]{background:#e6f4fc;border-color:var(--blue)}
+.rpFix label{font-weight:700;font-size:15px}.rpFix :is(input,textarea){margin-top:8px;font-size:15px}.rpFix label small{display:block;margin-top:5px;font-weight:500}
+.rpAsk{padding:15px 17px;border-radius:13px;background:#eef7fd}.rpAsk b{display:block;font-size:17px;margin:3px 0 8px}
+.rpFoot{display:flex;justify-content:space-between;gap:10px;padding-top:16px;border-top:1px solid var(--line)}
+/* booking and monthly reports */
+.owner .sr-report .sr-body{gap:14px}.owner #root .sr-report h2{font-size:21px;line-height:1.4}.owner .sr-report h2 em{font-style:normal;color:var(--blue)}
+.owner .sr-kpis,.owner .sr-grid{gap:14px}.owner .sr-report section,.owner .sr-kpis>div,.owner .sr-report details{padding:18px 20px;border-radius:16px}
+.owner .sr-kpis strong{color:var(--ink);font-size:26px}.owner .sr-chart{gap:2px}.owner .sr-chart i,.owner .sr-chart>div:last-child i,.owner .sr-chart>div:hover i{background:#0077bd}
+.owner .sr-report .sr-sms{margin-top:12px}
+.mr{gap:14px}.mr .mrMetrics{gap:14px}.owner #root .mr .mrMetrics>div{padding:18px 20px;border-radius:16px;background:#fff;border-color:var(--line);color:inherit}
+.mr .mrMetrics strong{font-size:25px;color:var(--ink)}.mrTools select{min-height:36px;font-size:14px;padding:6px 10px}
+.mr .rpMore>section{margin-top:14px}.mr .rpMore{padding:16px 20px;background:#fff;border:1px solid var(--line);border-radius:16px}
+@media(max-width:840px){.rpFix{grid-template-columns:minmax(0,1fr)}.rpPair{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){
+ .rpKpis.three,#opsCards.rpKpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.rpKpis.three .rpCard:last-child{grid-column:1/-1}
+ .rpCard,.rpFix .rpCard,.owner .sr-report section,.owner .sr-kpis>div{padding:15px 14px}.rpKpis strong,.owner .sr-kpis strong,.mr .mrMetrics strong{font-size:22px}
+ .owner #root .rpHero h2,.owner #root .sr-report h2{font-size:19.5px}.owner #root .mr .mrMetrics>div{padding:14px}.mr .mrMetrics,.owner .sr-kpis{gap:9px}
+ .rpRow{align-items:flex-start;gap:10px}.rp .pfChart small{font-size:10px}.pfChart button:nth-child(even) small{visibility:hidden}
+}
+.growthQuiet{padding:26px 22px;border:1px solid var(--line);border-radius:16px;background:#fff}#growth .growthQuiet p{margin-top:6px;font-size:14.5px}
+#growth .growthGrid.quiet{display:none}#growth [hidden]{display:none}
+.rpQuick button{min-height:34px;padding:5px 11px;font-size:13.5px}

@@ -70,7 +70,7 @@ registrationOptions().then'''.replace('SETTINGS', settings)
     html = html.replace('<link rel="stylesheet" href="/haru.css">', '<style>' + css + '</style>')
     html = html.replace('<script src="/site.js" defer></script>', '')
     html = html.replace('<script src="/portal/appointment.js" defer></script>', '')
-    html = html.replace('/haru-symbol.svg', uri(SITE / 'haru-symbol.svg', 'image/svg+xml'))
+    html = html.replace('/haru-logo.png', uri(SITE / 'haru-logo.png', 'image/png'))
     target = target or ROOT / 'outputs/callharu/CallHaru.html'
     target.parent.mkdir(exist_ok=True, parents=True)
     target.write_text(html.replace('</body>', '<script>' + js + '</script></body>'), encoding='utf8')

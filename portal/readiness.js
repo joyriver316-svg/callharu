@@ -18,16 +18,24 @@ export function mount(box,profile,session,lock){
  const offline=document.documentElement.dataset.voice==='off'
  const header=document.createElement('section')
  header.className='readyCheck'
- header.innerHTML=`<div class="rcTop"><div><small>모의 점검 · 실제 예약과 문자 발송 없음</small>
-   <strong role="status">점검 준비 중</strong></div>
+ header.innerHTML=`<div class="rcTop"><strong role="status">점검 준비 중</strong>
    <div><label><input type="checkbox" ${offline?'disabled':'checked'}> 음성 포함${offline?' · 서버 연결 필요':''}</label>
-    <button class="primary" type="button">전체 자동 점검</button></div></div>
+    <button class="primary" type="button">한 번에 점검하기</button></div></div>
    <div class="rcRows"></div>
-   <small>매장 설정으로 대표 예약 1건을 가상 처리합니다. 실제 빈자리, 회선 연결·착신, 문자 수신은 별도 확인이 필요합니다.</small>`
- box.prepend(header)
+   <small>대표 예약 1건을 가상으로 처리합니다. 실제 예약과 문자는 발생하지 않으며, 전화 연결과 문자 수신은 따로 확인해야 합니다.</small>`
  box.classList.add('withReadiness')
  const expected=box.querySelector('#expectedPanel')
- if(expected)box.querySelector('#guidePanel').after(expected)
+ const step=(n,title,text,...nodes)=>{
+  const card=document.createElement('section')
+  card.className='phStep'
+  card.innerHTML=`<header><small>${n} / 3</small><h2>${title}</h2><p>${text}</p></header>`
+  card.append(...nodes.filter(Boolean))
+  box.append(card)
+ }
+ const guide=box.querySelector('#guidePanel'),rehearsal=box.querySelector('#rehearsal')
+ step(1,'빠진 답변 채우기',esc(profile.sector)+' 손님이 자주 묻는 내용 중 아직 답이 없는 것을 채웁니다.',guide,expected)
+ step(2,'한 번에 점검하기','상담 답변과 예약, 문자 설정에 문제가 없는지 확인합니다.',header)
+ step(3,'시작 전 리허설','AI가 손님 역할로 전화해 봅니다. 통과하면 상담을 시작할 수 있습니다.',rehearsal)
  const result=header.querySelector('strong')
  const run=header.querySelector('button'), voice=header.querySelector('input')
  const area=header.querySelector('.rcRows')
@@ -51,7 +59,6 @@ export function mount(box,profile,session,lock){
     trialError?'자동 점검 재시도 필요':trial?`${trial.rows.length-failed.length}/${trial.rows.length}건 통과 · 보완 ${trial.fixes.length}개`:'일반 문의·예외 요청·반복 민원','practice')
   row('음성 인식·응답',loading&&voice.checked?'running':!sounds.length?'skip':sounds.some(r=>r.reason)?'fix':'ok',
     sounds.length?`합성 음성 ${sounds.length}건 중 ${sounds.filter(r=>!r.reason).length}건 통과`:offline?'음성 서버 연결 필요':'음성 포함으로 점검하세요','voice')
-  const split=rows.length
   for(const [key,[name,action]] of Object.entries(labels)){
    const check=booking?.checks.find(x=>x.key===key)
    row(name,check?.state||(loading?'running':'skip'),check?.text||(bookingError?'예약 점검을 다시 실행하세요':'자동 점검 대기'),
@@ -60,15 +67,17 @@ export function mount(box,profile,session,lock){
   const fixes=rows.filter(r=>r.state==='fix').length
   const manual=rows.filter(r=>r.state==='manual').length
   const missing=rows.filter(r=>r.state==='skip').length
-  result.textContent=loading?'상담과 예약을 점검하고 있습니다…':!ran?'전체 자동 점검을 시작하세요':
+  result.textContent=loading?'상담과 예약을 점검하고 있습니다…':!ran?'아직 점검하지 않았습니다':
    [fixes?'보완 필요 '+fixes+'개':null,manual?'수동 확인 '+manual+'개':null,missing?'미점검 '+missing+'개':null].filter(Boolean).join(' · ')||'사용 중인 항목 모의 점검 통과'
   const line=r=>`<div class="rcRow"><div><b>${esc(r.name)}</b><small>${esc(r.note)}</small></div>
    <span data-state="${r.state}">${tags[r.state]}</span>
    <button type="button" data-jump-ready="${r.action}">${actions[r.action]}</button></div>`
-  area.innerHTML=`<div><h3>상담 준비</h3>${rows.slice(0,split).map(line).join('')}
-   ${trial&&failed.length?`<details><summary>보완할 답변 ${failed.length}건</summary>${failed.map(r=>`<p>${esc(r.question)}<br>${esc(r.reason)}</p>`).join('')}</details>`:''}
-   <h3>예약 문자</h3>${rows.slice(split+6,split+9).map(line).join('')}</div>
-   <div><h3>예약 접수와 운영</h3>${rows.slice(split,split+6).concat(rows.slice(split+9)).map(line).join('')}</div>`
+  // Before a run, only what already needs a fix is worth showing.
+  const open=rows.filter(r=>ran||loading?!['ok','off'].includes(r.state):r.state==='fix')
+  const fine=rows.filter(r=>['ok','off'].includes(r.state))
+  area.innerHTML=open.sort((a,b)=>(b.state==='fix')-(a.state==='fix')).map(line).join('')+
+   (failed.length?`<details><summary>보완할 답변 ${failed.length}건</summary>${failed.map(r=>`<p>${esc(r.question)}<br>${esc(r.reason)}</p>`).join('')}</details>`:'')+
+   (ran&&fine.length?`<details><summary>문제없는 항목 ${fine.length}개</summary>${fine.map(line).join('')}</details>`:'')
  }
  area.onclick=e=>{
   const key=e.target.closest('[data-jump-ready]')?.dataset.jumpReady

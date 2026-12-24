@@ -26,7 +26,7 @@ INDUSTRY = {
             '단체 예약':r'단체|회식|대관|여럿이|모임예약',
             '포장':r'포장|테이크아웃|takeout|싸갈|싸주|가져갈',
             '배달':r'배달|딜리버리|배송', '반려동물':r'반려|강아지|애견|고양이|펫동반'},
-    '미용실': {'시술 가격':r'가격|비용|요금|얼마|시술비', '디자이너':r'디자이너|담당선생|담당자지정|원장님',
+    '미용실': {'서비스 가격':r'가격|비용|요금|얼마|시술비', '시술 가격':r'가격|비용|요금|얼마|시술비', '디자이너':r'디자이너|담당선생|담당자지정|원장님',
             '당일 예약':r'당일예약|오늘.*예약'},
     '병원': {'진료 과목':r'진료과|무슨과|어떤과','접수 마감':r'접수.*(?:마감|까지|종료|언제)',
            '준비 서류':r'준비물|서류|챙겨|가져갈','영업시간':r'진료시간|진료하'},
@@ -173,6 +173,8 @@ def answer(saved, question):
     if topic == '영업시간' and '영업 시작' in facts and '영업 종료' in facts:
         start, end = facts['영업 시작'], facts['영업 종료']
         return reply(topic, f'{start}부터 ' + ('다음 날 ' if start > end else '') + f'{end}까지 영업합니다.')
+    if topic == '서비스 가격' and topic not in facts and '시술 가격' in facts:
+        topic = '시술 가격'  # saved before the rename
     if topic and topic in facts:
         return reply(topic, facts[topic])
     return missing(topic or '담당자 확인')

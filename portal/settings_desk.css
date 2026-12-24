@@ -1,0 +1,37 @@
+/* Settings: overview, voice, booking messages and plan. */
+.stEnd{display:flex;align-items:center;gap:10px;flex:none}
+.stTag{padding:3px 9px;border-radius:8px;background:#fff2e0;color:#87410f;font-size:12.5px;font-weight:650;white-space:nowrap}
+.stTag.on{background:#def6ec;color:#07593f}
+#settingsDesk .rpRow .btn{min-height:36px;padding:6px 13px;font-size:14px}
+.phPicks.three{grid-template-columns:repeat(3,1fr)}
+#settingsDesk .phPicks [aria-pressed=true],#settingsDesk .suChips [aria-pressed=true]{background:#e6f4fc;border-color:var(--blue);color:#0b5d8f}
+/* booking messages */
+.owner .sb-inline .sm-root{max-width:none;margin:0;padding:0;border:0;background:none;box-shadow:none;gap:14px}
+.owner .sm-root nav.smTabs{display:flex;gap:4px;justify-self:start;max-width:100%;overflow-x:auto}
+.owner .sb-inline .sm-root nav.smTabs button{padding:6px 16px;font-size:14px;white-space:nowrap}
+.owner .sm-root :is(form,section):not([hidden]){gap:0}
+.owner .sm-root .suCard h3{border:0;padding:0;margin:0}
+.smPicks{display:grid;gap:9px}
+.owner .sb-inline .sm-root .smPick{display:grid;grid-template-columns:22px minmax(0,1fr);gap:3px 11px;align-items:center;padding:14px 16px;border:1px solid #cbe0ec;border-radius:12px;background:#fff;font-size:15.5px;font-weight:700;cursor:pointer}
+.sm-root .smPick:has(:checked){background:#e6f4fc;border-color:var(--blue)}
+.sm-root .smPick input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--blue)}
+.sm-root .smPick small{grid-column:2;color:var(--muted);font-weight:500;font-size:13.5px}
+.owner .sb-inline .sm-root .smWhen{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:650}
+.owner .sb-inline .sm-root .smWhen select{width:auto;min-height:40px}
+.owner .sb-inline .sm-root input[type=tel]{width:100%;min-height:46px;font-size:15px}
+.owner .sm-root .suFoot button{min-height:42px;padding:8px 18px}
+.owner .sm-root .smLog:not([hidden]){display:grid;gap:12px;max-width:760px;padding:22px;border:1px solid var(--line);border-radius:18px;background:#fff}
+.owner .sm-root .smLog h3{border:0;padding:0;margin:0;font-size:17px}
+.owner .sm-root .suSide select{width:100%;margin-top:10px}
+/* plan */
+.plUse{display:grid;gap:7px}.plUse strong{font-size:22px}.plUse i{display:block;height:8px;border-radius:4px;background:#e3f0f8;overflow:hidden}
+.plUse i::before{content:'';display:block;height:100%;width:var(--w);border-radius:4px;background:#0077bd}.plUse.over i::before{background:#d9822b}
+.plUse.over small{color:#87410f;font-weight:650}
+.plCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.plCard{display:grid;gap:5px;align-content:start;padding:16px;border:1px solid var(--line);border-radius:14px}.plCard.best{border:2px solid var(--blue);padding:15px;background:#f3fafe}
+.plCard>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:26px}.plCard strong{font-size:20px}.plCard hr{width:100%;border:0;border-top:1px solid var(--line);margin:6px 0}
+@media(max-width:1080px){.plCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ #settingsDesk .rpRow{align-items:center}.stEnd{flex-direction:column;align-items:flex-end;gap:5px}
+}
+

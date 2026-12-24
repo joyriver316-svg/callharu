@@ -1,0 +1,125 @@
+'use strict'
+const box=document.querySelector('.lg')
+const phoneField='<label>휴대폰 번호<input name="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="username"></label>'
+const newPassword=`<label>새 비밀번호<input name="password" type="password" maxlength="128" placeholder="8자 이상" autocomplete="new-password"></label>
+ <label>비밀번호 확인<input name="again" type="password" maxlength="128" autocomplete="new-password"></label>`
+const code=`<div class="code"><label>인증번호<input name="code" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" autocomplete="one-time-code"></label><button type="button" id="send">인증번호 받기</button></div><div class="preview" id="note" role="status" hidden></div>`
+const verify=phoneField+code+newPassword
+const kinds=['미용실','네일아트','병원','여행사','주차장','숙박업','학원','음식점','CS 콜센터']
+const back='<p class="foot">비밀번호를 알고 계신가요? <a href="#">로그인</a></p>'
+const views={
+ '':{title:'로그인',sub:'콜하루에 오신 것을 환영합니다.',action:'login',button:'로그인',
+  fields:phoneField+'<label>비밀번호<input name="password" type="password" maxlength="128" autocomplete="current-password"></label>',
+  after:`<nav class="links" aria-label="계정 도움말"><a href="#find">비밀번호 찾기</a><a href="#join">회원가입</a></nav>
+   <section class="new"><h2>콜하루가 처음이신가요?</h2><p>가입하면 업종에 맞는 AI 상담사를 바로 만들 수 있습니다.</p>
+   <div class="ways"><a class="go" href="#join">회원가입</a><button type="button" id="trial">가입 없이 둘러보기</button></div></section>`},
+ join:{title:'회원가입',sub:'휴대폰 번호로 시작하세요. 이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.',action:'join',button:'가입하기',
+  fields:'<label>이름<input name="name" maxlength="25" autocomplete="name"></label><label>매장명<input name="shop" maxlength="50" autocomplete="organization" placeholder="예) 하루헤어"></label><label>업종<select name="sector"><option value="">업종을 선택해 주세요</option>'+kinds.map(k=>`<option>${k}</option>`).join('')+'</select></label>'+verify.replace('새 비밀번호','비밀번호')+
+   '<label class="check"><input type="checkbox" name="terms">[필수] 서비스 이용약관에 동의합니다.</label><label class="check"><input type="checkbox" name="privacy">[필수] 개인정보 수집·이용에 동의합니다.</label>',
+  after:'<p class="foot">이미 가입하셨나요? <a href="#">로그인</a></p>'},
+ find:{title:'비밀번호 찾기',sub:'가입한 휴대폰 번호를 확인하고 새 비밀번호를 정합니다.',action:'reset',button:'비밀번호 변경',fields:verify,after:back+'<p class="foot">비밀번호를 정한 적이 없으신가요? <a href="#first">처음 정하기</a></p>'},
+ first:{title:'처음 들어오기',sub:'등록된 휴대폰 번호를 확인하고 사용할 비밀번호를 정합니다.',action:'first',button:'비밀번호 정하기',fields:verify,
+  after:back+'<div class="preview">목업 체험 번호 · 010-0000-0001</div>'}
+}
+async function post(body){
+ const res=await fetch('/api/member',{method:'POST',headers:{'X-Answerly':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
+ const data=await res.json()
+ if(!res.ok)throw Error(data.detail||'요청을 처리하지 못했습니다.')
+ return data
+}
+const digits=el=>el.value.replace(/\D/g,'')
+function problem(f,only){
+ const rules=[['name',el=>el.value.trim(),'이름을 입력해 주세요.'],['shop',el=>el.value.trim(),'매장명을 입력해 주세요.'],['sector',el=>el.value,'업종을 선택해 주세요.'],
+  ['phone',el=>/^010\d{8}$/.test(digits(el)),'010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.'],
+  ['code',el=>/^\d{6}$/.test(el.value),'인증번호 6자리를 입력해 주세요.'],
+  ['password',el=>f.again?el.value.length>=8:el.value,f.again?'비밀번호는 8자 이상이어야 합니다.':'비밀번호를 입력해 주세요.'],
+  ['again',el=>el.value===f.password.value,'비밀번호가 서로 다릅니다.'],
+  ['terms',el=>el.checked,'필수 약관에 동의해 주세요.'],['privacy',el=>el.checked,'필수 약관에 동의해 주세요.']]
+ for(const [name,ok,message] of rules){
+  if(!f[name]||only&&name!==only)continue
+  if(!ok(f[name])){f[name].setAttribute('aria-invalid','true');f[name].focus();return message}
+ }
+}
+// The login form always starts empty; earlier versions kept the last shop and number here.
+try{localStorage.removeItem('haruLast')}catch{}
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`)
+const account=()=>post({action:'shops'}).catch(()=>null)
+const shopOf=state=>state.shops.find(s=>s.id===state.current)?.shop||''
+let signed=null
+// Opens the chosen shop; one number can own several.
+async function open(id){
+ await post({action:'switch',shop:id})
+ location.href='/app'
+}
+function welcome(){
+ document.title='로그인 | 콜하루'
+ const many=signed.shops.length>1
+ box.innerHTML=`<h1>${many?'매장 선택':esc(shopOf(signed))}</h1><p class="sub">${many?'어느 매장으로 들어갈까요?':'이미 로그인되어 있습니다.'}</p>
+ <div class="ways">${many?signed.shops.map(s=>`<button type="button" class="go pickShop" data-id="${esc(s.id)}"><b>${esc(s.shop)}</b><span>${esc(s.sector)}</span></button>`).join(''):'<a class="go" href="/app">우리 가게로 가기</a>'}
+ <a href="#join">다른 매장 추가하기</a><button type="button" id="out">로그아웃</button></div><div class="error" role="alert"></div>`
+ for(const b of box.querySelectorAll('.pickShop'))b.onclick=()=>open(b.dataset.id).catch(x=>{box.querySelector('.error').textContent=x.message})
+ box.querySelector('#out').onclick=async e=>{
+  e.target.disabled=true
+  const res=await fetch('/api/logout',{method:'POST',headers:{'X-Answerly':'1','Content-Type':'application/json'},body:'{}'}).catch(()=>null)
+  if(res?.ok){signed=null;draw()}
+  else{e.target.disabled=false;box.querySelector('.error').textContent='로그아웃하지 못했습니다. 다시 시도해 주세요.'}
+ }
+}
+function draw(){
+ const view=views[location.hash.slice(1)]||views[''],home=view===views['']
+ if(home&&signed)return welcome()
+ document.title=view.title+' | 콜하루'
+ box.innerHTML=`<h1>${view.title}</h1><p class="sub">${view.sub}</p>
+ <form novalidate>${view.fields}<div class="error" role="alert"></div>
+ <button type="submit" class="primary">${view.button}</button></form>${view.after}`
+ const form=box.querySelector('form'),f=form.elements,error=form.querySelector('.error'),button=form.querySelector('[type=submit]'),send=box.querySelector('#send')
+ form.oninput=e=>{
+  const el=e.target
+  if(el.name==='phone')el.value=digits(el).slice(0,11).replace(/^(\d{3})(\d{1,4})(\d{1,4})?$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'))
+  if(el.name==='code')el.value=digits(el)
+  el.removeAttribute('aria-invalid');error.textContent=''
+ }
+ const trial=box.querySelector('#trial')
+ if(trial)trial.onclick=async()=>{
+  trial.disabled=true
+  try{await post({action:'login',phone:'01000000000',password:'haru1234'});location.href='/app'}
+  catch(x){error.textContent=x.message;trial.disabled=false}
+ }
+ const cool=left=>{
+  send.disabled=left>0
+  send.textContent=left>0?left+'초 뒤 다시':'다시 받기'
+  if(left>0)setTimeout(()=>cool(left-1),1000)
+ }
+ if(send)send.onclick=async()=>{
+  error.textContent=problem(f,'phone')||''
+  if(error.textContent)return
+  send.disabled=true
+  try{
+   const {code,wait}=await post({action:'code',phone:digits(f.phone)})
+   box.querySelector('#note').hidden=false
+   box.querySelector('#note').innerHTML=code?`체험 화면이라 문자는 가지 않습니다.<br>인증번호 <b>${code}</b> 을 입력하세요.`:'문자로 인증번호를 보냈습니다. 3분 안에 입력해 주세요.'
+   f.code.focus();cool(wait||0)
+  }catch(x){
+   box.querySelector('#note').hidden=false
+   box.querySelector('#note').textContent=x.message
+   send.disabled=false
+  }
+ }
+ form.onsubmit=async e=>{
+  e.preventDefault()
+  error.textContent=problem(f)||''
+  if(error.textContent||button.disabled)return
+  button.disabled=true
+  try{
+   const state=await post({action:view.action,phone:digits(f.phone),password:f.password.value,code:f.code?.value,name:f.name?.value?.trim(),shop:f.shop?.value.trim(),sector:f.sector?.value})
+   if(view.action!=='join'&&state.shops.length>1){
+    signed=state
+    if(location.hash)location.hash='';else draw()
+    return
+   }
+   location.href='/app'
+  }catch(x){error.textContent=x.message;button.disabled=false}
+ }
+}
+addEventListener('hashchange',()=>{draw();scrollTo(0,0);box.querySelector('input')?.focus()})
+account().then(state=>{signed=state;draw()})

@@ -1,0 +1,4967 @@
+{
+ "recorded": "2026-12-23",
+ "responses": {
+  "GET /api/options": {
+   "examples": {
+    "미용실": [
+     "오후헤어",
+     [
+      [
+       "가격",
+       "커트 비용은 얼마인가요?",
+       "커트는 이만 원, 샴푸를 포함하면 이만 오천 원입니다."
+      ],
+      [
+       "예약 변경",
+       "예약 시간을 바꿀 수 있나요?",
+       "예약 전날까지 시간을 바꿀 수 있어요. 당일 변경은 담당 디자이너 확인이 필요합니다."
+      ],
+      [
+       "취소·환불",
+       "오늘 취소하면 예약금을 돌려받나요?",
+       "당일 취소 시 예약금 환불은 어렵습니다. 예외 사유는 담당자에게 말씀해 주세요."
+      ]
+     ]
+    ],
+    "네일아트": [
+     "봄네일",
+     [
+      [
+       "예약",
+       "젤 네일 예약하고 싶어요",
+       "기존 젤 제거 여부와 방문 시간을 알려 주세요."
+      ],
+      [
+       "소요 시간",
+       "얼마나 걸리나요?",
+       "디자인과 젤 제거 여부에 따라 달라집니다."
+      ]
+     ]
+    ],
+    "병원": [
+     "온유의원",
+     [
+      [
+       "진료 시간",
+       "토요일에도 진료하나요?",
+       "토요일은 오전 아홉 시부터 오후 한 시까지 진료합니다. 접수는 열두 시 반에 마감합니다."
+      ],
+      [
+       "주차",
+       "주차는 어디에 하나요?",
+       "건물 지하 주차장을 이용하세요. 접수처에 차량 번호를 알려 주시면 한 시간 무료입니다."
+      ],
+      [
+       "서류",
+       "진료 확인서는 어떻게 받나요?",
+       "본인이 신분증을 가지고 원무과에 방문해 주세요. 대리 발급은 원무과에 먼저 문의해 주세요."
+      ]
+     ]
+    ],
+    "여행사": [
+     "가을여행사",
+     [
+      [
+       "잔금",
+       "여행 잔금은 언제까지 내나요?",
+       "국내여행 잔금은 여행요금에서 계약금을 뺀 금액이며 출발 전날까지 내시면 됩니다."
+      ],
+      [
+       "기한 연장",
+       "납부 기한을 연장할 수 있나요?",
+       "납부일 변경은 개별 검토가 필요합니다. 희망 납부일과 사유를 담당자에게 알려 주세요."
+      ],
+      [
+       "취소",
+       "폭설로 여행이 취소되면 환불되나요?",
+       "많이 걱정되셨겠어요. 여행사에서 먼저 취소를 안내했는지와 운행 중단 여부를 확인한 뒤 환불 기준을 안내합니다."
+      ]
+     ]
+    ],
+    "주차장": [
+     "한빛주차장",
+     [
+      [
+       "요금",
+       "주차 요금은 얼마인가요?",
+       "최초 삼십 분은 무료이고, 이후 십 분마다 오백 원입니다."
+      ],
+      [
+       "할인",
+       "주차 할인은 어떻게 받나요?",
+       "출차 전에 이용하신 매장에서 차량 번호로 할인을 등록해 주세요."
+      ],
+      [
+       "출차 장애",
+       "차단기가 열리지 않아요.",
+       "차량을 멈추고 차단기와 거리를 유지해 주세요. 정산기 옆 호출 버튼을 눌러 주세요."
+      ]
+     ]
+    ],
+    "숙박업": [
+     "느린스테이",
+     [
+      [
+       "입퇴실",
+       "체크인은 몇 시부터인가요?",
+       "입실은 오후 세 시부터, 퇴실은 다음 날 오전 열한 시까지입니다."
+      ],
+      [
+       "조식",
+       "아침 식사도 가능한가요?",
+       "조식은 오전 일곱 시부터 아홉 시까지 일 층 식당에서 제공합니다."
+      ],
+      [
+       "취소",
+       "예약을 취소하면 환불되나요?",
+       "입실 일주일 전까지는 전액 환불이 가능합니다. 이후에는 예약 상품을 확인해야 합니다."
+      ]
+     ]
+    ],
+    "학원": [
+     "봄날학원",
+     [
+      [
+       "체험 수업",
+       "수업을 한번 들어볼 수 있나요?",
+       "무료 체험은 한 번 가능합니다. 원하시는 과목과 학년을 알려 주세요."
+      ],
+      [
+       "수업 시간",
+       "수업은 몇 시에 시작하나요?",
+       "초등반은 오후 세 시, 중등반은 오후 다섯 시에 시작합니다."
+      ],
+      [
+       "등록",
+       "수강 신청은 어떻게 하나요?",
+       "방문 상담 후 등록할 수 있습니다. 먼저 원하시는 상담 시간을 알려 주세요."
+      ]
+     ]
+    ],
+    "음식점": [
+     "소담식탁",
+     [
+      [
+       "단체 예약",
+       "여덟 명도 예약할 수 있나요?",
+       "여섯 분 이상은 단체석으로 안내합니다. 방문 날짜와 시간은 직원 확인이 필요합니다."
+      ],
+      [
+       "영업시간",
+       "마지막 주문은 몇 시인가요?",
+       "오전 열한 시에 문을 열고 마지막 주문은 저녁 여덟 시 반입니다."
+      ],
+      [
+       "포장",
+       "포장도 가능한가요?",
+       "모든 단품 메뉴는 포장할 수 있어요. 준비에는 약 이십 분이 걸립니다."
+      ]
+     ]
+    ],
+    "CS 콜센터": [
+     "모아고객센터",
+     [
+      [
+       "환불",
+       "대신 전화했는데 바로 환불해 주세요.",
+       "환불은 구매자 본인 또는 위임 여부를 확인해야 합니다. 주문 내역과 함께 고객센터에 접수해 주세요."
+      ],
+      [
+       "배송",
+       "주문한 물건은 어디까지 왔나요?",
+       "주문 내역의 배송 조회에서 현재 위치를 확인하실 수 있어요."
+      ],
+      [
+       "상담원",
+       "상담원은 언제 연결되나요?",
+       "상담원은 평일 오전 아홉 시부터 오후 여섯 시까지 근무합니다."
+      ]
+     ]
+    ]
+   },
+   "stages": [
+    "신규 신청",
+    "상담 예정",
+    "상담 완료",
+    "무료 체험",
+    "서비스 도입 확정",
+    "도입 완료",
+    "보류"
+   ],
+   "volumes": [
+    "10통 미만",
+    "10~30통",
+    "31~100통",
+    "100통 초과"
+   ],
+   "needs": [
+    "업무 중 전화 응대",
+    "AI 대리인 대응",
+    "예약 문의",
+    "취소·환불",
+    "영업시간 외 문의",
+    "상담 직원 지원"
+   ],
+   "site": {
+    "company": "",
+    "contact": "",
+    "domain": "",
+    "live": 0
+   },
+   "receipts": []
+  },
+  "POST /api/shop #load": {
+   "values": {
+    "shop": "하루헤어",
+    "sector": "미용실",
+    "voice": "F1",
+    "first": "안녕하세요. 하루헤어입니다. 무엇을 도와드릴까요?",
+    "last": "이용해 주셔서 감사합니다.",
+    "l_서비스 가격": "커트\t25,000원\n펌\t90,000원부터"
+   },
+   "revision": 1,
+   "account": 1,
+   "phoneStatus": "미연결",
+   "library": {
+    "titles": [
+     "미용실 안내서",
+     "서비스 및 가격",
+     "서비스 상담"
+    ],
+    "columns": [
+     [
+      "이용 분류",
+      "고객 질문",
+      "매장 안내"
+     ],
+     [
+      "서비스명",
+      "서비스 가격(원)",
+      "기장 및 포함 사항"
+     ],
+     [
+      "상담 상황",
+      "고객 문의",
+      "응대 문구"
+     ]
+    ],
+    "keys": [
+     "미용실-0",
+     "미용실-1",
+     "미용실-2"
+    ],
+    "hints": [
+     [
+      "방문",
+      "머리를 감고 가야 하나요?",
+      "매장에서 샴푸를 도와드립니다."
+     ],
+     [
+      "일반 커트",
+      "20,000",
+      "샴푸 별도"
+     ],
+     [
+      "서비스 상담",
+      "펌과 염색을 같은 날 받을 수 있나요?",
+      "원하시는 서비스와 최근 서비스 이력을 알려 주세요. 디자이너 확인이 필요합니다."
+     ]
+    ],
+    "presets": {
+     "서비스 상담": [
+      "펌과 염색을 같은 날 받을 수 있나요?",
+      "원하시는 서비스와 최근 서비스 이력을 알려 주세요. 디자이너 확인이 필요합니다."
+     ],
+     "당일 방문": [
+      "오늘 바로 커트하고 싶어요.",
+      "원하시는 방문 시간과 디자이너가 있으신가요?"
+     ],
+     "예약 변경": [
+      "커트 예약 시간을 옮기고 싶어요.",
+      "기존 예약 시간과 희망 시간을 알려 주세요. 변경 여부는 직원이 확인합니다."
+     ],
+     "서비스 후 문의": [
+      "염색한 색이 생각과 달라요.",
+      "불편을 드려 죄송합니다. 방문 날짜와 어떤 점이 다른지 말씀해 주시겠어요?"
+     ],
+     "방문 지연": [
+      "예약 시간보다 조금 늦을 것 같아요.",
+      "예약 시간과 도착 예정 시간을 말씀해 주세요."
+     ]
+    }
+   },
+   "rules": [
+    [
+     "영업시간",
+     "매일 오전 10시부터 오후 8시까지 영업합니다.",
+     "몇 시까지 하나요?"
+    ],
+    [
+     "휴무일",
+     "매주 화요일은 쉽니다.",
+     "쉬는 날이 언제예요?"
+    ],
+    [
+     "서비스 가격",
+     "커트 25,000원, 펌 90,000원부터입니다.",
+     "서비스 가격은 얼마인가요?"
+    ],
+    [
+     "주차",
+     "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "주차되나요?"
+    ],
+    [
+     "예약 변경",
+     "예약 전날까지 전화로 변경할 수 있습니다.",
+     "예약 바꿀 수 있나요?"
+    ],
+    [
+     "위치",
+     "하루역 2번 출구에서 도보 3분 거리입니다.",
+     "위치가 어디예요?"
+    ]
+   ],
+   "pending": 1
+  },
+  "POST /api/profile": {
+   "ok": true
+  },
+  "POST /api/dev-tasks #list": {
+   "items": [
+    {
+     "id": 1,
+     "kind": "예약",
+     "label": "단골 A",
+     "note": "커트 상담 요청",
+     "slot": "2026-12-25T11:00",
+     "minutes": 30,
+     "state": "승인",
+     "revision": 2,
+     "created": 1798028248
+    },
+    {
+     "id": 2,
+     "kind": "다시 전화",
+     "label": "문의 고객 B",
+     "note": "펌 가격 재안내",
+     "slot": "2026-12-25T15:00",
+     "minutes": 15,
+     "state": "대기",
+     "revision": 1,
+     "created": 1798028248
+    },
+    {
+     "id": 3,
+     "kind": "직원 확인",
+     "label": "문의 고객 C",
+     "note": "반려견 동반 가능 여부",
+     "slot": "",
+     "minutes": 0,
+     "state": "대기",
+     "revision": 1,
+     "created": 1798028248
+    }
+   ],
+   "today": "2026-12-23"
+  },
+  "GET /policy-auth/console/overview": {
+   "shops": [
+    {
+     "uid": 1,
+     "login": "callharu-demo",
+     "joined": 1798028247,
+     "visited": 1798028320,
+     "sources": 0,
+     "tests": 48,
+     "unresolved": 5,
+     "shop": "하루헤어",
+     "sector": "미용실",
+     "revision": 0,
+     "rules": 7,
+     "materials": 0,
+     "pending": 0,
+     "learned": 0,
+     "line": null,
+     "stale": false
+    }
+   ],
+   "tasks": [
+    {
+     "id": 3,
+     "uid": 1,
+     "kind": "직원 확인",
+     "label": "문의 고객 C",
+     "note": "반려견 동반 가능 여부",
+     "slot": "",
+     "minutes": 0,
+     "state": "대기",
+     "revision": 1,
+     "created": 1798028248
+    },
+    {
+     "id": 2,
+     "uid": 1,
+     "kind": "다시 전화",
+     "label": "문의 고객 B",
+     "note": "펌 가격 재안내",
+     "slot": "2026-12-25T15:00",
+     "minutes": 15,
+     "state": "대기",
+     "revision": 1,
+     "created": 1798028248
+    },
+    {
+     "id": 1,
+     "uid": 1,
+     "kind": "예약",
+     "label": "단골 A",
+     "note": "커트 상담 요청",
+     "slot": "2026-12-25T11:00",
+     "minutes": 30,
+     "state": "승인",
+     "revision": 2,
+     "created": 1798028248
+    }
+   ],
+   "requests": [],
+   "leads": [
+    {
+     "stage": "도입 완료",
+     "total": 1
+    },
+    {
+     "stage": "무료 체험",
+     "total": 1
+    },
+    {
+     "stage": "상담 예정",
+     "total": 1
+    },
+    {
+     "stage": "상담 완료",
+     "total": 1
+    },
+    {
+     "stage": "신규 신청",
+     "total": 2
+    }
+   ],
+   "billing": {
+    "months": [
+     "2026-12",
+     "2026-11",
+     "2026-10",
+     "2026-09",
+     "2026-08",
+     "2026-07",
+     "2026-06",
+     "2026-05",
+     "2026-04",
+     "2026-03",
+     "2026-02",
+     "2026-01"
+    ],
+    "period": "2026-12",
+    "names": [
+     "무료 체험",
+     "베이직",
+     "프로",
+     "기업형"
+    ],
+    "plans": [
+     [
+      0,
+      30,
+      15,
+      100,
+      0,
+      0,
+      0
+     ],
+     [
+      29000,
+      300,
+      200,
+      1200,
+      100,
+      75,
+      12
+     ],
+     [
+      79000,
+      1200,
+      800,
+      5000,
+      65,
+      50,
+      8
+     ],
+     [
+      199000,
+      4000,
+      3000,
+      18000,
+      40,
+      35,
+      5
+     ]
+    ],
+    "example": true,
+    "rows": [
+     {
+      "usage": [
+       0,
+       0,
+       0
+      ],
+      "ms": 0,
+      "prices": [
+       0,
+       29000,
+       79000,
+       199000
+      ],
+      "best": 0,
+      "tier": 0,
+      "uid": 1,
+      "shop": "하루헤어",
+      "sector": "미용실",
+      "revision": 0,
+      "revenue": null,
+      "cost": null,
+      "sales": 0,
+      "expense": 0,
+      "profit": 0
+     }
+    ],
+    "unit": [
+     3,
+     12,
+     2
+    ],
+    "revision": 0
+   },
+   "audit": [
+    {
+     "id": 8,
+     "at": 1798028443,
+     "actor": "admin",
+     "action": "매장 상세 조회",
+     "uid": 1,
+     "detail": ""
+    },
+    {
+     "id": 7,
+     "at": 1798028442,
+     "actor": "admin",
+     "action": "매장 상세 조회",
+     "uid": 1,
+     "detail": ""
+    },
+    {
+     "id": 6,
+     "at": 1798028441,
+     "actor": "admin",
+     "action": "매장 상세 조회",
+     "uid": 1,
+     "detail": ""
+    },
+    {
+     "id": 5,
+     "at": 1798028440,
+     "actor": "admin",
+     "action": "매장 상세 조회",
+     "uid": 1,
+     "detail": ""
+    },
+    {
+     "id": 4,
+     "at": 1798028418,
+     "actor": "admin",
+     "action": "매장 상세 조회",
+     "uid": 1,
+     "detail": ""
+    },
+    {
+     "id": 3,
+     "at": 1798028417,
+     "actor": "admin",
+     "action": "매장 상세 조회",
+     "uid": 1,
+     "detail": ""
+    },
+    {
+     "id": 2,
+     "at": 1798028416,
+     "actor": "admin",
+     "action": "매장 상세 조회",
+     "uid": 1,
+     "detail": ""
+    },
+    {
+     "id": 1,
+     "at": 1798028387,
+     "actor": "admin",
+     "action": "매장 상세 조회",
+     "uid": 1,
+     "detail": ""
+    }
+   ],
+   "backups": [],
+   "models": false,
+   "transport": "offline",
+   "kat": true,
+   "free": 44739002368,
+   "now": 1798028447
+  },
+  "GET /api/leads": {
+   "rows": [
+    {
+     "id": 6,
+     "created": 1796282247,
+     "shop": "도담네일",
+     "sector": "네일아트",
+     "contact": "한여울",
+     "phone": "01000001006",
+     "volume": "10~30통",
+     "needs": "업무 중 전화 응대 · AI 대리인 대응 · 예약 문의",
+     "channel": "직접 방문",
+     "stage": "도입 완료",
+     "owner": "admin",
+     "memo": "",
+     "follow": "",
+     "version": 1,
+     "consent": "beta-90d-v3",
+     "duration": 30,
+     "clock": "",
+     "assigned": false,
+     "updates": "",
+     "today": false,
+     "overdue": false,
+     "pending": false,
+     "converted": true,
+     "late": false,
+     "unassigned": false,
+     "choices": []
+    },
+    {
+     "id": 5,
+     "created": 1798013847,
+     "shop": "새싹학원",
+     "sector": "학원",
+     "contact": "정마루",
+     "phone": "01000001005",
+     "volume": "10통 미만",
+     "needs": "업무 중 전화 응대 · AI 대리인 대응",
+     "channel": "소개",
+     "stage": "신규 신청",
+     "owner": "",
+     "memo": "",
+     "follow": "",
+     "version": 1,
+     "consent": "beta-90d-v3",
+     "duration": 30,
+     "clock": "",
+     "assigned": false,
+     "updates": "",
+     "today": false,
+     "overdue": false,
+     "pending": true,
+     "converted": false,
+     "late": false,
+     "unassigned": true,
+     "choices": []
+    },
+    {
+     "id": 4,
+     "created": 1797239847,
+     "shop": "온기식당",
+     "sector": "음식점",
+     "contact": "최라온",
+     "phone": "01000001004",
+     "volume": "100통 초과",
+     "needs": "업무 중 전화 응대",
+     "channel": "검색",
+     "stage": "상담 완료",
+     "owner": "admin",
+     "memo": "",
+     "follow": "",
+     "version": 1,
+     "consent": "beta-90d-v3",
+     "duration": 30,
+     "clock": "",
+     "assigned": false,
+     "updates": "",
+     "today": false,
+     "overdue": false,
+     "pending": false,
+     "converted": false,
+     "late": false,
+     "unassigned": false,
+     "choices": []
+    },
+    {
+     "id": 3,
+     "created": 1797589047,
+     "shop": "바다숲펜션",
+     "sector": "숙박업",
+     "contact": "박다온",
+     "phone": "01000001003",
+     "volume": "31~100통",
+     "needs": "업무 중 전화 응대 · AI 대리인 대응 · 예약 문의",
+     "channel": "직접 방문",
+     "stage": "무료 체험",
+     "owner": "admin",
+     "memo": "",
+     "follow": "",
+     "version": 1,
+     "consent": "beta-90d-v3",
+     "duration": 30,
+     "clock": "",
+     "assigned": false,
+     "updates": "",
+     "today": false,
+     "overdue": false,
+     "pending": false,
+     "converted": false,
+     "late": false,
+     "unassigned": true,
+     "choices": []
+    },
+    {
+     "id": 2,
+     "created": 1797851847,
+     "shop": "늘봄의원",
+     "sector": "병원",
+     "contact": "이나래",
+     "phone": "01000001002",
+     "volume": "10~30통",
+     "needs": "업무 중 전화 응대 · AI 대리인 대응",
+     "channel": "소개",
+     "stage": "상담 예정",
+     "owner": "admin",
+     "memo": "",
+     "follow": "2026-12-25",
+     "version": 1,
+     "consent": "beta-90d-v3",
+     "duration": 30,
+     "clock": "",
+     "assigned": false,
+     "updates": "",
+     "today": false,
+     "overdue": false,
+     "pending": false,
+     "converted": false,
+     "late": false,
+     "unassigned": true,
+     "choices": []
+    },
+    {
+     "id": 1,
+     "created": 1797941847,
+     "shop": "라온미용실",
+     "sector": "미용실",
+     "contact": "김가온",
+     "phone": "01000001001",
+     "volume": "10통 미만",
+     "needs": "업무 중 전화 응대",
+     "channel": "검색",
+     "stage": "신규 신청",
+     "owner": "",
+     "memo": "",
+     "follow": "",
+     "version": 1,
+     "consent": "beta-90d-v3",
+     "duration": 30,
+     "clock": "",
+     "assigned": false,
+     "updates": "",
+     "today": false,
+     "overdue": false,
+     "pending": true,
+     "converted": false,
+     "late": true,
+     "unassigned": true,
+     "choices": []
+    }
+   ],
+   "changes": {},
+   "user": "admin",
+   "enabled": {
+    "email": [],
+    "kakao": []
+   },
+   "results": {},
+   "today": "2026-12-23",
+   "staff": [
+    {
+     "login": "admin",
+     "name": "관리자",
+     "email": false,
+     "kakao": false
+    }
+   ],
+   "reminders": {
+    "email": 0,
+    "kakao": 0,
+    "clock": "09:00",
+    "template": "",
+    "actor": ""
+   },
+   "jobs": [],
+   "appointments": {
+    "settings": {
+     "actor": "",
+     "email": false,
+     "kakao": false,
+     "template": "",
+     "minutes": 60
+    },
+    "pending": [],
+    "jobs": []
+   },
+   "routing": {
+    "config": {
+     "active": false,
+     "reassign": false,
+     "shifts": {},
+     "hours": 24,
+     "pool": {},
+     "email": false,
+     "kakao": false,
+     "admin_email": false,
+     "admin_kakao": false,
+     "template": "",
+     "actor": ""
+    },
+    "counts": {},
+    "statuses": {
+     "admin": "배정 가능"
+    },
+    "loads": {
+     "admin": 2
+    },
+    "jobs": []
+   }
+  },
+  "GET /api/me": {
+   "bookingSession": "mock",
+   "profile": {
+    "shop": "하루헤어",
+    "sector": "미용실",
+    "rules": [
+     [
+      "영업시간",
+      "매일 오전 10시부터 오후 8시까지 영업합니다."
+     ],
+     [
+      "휴무일",
+      "매주 화요일은 쉽니다."
+     ],
+     [
+      "커트 가격",
+      "커트는 25,000원이며 샴푸가 포함됩니다."
+     ],
+     [
+      "펌 가격",
+      "펌은 90,000원부터이며 기장에 따라 추가될 수 있습니다."
+     ],
+     [
+      "주차",
+      "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다."
+     ],
+     [
+      "예약 변경",
+      "예약 전날까지 전화로 변경할 수 있습니다."
+     ],
+     [
+      "위치",
+      "하루역 2번 출구에서 도보 3분 거리입니다."
+     ]
+    ],
+    "voice": "F1",
+    "speed": 1
+   },
+   "plan": "무료 체험",
+   "sources": [],
+   "rows": [
+    {
+     "id": 48,
+     "uid": 1,
+     "created": 1798022938,
+     "question": "펌 가격 알려 주세요.",
+     "answer": "펌은 90,000원부터이며 기장에 따라 추가될 수 있습니다.",
+     "topic": "펌 가격",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 47,
+     "uid": 1,
+     "created": 1797976570,
+     "question": "반려견도 같이 가도 되나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "topic": "담당자 확인",
+     "review": 1,
+     "done": 0
+    },
+    {
+     "id": 46,
+     "uid": 1,
+     "created": 1797925505,
+     "question": "커트 얼마예요?",
+     "answer": "커트는 25,000원이며 샴푸가 포함됩니다.",
+     "topic": "커트 가격",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 45,
+     "uid": 1,
+     "created": 1797871489,
+     "question": "반려견도 같이 가도 되나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "topic": "담당자 확인",
+     "review": 1,
+     "done": 0
+    },
+    {
+     "id": 44,
+     "uid": 1,
+     "created": 1797826830,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "topic": "예약 변경",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 43,
+     "uid": 1,
+     "created": 1797770767,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "topic": "주차",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 42,
+     "uid": 1,
+     "created": 1797719675,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "topic": "주차",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 41,
+     "uid": 1,
+     "created": 1797675870,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "topic": "휴무일",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 40,
+     "uid": 1,
+     "created": 1797618984,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "topic": "주차",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 39,
+     "uid": 1,
+     "created": 1797575106,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "topic": "휴무일",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 38,
+     "uid": 1,
+     "created": 1797519053,
+     "question": "반려견도 같이 가도 되나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "topic": "담당자 확인",
+     "review": 1,
+     "done": 0
+    },
+    {
+     "id": 37,
+     "uid": 1,
+     "created": 1797470678,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "topic": "예약 변경",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 36,
+     "uid": 1,
+     "created": 1797421164,
+     "question": "두피 관리도 하나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "topic": "담당자 확인",
+     "review": 1,
+     "done": 0
+    },
+    {
+     "id": 35,
+     "uid": 1,
+     "created": 1797374921,
+     "question": "몇 시까지 하나요?",
+     "answer": "매일 오전 10시부터 오후 8시까지 영업합니다.",
+     "topic": "영업시간",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 34,
+     "uid": 1,
+     "created": 1797319171,
+     "question": "반려견도 같이 가도 되나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "topic": "담당자 확인",
+     "review": 1,
+     "done": 0
+    },
+    {
+     "id": 33,
+     "uid": 1,
+     "created": 1797273478,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "topic": "예약 변경",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 32,
+     "uid": 1,
+     "created": 1797223153,
+     "question": "위치가 어디예요?",
+     "answer": "하루역 2번 출구에서 도보 3분 거리입니다.",
+     "topic": "위치",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 31,
+     "uid": 1,
+     "created": 1797167356,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "topic": "휴무일",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 30,
+     "uid": 1,
+     "created": 1797124432,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "topic": "주차",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 29,
+     "uid": 1,
+     "created": 1797068166,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "topic": "예약 변경",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 28,
+     "uid": 1,
+     "created": 1797017296,
+     "question": "두피 관리도 하나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "topic": "담당자 확인",
+     "review": 1,
+     "done": 1
+    },
+    {
+     "id": 27,
+     "uid": 1,
+     "created": 1796970376,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "topic": "휴무일",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 26,
+     "uid": 1,
+     "created": 1796921184,
+     "question": "커트 얼마예요?",
+     "answer": "커트는 25,000원이며 샴푸가 포함됩니다.",
+     "topic": "커트 가격",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 25,
+     "uid": 1,
+     "created": 1796871001,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "topic": "주차",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 24,
+     "uid": 1,
+     "created": 1796819036,
+     "question": "반려견도 같이 가도 되나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "topic": "담당자 확인",
+     "review": 1,
+     "done": 1
+    },
+    {
+     "id": 23,
+     "uid": 1,
+     "created": 1796767220,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "topic": "예약 변경",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 22,
+     "uid": 1,
+     "created": 1796717731,
+     "question": "반려견도 같이 가도 되나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "topic": "담당자 확인",
+     "review": 1,
+     "done": 1
+    },
+    {
+     "id": 21,
+     "uid": 1,
+     "created": 1796671250,
+     "question": "몇 시까지 하나요?",
+     "answer": "매일 오전 10시부터 오후 8시까지 영업합니다.",
+     "topic": "영업시간",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 20,
+     "uid": 1,
+     "created": 1796623484,
+     "question": "두피 관리도 하나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "topic": "담당자 확인",
+     "review": 1,
+     "done": 1
+    },
+    {
+     "id": 19,
+     "uid": 1,
+     "created": 1796572803,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "topic": "예약 변경",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 18,
+     "uid": 1,
+     "created": 1796521210,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "topic": "휴무일",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 17,
+     "uid": 1,
+     "created": 1796471214,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "topic": "주차",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 16,
+     "uid": 1,
+     "created": 1796422134,
+     "question": "커트 얼마예요?",
+     "answer": "커트는 25,000원이며 샴푸가 포함됩니다.",
+     "topic": "커트 가격",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 15,
+     "uid": 1,
+     "created": 1796367085,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "topic": "주차",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 14,
+     "uid": 1,
+     "created": 1796321658,
+     "question": "두피 관리도 하나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "topic": "담당자 확인",
+     "review": 1,
+     "done": 1
+    },
+    {
+     "id": 13,
+     "uid": 1,
+     "created": 1796272965,
+     "question": "펌 가격 알려 주세요.",
+     "answer": "펌은 90,000원부터이며 기장에 따라 추가될 수 있습니다.",
+     "topic": "펌 가격",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 12,
+     "uid": 1,
+     "created": 1796222803,
+     "question": "위치가 어디예요?",
+     "answer": "하루역 2번 출구에서 도보 3분 거리입니다.",
+     "topic": "위치",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 11,
+     "uid": 1,
+     "created": 1796172491,
+     "question": "펌 가격 알려 주세요.",
+     "answer": "펌은 90,000원부터이며 기장에 따라 추가될 수 있습니다.",
+     "topic": "펌 가격",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 10,
+     "uid": 1,
+     "created": 1796121363,
+     "question": "몇 시까지 하나요?",
+     "answer": "매일 오전 10시부터 오후 8시까지 영업합니다.",
+     "topic": "영업시간",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 9,
+     "uid": 1,
+     "created": 1796066325,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "topic": "휴무일",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 8,
+     "uid": 1,
+     "created": 1796019224,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "topic": "휴무일",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 7,
+     "uid": 1,
+     "created": 1795966205,
+     "question": "위치가 어디예요?",
+     "answer": "하루역 2번 출구에서 도보 3분 거리입니다.",
+     "topic": "위치",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 6,
+     "uid": 1,
+     "created": 1795921535,
+     "question": "몇 시까지 하나요?",
+     "answer": "매일 오전 10시부터 오후 8시까지 영업합니다.",
+     "topic": "영업시간",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 5,
+     "uid": 1,
+     "created": 1795869314,
+     "question": "두피 관리도 하나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "topic": "담당자 확인",
+     "review": 1,
+     "done": 1
+    },
+    {
+     "id": 4,
+     "uid": 1,
+     "created": 1795821769,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "topic": "예약 변경",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 3,
+     "uid": 1,
+     "created": 1795771065,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "topic": "휴무일",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 2,
+     "uid": 1,
+     "created": 1795721704,
+     "question": "위치가 어디예요?",
+     "answer": "하루역 2번 출구에서 도보 3분 거리입니다.",
+     "topic": "위치",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "id": 1,
+     "uid": 1,
+     "created": 1795669912,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "topic": "예약 변경",
+     "review": 0,
+     "done": 0
+    }
+   ]
+  },
+  "GET /api/service": {
+   "valid": false,
+   "running": false,
+   "opened": false,
+   "checked": 0,
+   "configured": false,
+   "config": {
+    "days": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "start": "09:00",
+    "end": "18:00",
+    "allDay": false,
+    "away": "message",
+    "message": "지금은 상담 시간이 아닙니다. 운영시간에 다시 문의해 주세요.",
+    "triggers": [
+     "request",
+     "unknown",
+     "approval"
+    ]
+   },
+   "revision": 0,
+   "access": null,
+   "pending": []
+  },
+  "GET /api/store-booking/guidance": {
+   "rows": [
+    {
+     "topic": "영업시간",
+     "answer": "영업시간은 월·수·목·금·토·일 10:00~20:00입니다.",
+     "service": "",
+     "override": [
+      "영업시간",
+      "매일 오전 10시부터 오후 8시까지 영업합니다."
+     ]
+    },
+    {
+     "topic": "휴무일",
+     "answer": "정기 휴무일은 화요일입니다.",
+     "service": "",
+     "override": [
+      "휴무일",
+      "매주 화요일은 쉽니다."
+     ]
+    },
+    {
+     "topic": "서비스 예약",
+     "answer": "원하는 날짜와 시간을 알려 주세요. 예약 요청 후 매장 승인을 받아야 확정됩니다.",
+     "service": "",
+     "override": null
+    },
+    {
+     "topic": "커트 소요 시간",
+     "answer": "커트 기본 소요 시간은 45분입니다.",
+     "service": "커트",
+     "override": null
+    },
+    {
+     "topic": "펌 소요 시간",
+     "answer": "펌 기본 소요 시간은 120분입니다.",
+     "service": "펌",
+     "override": null
+    },
+    {
+     "topic": "염색 소요 시간",
+     "answer": "염색 기본 소요 시간은 90분입니다.",
+     "service": "염색",
+     "override": null
+    }
+   ]
+  },
+  "POST /api/voice-terms": {
+   "terms": []
+  },
+  "POST /api/studio-guide": {
+   "total": 7,
+   "items": [
+    {
+     "topic": "예약 취소",
+     "question": "예약은 언제까지 취소할 수 있나요?",
+     "partial": false,
+     "existing": false
+    }
+   ],
+   "passed": [
+    {
+     "topic": "커트 가격",
+     "answer": "커트는 25,000원이며 샴푸가 포함됩니다.",
+     "source": "상담 규정 · 커트 가격"
+    },
+    {
+     "topic": "서비스 예약",
+     "answer": "원하는 날짜와 시간을 알려 주세요. 예약 요청 후 매장 승인을 받아야 확정됩니다.",
+     "source": "예약 설정 · 서비스 예약"
+    },
+    {
+     "topic": "예약 변경",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "source": "상담 규정 · 예약 변경"
+    },
+    {
+     "topic": "영업시간",
+     "answer": "매일 오전 10시부터 오후 8시까지 영업합니다.",
+     "source": "상담 규정 · 영업시간"
+    },
+    {
+     "topic": "휴무일",
+     "answer": "매주 화요일은 쉽니다.",
+     "source": "상담 규정 · 휴무일"
+    },
+    {
+     "topic": "주차",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "source": "상담 규정 · 주차"
+    }
+   ],
+   "model": false
+  },
+  "POST /api/activation": {
+   "guide": {
+    "stage": 3,
+    "action": "rehearse",
+    "title": "개통 전 음성 리허설을 진행하세요",
+    "body": "일반 문의와 예외 요청, 반복 문의에 잘 답하는지 확인합니다.",
+    "sector": "미용실"
+   },
+   "retention": null,
+   "settings": {
+    "uid": 1,
+    "email": "",
+    "kakao": "",
+    "days": 7,
+    "changed": 0,
+    "slot": 0
+   },
+   "runs": [],
+   "offline": true,
+   "preview": "[콜하루] 미용실 무료 체험 진행 안내\n개통 전 음성 리허설을 진행하세요\n일반 문의와 예외 요청, 반복 문의에 잘 답하는지 확인합니다.\n사업자 홈에서 이어서 진행할 수 있습니다. 수신 해제는 홈의 체험 알림에서 가능합니다."
+  },
+  "POST /api/shop #review": {
+   "rows": [
+    {
+     "id": "080ad4aef65285af1574",
+     "question": "반려견도 같이 가도 되나요?",
+     "count": 1,
+     "state": "pending",
+     "version": 0,
+     "aliases": [],
+     "topic": "",
+     "answer": "",
+     "hint": "담당자 확인",
+     "last": 1798028248,
+     "category": "미답변",
+     "partial": false,
+     "preview": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "proposal": null,
+     "variants": [
+      "반려견도같이가도가능한가요",
+      "반려견도같이가도가능할까요",
+      "반려견도같이가도가능합니까",
+      "반려견도같이가도가능해요",
+      "반려견도같이가도돼요",
+      "반려견도같이가도될까요"
+     ],
+     "suggested": "",
+     "protected": false
+    }
+   ],
+   "options": {
+    "영업시간": "매일 오전 10시부터 오후 8시까지 영업합니다.",
+    "휴무일": "매주 화요일은 쉽니다.",
+    "커트 가격": "커트는 25,000원이며 샴푸가 포함됩니다.",
+    "펌 가격": "펌은 90,000원부터이며 기장에 따라 추가될 수 있습니다.",
+    "주차": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+    "예약 변경": "예약 전날까지 전화로 변경할 수 있습니다.",
+    "위치": "하루역 2번 출구에서 도보 3분 거리입니다.",
+    "영업 시작": "오전 10시에 문을 엽니다.",
+    "영업 종료": "오후 8시에 문을 닫습니다."
+   }
+  },
+  "GET /api/operations": {
+   "now": 1798028383,
+   "total": 0,
+   "counts": {
+    "ai": 0,
+    "review": 0,
+    "away": 0,
+    "transfer": 0,
+    "resolved": 0
+   },
+   "voice": 0,
+   "turns": 0,
+   "hours": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "rate": null,
+   "transfers": 0,
+   "replied": 0,
+   "pending": 0,
+   "queue": [],
+   "wage": 15000,
+   "minutes": 5,
+   "saved": 0
+  },
+  "GET /api/store-booking/config": {
+   "mode": "owner",
+   "intakePaused": false,
+   "revision": 1,
+   "timezone": "Asia/Seoul",
+   "slotMin": 15,
+   "policy": {
+    "template": "미용실",
+    "minParty": 1,
+    "maxParty": 6,
+    "extraMin": 30,
+    "leadMin": 0,
+    "hours": {
+     "0": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "2": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "3": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "4": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "5": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ],
+     "6": [
+      [
+       "10:00",
+       "20:00"
+      ]
+     ]
+    },
+    "closedDates": [],
+    "staff": [
+     {
+      "id": "haneul",
+      "name": "하늘 디자이너",
+      "seats": 1,
+      "units": 1,
+      "hours": {
+       "0": [
+        [
+         "10:00",
+         "20:00"
+        ]
+       ],
+       "2": [
+        [
+         "10:00",
+         "20:00"
+        ]
+       ],
+       "3": [
+        [
+         "10:00",
+         "20:00"
+        ]
+       ],
+       "4": [
+        [
+         "10:00",
+         "20:00"
+        ]
+       ],
+       "5": [
+        [
+         "10:00",
+         "20:00"
+        ]
+       ],
+       "6": [
+        [
+         "10:00",
+         "20:00"
+        ]
+       ]
+      },
+      "serviceIds": [
+       "cut",
+       "perm",
+       "color"
+      ]
+     },
+     {
+      "id": "bom",
+      "name": "봄 디자이너",
+      "seats": 1,
+      "units": 1,
+      "hours": {
+       "0": [
+        [
+         "10:00",
+         "20:00"
+        ]
+       ],
+       "2": [
+        [
+         "10:00",
+         "20:00"
+        ]
+       ],
+       "3": [
+        [
+         "10:00",
+         "20:00"
+        ]
+       ],
+       "4": [
+        [
+         "10:00",
+         "20:00"
+        ]
+       ],
+       "5": [
+        [
+         "10:00",
+         "20:00"
+        ]
+       ],
+       "6": [
+        [
+         "10:00",
+         "20:00"
+        ]
+       ]
+      },
+      "serviceIds": [
+       "cut",
+       "perm",
+       "color"
+      ]
+     }
+    ],
+    "services": [
+     {
+      "id": "cut",
+      "name": "커트",
+      "price": 25000,
+      "durationMin": 45,
+      "cleanupMin": 15
+     },
+     {
+      "id": "perm",
+      "name": "펌",
+      "price": 90000,
+      "durationMin": 120,
+      "cleanupMin": 15
+     },
+     {
+      "id": "color",
+      "name": "염색",
+      "price": 80000,
+      "durationMin": 90,
+      "cleanupMin": 15
+     }
+    ]
+   },
+   "naverUrl": "",
+   "suggested": "미용실",
+   "operations": {
+    "intakePaused": false,
+    "messagesPaused": false,
+    "messagesEnabled": false,
+    "messageRevision": 0,
+    "live": false,
+    "queued": 0,
+    "sending": 0,
+    "unknown": 0,
+    "last": null
+   }
+  },
+  "GET /api/performance?period=day": {
+   "trend": [
+    {
+     "start": 1796828400,
+     "label": "12.10",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1796914800,
+     "label": "12.11",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797001200,
+     "label": "12.12",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797087600,
+     "label": "12.13",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797174000,
+     "label": "12.14",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797260400,
+     "label": "12.15",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797346800,
+     "label": "12.16",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797433200,
+     "label": "12.17",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797519600,
+     "label": "12.18",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797606000,
+     "label": "12.19",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797692400,
+     "label": "12.20",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797778800,
+     "label": "12.21",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797865200,
+     "label": "12.22",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797951600,
+     "label": "12.23",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    }
+   ],
+   "faq": [],
+   "causes": [],
+   "actions": [],
+   "other": 0,
+   "month": {
+    "total": 0,
+    "solved": 0,
+    "saved": 0,
+    "wage": 15000,
+    "minutes": 5
+   },
+   "now": 1798028290
+  },
+  "GET /api/growth?days=7": {
+   "daily": [
+    {
+     "day": "2026-12-23",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-22",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-21",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-20",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-19",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-18",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-17",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    }
+   ],
+   "errors": [],
+   "gaps": [],
+   "pending": 0,
+   "total": 0
+  },
+  "GET /api/automation": {
+   "settings": {
+    "daily": 0,
+    "hour": 3,
+    "weekday": 0,
+    "sendhour": 9,
+    "email": "",
+    "kakao": "",
+    "changed": 0
+   },
+   "preview": "2026-12-16 ~ 2026-12-22 · 한국 시간\n음성 검증 0건\n완료된 음성 검증이 없습니다.\n자동 학습 0건 · 반복 오류 0개\n현재 보완할 정책 0개\n상담 홈에서 정책 문서를 등록하고 예상 질문을 확인해 주세요.",
+   "runs": []
+  },
+  "GET /api/history": {
+   "revision": "df4dbbd0e71977b444a7713b7cf4a18f67046374c6e9cd25a22d41bec2f121ee",
+   "safety": null,
+   "items": []
+  },
+  "GET /api/usage": {
+   "months": [
+    "2026-12",
+    "2026-11",
+    "2026-10",
+    "2026-09",
+    "2026-08",
+    "2026-07",
+    "2026-06",
+    "2026-05",
+    "2026-04",
+    "2026-03",
+    "2026-02",
+    "2026-01"
+   ],
+   "period": "2026-12",
+   "names": [
+    "무료 체험",
+    "베이직",
+    "프로",
+    "기업형"
+   ],
+   "plans": [
+    [
+     0,
+     30,
+     15,
+     100,
+     0,
+     0,
+     0
+    ],
+    [
+     29000,
+     300,
+     200,
+     1200,
+     100,
+     75,
+     12
+    ],
+    [
+     79000,
+     1200,
+     800,
+     5000,
+     65,
+     50,
+     8
+    ],
+    [
+     199000,
+     4000,
+     3000,
+     18000,
+     40,
+     35,
+     5
+    ]
+   ],
+   "example": true,
+   "usage": [
+    0,
+    0,
+    0
+   ],
+   "ms": 0,
+   "prices": [
+    0,
+    29000,
+    79000,
+    199000
+   ],
+   "best": 0,
+   "tier": 0
+  },
+  "POST /api/dev-outbound #open": {
+   "shop": "하루헤어",
+   "plan": {
+    "model": 0,
+    "rates": [
+     10,
+     30,
+     60
+    ],
+    "calls": 300,
+    "seconds": 90,
+    "budget": 30000
+   },
+   "models": [
+    "Qwen3 1.7B",
+    "Qwen3 4B",
+    "외부 실시간 모델"
+   ],
+   "scenarios": [
+    "예약 확인",
+    "상담 회신",
+    "만족도 조사"
+   ],
+   "tasks": [
+    {
+     "id": 1,
+     "kind": "예약",
+     "label": "단골 A",
+     "slot": "2026-12-25T11:00",
+     "revision": 2
+    },
+    {
+     "id": "b1",
+     "label": "매장 예약 #1",
+     "kind": "예약",
+     "slot": "2026-12-24T10:00",
+     "revision": 2
+    },
+    {
+     "id": "b2",
+     "label": "매장 예약 #2",
+     "kind": "예약",
+     "slot": "2026-12-24T11:30",
+     "revision": 2
+    },
+    {
+     "id": "b3",
+     "label": "매장 예약 #3",
+     "kind": "예약",
+     "slot": "2026-12-24T14:00",
+     "revision": 2
+    },
+    {
+     "id": "b5",
+     "label": "매장 예약 #5",
+     "kind": "예약",
+     "slot": "2026-12-25T10:30",
+     "revision": 2
+    }
+   ],
+   "history": []
+  },
+  "POST /api/shop #materials": {
+   "materials": []
+  },
+  "GET /api/store-booking/report?days=14": {
+   "start": "2026-12-10",
+   "end": "2026-12-23",
+   "channels": {
+    "all": {
+     "requests": 7,
+     "confirmed": 4,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 3,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      7
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 4,
+     "median": 1.0,
+     "p90": 1
+    },
+    "owner": {
+     "requests": 7,
+     "confirmed": 4,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 3,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      7
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 4,
+     "median": 1.0,
+     "p90": 1
+    },
+    "web": {
+     "requests": 0,
+     "confirmed": 0,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 0,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 0,
+     "median": null,
+     "p90": null
+    },
+    "phone": {
+     "requests": 0,
+     "confirmed": 0,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 0,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 0,
+     "median": null,
+     "p90": null
+    }
+   }
+  },
+  "GET /api/store-booking/messages": {
+   "prefs": {
+    "enabled": false,
+    "owner": false,
+    "customer": true,
+    "reminder": true,
+    "hours": 24,
+    "naver": false,
+    "feedback": false,
+    "revision": 0
+   },
+   "hasPhone": false,
+   "live": false,
+   "industry": "미용실",
+   "preview": {
+    "request": "[하루헤어] 새 예약 요청\n12월 26일 21:19 · 커트 · 약 60분\n예약 대기함에서 확인해 주세요.",
+    "confirmed": "[하루헤어] 예약 확정\n12월 26일 21:19 · 커트 · 약 60분\n예약이 확정되었습니다.",
+    "changed": "[하루헤어] 예약 변경\n12월 26일 22:19 · 커트 · 약 60분\n변경된 방문 시간과 내용을 확인해 주세요.",
+    "cancelled": "[하루헤어] 예약 취소\n12월 26일 21:19 · 커트 · 약 60분\n예약이 취소되었습니다.",
+    "reminder": "[하루헤어] 방문 예정 안내\n12월 26일 21:19 · 커트 · 약 60분\n방문 시간을 확인해 주세요. 변경이 필요하면 매장에 연락해 주세요.",
+    "feedback": "[하루헤어] 방문해 주셔서 감사합니다. 이용은 어떠셨나요?\n만족도 설문에 참여해 주세요. (72시간 이내 1회)"
+   },
+   "local": true,
+   "responses": [],
+   "jobs": []
+  },
+  "POST /api/salon #get": {
+   "form": {
+    "area": "",
+    "hours": "",
+    "sat": "",
+    "sun": "",
+    "holiday": "",
+    "off": "",
+    "shoulder": "",
+    "chest": "",
+    "length": "",
+    "vat": "",
+    "mode": "",
+    "channels": "",
+    "change": "",
+    "cancel": "",
+    "staff": "",
+    "discount": "",
+    "parking": "",
+    "payment": "",
+    "complaint": "",
+    "student": "",
+    "tone": "",
+    "note": "",
+    "items": []
+   },
+   "origin": "",
+   "refs": {},
+   "step": 0,
+   "faq": [],
+   "studentGap": false,
+   "revision": 0,
+   "version": 0,
+   "fields": {
+    "area": "위치",
+    "hours": "평일 영업시간",
+    "sat": "토요일",
+    "sun": "일요일",
+    "holiday": "공휴일",
+    "off": "정기 휴무",
+    "shoulder": "어깨 아래 추가금",
+    "chest": "가슴 아래 추가금",
+    "length": "기장 요금 대상",
+    "vat": "부가세",
+    "mode": "예약 방식",
+    "channels": "예약 방법",
+    "change": "예약 변경",
+    "cancel": "예약 취소",
+    "staff": "디자이너",
+    "discount": "첫 방문 할인율",
+    "parking": "주차",
+    "payment": "결제",
+    "complaint": "불만 접수",
+    "student": "학생 할인",
+    "tone": "말투",
+    "note": "추가 안내"
+   },
+   "sections": [
+    {
+     "code": "S01",
+     "title": "매장 정보",
+     "lines": [
+      "하루헤어"
+     ]
+    },
+    {
+     "code": "S02",
+     "title": "영업일",
+     "lines": []
+    },
+    {
+     "code": "S03",
+     "title": "서비스",
+     "lines": []
+    },
+    {
+     "code": "S04",
+     "title": "가격·기장",
+     "lines": []
+    },
+    {
+     "code": "S05",
+     "title": "예약",
+     "lines": []
+    },
+    {
+     "code": "S06",
+     "title": "변경·취소",
+     "lines": []
+    },
+    {
+     "code": "S07",
+     "title": "디자이너",
+     "lines": []
+    },
+    {
+     "code": "S08",
+     "title": "할인·회원",
+     "lines": []
+    },
+    {
+     "code": "S09",
+     "title": "주차·방문",
+     "lines": []
+    },
+    {
+     "code": "S10",
+     "title": "결제",
+     "lines": []
+    },
+    {
+     "code": "S11",
+     "title": "불만·재작업",
+     "lines": [
+      "환불·무료 재작업은 직원 확인 · 이상 반응은 우선 전달"
+     ]
+    },
+    {
+     "code": "S12",
+     "title": "상담 범위",
+     "lines": [
+      "미등록 정보는 확인 요청 · 예약·결제·환불 확정 금지"
+     ]
+    }
+   ],
+   "missing": [
+    "위치",
+    "평일 영업시간",
+    "정기 휴무",
+    "예약 방식",
+    "예약 방법",
+    "예약 변경",
+    "예약 취소",
+    "주차",
+    "서비스 가격"
+   ],
+   "changes": []
+  },
+  "GET /api/weekly": {
+   "revision": "9a4d14f4fa791abff0f2d36c05b81d5da7c7fa986eec7e7ea6282b72ddf67259",
+   "actions": [],
+   "recent": [],
+   "period": "2026-12-22",
+   "preview": "2026-12-16 ~ 2026-12-22 · 한국 시간\n음성 검증 0건\n완료된 음성 검증이 없습니다.\n자동 학습 0건 · 반복 오류 0개\n현재 보완할 정책 0개\n상담 홈에서 정책 문서를 등록하고 예상 질문을 확인해 주세요."
+  },
+  "GET /api/monthly": {
+   "profit": null,
+   "priorProfit": null,
+   "period": "2026-11",
+   "months": [
+    "2026-12",
+    "2026-11",
+    "2026-10",
+    "2026-09",
+    "2026-08",
+    "2026-07",
+    "2026-06",
+    "2026-05",
+    "2026-04",
+    "2026-03",
+    "2026-02",
+    "2026-01"
+   ],
+   "current": {
+    "total": 0,
+    "solved": 0,
+    "saved": 0,
+    "wage": 15000,
+    "minutes": 5,
+    "rate": null,
+    "complaints": 0
+   },
+   "previous": {
+    "total": 0,
+    "solved": 0,
+    "saved": 0,
+    "wage": 15000,
+    "minutes": 5,
+    "rate": null,
+    "complaints": 0
+   },
+   "change": null,
+   "causes": [],
+   "actions": [],
+   "faq": [],
+   "complaints": [],
+   "revision": "1488f8b0f759967edf9c4f6a7ac905e3245858325090fdf469d0946d826ca6d0",
+   "rules": {
+    "영업시간": "매일 오전 10시부터 오후 8시까지 영업합니다.",
+    "휴무일": "매주 화요일은 쉽니다.",
+    "커트 가격": "커트는 25,000원이며 샴푸가 포함됩니다.",
+    "펌 가격": "펌은 90,000원부터이며 기장에 따라 추가될 수 있습니다.",
+    "주차": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+    "예약 변경": "예약 전날까지 전화로 변경할 수 있습니다.",
+    "위치": "하루역 2번 출구에서 도보 3분 거리입니다."
+   },
+   "coach": [],
+   "settings": {
+    "uid": 1,
+    "email": "",
+    "kakao": "",
+    "changed": 0
+   },
+   "runs": [],
+   "offline": true
+  },
+  "GET /api/billing": {
+   "months": [
+    "2026-12",
+    "2026-11",
+    "2026-10",
+    "2026-09",
+    "2026-08",
+    "2026-07",
+    "2026-06",
+    "2026-05",
+    "2026-04",
+    "2026-03",
+    "2026-02",
+    "2026-01"
+   ],
+   "period": "2026-12",
+   "names": [
+    "무료 체험",
+    "베이직",
+    "프로",
+    "기업형"
+   ],
+   "plans": [
+    [
+     0,
+     30,
+     15,
+     100,
+     0,
+     0,
+     0
+    ],
+    [
+     29000,
+     300,
+     200,
+     1200,
+     100,
+     75,
+     12
+    ],
+    [
+     79000,
+     1200,
+     800,
+     5000,
+     65,
+     50,
+     8
+    ],
+    [
+     199000,
+     4000,
+     3000,
+     18000,
+     40,
+     35,
+     5
+    ]
+   ],
+   "example": true,
+   "rows": [
+    {
+     "usage": [
+      0,
+      0,
+      0
+     ],
+     "ms": 0,
+     "prices": [
+      0,
+      29000,
+      79000,
+      199000
+     ],
+     "best": 0,
+     "tier": 0,
+     "uid": 1,
+     "shop": "하루헤어",
+     "sector": "미용실",
+     "revision": 0,
+     "revenue": null,
+     "cost": null,
+     "sales": 0,
+     "expense": 0,
+     "profit": 0
+    }
+   ],
+   "unit": [
+    3,
+    12,
+    2
+   ],
+   "revision": 0
+  },
+  "GET /api/briefing": {
+   "live": {
+    "day": "2026-12-23",
+    "time": "21:20",
+    "sales": 0,
+    "profit": 0,
+    "basis": "서비스 원가만 차감 · 추정 포함 0곳",
+    "phase": "목표 미설정",
+    "hint": "월 영업이익 목표를 먼저 저장하세요.",
+    "done": [],
+    "effects": [
+     "완료로 기록한 업무가 없습니다."
+    ],
+    "tasks": [
+     "월 영업이익 목표를 역산하고 저장하세요.",
+     "체험 고객 1곳의 전환 단계를 확인하세요.",
+     "유료 고객 0곳의 이탈 위험을 점검하세요."
+    ]
+   },
+   "history": [],
+   "offline": true,
+   "config": {
+    "clock": "08:00",
+    "template": "",
+    "email": false,
+    "kakao": false
+   },
+   "email": "",
+   "phone": ""
+  },
+  "GET /api/trial-impact?days=30": {
+   "optimization": {},
+   "total": 0,
+   "pending": 0,
+   "size": 0,
+   "metrics": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "groups": []
+  },
+  "GET /api/conversions": {
+   "rows": [
+    {
+     "uid": 1,
+     "shop": "하루헤어",
+     "sector": "미용실",
+     "joined": 1798028247,
+     "last": 1798028320,
+     "idle": 0,
+     "stages": [
+      true,
+      true,
+      true,
+      false,
+      false
+     ],
+     "tier": "무료 체험",
+     "stalled": false,
+     "issue": "음성 리허설 미완료",
+     "action": "리허설 진행 안내",
+     "reason": "",
+     "changed": 0,
+     "recommend": false,
+     "score": 20,
+     "signals": [
+      "상담 테스트 완료",
+      "최근 7일 이용"
+     ],
+     "usage": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "reasons": [
+    "",
+    "비용 부담",
+    "설정 어려움",
+    "상담 품질",
+    "필요 기능 부족",
+    "도입 일정 보류",
+    "다른 서비스 선택",
+    "도입 의사 없음"
+   ],
+   "now": 1798028400
+  },
+  "GET /api/executive": {
+   "rows": [
+    {
+     "month": "2026-01",
+     "firstMonthPaid": 0,
+     "total": 0,
+     "joined": 0,
+     "unknown": 0,
+     "free": 0,
+     "trial": 0,
+     "paid": 0,
+     "converted": 0,
+     "eligible": 0,
+     "conversion": null,
+     "returned": 0,
+     "prior": 0,
+     "lost": 0,
+     "kept": 0,
+     "churn": null,
+     "retention": null,
+     "sales": 0,
+     "cost": 0,
+     "profit": 0,
+     "margin": null,
+     "complete": true,
+     "enteredSales": 0,
+     "enteredCost": 0,
+     "estimatedSales": 0,
+     "estimatedCost": 0,
+     "estimates": 0,
+     "example": true,
+     "units": [
+      0,
+      0,
+      0
+     ],
+     "unitRates": [
+      3,
+      12,
+      2
+     ],
+     "paidCost": 0
+    },
+    {
+     "month": "2026-02",
+     "firstMonthPaid": 0,
+     "total": 0,
+     "joined": 0,
+     "unknown": 0,
+     "free": 0,
+     "trial": 0,
+     "paid": 0,
+     "converted": 0,
+     "eligible": 0,
+     "conversion": null,
+     "returned": 0,
+     "prior": 0,
+     "lost": 0,
+     "kept": 0,
+     "churn": null,
+     "retention": null,
+     "sales": 0,
+     "cost": 0,
+     "profit": 0,
+     "margin": null,
+     "complete": true,
+     "enteredSales": 0,
+     "enteredCost": 0,
+     "estimatedSales": 0,
+     "estimatedCost": 0,
+     "estimates": 0,
+     "example": true,
+     "units": [
+      0,
+      0,
+      0
+     ],
+     "unitRates": [
+      3,
+      12,
+      2
+     ],
+     "paidCost": 0
+    },
+    {
+     "month": "2026-03",
+     "firstMonthPaid": 0,
+     "total": 0,
+     "joined": 0,
+     "unknown": 0,
+     "free": 0,
+     "trial": 0,
+     "paid": 0,
+     "converted": 0,
+     "eligible": 0,
+     "conversion": null,
+     "returned": 0,
+     "prior": 0,
+     "lost": 0,
+     "kept": 0,
+     "churn": null,
+     "retention": null,
+     "sales": 0,
+     "cost": 0,
+     "profit": 0,
+     "margin": null,
+     "complete": true,
+     "enteredSales": 0,
+     "enteredCost": 0,
+     "estimatedSales": 0,
+     "estimatedCost": 0,
+     "estimates": 0,
+     "example": true,
+     "units": [
+      0,
+      0,
+      0
+     ],
+     "unitRates": [
+      3,
+      12,
+      2
+     ],
+     "paidCost": 0
+    },
+    {
+     "month": "2026-04",
+     "firstMonthPaid": 0,
+     "total": 0,
+     "joined": 0,
+     "unknown": 0,
+     "free": 0,
+     "trial": 0,
+     "paid": 0,
+     "converted": 0,
+     "eligible": 0,
+     "conversion": null,
+     "returned": 0,
+     "prior": 0,
+     "lost": 0,
+     "kept": 0,
+     "churn": null,
+     "retention": null,
+     "sales": 0,
+     "cost": 0,
+     "profit": 0,
+     "margin": null,
+     "complete": true,
+     "enteredSales": 0,
+     "enteredCost": 0,
+     "estimatedSales": 0,
+     "estimatedCost": 0,
+     "estimates": 0,
+     "example": true,
+     "units": [
+      0,
+      0,
+      0
+     ],
+     "unitRates": [
+      3,
+      12,
+      2
+     ],
+     "paidCost": 0
+    },
+    {
+     "month": "2026-05",
+     "firstMonthPaid": 0,
+     "total": 0,
+     "joined": 0,
+     "unknown": 0,
+     "free": 0,
+     "trial": 0,
+     "paid": 0,
+     "converted": 0,
+     "eligible": 0,
+     "conversion": null,
+     "returned": 0,
+     "prior": 0,
+     "lost": 0,
+     "kept": 0,
+     "churn": null,
+     "retention": null,
+     "sales": 0,
+     "cost": 0,
+     "profit": 0,
+     "margin": null,
+     "complete": true,
+     "enteredSales": 0,
+     "enteredCost": 0,
+     "estimatedSales": 0,
+     "estimatedCost": 0,
+     "estimates": 0,
+     "example": true,
+     "units": [
+      0,
+      0,
+      0
+     ],
+     "unitRates": [
+      3,
+      12,
+      2
+     ],
+     "paidCost": 0
+    },
+    {
+     "month": "2026-06",
+     "firstMonthPaid": 0,
+     "total": 0,
+     "joined": 0,
+     "unknown": 0,
+     "free": 0,
+     "trial": 0,
+     "paid": 0,
+     "converted": 0,
+     "eligible": 0,
+     "conversion": null,
+     "returned": 0,
+     "prior": 0,
+     "lost": 0,
+     "kept": 0,
+     "churn": null,
+     "retention": null,
+     "sales": 0,
+     "cost": 0,
+     "profit": 0,
+     "margin": null,
+     "complete": true,
+     "enteredSales": 0,
+     "enteredCost": 0,
+     "estimatedSales": 0,
+     "estimatedCost": 0,
+     "estimates": 0,
+     "example": true,
+     "units": [
+      0,
+      0,
+      0
+     ],
+     "unitRates": [
+      3,
+      12,
+      2
+     ],
+     "paidCost": 0
+    },
+    {
+     "month": "2026-07",
+     "firstMonthPaid": 0,
+     "total": 0,
+     "joined": 0,
+     "unknown": 0,
+     "free": 0,
+     "trial": 0,
+     "paid": 0,
+     "converted": 0,
+     "eligible": 0,
+     "conversion": null,
+     "returned": 0,
+     "prior": 0,
+     "lost": 0,
+     "kept": 0,
+     "churn": null,
+     "retention": null,
+     "sales": 0,
+     "cost": 0,
+     "profit": 0,
+     "margin": null,
+     "complete": true,
+     "enteredSales": 0,
+     "enteredCost": 0,
+     "estimatedSales": 0,
+     "estimatedCost": 0,
+     "estimates": 0,
+     "example": true,
+     "units": [
+      0,
+      0,
+      0
+     ],
+     "unitRates": [
+      3,
+      12,
+      2
+     ],
+     "paidCost": 0
+    },
+    {
+     "month": "2026-08",
+     "firstMonthPaid": 0,
+     "total": 0,
+     "joined": 0,
+     "unknown": 0,
+     "free": 0,
+     "trial": 0,
+     "paid": 0,
+     "converted": 0,
+     "eligible": 0,
+     "conversion": null,
+     "returned": 0,
+     "prior": 0,
+     "lost": 0,
+     "kept": 0,
+     "churn": null,
+     "retention": null,
+     "sales": 0,
+     "cost": 0,
+     "profit": 0,
+     "margin": null,
+     "complete": true,
+     "enteredSales": 0,
+     "enteredCost": 0,
+     "estimatedSales": 0,
+     "estimatedCost": 0,
+     "estimates": 0,
+     "example": true,
+     "units": [
+      0,
+      0,
+      0
+     ],
+     "unitRates": [
+      3,
+      12,
+      2
+     ],
+     "paidCost": 0
+    },
+    {
+     "month": "2026-09",
+     "firstMonthPaid": 0,
+     "total": 0,
+     "joined": 0,
+     "unknown": 0,
+     "free": 0,
+     "trial": 0,
+     "paid": 0,
+     "converted": 0,
+     "eligible": 0,
+     "conversion": null,
+     "returned": 0,
+     "prior": 0,
+     "lost": 0,
+     "kept": 0,
+     "churn": null,
+     "retention": null,
+     "sales": 0,
+     "cost": 0,
+     "profit": 0,
+     "margin": null,
+     "complete": true,
+     "enteredSales": 0,
+     "enteredCost": 0,
+     "estimatedSales": 0,
+     "estimatedCost": 0,
+     "estimates": 0,
+     "example": true,
+     "units": [
+      0,
+      0,
+      0
+     ],
+     "unitRates": [
+      3,
+      12,
+      2
+     ],
+     "paidCost": 0
+    },
+    {
+     "month": "2026-10",
+     "firstMonthPaid": 0,
+     "total": 0,
+     "joined": 0,
+     "unknown": 0,
+     "free": 0,
+     "trial": 0,
+     "paid": 0,
+     "converted": 0,
+     "eligible": 0,
+     "conversion": null,
+     "returned": 0,
+     "prior": 0,
+     "lost": 0,
+     "kept": 0,
+     "churn": null,
+     "retention": null,
+     "sales": 0,
+     "cost": 0,
+     "profit": 0,
+     "margin": null,
+     "complete": true,
+     "enteredSales": 0,
+     "enteredCost": 0,
+     "estimatedSales": 0,
+     "estimatedCost": 0,
+     "estimates": 0,
+     "example": true,
+     "units": [
+      0,
+      0,
+      0
+     ],
+     "unitRates": [
+      3,
+      12,
+      2
+     ],
+     "paidCost": 0
+    },
+    {
+     "month": "2026-11",
+     "firstMonthPaid": 0,
+     "total": 0,
+     "joined": 0,
+     "unknown": 0,
+     "free": 0,
+     "trial": 0,
+     "paid": 0,
+     "converted": 0,
+     "eligible": 0,
+     "conversion": null,
+     "returned": 0,
+     "prior": 0,
+     "lost": 0,
+     "kept": 0,
+     "churn": null,
+     "retention": null,
+     "sales": 0,
+     "cost": 0,
+     "profit": 0,
+     "margin": null,
+     "complete": true,
+     "enteredSales": 0,
+     "enteredCost": 0,
+     "estimatedSales": 0,
+     "estimatedCost": 0,
+     "estimates": 0,
+     "example": true,
+     "units": [
+      0,
+      0,
+      0
+     ],
+     "unitRates": [
+      3,
+      12,
+      2
+     ],
+     "paidCost": 0
+    },
+    {
+     "month": "2026-12",
+     "firstMonthPaid": 0,
+     "total": 1,
+     "joined": 1,
+     "unknown": 0,
+     "free": 1,
+     "trial": 1,
+     "paid": 0,
+     "converted": 0,
+     "eligible": 1,
+     "conversion": 0.0,
+     "returned": 0,
+     "prior": 0,
+     "lost": 0,
+     "kept": 0,
+     "churn": null,
+     "retention": null,
+     "sales": 0,
+     "cost": 0,
+     "profit": 0,
+     "margin": null,
+     "complete": true,
+     "enteredSales": 0,
+     "enteredCost": 0,
+     "estimatedSales": 0,
+     "estimatedCost": 0,
+     "estimates": 0,
+     "example": true,
+     "units": [
+      0,
+      0,
+      0
+     ],
+     "unitRates": [
+      3,
+      12,
+      2
+     ],
+     "paidCost": 0
+    }
+   ],
+   "now": 1798028403,
+   "forecast": {
+    "signups": 0,
+    "sameMonth": 0,
+    "signupRate": null,
+    "month": "2026-12",
+    "history": [],
+    "plans": [
+     "베이직",
+     "프로",
+     "기업형"
+    ],
+    "prices": [
+     29000,
+     79000,
+     199000
+    ],
+    "mix": [
+     0,
+     0,
+     0
+    ],
+    "example": true,
+    "paid": 0,
+    "new": null,
+    "churn": null,
+    "variable": null,
+    "partialCost": true,
+    "freeCost": 0
+   }
+  },
+  "GET /api/retention/checks": {
+   "rows": []
+  },
+  "GET /api/growth?days=30": {
+   "daily": [
+    {
+     "day": "2026-12-23",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-22",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-21",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-20",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-19",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-18",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-17",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-16",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-15",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-14",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-13",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-12",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-11",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-10",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-09",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-08",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-07",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-06",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-05",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-04",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-03",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-02",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-12-01",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-11-30",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-11-29",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-11-28",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-11-27",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-11-26",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-11-25",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    },
+    {
+     "day": "2026-11-24",
+     "trials": 0,
+     "initial": 0,
+     "correct": 0,
+     "learned": 0
+    }
+   ],
+   "errors": [],
+   "gaps": [],
+   "pending": 0,
+   "total": 0
+  },
+  "GET /api/performance": {
+   "trend": [
+    {
+     "start": 1796828400,
+     "label": "12.10",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1796914800,
+     "label": "12.11",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797001200,
+     "label": "12.12",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797087600,
+     "label": "12.13",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797174000,
+     "label": "12.14",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797260400,
+     "label": "12.15",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797346800,
+     "label": "12.16",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797433200,
+     "label": "12.17",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797519600,
+     "label": "12.18",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797606000,
+     "label": "12.19",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797692400,
+     "label": "12.20",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797778800,
+     "label": "12.21",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797865200,
+     "label": "12.22",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    },
+    {
+     "start": 1797951600,
+     "label": "12.23",
+     "total": 0,
+     "solved": 0,
+     "unknown": 0,
+     "saved": 0
+    }
+   ],
+   "faq": [],
+   "causes": [],
+   "actions": [],
+   "other": 0,
+   "month": {
+    "total": 0,
+    "solved": 0,
+    "saved": 0,
+    "wage": 15000,
+    "minutes": 5
+   },
+   "now": 1798028384
+  },
+  "GET /api/retention": {
+   "rows": [
+    {
+     "uid": 1,
+     "shop": "하루헤어",
+     "sector": "미용실",
+     "tier": "무료 체험",
+     "paid": false,
+     "level": "normal",
+     "score": 0,
+     "idle": 0,
+     "calls": [
+      0,
+      0
+     ],
+     "totals": [
+      0,
+      0
+     ],
+     "misses": [
+      0,
+      0
+     ],
+     "signals": [],
+     "tips": []
+    }
+   ],
+   "end": 1797951600
+  },
+  "GET /api/goals": {
+   "goals": [],
+   "history": []
+  },
+  "GET /api/management-watch": {
+   "items": [],
+   "gaps": [
+    "매출 비교 기록",
+    "이탈 비교 표본",
+    "광고 집행액·목표 단가"
+   ],
+   "checked": "12/23 21:19",
+   "jobs": [],
+   "recommendations": {}
+  },
+  "GET /api/alerts": {
+   "settings": {
+    "actor": "",
+    "email": 0,
+    "kakao": 0,
+    "template": "",
+    "company": "",
+    "contact": "",
+    "recipient": "",
+    "phone": "",
+    "domain": "",
+    "live": 0,
+    "activation": "",
+    "monthly": "",
+    "weekly": "",
+    "verify": ""
+   },
+   "states": {
+    "email": "수신 꺼짐",
+    "kakao": "수신 꺼짐"
+   },
+   "jobs": {
+    "1": {
+     "email": "대기",
+     "kakao": "대기"
+    },
+    "2": {
+     "email": "대기",
+     "kakao": "대기"
+    },
+    "3": {
+     "email": "대기",
+     "kakao": "대기"
+    },
+    "4": {
+     "email": "대기",
+     "kakao": "대기"
+    },
+    "5": {
+     "email": "대기",
+     "kakao": "대기"
+    },
+    "6": {
+     "email": "대기",
+     "kakao": "대기"
+    }
+   },
+   "actor": "admin",
+   "senders": {
+    "email": {
+     "local": false,
+     "values": {
+      "SMTP_HOST": "",
+      "SMTP_PORT": "",
+      "SMTP_FROM": "",
+      "SMTP_USER": ""
+     },
+     "stored": [],
+     "state": "관리자 확인 필요",
+     "latest": ""
+    },
+    "kakao": {
+     "local": false,
+     "values": {
+      "SOLAPI_PF_ID": ""
+     },
+     "stored": [],
+     "state": "관리자 확인 필요",
+     "latest": ""
+    }
+   }
+  },
+  "GET /api/receipts": {
+   "settings": {
+    "email": 0,
+    "kakao": 0,
+    "subject": "[콜하루] 무료 사전 신청이 접수되었습니다",
+    "body": "안녕하세요. 콜하루 무료 사전 신청이 접수되었습니다.\n\n접수번호 {접수번호}\n담당자가 입력하신 연락처로 도입 상담을 안내해 드리겠습니다.\n\n문의 {문의이메일}",
+    "template": "",
+    "notice": "무료 사전 신청이 접수되었습니다.",
+    "actor": ""
+   },
+   "templates": {
+    "신규 신청": {
+     "email": 0,
+     "kakao": 0,
+     "template": "",
+     "notice": "신청이 다시 접수되었습니다.",
+     "subject": "[콜하루] {진행상태} 안내",
+     "body": "신청이 다시 접수되었습니다.\n\n접수번호 {접수번호}\n문의 {문의이메일}"
+    },
+    "상담 예정": {
+     "email": 0,
+     "kakao": 0,
+     "template": "",
+     "notice": "상담이 예정되어 있습니다. 담당자가 연락드리겠습니다.",
+     "subject": "[콜하루] {진행상태} 안내",
+     "body": "상담이 예정되어 있습니다. 담당자가 연락드리겠습니다.\n\n접수번호 {접수번호}\n문의 {문의이메일}"
+    },
+    "상담 완료": {
+     "email": 0,
+     "kakao": 0,
+     "template": "",
+     "notice": "상담이 완료되었습니다. 추가 문의가 있으시면 연락해 주세요.",
+     "subject": "[콜하루] {진행상태} 안내",
+     "body": "상담이 완료되었습니다. 추가 문의가 있으시면 연락해 주세요.\n\n접수번호 {접수번호}\n문의 {문의이메일}"
+    },
+    "무료 체험": {
+     "email": 0,
+     "kakao": 0,
+     "template": "",
+     "notice": "무료 체험 단계로 변경되었습니다.",
+     "subject": "[콜하루] {진행상태} 안내",
+     "body": "무료 체험 단계로 변경되었습니다.\n\n접수번호 {접수번호}\n문의 {문의이메일}"
+    },
+    "서비스 도입 확정": {
+     "email": 0,
+     "kakao": 0,
+     "template": "",
+     "notice": "서비스 도입이 확정되었습니다. 다음 절차를 안내해 드리겠습니다.",
+     "subject": "[콜하루] {진행상태} 안내",
+     "body": "서비스 도입이 확정되었습니다. 다음 절차를 안내해 드리겠습니다.\n\n접수번호 {접수번호}\n문의 {문의이메일}"
+    },
+    "도입 완료": {
+     "email": 0,
+     "kakao": 0,
+     "template": "",
+     "notice": "서비스 도입이 완료되었습니다.",
+     "subject": "[콜하루] {진행상태} 안내",
+     "body": "서비스 도입이 완료되었습니다.\n\n접수번호 {접수번호}\n문의 {문의이메일}"
+    },
+    "보류": {
+     "email": 0,
+     "kakao": 0,
+     "template": "",
+     "notice": "진행이 잠시 보류되었습니다.",
+     "subject": "[콜하루] {진행상태} 안내",
+     "body": "진행이 잠시 보류되었습니다.\n\n접수번호 {접수번호}\n문의 {문의이메일}"
+    }
+   },
+   "rows": []
+  },
+  "GET /api/desk": {
+   "user": "admin",
+   "name": "관리자",
+   "admin": true
+  },
+  "GET /api/store-booking/report": {
+   "start": "2026-12-10",
+   "end": "2026-12-23",
+   "channels": {
+    "all": {
+     "requests": 7,
+     "confirmed": 4,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 3,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      7
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 4,
+     "median": 1.0,
+     "p90": 1
+    },
+    "owner": {
+     "requests": 7,
+     "confirmed": 4,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 3,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      7
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 4,
+     "median": 1.0,
+     "p90": 1
+    },
+    "web": {
+     "requests": 0,
+     "confirmed": 0,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 0,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 0,
+     "median": null,
+     "p90": null
+    },
+    "phone": {
+     "requests": 0,
+     "confirmed": 0,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 0,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 0,
+     "median": null,
+     "p90": null
+    }
+   }
+  },
+  "GET /api/store-booking/report?days=7": {
+   "start": "2026-12-17",
+   "end": "2026-12-23",
+   "channels": {
+    "all": {
+     "requests": 7,
+     "confirmed": 4,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 3,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      7
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 4,
+     "median": 1.0,
+     "p90": 1
+    },
+    "owner": {
+     "requests": 7,
+     "confirmed": 4,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 3,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      7
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 4,
+     "median": 1.0,
+     "p90": 1
+    },
+    "web": {
+     "requests": 0,
+     "confirmed": 0,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 0,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 0,
+     "median": null,
+     "p90": null
+    },
+    "phone": {
+     "requests": 0,
+     "confirmed": 0,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 0,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 0,
+     "median": null,
+     "p90": null
+    }
+   }
+  },
+  "GET /api/store-booking/report?days=30": {
+   "start": "2026-11-24",
+   "end": "2026-12-23",
+   "channels": {
+    "all": {
+     "requests": 7,
+     "confirmed": 4,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 3,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      7
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 4,
+     "median": 1.0,
+     "p90": 1
+    },
+    "owner": {
+     "requests": 7,
+     "confirmed": 4,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 3,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      7
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 4,
+     "median": 1.0,
+     "p90": 1
+    },
+    "web": {
+     "requests": 0,
+     "confirmed": 0,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 0,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 0,
+     "median": null,
+     "p90": null
+    },
+    "phone": {
+     "requests": 0,
+     "confirmed": 0,
+     "cancelled": 0,
+     "declined": 0,
+     "pending": 0,
+     "completed": 0,
+     "noShow": 0,
+     "manual": 0,
+     "daily": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "messages": {
+      "accepted": 0,
+      "simulated": 0,
+      "failed": 0,
+      "unknown": 0,
+      "waiting": 0,
+      "skipped": 0
+     },
+     "processed": 0,
+     "median": null,
+     "p90": null
+    }
+   }
+  },
+  "GET /policy-auth/console/shops/1": {
+   "shop": "하루헤어",
+   "sector": "미용실",
+   "rules": [
+    [
+     "영업시간",
+     "매일 오전 10시부터 오후 8시까지 영업합니다."
+    ],
+    [
+     "휴무일",
+     "매주 화요일은 쉽니다."
+    ],
+    [
+     "커트 가격",
+     "커트는 25,000원이며 샴푸가 포함됩니다."
+    ],
+    [
+     "펌 가격",
+     "펌은 90,000원부터이며 기장에 따라 추가될 수 있습니다."
+    ],
+    [
+     "주차",
+     "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다."
+    ],
+    [
+     "예약 변경",
+     "예약 전날까지 전화로 변경할 수 있습니다."
+    ],
+    [
+     "위치",
+     "하루역 2번 출구에서 도보 3분 거리입니다."
+    ]
+   ],
+   "greeting": "안녕하세요. 하루헤어입니다.",
+   "closing": "",
+   "voice": "F1",
+   "fingerprint": "99243cbad7aade1d045b056296f6a547381a39cea26d03b7b7625cdce38fdc62",
+   "materials": [],
+   "sources": [],
+   "inbox": [],
+   "history": [
+    {
+     "created": 1798022938,
+     "question": "펌 가격 알려 주세요.",
+     "answer": "펌은 90,000원부터이며 기장에 따라 추가될 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797976570,
+     "question": "반려견도 같이 가도 되나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "review": 1,
+     "done": 0
+    },
+    {
+     "created": 1797925505,
+     "question": "커트 얼마예요?",
+     "answer": "커트는 25,000원이며 샴푸가 포함됩니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797871489,
+     "question": "반려견도 같이 가도 되나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "review": 1,
+     "done": 0
+    },
+    {
+     "created": 1797826830,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797770767,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797719675,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797675870,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797618984,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797575106,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797519053,
+     "question": "반려견도 같이 가도 되나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "review": 1,
+     "done": 0
+    },
+    {
+     "created": 1797470678,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797421164,
+     "question": "두피 관리도 하나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "review": 1,
+     "done": 0
+    },
+    {
+     "created": 1797374921,
+     "question": "몇 시까지 하나요?",
+     "answer": "매일 오전 10시부터 오후 8시까지 영업합니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797319171,
+     "question": "반려견도 같이 가도 되나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "review": 1,
+     "done": 0
+    },
+    {
+     "created": 1797273478,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797223153,
+     "question": "위치가 어디예요?",
+     "answer": "하루역 2번 출구에서 도보 3분 거리입니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797167356,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797124432,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797068166,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1797017296,
+     "question": "두피 관리도 하나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "review": 1,
+     "done": 1
+    },
+    {
+     "created": 1796970376,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796921184,
+     "question": "커트 얼마예요?",
+     "answer": "커트는 25,000원이며 샴푸가 포함됩니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796871001,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796819036,
+     "question": "반려견도 같이 가도 되나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "review": 1,
+     "done": 1
+    },
+    {
+     "created": 1796767220,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796717731,
+     "question": "반려견도 같이 가도 되나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "review": 1,
+     "done": 1
+    },
+    {
+     "created": 1796671250,
+     "question": "몇 시까지 하나요?",
+     "answer": "매일 오전 10시부터 오후 8시까지 영업합니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796623484,
+     "question": "두피 관리도 하나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "review": 1,
+     "done": 1
+    },
+    {
+     "created": 1796572803,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796521210,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796471214,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796422134,
+     "question": "커트 얼마예요?",
+     "answer": "커트는 25,000원이며 샴푸가 포함됩니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796367085,
+     "question": "주차되나요?",
+     "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796321658,
+     "question": "두피 관리도 하나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "review": 1,
+     "done": 1
+    },
+    {
+     "created": 1796272965,
+     "question": "펌 가격 알려 주세요.",
+     "answer": "펌은 90,000원부터이며 기장에 따라 추가될 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796222803,
+     "question": "위치가 어디예요?",
+     "answer": "하루역 2번 출구에서 도보 3분 거리입니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796172491,
+     "question": "펌 가격 알려 주세요.",
+     "answer": "펌은 90,000원부터이며 기장에 따라 추가될 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796121363,
+     "question": "몇 시까지 하나요?",
+     "answer": "매일 오전 10시부터 오후 8시까지 영업합니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796066325,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1796019224,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1795966205,
+     "question": "위치가 어디예요?",
+     "answer": "하루역 2번 출구에서 도보 3분 거리입니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1795921535,
+     "question": "몇 시까지 하나요?",
+     "answer": "매일 오전 10시부터 오후 8시까지 영업합니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1795869314,
+     "question": "두피 관리도 하나요?",
+     "answer": "등록된 정보만으로는 확인하기 어렵습니다. 담당자 확인이 필요합니다.",
+     "review": 1,
+     "done": 1
+    },
+    {
+     "created": 1795821769,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1795771065,
+     "question": "쉬는 날이 언제예요?",
+     "answer": "매주 화요일은 쉽니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1795721704,
+     "question": "위치가 어디예요?",
+     "answer": "하루역 2번 출구에서 도보 3분 거리입니다.",
+     "review": 0,
+     "done": 0
+    },
+    {
+     "created": 1795669912,
+     "question": "예약 바꿀 수 있나요?",
+     "answer": "예약 전날까지 전화로 변경할 수 있습니다.",
+     "review": 0,
+     "done": 0
+    }
+   ],
+   "values": {}
+  },
+  "GET /policy-auth/status": {
+   "setup": false,
+   "user": {
+    "id": 1,
+    "login": "admin",
+    "name": "관리자",
+    "admin": 1
+   },
+   "recovery": []
+  },
+  "GET /policy-auth/accounts": [
+   {
+    "id": 1,
+    "login": "admin",
+    "name": "관리자",
+    "admin": 1,
+    "enabled": 1,
+    "joined": "2026-12-23 21:17:29",
+    "last_login": "2026-12-23 21:17:39",
+    "failures": 0,
+    "unlock": null,
+    "roles": null
+   }
+  ],
+  "GET /project-customer-options": []
+ },
+ "bookings": [
+  {
+   "id": 1,
+   "status": "confirmed",
+   "version": 2,
+   "mode": "owner",
+   "source": "owner",
+   "createdAt": 1798028248,
+   "updatedAt": 1798028248,
+   "startAt": 1798074000,
+   "endAt": 1798076700,
+   "busyUntil": 1798077600,
+   "staffId": "haneul",
+   "serviceId": "cut",
+   "snapshot": {
+    "id": "cut",
+    "name": "커트",
+    "price": 25000,
+    "durationMin": 45,
+    "cleanupMin": 15,
+    "staffName": "하늘 디자이너",
+    "partySize": null,
+    "option": "기본",
+    "extraMin": 0,
+    "template": "미용실"
+   },
+   "naverUrl": "",
+   "externalCheckedAt": null,
+   "externalCheckedBy": null,
+   "feedbackEnabled": false,
+   "feedbackConsented": false,
+   "needsReview": false,
+   "change": null,
+   "longWait": false,
+   "urgent": false,
+   "customerName": "김**",
+   "phone": "***-****-2001"
+  },
+  {
+   "id": 2,
+   "status": "confirmed",
+   "version": 2,
+   "mode": "owner",
+   "source": "owner",
+   "createdAt": 1798028248,
+   "updatedAt": 1798028249,
+   "startAt": 1798079400,
+   "endAt": 1798088400,
+   "busyUntil": 1798089300,
+   "staffId": "bom",
+   "serviceId": "perm",
+   "snapshot": {
+    "id": "perm",
+    "name": "펌",
+    "price": 90000,
+    "durationMin": 120,
+    "cleanupMin": 15,
+    "staffName": "봄 디자이너",
+    "partySize": null,
+    "option": "긴 머리",
+    "extraMin": 30,
+    "template": "미용실"
+   },
+   "naverUrl": "",
+   "externalCheckedAt": null,
+   "externalCheckedBy": null,
+   "feedbackEnabled": false,
+   "feedbackConsented": false,
+   "needsReview": false,
+   "change": null,
+   "longWait": false,
+   "urgent": false,
+   "customerName": "이**",
+   "phone": "***-****-2002"
+  },
+  {
+   "id": 3,
+   "status": "confirmed",
+   "version": 2,
+   "mode": "owner",
+   "source": "owner",
+   "createdAt": 1798028248,
+   "updatedAt": 1798028249,
+   "startAt": 1798088400,
+   "endAt": 1798093800,
+   "busyUntil": 1798094700,
+   "staffId": "haneul",
+   "serviceId": "color",
+   "snapshot": {
+    "id": "color",
+    "name": "염색",
+    "price": 80000,
+    "durationMin": 90,
+    "cleanupMin": 15,
+    "staffName": "하늘 디자이너",
+    "partySize": null,
+    "option": "기본",
+    "extraMin": 0,
+    "template": "미용실"
+   },
+   "naverUrl": "",
+   "externalCheckedAt": null,
+   "externalCheckedBy": null,
+   "feedbackEnabled": false,
+   "feedbackConsented": false,
+   "needsReview": false,
+   "change": null,
+   "longWait": false,
+   "urgent": false,
+   "customerName": "박**",
+   "phone": "***-****-2003"
+  },
+  {
+   "id": 4,
+   "status": "requested",
+   "version": 1,
+   "mode": "owner",
+   "source": "owner",
+   "createdAt": 1798028248,
+   "updatedAt": 1798028248,
+   "startAt": 1798095600,
+   "endAt": 1798098300,
+   "busyUntil": 1798099200,
+   "staffId": "bom",
+   "serviceId": "cut",
+   "snapshot": {
+    "id": "cut",
+    "name": "커트",
+    "price": 25000,
+    "durationMin": 45,
+    "cleanupMin": 15,
+    "staffName": "봄 디자이너",
+    "partySize": null,
+    "option": "기본",
+    "extraMin": 0,
+    "template": "미용실"
+   },
+   "naverUrl": "",
+   "externalCheckedAt": null,
+   "externalCheckedBy": null,
+   "feedbackEnabled": false,
+   "feedbackConsented": false,
+   "needsReview": false,
+   "change": null,
+   "longWait": false,
+   "urgent": false,
+   "customerName": "최**",
+   "phone": "***-****-2004"
+  },
+  {
+   "id": 5,
+   "status": "confirmed",
+   "version": 2,
+   "mode": "owner",
+   "source": "owner",
+   "createdAt": 1798028248,
+   "updatedAt": 1798028249,
+   "startAt": 1798162200,
+   "endAt": 1798164900,
+   "busyUntil": 1798165800,
+   "staffId": "haneul",
+   "serviceId": "cut",
+   "snapshot": {
+    "id": "cut",
+    "name": "커트",
+    "price": 25000,
+    "durationMin": 45,
+    "cleanupMin": 15,
+    "staffName": "하늘 디자이너",
+    "partySize": null,
+    "option": "기본",
+    "extraMin": 0,
+    "template": "미용실"
+   },
+   "naverUrl": "",
+   "externalCheckedAt": null,
+   "externalCheckedBy": null,
+   "feedbackEnabled": false,
+   "feedbackConsented": false,
+   "needsReview": false,
+   "change": null,
+   "longWait": false,
+   "urgent": false,
+   "customerName": "정**",
+   "phone": "***-****-2005"
+  },
+  {
+   "id": 6,
+   "status": "requested",
+   "version": 1,
+   "mode": "owner",
+   "source": "owner",
+   "createdAt": 1798028248,
+   "updatedAt": 1798028248,
+   "startAt": 1798171200,
+   "endAt": 1798178400,
+   "busyUntil": 1798179300,
+   "staffId": "haneul",
+   "serviceId": "perm",
+   "snapshot": {
+    "id": "perm",
+    "name": "펌",
+    "price": 90000,
+    "durationMin": 120,
+    "cleanupMin": 15,
+    "staffName": "하늘 디자이너",
+    "partySize": null,
+    "option": "기본",
+    "extraMin": 0,
+    "template": "미용실"
+   },
+   "naverUrl": "",
+   "externalCheckedAt": null,
+   "externalCheckedBy": null,
+   "feedbackEnabled": false,
+   "feedbackConsented": false,
+   "needsReview": false,
+   "change": null,
+   "longWait": false,
+   "urgent": false,
+   "customerName": "강**",
+   "phone": "***-****-2006"
+  },
+  {
+   "id": 7,
+   "status": "requested",
+   "version": 1,
+   "mode": "owner",
+   "source": "owner",
+   "createdAt": 1798028248,
+   "updatedAt": 1798028248,
+   "startAt": 1798264800,
+   "endAt": 1798272000,
+   "busyUntil": 1798272900,
+   "staffId": "bom",
+   "serviceId": "color",
+   "snapshot": {
+    "id": "color",
+    "name": "염색",
+    "price": 80000,
+    "durationMin": 90,
+    "cleanupMin": 15,
+    "staffName": "봄 디자이너",
+    "partySize": null,
+    "option": "긴 머리",
+    "extraMin": 30,
+    "template": "미용실"
+   },
+   "naverUrl": "",
+   "externalCheckedAt": null,
+   "externalCheckedBy": null,
+   "feedbackEnabled": false,
+   "feedbackConsented": false,
+   "needsReview": false,
+   "change": null,
+   "longWait": false,
+   "urgent": false,
+   "customerName": "윤**",
+   "phone": "***-****-2007"
+  }
+ ],
+ "samples": {
+  "가게 안내서": {
+   "filename": "콜하루 미용실 안내서.xlsx",
+   "content": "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"
+  },
+  "메뉴 및 가격표": {
+   "filename": "콜하루 서비스 및 가격.xlsx",
+   "content": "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"
+  },
+  "자주 묻는 질문": {
+   "filename": "콜하루 미용실 안내서.xlsx",
+   "content": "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"
+  },
+  "상담 시나리오": {
+   "filename": "콜하루 서비스 상담.xlsx",
+   "content": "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"
+  }
+ }
+}

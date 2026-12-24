@@ -1,65 +1,147 @@
+import {quickReplies} from './store_industry.js'
 const triggers=[['request','고객이 직원 연결 요청'],['unknown','답변 근거 부족'],['approval','승인·처리 권한 필요'],['complaint','불만·항의 접수']]
-const mark=x=>x?'checked':''
+// Industry wording for the launch steps. Conditions and hours are the same for every shop.
+const calls={
+ 미용실:['서비스 부작용이나 재작업 요청','지금은 상담 시간이 아닙니다. 원하시는 서비스와 날짜를 남겨 주시면 영업시간에 연락드리겠습니다.'],
+ 네일아트:['서비스 후 통증이나 보수 요청','지금은 상담 시간이 아닙니다. 원하시는 디자인과 날짜를 남겨 주시면 영업시간에 연락드리겠습니다.'],
+ 음식점:['단체 예약이나 음식 불편 접수','지금은 영업시간이 아닙니다. 방문 날짜와 인원을 남겨 주시면 영업시간에 연락드리겠습니다.'],
+ 병원:['증상 상담이나 검사 결과 문의','지금은 진료 시간이 아닙니다. 응급 상황이면 119에 연락하시거나 가까운 응급실을 이용해 주세요.'],
+ 학원:['환불이나 학생 안전 관련 문의','지금은 상담 시간이 아닙니다. 학생의 학년과 궁금하신 점을 남겨 주시면 연락드리겠습니다.'],
+ 여행사:['출발 임박 변경이나 현지 문제','지금은 상담 시간이 아닙니다. 여행 중이시면 출발 안내문에 적힌 현장 담당자에게 연락해 주세요.'],
+ 숙박업:['객실 고장이나 야간 소음 신고','지금은 상담 시간이 아닙니다. 투숙 중이시면 객실 안내문에 적힌 번호로 연락해 주세요.'],
+ 주차장:['차단기 고장이나 차량 사고','지금은 상담 시간이 아닙니다. 출차가 안 되면 정산기 옆 호출 버튼을 눌러 주세요.'],
+ 'CS 콜센터':['환불 지연이나 반복 민원','지금은 상담 시간이 아닙니다. 주문하신 상품과 문의 내용을 남겨 주시면 순서대로 연락드리겠습니다.']
+}
+const help={request:'“사람이랑 통화할게요”라고 할 때',unknown:'등록한 자료에 답이 없을 때',approval:'할인·환불처럼 사장님 결정이 필요할 때',complaint:'화가 났거나 불편을 말할 때'}
+const steps=[['상담 시간','AI가 전화를 받는 요일과 시간을 정합니다.'],['직원 연결','이런 전화는 AI가 답하지 않고 고객 요청으로 넘깁니다.'],
+ ['시간 외 안내','상담 시간이 아닐 때 손님이 듣는 말입니다.'],['시작하기','설정을 확인하고 상담을 시작합니다.']]
+const weekdays='월화수목금토일'
+async function launch(body,onStarted){
+ const sector=me.profile.sector,[risky,closed]=calls[sector]||calls['CS 콜센터']
+ let state=await api('service'),step=0,busy=false,dirty=false,c
+ if(!body.isConnected)return
+ const take=()=>{
+  c=structuredClone(state.config)
+  // Offer the industry's wording until the owner has saved their own.
+  if(!state.configured)c.message=closed
+  dirty=false
+ }
+ take()
+ step=state.configured?3:0
+ body.draftLabel='상담 시작'
+ body.dirty=()=>dirty
+ body.saving=()=>busy
+ body.innerHTML='<div id="phoneDesk"><div class="suGrid"><nav class="suRail" aria-label="상담 시작 단계"></nav><form class="suCard" novalidate></form></div></div>'
+ const nav=body.querySelector('nav'),form=body.querySelector('form')
+ const label=()=>!state.valid?'리허설 필요':state.running?(state.opened?'상담 중':'상담 시간 외'):state.access?'일시정지':'시작 전'
+ const hours=()=>(c.days.length===7?'매일':[...c.days].sort().map(d=>weekdays[d]).join('·'))+' '+(c.allDay?'24시간':c.start+'~'+c.end+(c.end<=c.start?' (다음 날)':''))
+ const pick=(on,attr,text,small='')=>`<button type="button" ${attr} aria-pressed="${on}">${text}${small?'<small>'+esc(small)+'</small>':''}</button>`
+ const views=[
+  ()=>`<div class="suField"><span class="suLabel">요일</span><div class="suChips suDays">${[...weekdays].map((t,i)=>pick(c.days.includes(i),`data-day="${i}"`,t)).join('')}</div></div>
+   <div class="suField"><span class="suLabel">시간</span><div class="suChips">${pick(!c.allDay,'data-all="0"','시간 정하기')}${pick(c.allDay,'data-all="1"','24시간')}</div>
+   ${c.allDay?'':`<div class="suPair"><label>시작<select name="start" required>${timeOptions(c.start)}</select></label><label>종료<select name="end" required>${timeOptions(c.end)}</select></label></div><small>종료가 시작보다 이르면 다음 날까지 받습니다.</small>`}</div>`,
+  ()=>`<div class="phPicks">${triggers.map(([v,t])=>pick(c.triggers.includes(v),`data-trigger="${v}"`,`<b>${t}</b>`,help[v]+(v==='complaint'?' · 예) '+risky:''))).join('')}</div>`,
+  ()=>`<div class="suField"><span class="suLabel">상담 시간이 아닐 때 전화가 오면</span><div class="phPicks two">${pick(c.away==='message','data-away="message"','<b>안내만 하기</b>','문의를 받지 않습니다')}${pick(c.away==='queue','data-away="queue"','<b>안내하고 문의 받기</b>','고객 요청에 쌓입니다')}</div></div>
+   <label class="suLabel">안내 문구<textarea name="message" rows="3" maxlength="160" required>${esc(c.message)}</textarea><small>${c.message===closed?esc(sector)+' 추천 문구입니다. 가게에 맞게 고쳐 주세요.':''}</small></label>
+   ${c.message===closed?'':'<div class="suChips"><button type="button" data-suggest>추천 문구 넣기</button></div>'}`,
+  ()=>`<div class="phStatus ${state.running?'on':''}"><b>${label()}</b><span>${!state.valid?'준비 점검의 리허설을 통과해야 시작할 수 있습니다.':state.running?'웹 상담 주소로 손님의 질문을 받고 있습니다.':'리허설을 통과했습니다. 시작을 누르면 상담을 받습니다.'}</span></div>
+   <dl class="phSummary"><dt>상담 시간</dt><dd>${esc(hours())}</dd><dt>직원 연결</dt><dd>${esc(triggers.filter(([v])=>c.triggers.includes(v)).map(([,t])=>t).join(' · ')||'연결하지 않음')}</dd><dt>시간 외</dt><dd>${c.away==='queue'?'안내하고 문의 받기':'안내만 하기'}<br>“${esc(c.message)}”</dd></dl>
+   ${state.access?`<a class="btn" href="/app#call/${state.access}" target="_blank" rel="noopener">손님이 보는 상담 화면 열기 ↗</a>`:''}
+   <p class="phNote">지금은 웹 상담에만 적용됩니다. 매장 전화번호 연결은 포함되지 않습니다.</p>
+   <div class="suLinks"><span>직원 답변을 기다리는 요청 ${state.pending.length}건</span><button type="button" data-view="고객 문의함">고객 요청 보기</button></div>`
+ ]
+ const main=()=>step<3?'다음':!state.valid?'준비 점검으로 이동':dirty||!state.configured?(state.running?'변경 내용 저장':'저장하고 상담 시작'):state.running?'일시정지':state.access?'다시 시작':'상담 시작'
+ function render(focus){
+  nav.innerHTML=steps.map(([name],i)=>`<button type="button" data-step="${i}" class="${i<step||state.configured?'done':''}" ${i===step?'aria-current="step"':''}><b>${i<step||state.configured?'✓':''}</b>${name}</button>`).join('')
+  form.innerHTML=`<div class="suTitle"><h2 tabindex="-1">${steps[step][0]}</h2><p>${steps[step][1]}</p></div><div class="suBody">${views[step]()}</div>
+   <div class="suFoot">${step?'<button type="button" data-prev>이전</button>':''}<button class="primary">${main()}</button></div>`
+  if(focus)form.querySelector('h2').focus({preventScroll:true})
+ }
+ function valid(){
+  if(!c.days.length){step=0;render();toast('상담할 요일을 하나 이상 선택해 주세요.');return false}
+  if(!c.allDay&&(!c.start||!c.end)){step=0;render();toast('시작과 종료 시간을 입력해 주세요.');return false}
+  if(!c.allDay&&c.start===c.end){step=0;render();toast('시작과 종료 시간을 다르게 정해 주세요.');return false}
+  if(!c.message.trim()){step=2;render();toast('시간 외 안내 문구를 입력해 주세요.');return false}
+  return true
+ }
+ async function change(){
+  if(!valid())return
+  busy=true;form.inert=true
+  try{
+   const wasRunning=state.running
+   const save=dirty||!state.configured
+   if(save){
+    state=await api('service',{action:'save',revision:state.revision,days:c.days,start:c.start,end:c.end,allDay:c.allDay,triggers:c.triggers,away:c.away,message:c.message.trim()})
+    take()
+   }
+   if(!save||!wasRunning)state=await api('service',{action:wasRunning?'pause':'start',revision:state.revision})
+   if(!body.isConnected)return
+   busy=false
+   onStarted?.(state)
+   toast(!wasRunning&&state.running?'AI 상담을 시작했습니다.':state.running?'저장했습니다.':'상담을 일시정지했습니다.')
+   render()
+  }catch(e){toast(e.message)}
+  finally{busy=false;form.inert=false}
+ }
+ nav.onclick=e=>{const b=e.target.closest('[data-step]');if(b&&!busy){step=+b.dataset.step;render(true)}}
+ form.oninput=e=>{if(e.target.name){c[e.target.name]=e.target.value;dirty=true}}
+ form.onclick=e=>{
+  const b=e.target.closest('button'),d=b?.dataset
+  if(!d||busy)return
+  if('prev' in d){step--;return render(true)}
+  const flip=(list,v)=>list.includes(v)?list.filter(x=>x!==v):[...list,v]
+  if(d.day)c.days=flip(c.days,+d.day).sort()
+  else if(d.all)c.allDay=d.all==='1'
+  else if(d.trigger)c.triggers=flip(c.triggers,d.trigger)
+  else if(d.away)c.away=d.away
+  else if('suggest' in d)c.message=closed
+  else return
+  const at=[...form.querySelectorAll('button')].indexOf(b)
+  dirty=true;render();form.querySelectorAll('button')[at]?.focus()
+ }
+ form.onsubmit=e=>{
+  e.preventDefault()
+  if(busy)return
+  if(step<3){step++;return render(true)}
+  if(!state.valid)return business('개통 전 리허설')
+  change()
+ }
+ render()
+}
 export async function manage(body,inboxFirst=false,onStarted){
+ if(!inboxFirst)return launch(body,onStarted)
  const section=document.createElement('section')
  section.className='sv stack'
  body.replaceChildren(section)
  let state=await api('service')
  if(!section.isConnected)return
  function render(){
-  const d=state,c=d.config
+  const d=state
   const label=!d.valid?'리허설 필요':d.running?(d.opened?'상담 중':'운영시간 외'):d.access?'일시정지':'시작 전'
-  section.innerHTML=`<div class="card svTop"><div><h2>AI 상담 서비스 <span class="tag">${label}</span></h2>
-   <small>${d.valid?'음성 검증 통과 · '+stamp(d.checked):'현재 정책과 목소리로 음성 리허설을 통과하면 시작할 수 있습니다.'}</small></div>
-   <div class="svButtons">${d.access?`<a class="btn" href="/app#call/${d.access}" target="_blank" rel="noopener">고객 상담 열기 ↗</a>`:''}
-   ${!d.valid?'<button data-view="개통 전 리허설">리허설로 이동</button>':`<button class="primary" id="toggleService" ${d.configured?'':'disabled'}>${d.running?'일시정지':d.access?'서비스 재개':'서비스 시작'}</button>`}</div></div>
-   <form id="serviceForm" class="card stack"><fieldset ${d.valid?'':'disabled'}>
-   <div class="svGrid"><div class="stack tight"><div class="between"><h3>상담 운영시간</h3><small>한국 시간</small></div>
-   <div class="svDays">${Array.from('월화수목금토일',(t,i)=>`<label><input type="checkbox" name="days" value="${i}" ${mark(c.days.includes(i))}><span>${t}</span></label>`).join('')}</div>
-   <div class="svHours"><div class="svRange"><input aria-label="시작 시간" name="start" type="time" required value="${c.start}">–<input aria-label="종료 시간" name="end" type="time" required value="${c.end}"></div><label><input type="checkbox" name="allDay" ${mark(c.allDay)}>24시간</label></div>
-   <small class="svTimeInfo"></small>
-   <h3>담당자 연결 조건</h3><div class="svTriggers">${triggers.map(([v,t])=>`<label><input type="checkbox" name="triggers" value="${v}" ${mark(c.triggers.includes(v))}>${t}</label>`).join('')}</div></div>
-   <div class="stack tight"><h3>운영시간 외 대응</h3>
-   <select name="away" aria-label="부재중 대응"><option value="message">안내만 제공</option><option value="queue" ${c.away==='queue'?'selected':''}>안내 후 담당자에게 접수</option></select>
-   <label>부재중 안내 문구<textarea rows="3" maxlength="160" name="message" required>${esc(c.message)}</textarea></label>
-   <small>고객용 웹 상담에 적용됩니다. 담당자 요청은 아래 목록에서 답변하세요. 전화 착신은 연결되지 않습니다.</small>
-   <small>정책이나 목소리를 바꾸면 다시 검증해야 합니다. 일시정지 중에는 부재중 접수도 멈춥니다.</small></div></div>
-   <div class="between svFoot"><small role="status">${d.configured?'저장 시 운영 설정에 바로 반영됩니다.':'운영 설정을 저장한 뒤 시작하세요.'}</small><button class="primary">설정 저장</button></div></fieldset></form>
-   <section class="card" id="svInbox"><div class="between"><h3>담당자 요청 · ${d.pending.length}건</h3><button id="serviceReload">새로고침</button></div>
-   <small>최근 30일 미답변 요청 중 오래된 순으로 최대 50건을 표시합니다.</small>
-   ${d.pending.map(r=>`<details><summary>${esc(r.reason)} · ${stamp(r.created)}</summary><p>${esc(r.question)}</p><form class="svReply" data-id="${r.id}"><input aria-label="담당자 답변" required maxlength="300" placeholder="이 고객에게 보낼 답변"><button>답변 보내기</button></form></details>`).join('')||'<p>대기 중인 요청이 없습니다.</p>'}</section>`
-  if(inboxFirst)section.prepend($('svInbox'))
-  const f=$('serviceForm'),toggle=$('toggleService')
-  const times=()=>{
-   const full=f.elements.allDay.checked
-   f.querySelector('.svRange').hidden=full
-   f.querySelector('.svTimeInfo').textContent=full?'선택한 요일에 하루 종일 운영합니다.':'종료가 시작보다 이르면 다음 날까지 운영합니다.'
-   for(const k of ['start','end'])f.elements[k].disabled=full
-  }
-  times()
-  f.oninput=()=>{f.querySelector('[role=status]').dataset.dirty='yes';times();if(toggle&&!d.running)toggle.disabled=true;f.querySelector('[role=status]').textContent='변경사항을 저장하세요.'}
+  section.innerHTML=`<section class="card" id="svInbox"><div class="between"><h3>답변할 요청 ${d.pending.length}건</h3><button id="serviceReload">새로고침</button></div>
+   <small>AI가 답하지 못했거나 고객이 직원을 찾은 문의입니다. 최근 30일, 오래된 순으로 50건까지 보입니다.</small>
+   <div class="svQueue">${d.pending.map(r=>`<article><div class="between"><span class="tag">${esc(r.reason)}</span><small>${stamp(r.created)}</small></div>
+    <h4>${esc(r.question)}</h4><form class="svReply" data-id="${r.id}"><div class="bk-chips">${quickReplies(me.profile.sector).map(t=>`<button type="button" data-fill>${esc(t)}</button>`).join('')}</div>
+    <div class="svSend"><input aria-label="담당자 답변" required maxlength="300" placeholder="이 고객에게 보낼 답변"><button class="primary">답변 보내기</button></div></form></article>`).join('')||'<p class="bk-clear">답변을 기다리는 고객이 없습니다.</p>'}</div></section>`
+  section.classList.add('svDesk')
+  section.insertAdjacentHTML('beforeend',`<div class="card between"><div><b>상담 서비스 · ${label}</b><br><small>상담 시간과 직원 연결 조건은 전화 메뉴에서 바꿉니다.</small></div><button data-view="개통 관리">상담 시작 설정</button></div>`)
   async function change(action,button,extra={}){
-   if(action!=='save'&&action!=='pause'&&f.querySelector('[role=status]').dataset.dirty&&!confirm('저장하지 않은 운영 설정을 버리고 계속할까요?'))return
    button.disabled=true
    try{
     state=action==='refresh'?await api('service'):await api('service',{action,revision:d.revision,...extra})
     if(!section.isConnected)return
-    if(action==='start'&&state.running&&onStarted){onStarted(state);return}
     render();$('trialSteps')?.dispatchEvent(new Event('update'))
-    if(action==='save')section.querySelector('[role=status]').textContent='운영 설정을 저장했습니다.'
    }catch(e){toast(e.message)}finally{button.disabled=false}
   }
-  f.onsubmit=e=>{
-   e.preventDefault()
-   const data=new FormData(f)
-   change('save',f.querySelector('button'),{days:data.getAll('days').map(Number),start:f.elements.start.value,end:f.elements.end.value,
-    allDay:data.has('allDay'),triggers:data.getAll('triggers'),away:data.get('away'),message:data.get('message')})
-  }
-  if(toggle)toggle.onclick=()=>change(d.running?'pause':'start',toggle)
   $('serviceReload').onclick=e=>change('refresh',e.currentTarget)
+  for(const b of section.querySelectorAll('[data-fill]'))b.onclick=()=>{
+   const field=b.closest('form').querySelector('input')
+   field.value=b.textContent
+   field.focus()
+  }
   section.querySelectorAll('.svReply').forEach(form=>form.onsubmit=e=>{
    e.preventDefault()
-   change('reply',form.querySelector('button'),{id:Number(form.dataset.id),reply:form.querySelector('input').value})
+   change('reply',form.querySelector('.primary'),{id:Number(form.dataset.id),reply:form.querySelector('input').value})
   })
  }
  render()
@@ -69,10 +151,9 @@ export async function manage(body,inboxFirst=false,onStarted){
    const old=state
    const latest=await api('service')
    if(!section.isConnected||old!==state)return setTimeout(updateInbox,15000)
-   const editing=section.querySelector('details[open]')||section.querySelector('#serviceForm:focus-within')
+   const editing=[...section.querySelectorAll('.svReply input')].some(i=>i.value||i===document.activeElement)
    const pendingChanged=JSON.stringify(state.pending)!==JSON.stringify(latest.pending)
-   const dirty=section.querySelector('[role=status]').dataset.dirty
-   if(!dirty&&!editing&&(pendingChanged||state.revision!==latest.revision||state.opened!==latest.opened||state.valid!==latest.valid)){
+   if(!editing&&(pendingChanged||state.revision!==latest.revision||state.opened!==latest.opened||state.valid!==latest.valid)){
     state=latest
     render()
    }else if(pendingChanged)section.querySelector('#serviceReload').textContent='새 요청 확인'

@@ -18,7 +18,7 @@ async function demoBooking(){
  config=await api('options')
  sectors=Object.keys(config.examples)
  const info=await api('demo-state')
- document.title='상담 예약 체험 · Answerly'
+ document.title='상담 예약 체험 · 콜하루'
  $('actions').innerHTML=calLink
  root.innerHTML=`<section class="demoPage intro"><small>로컬 체험 · 가상 신청</small>
  <h1>상담 예약 체험</h1>
@@ -191,7 +191,7 @@ function editBooking(s,id,owner,day){
  loadSlots(day||r.follow)
 }
 async function dashboard(){
- document.title='체험 관리자 캘린더 · Answerly'
+ document.title='체험 관리자 캘린더 · 콜하루'
  $('actions').innerHTML='<a class="btn" href="/" target="_blank" rel="noopener">신청자 화면 ↗</a>'
  root.innerHTML=`<section class="demoPage board">
  <div class="between"><h1>상담 캘린더</h1><span id="live" role="status">연결 중</span></div>

@@ -1,3 +1,4 @@
+import {causeBars,bars,issue} from './performance.js'
 const format=x=>x.toLocaleString('ko-KR')
 const channels={email:'이메일',kakao:'카카오톡'}
 const rate=x=>x==null?'—':x+'%'
@@ -11,30 +12,28 @@ export async function mount(page,period=location.hash.match(/^#monthly\/(\d{4}-\
  const status=Object.keys(channels).filter(k=>s[k]).map(k=>channels[k]).join(' · ')||'수신 꺼짐'
  const metric=(title,value,sub)=>`<div><small>${title}</small><strong>${value}</strong><small>${sub}</small></div>`
  page.innerHTML=`<section class="mr">
-  <div class="between"><h2>월간 경영 리포트</h2><div class="mrTools"><select id="mrPeriod" aria-label="리포트 월">${months.map((v,i)=>'<option '+(v===d.period?'selected':'')+' value="'+v+'">'+v+(i?'':' · 진행 중')+'</option>').join('')}</select><button id="mrSend">수신 설정</button><button data-view="성과 분석">추이 보기</button></div></div>
-  <small>매월 1일 오전 9시 · 한국 시간 · ${status} ${d.offline?' · 로컬 전용 환경에서는 발송 중지':''} ${partial?' · 이번 달 누적과 지난달 전체 비교':''}</small>
+  <header class="rpHero"><div><h2>${+d.period.slice(5)}월 ${m.total?`상담 ${format(m.total)}건 중 <em>${format(m.solved)}건</em>을 AI가 해결했습니다`:'에는 들어온 상담이 없습니다'}</h2><small>${partial?'이번 달은 오늘까지 집계했습니다':'한 달 전체 집계'}</small></div><div class="mrTools"><select id="mrPeriod" aria-label="리포트 월">${months.map((v,i)=>'<option '+(v===d.period?'selected':'')+' value="'+v+'">'+v+(i?'':' · 진행 중')+'</option>').join('')}</select><button id="mrSend">받아보기 설정</button><button data-view="성과 분석">← 상담 성과</button></div></header>
   <div class="mrMetrics">
    ${metric('상담 건수',format(m.total)+'건','전월 '+format(b.total)+'건')}
-   ${metric('AI 자체 해결률',rate(m.rate),change==null?'전월 비교 자료 부족':'전월 '+rate(b.rate)+' · '+(change>0?'+':'')+change+'%p')}
+   ${metric('AI 해결률',rate(m.rate),change==null?'전월 비교 자료 부족':'전월 '+rate(b.rate)+' · '+(change>0?'+':'')+change+'%p')}
    ${metric('불만 접수',m.complaints+'회','전월 '+b.complaints+'회')}
-   ${d.profit?metric(d.profit.actual?'인건비 절감 · 직접 입력':'예상 인건비 절감',won(d.profit.labor),d.priorProfit&&d.priorProfit.actual===d.profit.actual?'전월 '+won(d.priorProfit.labor):'아래 수익성 분석 기준'):metric('예상 인건비 절감',format(m.saved)+'원','전월 '+format(b.saved)+'원')}
+   ${d.profit?metric(d.profit.actual?'아낀 인건비 · 직접 입력':'아낀 인건비 · 추정',won(d.profit.labor),d.priorProfit&&d.priorProfit.actual===d.profit.actual?'전월 '+won(d.priorProfit.labor):'아래 비용과 수익 계산 기준'):metric('아낀 인건비',format(m.saved)+'원','전월 '+format(b.saved)+'원')}
   </div>
-  ${profitability(d)}
-  <div class="pfPair"><div class="card"><h3>불만 접수 주제</h3>
-   ${d.complaints.map(x=>`<div class="pfFaq"><div>${esc(x.topic)}</div><b>${x.count}회</b></div>`).join('')||'<p>기록된 불만 접수가 없습니다.</p>'}</div>
-   <div class="card"><h3>담당자 확인이 필요했던 이유</h3>${d.causes.map(([name,count])=>`<div class="pfFaq"><div>${esc(name)}</div><b>${count}회</b></div>`).join('')||'<p>보류·이관 내역이 없습니다.</p>'}</div></div>
-  ${coach(d.coach)}
-  <div class="card"><h3>보완할 정책과 운영 설정</h3>
-   ${d.actions.map((a,i)=>`<div class="pfAction"><div><b>${esc(a.topic)}</b> <small>${esc(a.cause)} · ${a.count}회</small><p>${esc(a.advice)}</p></div>
-    ${a.tab==='상담 규정'&&a.topic!=='기타'?'<button class="primary" data-draft="'+i+'">효과 시뮬레이션</button>':'<button data-view="'+a.tab+'">'+a.tab+' →</button>'}</div>`).join('')||'<p>보완 항목이 없습니다. 진행 중인 달도 선택할 수 있습니다.</p>'}</div>
-  <small>상담 품질은 고객이 해결을 확인한 ${m.solved}건을 전체 상담으로 나눈 비율입니다. 불만은 불만 접수로 분류된 질문만 셉니다. ${d.profit?'':'절감액은 현재 시급 '+format(m.wage)+'원과 건당 '+m.minutes+'분을 적용한 추정치입니다.'}</small>
-  <details><summary>월간 발송 이력</summary>${d.runs.map(r=>`<p>${esc(r.period)} · ${channels[r.kind.slice(6)]} · ${esc(r.state)} · ${esc(r.detail)}</p>`).join('')||'<p>아직 발송 이력이 없습니다.</p>'}</details></section>`
- ownerTitle('월간 경영 리포트 · '+d.period)
+  <div class="rpPair"><section class="rpCard"><h3>${esc(me.profile.sector)} 손님이 많이 물어본 내용</h3>${bars(d.faq.map(f=>({name:f.question,count:f.count})),'아직 모인 질문이 없습니다.')}</section>
+   <section class="rpCard"><h3>AI가 해결하지 못한 이유</h3>${causeBars(d.causes)}${d.complaints.length?`<p>불만이 나온 주제 · ${d.complaints.map(x=>esc(x.topic)+' '+x.count+'회').join(', ')}</p>`:''}</section></div>
+  ${d.coach.length?coach(d.coach):''}
+  <section class="rpCard"><h3>이렇게 고치면 좋아집니다</h3>
+   ${d.actions.map((a,i)=>`<div class="rpRow"><div>${issue(a)}<p>${esc(a.advice)}</p></div>
+    ${a.tab==='상담 규정'&&a.topic!=='기타'?'<button class="primary" data-draft="'+i+'">효과 보고 고치기</button>':'<button data-view="'+a.tab+'">'+(a.tab==='개통 관리'?'상담 설정 보기':'규정 보기')+'</button>'}</div>`).join('')||'<p class="rpEmpty">고칠 내용이 없습니다.</p>'}</section>
+  <details class="rpMore" ${d.profit?'open':''}><summary>비용과 수익 계산</summary>${profitability(d)}</details>
+  <small>AI 해결률은 손님이 해결됐다고 답한 상담의 비율입니다. ${d.profit?'':'아낀 인건비는 시급 '+format(m.wage)+'원, 한 건에 '+m.minutes+'분으로 계산한 추정치입니다.'}</small>
+  <details class="rpNote"><summary>받아보기 · ${status}</summary><p>매월 1일 오전 9시에 지난달 리포트를 보냅니다.${d.offline?' 지금은 연습 환경이라 보내지 않습니다.':''}</p>${d.runs.map(r=>`<p>${esc(r.period)} · ${channels[r.kind.slice(6)]} · ${esc(r.state)} · ${esc(r.detail)}</p>`).join('')||'<p>아직 발송 이력이 없습니다.</p>'}</details></section>`
+ ownerTitle('월간 리포트 · '+d.period)
  const address='/app#monthly/'+d.period
  if(location.hash.startsWith('#monthly'))history.replaceState(null,'',address)
  else history.pushState(null,'',address)
  $('costEdit').onclick=()=>editCosts(d,()=>mount(page,d.period))
- $('ccReload').onclick=()=>mount(page,d.period)
+ if($('ccReload'))$('ccReload').onclick=()=>mount(page,d.period)
  $('mrPeriod').onchange=e=>mount(page,e.target.value)
  $('mrSend').onclick=()=>configure(s,()=>mount(page,d.period),d.offline)
  page.querySelectorAll('[data-draft]').forEach(btn=>btn.onclick=async()=>{
@@ -44,7 +43,7 @@ export async function mount(page,period=location.hash.match(/^#monthly\/(\d{4}-\
   try{
    const r=await api('monthly/policy',{...payload,action:'draft'})
    if(!btn.isConnected)return
-   show(esc(topic)+' · 개선 문구 검토',`<form id="mrEdit" class="stack tight">
+   show(esc(topic)+' · 답변 고치기',`<form id="mrEdit" class="stack tight">
     <small>기존 상담 규정</small><p>${esc(d.rules[topic]||'새 규정으로 추가됩니다.')}</p>
     <label>${r.ai?'AI 추천':'기본 제안'} · 직접 수정 가능<textarea name="text" required maxlength="160" rows="3">${esc(r.text)}</textarea></label>
     ${r.text===d.rules[topic]?'<small>160자 이내로 줄여 반영하세요. '+esc(r.extra)+'</small>':''}
@@ -56,11 +55,11 @@ export async function mount(page,period=location.hash.match(/^#monthly\/(\d{4}-\
    form('mrEdit',async data=>{
     await api('monthly/policy',{...payload,action:'apply',share:+data.share,approved:!!data.approved,text:data.text})
     await refreshMe()
-    show('상담 규정 적용 완료','<p>홈에서 변경된 답변을 테스트하고 최종 리허설을 진행하세요.</p><button id="mrHome" class="primary">홈에서 재검증 →</button>')
-    $('mrHome').onclick=()=>{modal.close();business('홈')}
+    show('답변을 바꿨습니다','<p>바뀐 답변을 전화 테스트로 확인하고 준비 점검의 리허설을 다시 통과해 주세요.</p><button id="mrHome" class="primary">전화 테스트 →</button>')
+    $('mrHome').onclick=()=>{modal.close();business('상담 테스트')}
     if(page.isConnected)mount(page,d.period)
    })
-  }catch(e){toast(e.message)}finally{btn.disabled=false;btn.textContent='효과 시뮬레이션'}
+  }catch(e){toast(e.message)}finally{btn.disabled=false;btn.textContent='효과 보고 고치기'}
  })
 }
 export function configure(s,reload,offline){
@@ -96,7 +95,7 @@ function comparison(x){
  <small>근거 부족 ${f.eligible}건 · 해결 가정 ${f.share}% · 건당 ${f.minutes}분 · 시급 ${format(f.wage)}원</small></div>`
 }
 function coach(rows){
- return `<section class="card ccPanel"><div class="between"><h3>AI 상담 경영 코치</h3><button id="ccReload">새로고침</button></div>
+ return `<section class="card ccPanel"><div class="between"><h3>고친 뒤 달라진 점</h3><button id="ccReload">새로고침</button></div>
  ${rows.length?comparison(rows[0])+(rows.length>1?'<details><summary>이전 적용 결과</summary>'+rows.slice(1).map(comparison).join('')+'</details>':'')+
  '<small>모든 월의 최근 적용순입니다. 재개 후 해당 버전의 첫 상담부터 최대 30일간 전체 고객 상담을 비교합니다. 표본 수와 문의 구성이 달라질 수 있어 정책만의 효과로 단정할 수 없습니다.</small>':
  '<p>아래 보완 항목에서 <b>효과 시뮬레이션</b>을 선택하세요. 적용 후 이곳에서 예상치와 고객이 확인한 실적을 비교할 수 있습니다.</p>'}</section>`
@@ -131,14 +130,14 @@ const won=v=>format(v)+'원'
 const roiLabel=v=>v==null?'산출 불가':format(v)+'%'
 function profitability(d){
  const x=d.profit,prev=d.priorProfit
- const head=`<div class="between"><h3>AI 상담 수익성 분석</h3><button id="costEdit" class="${x?'':'primary'}">${x?'비용 수정':'월 비용 입력'}</button></div>`
+ const head=`<div class="between"><h3>${d.period} 수익 계산</h3><button id="costEdit" class="${x?'':'primary'}">${x?'비용 수정':'월 비용 입력'}</button></div>`
  if(!x)return `<section class="card pnl">${head}<p>${d.period} 청구액을 입력하면 순절감액과 투자수익률을 계산합니다.</p></section>`
  const label=x.actual?'직접 입력':'상담 기준 추정'
  const diff=prev&&prev.actual===x.actual?'전월 대비 '+money(x.net-prev.net):'인건비 절감 − 총비용'
  const item=(title,value,sub,style='')=>`<div class="${style}"><small>${title}</small><strong>${value}</strong><small>${sub}</small></div>`
  return `<section class="card pnl">${head}
  <div class="pnlNumbers">
- ${item('인건비 절감액',won(x.labor),label)}
+ ${item('아낀 인건비',won(x.labor),label)}
  ${item('월 총비용',won(x.total),'청구액 직접 입력')}
  ${item(x.actual?'순절감액':'예상 순절감액',won(x.net),diff,x.net<0?'loss':'gain')}
  ${item('투자수익률 · ROI',roiLabel(x.roi),x.total?'순절감 ÷ 총비용 × 100':'총비용 0원',x.net<0?'loss':'')}

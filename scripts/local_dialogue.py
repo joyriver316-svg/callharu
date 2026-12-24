@@ -277,7 +277,7 @@ def ask(shop, question, scope, token='', *, router=None, wait=None, linked_reply
             history.clear()
         if topic not in _HOURS and intent not in _HOURS|{'일정'}:
             slots.pop('시각',None)
-        if topic not in ('단체 예약','예약 방법','주차','가격','대표 메뉴','시술 가격','수강료','포장','포장 비용','요금'):
+        if topic not in ('단체 예약','예약 방법','주차','가격','대표 메뉴','서비스 가격','시술 가격','수강료','포장','포장 비용','요금'):
             slots.pop('금액',None)
             slots.pop('인원',None)
         results.append(result)

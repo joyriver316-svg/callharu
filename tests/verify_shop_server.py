@@ -113,7 +113,7 @@ def browser_check(client):
         page.on('pageerror',lambda error: errors.append(str(error)))
         page.route('**/*',handle)
         for route, selector in [('', '#lsForm'), ('materials','#lmRows'), ('prices','#lmRows'),
-                                ('scenarios','#lmRows'), ('review','.lrIntro'), ('tasks','#ddTask'),
+                                ('scenarios','#lmRows'), ('review','.lrBar'), ('tasks','#ddTask'),
                                 ('outbound','#obStart'), ('models','.ob'), ('style','#ddStyle'),
                                 ('test','#output'), ('bookings','.sb-sections')]:
             page.goto('https://testserver/app#'+route)

@@ -1,4 +1,4 @@
-import {types,kind,inputs,selection,info as industryInfo} from './store_industry.js'
+import {kind,inputs,wording,selection,info as industryInfo} from './store_industry.js'
 // Store wall times always refer to Seoul, including on devices in another time zone.
 const epoch = (date, time) => Date.parse(`${date}T${time}+09:00`) / 1000;
 const dateOf = seconds => new Date((seconds + 9 * 3600) * 1000).toISOString().slice(0, 10);
@@ -13,7 +13,7 @@ const options = (ctx, list = [], selected) => list.map(s =>
 function staffField(ctx, selected, empty = '미지정', serviceId) {
   const staff = (ctx.config.policy.staff || []).filter(s =>
     !serviceId || ctx.config.mode === 'naver_manual' || s.serviceIds.includes(serviceId));
-  return field(types[kind(ctx.config)][1], `<select name="staffId"><option value="">${empty}</option>${options(ctx, staff, selected)}</select>`);
+  return field(wording(ctx.config).staff, `<select name="staffId"><option value="">${empty}</option>${options(ctx, staff, selected)}</select>`);
 }
 
 function manualNotice(ctx, url, check = false) {
@@ -37,10 +37,10 @@ function showForm(ctx, title, content, submit, handle, action = '') {
 
 export function openNew(ctx) {
   const { config } = ctx;
-  const [serviceTitle,resource]=types[kind(config)];
+  const {service:serviceTitle,staff:resource,book}=wording(config);
   const dining=kind(config)==='음식점';
   const manual = config.mode === 'naver_manual';
-  const form = showForm(ctx, '새 예약', `
+  const form = showForm(ctx, book+' 등록', `
     ${manual ? manualNotice(ctx, config.naverUrl) : ''}
     ${dateField(ctx.date)}
     ${inputs(config.policy)}
@@ -155,7 +155,7 @@ export function openDetail(ctx, item) {
       ${actionButton('reject_change', '요청 거절', 'sb-danger')}`;
   } else if (active) {
     if (requested && !started) {
-      controls = staffField(ctx, item.staffId, types[kind(ctx.config)][1]+' 선택', item.serviceId) +
+      controls = staffField(ctx, item.staffId, wording(ctx.config).staff+' 선택', item.serviceId) +
         (manual ? actionButton('confirm_external', '네이버 등록 완료', 'sb-primary') :
           actionButton('confirm', '예약 확정', 'sb-primary'));
     } else if (requested) {
@@ -164,7 +164,7 @@ export function openDetail(ctx, item) {
       const consent = item.feedbackEnabled && item.phone ?
         `<label><input type="checkbox" name="feedbackConsent">고객에게 직접 받은 번호로 만족도 설문 문자 1회 발송에 별도 동의를 받았습니다.</label>
         <small class="sb-muted">선택 사항 · 방문 완료 2시간 후 발송 · 마케팅에 사용하지 않습니다.</small>` : '';
-      controls = consent + actionButton('complete', '방문 완료', 'sb-primary') + actionButton('no_show', '노쇼 처리', 'sb-danger');
+      controls = consent + actionButton('complete', wording(ctx.config).done, 'sb-primary') + actionButton('no_show', '노쇼 처리', 'sb-danger');
     } else {
       controls = '<div class="sb-muted">예약 시작 시간부터 방문 결과를 기록할 수 있습니다.</div>';
     }
@@ -172,7 +172,7 @@ export function openDetail(ctx, item) {
       ${requested ? actionButton('decline', '예약 거절', 'sb-danger') : ''}
       ${actionButton('cancel', '예약 취소', 'sb-danger')}</div>`;
   }
-  const panel = ctx.open('예약 상세 · ' + states[status], `<div class="sb-form">
+  const panel = ctx.open(wording(ctx.config).book+' · ' + (status==='completed'?wording(ctx.config).done:states[status]), `<div class="sb-form">
     <strong>${ctx.stamp(startAt)}${item.endAt > startAt ? ' ~ ' + ctx.clock(item.endAt) : ''}</strong>
     <div>${info}</div>
     <div>${item.customerName ? ctx.esc(item.customerName + ' · ' + item.phone) : '표시할 고객 정보 없음'}</div>
@@ -196,7 +196,7 @@ export function openDetail(ctx, item) {
       data.feedbackConsent = true;
     if (change) data.changeId = change.id;
     if (action === 'confirm' || action === 'confirm_external') {
-      if (!staff.value) return alert(types[kind(ctx.config)][1]+' 항목을 선택해 주세요.');
+      if (!staff.value) return alert(wording(ctx.config).staff+' 항목을 선택해 주세요.');
       data.staffId = staff.value;
     }
     if (manual && (action === 'confirm_external' || (!requested && ['approve_change', 'cancel'].includes(action)))) {
@@ -211,7 +211,7 @@ export function openDetail(ctx, item) {
 
 export function openBlock(ctx, block = null) {
   if (block) {
-    const target = block.staffId ? staffName(ctx, block.staffId) : '매장 전체';
+    const target = block.staffId ? staffName(ctx, block.staffId) : '전체';
     showForm(ctx, '차단 상세', `
       <strong>${ctx.esc(target)}</strong>
       <div>${ctx.stamp(block.startAt)} ~ ${ctx.stamp(block.endAt)}</div>
@@ -225,7 +225,7 @@ export function openBlock(ctx, block = null) {
   }
   showForm(ctx, '시간 차단', `
     ${dateField(ctx.date)}
-    ${staffField(ctx, ctx.staffId, '매장 전체')}
+    ${staffField(ctx, ctx.staffId, '전체')}
     <div class="sb-pair">${timeField('startAt', '시작')}${timeField('endAt', '종료')}</div>
     ${field('사유 (선택)', '<input name="reason" maxlength="120" placeholder="예시 · 직원 교육">')}
     <div class="sb-note">사유에 개인정보를 입력하지 마세요.</div>
@@ -234,7 +234,7 @@ export function openBlock(ctx, block = null) {
     const endAt = epoch(f.date.value, f.endAt.value);
     if (endAt <= startAt) return alert('종료 시간을 시작 시간보다 늦게 선택하세요.');
     const staffId = f.staffId.value || null;
-    const target = staffId ? staffName(ctx, staffId) : '매장 전체';
+    const target = staffId ? staffName(ctx, staffId) : '전체';
     if (confirm(`${target} · ${ctx.stamp(startAt)} ~ ${ctx.clock(endAt)} 예약을 차단할까요?`)) {
       ctx.save('blocks', { startAt, endAt, staffId, reason: f.reason.value.trim() }, button, '시간을 차단했습니다.');
     }

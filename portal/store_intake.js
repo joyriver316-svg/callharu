@@ -88,7 +88,7 @@ export function intake(host, result, post, done){
 }
 
 export function testIntake(panel,post,done){
- panel.innerHTML=`<form class="si-form"><small>최종 접수하면 개발 DB의 매장 예약에 저장됩니다. 가상 이름과 번호를 사용하세요.</small>
+ panel.innerHTML=`<form class="si-form"><small>마지막에 접수하면 예약 관리에 등록됩니다. 가상 이름과 번호를 사용하세요.</small>
  <label>고객의 질문<input required maxlength="160" placeholder="내일 오후 3시 예약하고 싶어요"></label>
  <button class="primary">AI 상담 시작</button></form><p aria-live="polite"></p><div></div>`
  const form=panel.querySelector('form'),answer=panel.querySelector('p'),host=panel.lastElementChild
@@ -110,7 +110,7 @@ export function testIntake(panel,post,done){
 // Development only. Uses the same turn handler as an accepted telephone connection.
 export function testPhone(panel,post,done){
  panel.innerHTML=`<section class="si-form">
- <small>실제 발신 없이 테스트합니다. 1번으로 접수하면 개발 DB에 저장됩니다. 가상 번호만 사용하세요.</small>
+ <small>실제 전화는 걸리지 않습니다. 1번으로 접수하면 예약 관리에 등록됩니다. 가상 번호만 사용하세요.</small>
  <strong role="status">어떤 예약을 도와드릴까요?</strong>
  <form class="si-form"><label>고객 발화<input required maxlength="160" placeholder="내일 오후 3시 예약해 주세요"></label>
  <div class="si-pair"><button type="button">마이크</button><button class="primary">말하기</button></div>

@@ -63,7 +63,7 @@ def verify(page, url):
     page.check('[data-list=off][value="월"]')
     step(2)
     page.click('[data-do=add]')
-    page.fill('.slItem [aria-label="시술명"]', '남성 커트')
+    page.fill('.slItem [aria-label="서비스명"]', '남성 커트')
     page.fill('.slItem [data-money]', '20000')
     page.fill('.slItem [aria-label="소요 시간(분)"]', '30')
     step(3)

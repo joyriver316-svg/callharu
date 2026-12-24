@@ -15,6 +15,14 @@ const outboundLab=(()=>{
   [phone,'요청한 문의에 다시 연락'],
   [icon('M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 10v1m8-1v1m-8 3q4 5 8 0'),'이용 후기와 불편 사항 확인']
  ]
+ // The server knows three purposes. Names, notes and the practice customer follow the industry.
+ const purposes={
+  미용실:['서비스 예약 확인','서비스 문의 회신','서비스 만족도 조사','내일 커트 손님'],네일아트:['서비스 예약 확인','디자인 문의 회신','서비스 만족도 조사','내일 젤 네일 손님'],
+  음식점:['테이블 예약 확인','단체 문의 회신','식사 만족도 조사','저녁 4인 예약 손님'],병원:['진료 예약 확인','진료 문의 회신','진료 만족도 조사','내일 진료 예약자'],
+  학원:['상담 예약 확인','수강 문의 회신','수업 만족도 조사','상담 예약 학부모'],여행사:['상담 예약 확인','상품 문의 회신','여행 만족도 조사','여행 상담 예약자'],
+  숙박업:['입실 예약 확인','객실 문의 회신','숙박 만족도 조사','이번 주 투숙 예정자'],주차장:['방문 접수 확인','정기권 문의 회신','이용 만족도 조사','정기권 신청자'],
+  'CS 콜센터':['콜백 예약 확인','문의 처리 회신','상담 만족도 조사','콜백 예약 고객']
+ }
  function head(index,title,copy){
   return `<section class="ddIntro"><div><span>모의 테스트 · 실제 발신 없음</span><h2>${title}</h2><p>${copy}</p></div>
    <button data-view="${labels[1-index]}">${index?phone:compare} ${labels[1-index]} →</button></section>`
@@ -93,35 +101,36 @@ const outboundLab=(()=>{
  }
  const renderLines=lines=>lines.map(([role,t])=>`<div class="obLine ${role==='고객'?'obRight':''}"><small>${esc(role)}</small><p>${esc(t)}</p></div>`).join('')
  function calls(body,p,data,target){
+  const [first,second,third,person]=purposes[p.sector]||[...data.scenarios,'방문자 A'],names=[first,second,third]
   let scenario=target?.scenario||data.scenarios[0],path=[],token='',running=false,busy=false,serial=0
   const {tasks,plan}=data
   body.innerHTML=`<div class="dd ob obLab">
    <div class="ddGrid obGrid">
     <section class="ddCard obPhone">
-     <div class="between"><h2>${phone} AI 발신 연습</h2><span id="obState" class="tag">준비</span></div>
+     <div class="between"><h2>${phone} 통화 연습</h2><span id="obState" class="tag">준비</span></div>
      <div id="obThread" role="log" aria-label="발신 대화"></div>
      <div id="obActions" aria-label="고객 응답"></div>
      <form id="obAsk" hidden><input id="obText" aria-label="고객으로 답변" required maxlength="160" placeholder="고객처럼 답해 보세요">
       <button type="button" id="obMic" aria-label="말로 답변">${svg('mic')}</button><button class="primary">전송</button></form>
      <div class="between obBar"><label><input id="obVoice" type="checkbox" checked> 음성으로 듣기</label>
-      <button type="button" class="primary" id="obStart">모의 발신 시작</button></div>
+      <button type="button" class="primary" id="obStart">전화 걸기</button></div>
      <div id="obResult" role="status"></div><div id="obError" role="alert"></div>
     </section>
-    <aside class="ddCard obConfig"><h3>발신 목적</h3>
-     <fieldset id="obSetup"><div class="obChoices">${data.scenarios.map((name,i)=>`<button data-case="${i}">${scenarios[i][0]}<span><b>${esc(name)}</b><small>${scenarios[i][1]}</small></span></button>`).join('')}</div>
-      <label>연습 대상<select id="obTask"></select></label>
+    <aside class="ddCard obConfig"><h3>왜 전화하나요?</h3>
+     <fieldset id="obSetup"><div class="obChoices">${data.scenarios.map((name,i)=>`<button data-case="${i}">${scenarios[i][0]}<span><b>${esc(names[i])}</b><small>${scenarios[i][1]}</small></span></button>`).join('')}</div>
+      <label>누구에게 전화하나요?<select id="obTask"></select></label>
       <small id="obTarget"></small>
       <button type="button" id="obCreate">모의 일정 만들기 →</button></fieldset>
      <small class="obSafe">실제 전화·문자 발송이나 예약 변경은 없습니다. 연락처는 입력하지 마세요.</small>
     </aside>
    </div>
-   <section class="ddCard obLog"><div class="between"><h3>모의 발신 기록</h3><small>최근 30건 · 실제 과금 없음</small></div><div id="obHistory"></div></section>
+   <section class="ddCard obLog"><div class="between"><h3>연습 기록</h3><small>최근 30건</small></div><div id="obHistory"></div></section>
   </div>`
   const setup=$('obSetup'),task=$('obTask'),start=$('obStart'),thread=$('obThread'),status=$('obState'),actions=$('obActions'),result=$('obResult'),error=$('obError')
   const voice=$('obVoice'),form=$('obAsk'),input=$('obText'),mic=$('obMic')
   body.saving=()=>busy;body.dirty=()=>running;body.draftLabel='진행 중인 모의 통화'
   function history(){
-   $('obHistory').innerHTML=data.history.map(r=>`<details><summary><span>${stamp(r.created)} · ${esc(r.scenario)}</span><b>${esc(r.result)}</b><small>약 ${r.seconds}초 · 예상 ${money(r.cost)}</small></summary>
+   $('obHistory').innerHTML=data.history.map(r=>`<details><summary><span>${stamp(r.created)} · ${esc(names[data.scenarios.indexOf(r.scenario)]||r.scenario)}</span><b>${esc(r.result)}</b><small>약 ${r.seconds}초</small></summary>
     <p>${esc(r.summary||r.result)}${r.job?' · 대기 업무 생성 #'+r.job:''}</p>
     ${renderLines(r.lines)||'<small>통화 연결 전 종료</small>'}</details>`).join('')||'<small>연습을 마치면 대화와 요약이 여기에 남습니다.</small>'
   }
@@ -140,19 +149,23 @@ const outboundLab=(()=>{
    }catch(e){if(id===serial)error.textContent='음성을 재생하지 못했습니다. 듣기를 다시 눌러 주세요.'}
    finally{button.disabled=false;button.textContent='▶ 듣기'}
   }
+  if(document.documentElement.dataset.voice==='off'){
+   voice.checked=false;voice.disabled=true
+   voice.parentElement.append(' · 서버 연결 필요')
+  }
   voice.onchange=()=>{if(!voice.checked)silence()}
   function ready(){
    silence();path=[];input.value='';form.hidden=true;actions.replaceChildren()
-   status.textContent='준비';start.classList.add('primary');start.textContent='모의 발신 시작'
-   thread.innerHTML=`<div class="obLine"><small>${esc(data.shop||p.shop)} · ${esc(scenario)}</small><p>${esc(task.selectedOptions[0].textContent)}<br>모의 발신을 시작한 뒤 ‘전화 받기’를 누르면 AI가 먼저 인사합니다.</p></div>`
-   result.textContent='고객 역할로 말하거나 입력하고, 빠른 응답을 선택할 수도 있어요.'
+   status.textContent='준비';start.classList.add('primary');start.textContent='전화 걸기'
+   thread.innerHTML=`<div class="obLine"><small>${esc(data.shop||p.shop)} · ${esc(names[data.scenarios.indexOf(scenario)]||scenario)}</small><p>${esc(task.selectedOptions[0].textContent)}<br>‘전화 걸기’를 누른 뒤 손님이 되어 전화를 받아 보세요.</p></div>`
+   result.textContent='실제 전화는 걸리지 않습니다.'
    error.textContent=''
   }
   function choose(i){
    scenario=data.scenarios[i]
    setup.querySelectorAll('[data-case]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.case===i))
    const available=tasks.filter(t=>t.kind===['예약','다시 전화'][i])
-   const demo=['예시 예약 · 방문자 A','예시 문의 · 이용자 B','예시 고객 C'][i]
+   const demo=['예시 · '+person,'예시 · 문의 남긴 고객','예시 · 최근 이용 고객'][i]
    task.innerHTML=`<option value="">${demo}</option>`+available.map(t=>`<option value="${esc(t.id)}">${esc(t.label)} · ${esc(t.slot.replace('T',' '))}</option>`).join('')
    $('obTarget').textContent=i===2?'가상 고객과 연습합니다.':i===0?'확정된 매장 예약과 승인된 모의 일정을 선택할 수 있습니다.':'승인된 다시 전화 업무를 선택할 수 있습니다.'
    $('obCreate').hidden=i===2

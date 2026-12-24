@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>매장 등록 · 콜하루</title>
+<link rel="stylesheet" href="/portal/site.css">
+<link rel="stylesheet" href="/mockup/registration.css">
+<script src="/mockup/registration.js" defer></script>
+</head>
+<body class="private">
+<header><nav class="wrap">
+<a class="brand" href="/registration" aria-label="콜하루"><img src="/portal/haru-logo.png" width="240" height="208" alt=""><svg xmlns="http://www.w3.org/2000/svg" viewBox="88 2 167 66" width="167" height="66" aria-label="콜하루" role="img">
+<g fill="none" stroke="#0B3056" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M97 10h34v14M97 19h33m-17 4v9M92 33h44M97 42h34v9H97v9h35"/>
+<path d="M155 11h13m-22 11h31M186 11v48m1-26h8" stroke-width="8"/>
+<circle cx="161.5" cy="43.5" r="10.8" stroke-width="8"/>
+<path d="M209 11h34v10.5h-34V32h35M204 43h45m-22.5 1v15" stroke-width="7.8"/>
+</g>
+</svg></a>
+<div id="actions"><a href="/login">이미 계정이 있어요</a></div>
+</nav></header>
+<main>
+ <div class="rg-top"><h1>매장 등록</h1><p class="sub">세 단계만 입력하면 우리 가게 AI 상담사를 바로 테스트할 수 있어요.</p></div>
+ <ol class="rg-steps" aria-label="등록 단계"></ol>
+ <div class="rg-body">
+ <form class="card rg-form" novalidate>
+  <section data-step="계정">
+   <h2>사장님 계정</h2>
+   <div class="grid2 tight">
+    <label>대표자 이름<input name="owner" required maxlength="25" autocomplete="name"></label>
+    <label>휴대폰 번호<input name="mobile" type="tel" required maxlength="13" inputmode="numeric" placeholder="010-0000-0000" autocomplete="tel" data-phone></label>
+   </div>
+   <label>아이디<input name="login" required minlength="4" maxlength="50" pattern="[a-zA-Z0-9_.@\-]{4,50}" placeholder="영문 또는 숫자 4자 이상" autocomplete="username"></label>
+   <div class="grid2 tight">
+    <label>비밀번호<input name="password" type="password" required minlength="8" maxlength="128" placeholder="8자 이상" autocomplete="new-password"></label>
+    <label>비밀번호 확인<input name="again" type="password" required maxlength="128" autocomplete="new-password"></label>
+   </div>
+   <fieldset class="rg-terms"><legend>약관 동의</legend>
+    <label class="check"><input type="checkbox" id="all"><b>모두 동의합니다</b></label>
+    <label class="check"><input type="checkbox" name="terms" required>서비스 이용약관 (필수)</label>
+    <label class="check"><input type="checkbox" name="privacy" required>개인정보 수집·이용 (필수)</label>
+    <label class="check"><input type="checkbox" name="news">새 기능 및 혜택 안내 (선택)</label>
+   </fieldset>
+  </section>
+  <section data-step="매장 정보" hidden>
+   <h2>매장 정보</h2>
+   <label>상호명<input name="shop" required maxlength="50" placeholder="예) 하루헤어" autocomplete="organization"></label>
+   <fieldset><legend>업종</legend><div class="rg-sectors"></div></fieldset>
+   <div class="grid2 tight">
+    <label>매장 전화번호<input name="tel" type="tel" required maxlength="13" inputmode="numeric" placeholder="02-000-0000" data-phone></label>
+    <label>사업자등록번호 (선택)<input name="business" maxlength="12" inputmode="numeric" placeholder="000-00-00000"></label>
+   </div>
+   <label>주소와 찾아오는 길<input name="address" required maxlength="120" placeholder="예) 하루역 2번 출구에서 도보 3분"></label>
+   <div class="grid2 tight">
+    <label>문 여는 시간<input name="open" type="time" required value="10:00"></label>
+    <label>문 닫는 시간<input name="close" type="time" required value="20:00"></label>
+   </div>
+   <fieldset><legend>정기 휴무일</legend><div class="rg-days"></div></fieldset>
+  </section>
+  <section data-step="AI 상담사" hidden>
+   <h2>AI 상담사</h2>
+   <fieldset><legend>목소리</legend><div class="rg-voices"></div></fieldset>
+   <label>첫인사<textarea name="first" required maxlength="120" rows="2"></textarea></label>
+   <label>주차 안내 (선택)<input name="parking" maxlength="160" placeholder="예) 건물 지하 주차장 두 시간 무료"></label>
+   <label>대표 가격 안내 (선택)<input name="price" maxlength="160" placeholder="예) 커트 25,000원, 펌 90,000원부터"></label>
+   <small>등록한 내용으로만 답하고, 모르는 질문은 사장님 확인으로 남깁니다. 나중에 언제든 바꿀 수 있어요.</small>
+  </section>
+  <div class="error" role="alert"></div>
+  <div class="between rg-foot"><button type="button" class="rg-back">이전</button><button type="submit" class="primary">다음</button></div>
+ </form>
+ <aside class="card rg-preview" aria-label="상담 미리보기">
+  <div class="between"><h3>상담 미리보기</h3><span class="tag" id="pvSector"></span></div>
+  <div class="rg-chat" aria-live="polite"></div>
+  <small>입력한 내용이 바로 반영됩니다.</small>
+ </aside>
+ </div>
+</main>
+</body></html>

@@ -75,10 +75,10 @@ function chart(a,b,n){
  const y=v=>10+100*(high-v)/(high-low||1)
  const x=i=>12+576*i/(n-1)
  return `<svg viewBox="0 0 600 120" aria-label="월별 영업이익 기준안과 변경안 비교" role="img">
- ${[10,60,110].map(h=>`<path d="M12 ${h}H588" stroke="#e6edf5"/>`).join('')}
- <path d="M12 ${y(0)}H588" stroke="#aabbd0" stroke-dasharray="4 4"/>
- ${series.map((s,j)=>`<polyline points="${s.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="${j?'#1760dc':'#91a1b7'}" stroke-width="${j?3:5}" stroke-linejoin="round"/>
- ${s.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${j?'#1760dc':'#91a1b7'}"><title>${b.rows[i].period} · ${j?'변경':'기준'} ${won(v)}</title></circle>`).join('')}`).join('')}</svg>
+ ${[10,60,110].map(h=>`<path d="M12 ${h}H588" stroke="#e3eef4"/>`).join('')}
+ <path d="M12 ${y(0)}H588" stroke="#a3bdcc" stroke-dasharray="4 4"/>
+ ${series.map((s,j)=>`<polyline points="${s.map((v,i)=>x(i)+','+y(v)).join(' ')}" fill="none" stroke="${j?'#116da3':'#8aa3b2'}" stroke-width="${j?3:5}" stroke-linejoin="round"/>
+ ${s.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${j?'#116da3':'#8aa3b2'}"><title>${b.rows[i].period} · ${j?'변경':'기준'} ${won(v)}</title></circle>`).join('')}`).join('')}</svg>
  <div class="between"><small>${b.rows[0].period} · ${won(b.rows[0].income)}</small><small>${b.rows[n-1].period} · ${won(b.rows[n-1].income)}</small></div>`
 }
 function input(key,label,value,max=999999999,step=1){

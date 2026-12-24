@@ -126,15 +126,15 @@ def combine(scans):
         flags=[]
         if len({r['price'] for r in rows if r['price']!=''})>1 or any(r['multi'] for r in rows):
             price=''
-        if len(names)>1 or names[name]<2 or not _SERVICE.search(name):flags.append('시술명 확인')
+        if len(names)>1 or names[name]<2 or not _SERVICE.search(name):flags.append('서비스명 확인')
         if not price:flags.append('가격 확인')
         elif sum(r['price']==price for r in rows)<2:flags.append('금액 대조')
         if len({r['minutes'] for r in rows if r['minutes']})>1:minutes=''
         if not name and not price and not any(r['multi'] for r in rows):continue
         results.append(dict(name=name,price=price,minutes=minutes,minimum=any(r['minimum'] for r in rows),
                             warning=' · '.join(flags),raw=next((r['raw'] for r in rows if r['name']==name and r['price']==price),rows[0]['raw'])))
-    if len(results)>60:raise HTTPException(422,'시술이 60개를 넘습니다. 가격표를 나누어 촬영하세요.')
-    if not results:raise HTTPException(422,'시술명과 가격을 찾지 못했어요. 가격표 부분만 정면에서 찍어 주세요.')
+    if len(results)>60:raise HTTPException(422,'서비스가 60개를 넘습니다. 가격표를 나누어 촬영하세요.')
+    if not results:raise HTTPException(422,'서비스명과 가격을 찾지 못했어요. 가격표 부분만 정면에서 찍어 주세요.')
     return results
 
 

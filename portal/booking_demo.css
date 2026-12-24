@@ -1,45 +1,45 @@
-.demoPage{margin:26px auto;padding:0 16px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);max-width:1100px;color:#142b4e}
+.demoPage{margin:26px auto;padding:0 16px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr);max-width:1100px;color:#102e3f}
 .demoPage h1{font-size:24px;letter-spacing:-1px;margin:0}
 .demoPage p{margin:0;font-size:14px;line-height:1.65}
-.demoPage small{font-size:12px;color:#526881}
+.demoPage small{font-size:12px;color:#4e6a7a}
 .intro{max-width:550px;margin-top:5vh}
 .intro>small:first-child,#live{color:#08795e;font-size:13px;font-weight:700}
 .people{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:start}
-.c0{--ink:#2558bc;--tint:#edf4ff}
+.c0{--ink:#1c638c;--tint:#e6f6ff}
 .c1{--ink:#007661;--tint:#e5f8f2}
 .c2{--ink:#7542b5;--tint:#f4eeff}
-.demoPage .person{border:1px solid #dde6f0;border-radius:12px;background:white;padding:12px 14px}
-.demoPage .person summary{display:block;cursor:pointer;list-style:none;padding:0;font-size:14px;color:#142b4e}
+.demoPage .person{border:1px solid #dae7ef;border-radius:12px;background:white;padding:12px 14px}
+.demoPage .person summary{display:block;cursor:pointer;list-style:none;padding:0;font-size:14px;color:#102e3f}
 .person b:before{content:'';display:inline-block;width:8px;height:8px;background:var(--ink);border-radius:50%;margin-right:6px}
 .person strong{color:var(--ink);background:var(--tint);border-radius:5px;padding:3px 6px;font-size:12px;float:right}
-.person span,.person small{display:block;font-size:12px;color:#506682;margin-top:6px}
+.person span,.person small{display:block;font-size:12px;color:#4b6879;margin-top:6px}
 .person span:after{content:'⌄';float:right}
 .intro .people{grid-template-columns:1fr;gap:7px}
 .intro .person summary{display:flex;justify-content:space-between;align-items:center}
 .intro .person strong{margin-left:8px}
 .intro .person span{margin-top:0}
 .intro .person span:after{margin-left:9px}
-.panelDemo{border:1px solid #dbe5f2;padding:14px;border-radius:14px;background:white;font-size:14px;min-width:0}
+.panelDemo{border:1px solid #d6e7f0;padding:14px;border-radius:14px;background:white;font-size:14px;min-width:0}
 .controls{display:flex;gap:5px}
 .board button{min-height:30px;padding:4px 10px;font-size:12px;border-radius:7px}
 .weekFrame,#queue,#events{overflow:auto;margin-top:10px}
 .weekFrame{position:relative}
 .demoWeek{border-collapse:separate;border-spacing:0;width:100%;min-width:810px;table-layout:fixed;font-size:12px}
-.demoWeek th,.demoWeek td{text-align:center;padding:5px;border-right:1px solid #edf1f6;border-bottom:1px solid #edf1f6}
-.demoWeek th{background:#f4f7fb;height:34px;color:#435875}
+.demoWeek th,.demoWeek td{text-align:center;padding:5px;border-right:1px solid #ebf2f5;border-bottom:1px solid #ebf2f5}
+.demoWeek th{background:#f2f8fa;height:34px;color:#3d5a6b}
 .demoWeek th:first-child{position:sticky;left:0;width:78px;z-index:1}
 .demoWeek tbody th{color:var(--ink);background:var(--tint)}
 .demoWeek small{display:block;font-size:11px;color:inherit;font-weight:400}
 .demoWeek td{height:64px}
-.demoWeek .now{color:#165ad6;background:#e3eeff}
-.demoWeek .rest{background:#f8fafc;color:#8899af}
+.demoWeek .now{color:#10689b;background:#d8f1ff}
+.demoWeek .rest{background:#f7fafc;color:#819baa}
 .demoWeek [data-book]{padding:6px 3px;color:var(--ink);background:var(--tint);border-radius:7px;margin-block:2px}
 #queue{display:flex;gap:10px;align-items:center;font-size:12px;white-space:nowrap}
-#queue span{background:#f4f7fb;border-radius:6px;padding:5px 8px}
+#queue span{background:#f2f8fa;border-radius:6px;padding:5px 8px}
 #events{max-height:280px}
-.history{display:grid;grid-template-columns:115px 42px 70px 1fr auto;align-items:center;gap:6px;padding:7px 0;border-top:1px solid #eef3f9;font-size:13px}
-.history time,.history s{color:#637792;font-size:12px}
-.eventType{font-size:12px;color:#1553b5;background:#ecf4ff;text-align:center;border-radius:5px;padding:4px}
+.history{display:grid;grid-template-columns:115px 42px 70px 1fr auto;align-items:center;gap:6px;padding:7px 0;border-top:1px solid #ecf4f8;font-size:13px}
+.history time,.history s{color:#5d798a;font-size:12px}
+.eventType{font-size:12px;color:#105d89;background:#e6f6ff;text-align:center;border-radius:5px;padding:4px}
 [data-action="취소"]{background:#fff1ef;color:#a43425}
 [data-action="예약 확정"]{color:#05745c;background:#e1f7ef}
 @media(max-width:720px){
@@ -60,9 +60,9 @@
 #editDemo select{width:100%;min-width:0;padding:7px;font-size:13px}
 #editDemo .bookTimes{max-height:148px}
 #editDemo button{font-size:13px;padding:6px 3px;min-width:0;min-height:35px}
-#editDemo [aria-pressed=true]{background:#195bdb;color:white}
+#editDemo [aria-pressed=true]{background:#126a9d;color:white}
 #cancelDemo{color:#b32a36}
-.demoTests{display:grid;gap:7px;border-top:1px solid #dce5f3;margin-top:3px;padding-top:12px;font-size:14px}
+.demoTests{display:grid;gap:7px;border-top:1px solid #d6e7f1;margin-top:3px;padding-top:12px;font-size:14px}
 #moveError:empty,#noticeResult:empty{display:none}
 #noticeResult{color:#05745c}
 [data-inbox] .msg{background:#e9f7f4;border-radius:10px;color:#0b5149;font-size:13px;line-height:1.6;padding:10px 12px;margin:4px 0}

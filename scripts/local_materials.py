@@ -21,6 +21,7 @@ HEADERS = {
     for spec in CATALOG.values()
     for columns, layout in zip(spec['columns'], LAYOUTS)
 }
+HEADERS['시술명', '시술비(원)'] = '메뉴 및 가격표'  # spreadsheets downloaded before the rename
 
 
 def config(sector):
@@ -106,7 +107,7 @@ def sample(name, sector):
     index = TYPES.index('가게 안내서' if name == '자주 묻는 질문' else name)
     name = spec['titles'][index]
     raw = (ROOT / (spec['keys'][index] + '.xlsx')).read_bytes()
-    return dict(filename='Answerly '+name+'.xlsx', content=base64.b64encode(raw).decode())
+    return dict(filename='콜하루 '+name+'.xlsx', content=base64.b64encode(raw).decode())
 
 
 def menu_entry(entry):

@@ -25,13 +25,13 @@ export async function timeline(body,state={filter:'all',text:'',page:0}){
  const data=await api('history')
  if(!body.isConnected)return
  const items=data.items
- body.innerHTML=`<section class="card" id="learnLog"><div class="between"><h2>학습 이력</h2><button id="reloadLog">새로고침</button></div>
+ body.innerHTML=`<section class="card" id="learnLog"><div class="between"><h2>답변 변경 이력</h2><button id="reloadLog">새로고침</button></div>
   <div id="guardLast" class="guardBox ${data.safety?.count?'warn':''}" role="status">
   ${data.safety?`<small>최근 안전 점검 · ${when({created:data.safety.checked})} · v${data.safety.version} ${esc(data.safety.action)}</small>
   <b>${esc(items.find(x=>x.id===data.safety.entry)?.title||'이전 자료')}</b>${safetySummary(data.safety)}`:
-  '수정·복원 시 기존 질문을 다시 검사합니다. 문제가 발견되면 적용 전에 알려드립니다.'}</div>
-  <div class="logTools"><select aria-label="학습 종류"><option value="all">전체</option><option value="owner">사업자 답변</option><option value="ai">AI 자동 학습</option></select>
-  <input type="search" aria-label="이력 검색" placeholder="질문, 답변, 학습 표현 검색"></div>
+  'AI가 하는 답변을 고치거나 예전 내용으로 되돌릴 수 있습니다. 바꾸기 전에 다른 질문의 답이 틀어지지 않는지 먼저 확인합니다.'}</div>
+  <div class="logTools"><select aria-label="답변 종류"><option value="all">전체</option><option value="owner">직접 등록</option><option value="ai">AI가 학습</option></select>
+  <input type="search" aria-label="이력 검색" placeholder="질문이나 답변 검색"></div>
   <small id="logCount"></small><div id="logList"></div><div class="logPages"><button>이전</button><span></span><button>다음</button></div></section>`
  const root=$('learnLog'),list=$('logList'),search=root.querySelector('input'),kind=root.querySelector('select')
  const [prev,next]=root.querySelectorAll('.logPages button')
@@ -43,11 +43,11 @@ export async function timeline(body,state={filter:'all',text:'',page:0}){
   state.page=Math.min(pages-1,Math.max(state.page,0))
   prev.disabled=!state.page;next.disabled=state.page===pages-1
   root.querySelector('.logPages span').textContent=(state.page+1)+' / '+pages
-  $('logCount').textContent=rows.length+'개 항목 · 변경 이력을 펼쳐 이전 버전을 비교하세요.'
+  $('logCount').textContent=rows.length+'개 답변'
   const slice=rows.slice(state.page*8,state.page*8+8)
   list.innerHTML=slice.map((g,i)=>{
    const v=head(g),ai=g.kind==='ai'
-   return `<div class="logRow" data-entry="${i}"><div class="logMeta"><span class="${g.kind}">${ai?'AI 학습':'사업자 답변'}</span>
+   return `<div class="logRow" data-entry="${i}"><div class="logMeta"><span class="${g.kind}">${ai?'AI가 학습':'직접 등록'}</span>
     <small>${!g.active?'이전 자료':v.rule?.disabled?'사용 중지':'적용 중'} · v${v.number} · ${esc(v.action)} · ${when(v)}</small></div>
     <div class="logMain"><div><strong>${esc(g.title)}</strong><p>${esc(desc(v))}</p></div>
     ${g.active?'<button data-edit>수정</button>':''}</div>

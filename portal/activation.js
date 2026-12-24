@@ -1,6 +1,6 @@
 const actions={policy:'정책 입력',test:'질문해 보기',rehearse:'리허설 보기',launch:'개통 설정',share:'상담 링크 보기',usage:'요금제 비교'}
 const channels={email:'이메일',kakao:'카카오톡'}
-function advance(g,tab){
+export function advance(g,tab){
  if(me.profile.sector==='미용실'&&g.action==='policy'){
   const box=document.querySelector('.salonBox')
   if(box)box.scrollIntoView({block:'start'})
@@ -72,7 +72,7 @@ export function mount(bar,tab){
  reload()
 }
 
-function configure({settings:s,offline,preview,runs,guide},reload){
+export function configure({settings:s,offline,preview,runs,guide},reload){
  const active=s.email||s.kakao
  show('무료 체험 알림',`<form id="trialForm" class="stack">
  <small>마지막 이용 후 선택한 기간이 지나면 다음 단계 안내를 채널별로 한 번 보냅니다. 한국 시간 오전 10시~오후 6시 사이에 발송합니다. 예상 시간은 ${s.slot===1?'오후 2~6시':'오전 10시~오후 2시'}이며, 발송 전 문구와 시간이 조정될 수 있습니다.</small>

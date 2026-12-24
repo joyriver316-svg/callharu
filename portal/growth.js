@@ -12,16 +12,18 @@ export async function growth(body,days=7){
   const list=(rows,fill)=>rows.map(x=>`<div class="growthRow"><div><strong>${esc(x.question)}</strong>
    <small>${fill?esc(x.name)+' · '+esc(x.aspect):'당시 '+esc(x.reason)+' '+x.count+'회 · '+(x.active&&x.reason==='답변 추가 필요'&&!gaps.some(g=>g.ref===x.ref)?'현재 답변 등록됨':'당시 보완 후 오류 '+x.remaining+'회')}</small></div>
    ${fill||x.active?`<button data-ref="${esc(x.ref)}" data-fill="${fill}">${fill?'답변 추가':'재검증'}</button>`:''}</div>`).join('')
-  el.innerHTML=`<div class="between"><h2>AI 상담 성장</h2><div class="period">
+  const quiet=!trials&&!errors.length&&!total
+  el.innerHTML=`<div class="between"><h2>음성 검증</h2><div class="period">
    ${[7,30].map(n=>'<button data-days="'+n+'" aria-pressed="'+(days===n)+'">최근 '+n+'일</button>').join('')}</div></div>
-   <div class="growthCards">
+   ${quiet?`<div class="growthQuiet"><h3>아직 음성 검증 기록이 없습니다</h3><p>매장 문서를 올리면 예상 질문을 만들고, 여러 목소리로 물어 AI가 제대로 알아듣는지 확인합니다.</p></div>`:''}
+   <div class="growthCards" ${quiet?'hidden':''}>
     ${card('검증 답변 정확도',pct(hits,trials),trials?trials+'건 중 '+hits+'건 일치':'아직 검증 기록이 없어요')}
     ${card('자동 학습',sum('learned')+'건','보완이 적용된 발화')}
     ${card('반복 오류',errors.length+'개','같은 질문·원인 2회 이상')}
     ${card('보완할 정책',total?gaps.length+'개':'—',total?'현재 예상 질문 '+total+'개 기준':'정책 문서 분석 후 표시')}
    </div>
    <section id="growthSchedule"></section>
-   <div class="growthGrid"><section><div class="between"><h3>날짜별 음성 검증</h3><button id="growthTest">${total?'음성 검증 열기':me.profile.sector==='미용실'?'추가 상담 자료 등록':'상담 지식 등록'}</button></div>
+   <div class="growthGrid ${quiet?'quiet':''}"><section><div class="between"><h3>날짜별 음성 검증</h3><button id="growthTest">${total?'음성 검증 열기':me.profile.sector==='미용실'?'추가 상담 자료 등록':'상담 지식 등록'}</button></div>
     <div class="dayList"><table><thead><tr><th>날짜</th><th>검증</th><th>개선 전 → 후</th><th>학습</th></tr></thead><tbody>
     ${daily.map((d,i)=>`<tr><td>${i?d.day.slice(5).replace('-','/'):'오늘'}</td><td>${d.trials||'—'}</td>
     <td>${d.trials?`<div>${pct(d.initial,d.trials)} → <b>${pct(d.correct,d.trials)}</b></div><progress aria-label="${d.day} 개선 후 정답 수" value="${d.correct}" max="${d.trials}"></progress>`:'—'}</td><td>${d.trials?d.learned:'—'}</td></tr>`).join('')}
