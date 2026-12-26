@@ -14,10 +14,12 @@ from admin import policy_recovery as recovery
 
 COOKIE="cg_policy_session"
 
+def hosts():
+    # CG_PUBLIC_HOST names the HTTPS addresses a proxy may serve the pages on, separated by commas.
+    return [h for h in (x.strip().lower() for x in os.getenv("CG_PUBLIC_HOST","").split(",")) if h]
+
 def public(request):
-    # CG_PUBLIC_HOST names the one HTTPS address a proxy may serve the management pages on.
-    host=os.getenv("CG_PUBLIC_HOST","").strip().lower()
-    return bool(host) and request.headers.get("host","").lower()==host
+    return request.headers.get("host","").lower() in hosts()
 session=ContextVar("policy_session",default=None)
 ROLES=("editor","approver","viewer")
 SCHEMA="""

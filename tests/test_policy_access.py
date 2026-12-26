@@ -278,6 +278,11 @@ class Accounts(unittest.TestCase):
             self.assertIn("HttpOnly",cookie)
             # The tunnel address keeps working next to the public one.
             self.assertTrue(self.req("/policy-auth/login",who))
+        # Several public addresses, separated by commas.
+        with patch.dict("os.environ",{"CG_PUBLIC_HOST":"first.test, "+host.upper()}):
+            self.assertEqual(call("/policy-auth/status")[0],200)
+            self.assertEqual(call("/policy-auth/status",name="first.test",origin="https://first.test")[0],200)
+            self.assertEqual(call("/policy-auth/status",name="other.test")[0],403)
 
     def test_login_wait(self):
         auth="/policy-auth/"

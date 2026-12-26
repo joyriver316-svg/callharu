@@ -155,15 +155,17 @@ async def lifespan(app):
 
 
 app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
-# The phone service serves these pages too (admin/phone_server.py), on the one HTTPS address nginx
-# gives it (CG_PUBLIC_HOST). Run alone, this is the portal by itself on a developer's PC.
-HOST=os.getenv('CG_PUBLIC_HOST','').strip().lower()
-app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','testserver',*filter(None,[HOST])])
+# The phone service serves these pages too (admin/phone_server.py), on the HTTPS addresses nginx
+# gives it (CG_PUBLIC_HOST, separated by commas). The first one goes into links sent to customers.
+# Run alone, this is the portal by itself on a developer's PC.
+HOSTS=[h for h in (x.strip().lower() for x in os.getenv('CG_PUBLIC_HOST','').split(',')) if h]
+HOST=HOSTS[0] if HOSTS else ''
+app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','testserver',*HOSTS])
 
 
 def online(req):
     # nginx ends HTTPS; behind it the request itself looks like plain HTTP from nginx.
-    return bool(HOST) and req.headers.get('host','').lower()==HOST
+    return req.headers.get('host','').lower() in HOSTS
 
 
 def caller(req):
@@ -183,7 +185,7 @@ mutex=threading.Lock()
 @app.middleware('http')
 async def private(req:Request,call_next):
     if req.method=='POST':
-        site='https://'+HOST if online(req) else str(req.base_url).rstrip('/')
+        site='https://'+req.headers['host'].lower() if online(req) else str(req.base_url).rstrip('/')
         if req.headers.get('origin')!=site or req.headers.get('x-callharu')!='1':
             return JSONResponse({'detail':'같은 사이트에서 다시 시도해 주세요.'},403)
         size=req.headers.get('content-length','')

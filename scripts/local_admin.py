@@ -130,7 +130,7 @@ def update_line(db, uid, record, body, actor):
     assigned=db.execute('SELECT project FROM service_codes WHERE code=?',(code,)).fetchone()
     if assigned and (not line or assigned[0]!=line['project']):
         raise HTTPException(409,'다른 프로젝트가 사용 중인 코드입니다.')
-    args=(record['shop'],f'Callharu 매장 {uid}',record['sector'],record['greeting'])
+    args=(record['shop'],f'매장 {uid}',record['sector'],record['greeting'])
     if line:
         pid=line['project']
         center.project(db,pid)

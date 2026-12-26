@@ -1,13 +1,14 @@
 @echo off
-rem Replays the reference calls against the phone service on 175.126.146.186 and brings the
-rem result back as a table. Deploy first (Setup-Callharu-Server.cmd): the server must already
-rem hold the measuring code. Dials the measuring store's own service code and no other.
-rem Run it while no customers are calling: it takes one of the four phone lines.
+rem Replays the reference calls against the DEVELOPMENT phone service (callharu-dev-phone) on
+rem 175.126.146.186 and brings the result back as a table. Deploy first (Setup-Callharu-Server.cmd):
+rem the server must already hold the measuring code. Dials the measuring store's own service code
+rem and no other, in the development database. The server is shared with the old production
+rem service: run it while no customers are calling, because it uses the same CPUs.
 rem   Measure-Callharu-Server.cmd [suite] [repeats]      default: salon-store 3
 cd /d "%~dp0.."
 set HOST=knowlearn@175.126.146.186
 set OPT=-o StrictHostKeyChecking=yes
-set BOX=callharu-callharu-phone-1
+set BOX=callharu-dev-phone
 set PYTHONUTF8=1
 set SUITE=%1
 if "%SUITE%"=="" set SUITE=salon-store

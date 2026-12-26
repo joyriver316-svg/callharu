@@ -20,14 +20,14 @@ ROOT = Path(__file__).resolve().parents[1]
 def dump(path):
     cfg = sqlstore.settings()
     name = cfg['database']
-    if name != 'callharu':
+    if name not in ('callharu', 'callharu_dev'):
         raise HTTPException(503, '공유 DB 설정을 확인하세요.')
     with path.open('xb') as out:
         subprocess.run([
             'mariadb-dump', '--no-defaults', '-h', cfg['host'], '-P', str(cfg['port']),
             '-u', cfg['user'], '--single-transaction', '--quick', '--hex-blob',
-            '--no-tablespaces', '--skip-triggers', '--ignore-table-data=callharu.admin_sessions',
-            '--ignore-table-data=callharu.portal_sessions', name,
+            '--no-tablespaces', '--skip-triggers', f'--ignore-table-data={name}.admin_sessions',
+            f'--ignore-table-data={name}.portal_sessions', name,
         ], stdout=out, env={'PATH': os.environ['PATH'], 'MYSQL_PWD': cfg['password']},
             timeout=180, check=True)
     with path.open('rb') as stream:
