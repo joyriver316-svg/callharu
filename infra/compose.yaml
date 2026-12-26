@@ -7,6 +7,8 @@ services:
     build: .
     user: "${CALLHARU_USER}"   # the deploying account, so it can read the mounted folders without sudo
     env_file: ${CALLHARU_HOME}/secrets/env   # Naver keys and CG_KAT_PROJECT, written by install.sh
+    # Booking messages are paid only when that file also has CALLHARU_SMS_LIVE=1 and the SOLAPI
+    # values listed in docs/callharu-sms/design.md. They are typed in by hand, never by install.sh.
     environment:
       CG_KAT_SECRET_FILE: /run/callharu/kat-secret
       # The one address nginx serves the management pages and the customer portal (/portal, /app,

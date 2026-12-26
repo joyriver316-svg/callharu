@@ -132,6 +132,12 @@ async def lifespan(app):
     checks=threading.Thread(target=studio_automation.worker,args=(sys.modules[__name__],stop),daemon=True)
     followups=threading.Thread(target=studio_followup.worker,args=(sys.modules[__name__],stop),daemon=True)
     briefings=threading.Thread(target=studio_briefing.worker,args=(sys.modules[__name__],stop),daemon=True)
+    # Booking messages. Paid sending needs CALLHARU_SMS_LIVE=1, otherwise the queue is only rehearsed.
+    from portal import store_sms
+    texting=store_booking.store_notifications
+    texts=threading.Thread(target=texting.worker,daemon=True,
+        args=(sys.modules[__name__],stop,store_sms.send if texting.live_mode() else texting.simulate))
+    texts.start()
     briefings.start()
     followups.start()
     checks.start()
@@ -150,6 +156,7 @@ async def lifespan(app):
         checks.join(timeout=5)
         briefings.join(timeout=5)
         followups.join(timeout=5)
+        texts.join(timeout=12)   # one SOLAPI request may be in flight
         if speech.model:
             speech.model.close()
 
