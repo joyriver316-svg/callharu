@@ -13,7 +13,7 @@ setup = """
 set -eu
 umask 077
 cd "$HOME/callharu-dev-db"
-test "$(docker inspect -f '{{.Id}}' callharu-dev-mariadb | cut -c1-12)" = 25662051cc49
+test "$(docker inspect -f '{{.Id}}' callharu-dev-mariadb | cut -c1-12)" = deaf0ef3b947
 test "$(docker inspect -f '{{.State.Running}}' callharu-dev-mariadb)" = true
 test -S manager/ipc/admin.sock
 test -S app/.home/private-voice/api.sock

@@ -37,7 +37,7 @@ def configure():
     with pymysql.connect(**cfg, connect_timeout=4) as db:
         cur = db.cursor()
         cur.execute('SELECT DATABASE(),SUBSTRING_INDEX(CURRENT_USER(),"@",1),@@hostname')
-        if cur.fetchone() != ('callharu_dev', 'callharu_dev', '25662051cc49'):
+        if cur.fetchone() != ('callharu_dev', 'callharu_dev', 'deaf0ef3b947'):
             raise RuntimeError('Development DB mismatch')
     DATA.mkdir(parents=True, exist_ok=True)
     from shared import sqlstore

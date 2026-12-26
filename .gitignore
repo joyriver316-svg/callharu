@@ -51,3 +51,6 @@ parking_noise_samples/
 !/Callharu-Models.cmd
 /docs/local-reports/
 !/campaign/audio/haru-*.mp3
+
+# Certificates and private keys (never commit)
+/ssl/

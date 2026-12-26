@@ -56,7 +56,7 @@ def prepare():
         with db.cursor() as cur:
             cur.execute('START TRANSACTION READ ONLY')
             cur.execute('SELECT DATABASE(),SUBSTRING_INDEX(CURRENT_USER(),"@",1),@@hostname')
-            if cur.fetchone()!=('callharu_dev','callharu_dev','25662051cc49'):
+            if cur.fetchone()!=('callharu_dev','callharu_dev','deaf0ef3b947'):
                 raise RuntimeError('Unexpected database identity')
             for table in ('portal_businesses','portal_shop_data','portal_store_contacts','admin_accounts'):
                 cur.execute(f'SELECT 1 FROM {table} LIMIT 0')

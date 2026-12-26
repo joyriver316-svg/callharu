@@ -107,7 +107,7 @@ foreach ($name in @('policy-embed','zipformer-ko','sensevoice-ko')) {
 
 브라우저에 [고객 앱](http://127.0.0.1:8030/app)이 열립니다. 주소는 `localhost` 대신 `127.0.0.1`을 그대로 사용합니다. [서버 식별 정보](http://127.0.0.1:8030/__home)에 `MariaDB callharu_dev`가 표시되는지 확인합니다.
 
-- DB 연결은 PC의 `127.0.0.1:33309` → SSH → 서버의 `127.0.0.1:33307`입니다.
+- DB 연결은 PC의 `127.0.0.1:33309` → SSH → 서버의 `127.0.0.1:33317`입니다.
 - [모델 상태](http://127.0.0.1:8030/__models)에서 `connected`가 `true`이고 `transport`가 `private`인지 확인합니다. 33311 및 33312는 내부 관리자와 개발 음성 전용 SSH 연결에 사용합니다. 종료는 `Callharu-stop.cmd`입니다.
 
 ## 5. 7개 주소와 음성 확인
