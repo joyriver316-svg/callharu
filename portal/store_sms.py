@@ -1,4 +1,4 @@
-"""Paid booking messages through SOLAPI. Keys come from the server's environment only.
+"""Paid booking messages through KAT Cloud (default) or SOLAPI. Keys come from the server's environment only.
 
 docs/callharu-sms/design.md explains the rules. The one that matters most: a message whose
 fate is not known is never sent again.
@@ -41,49 +41,83 @@ def refuse(reason):
     raise Rejected(reason)
 
 
-def send(address, body):
-    """Send one message and return SOLAPI's group id.
-
-    Temporary: nothing was sent, try again later. Rejected: nothing was sent, do not try again.
-    Any other exception: it may have been sent.
-    """
-    key, secret, sender = env('SOLAPI_KEY'), env('SOLAPI_SECRET'), digits(env('SOLAPI_SENDER'))
-    if not (key and secret and re.fullmatch(r'\d{8,12}', sender)):
-        refuse('CG_SOLAPI_KEY, CG_SOLAPI_SECRET or CG_SOLAPI_SENDER is missing')
-    allowed = [digits(n) for n in env('SMS_ALLOW').split(',') if digits(n)]
-    if allowed and address not in allowed:
-        refuse('number is not in CG_SMS_ALLOW')
-    limit = env('SMS_DAILY_LIMIT') or '200'
-    if not limit.isdigit() or sent_today() >= int(limit):
-        refuse('CG_SMS_DAILY_LIMIT reached')
-    date = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    salt = secrets.token_hex(16)
-    signature = hmac.digest(secret.encode(), (date + salt).encode(), 'sha256').hex()
-    # No type: SOLAPI sends up to 90 bytes as SMS and longer text as LMS.
-    payload = json.dumps({'messages': [{'to': address, 'from': sender, 'text': body}]}).encode()
-    conn = http.client.HTTPSConnection('api.solapi.com', timeout=10)
+def post(host, path, headers, payload):
+    """One HTTPS request. Temporary if no connection was made; otherwise the status and the body."""
+    conn = http.client.HTTPSConnection(host, timeout=10)
     try:
         try:
             conn.connect()
         except OSError:
             raise Temporary from None
-        conn.request('POST', '/messages/v4/send-many/detail', payload, {
-            'Content-Type': 'application/json',
-            'Authorization': f'HMAC-SHA256 apiKey={key}, date={date}, salt={salt}, signature={signature}'})
+        conn.request('POST', path, json.dumps(payload).encode(), dict(headers, **{'Content-Type': 'application/json'}))
         response = conn.getresponse()
-        raw = response.read()
+        status, raw = response.status, response.read()
     finally:
         conn.close()
-    if response.status == 429:
+    if status == 429:      # both providers answer this before accepting anything
         raise Temporary
-    if response.status >= 500:
-        raise OSError('SOLAPI ' + str(response.status))
-    if not 200 <= response.status < 300:
-        refuse('SOLAPI answered HTTP ' + str(response.status))
-    data = json.loads(raw)
+    if status >= 500:      # it may have been sent
+        raise OSError(host + ' ' + str(status))
+    if not 200 <= status < 300:
+        code = ''
+        try:
+            answer = json.loads(raw)
+            code = ' ' + str(answer.get('code') or answer.get('errorCode') or '')
+        except (ValueError, AttributeError):
+            pass
+        refuse(host + ' answered HTTP ' + str(status) + code.rstrip())
+    return json.loads(raw)
+
+
+def kat(address, body):
+    """KAT Cloud, the telephone company: the message comes from the shop's own 070 number."""
+    key, sender = env('KAT_API_KEY'), digits(env('KAT_SENDER'))
+    if not (key and re.fullmatch(r'\d{8,12}', sender)):
+        refuse('CG_KAT_API_KEY or CG_KAT_SENDER is missing')
+    # No subject: KAT sends up to 90 bytes as SMS and longer text as LMS.
+    data = post('api.katcloud.kr', '/message/send', {'x-api-key': key},
+                {'fromPhoneNumber': sender, 'toPhoneNumber': address, 'content': body})
+    ident = data.get('result') if isinstance(data, dict) else data
+    if not isinstance(ident, str) or not ident:
+        raise ValueError('KAT accepted the message without an id')
+    return ident
+
+
+def solapi(address, body):
+    key, secret, sender = env('SOLAPI_KEY'), env('SOLAPI_SECRET'), digits(env('SOLAPI_SENDER'))
+    if not (key and secret and re.fullmatch(r'\d{8,12}', sender)):
+        refuse('CG_SOLAPI_KEY, CG_SOLAPI_SECRET or CG_SOLAPI_SENDER is missing')
+    date = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    salt = secrets.token_hex(16)
+    signature = hmac.digest(secret.encode(), (date + salt).encode(), 'sha256').hex()
+    # No type: SOLAPI sends up to 90 bytes as SMS and longer text as LMS.
+    data = post('api.solapi.com', '/messages/v4/send-many/detail',
+                {'Authorization': f'HMAC-SHA256 apiKey={key}, date={date}, salt={salt}, signature={signature}'},
+                {'messages': [{'to': address, 'from': sender, 'text': body}]})
     failed = data.get('failedMessageList') or []
     if failed:
         refuse('SOLAPI status ' + str(failed[0].get('statusCode')))
     if data['groupInfo']['count']['registeredSuccess'] != 1:
         raise ValueError('SOLAPI accepted an unexpected number of messages')
     return data['groupInfo'].get('groupId')
+
+
+PROVIDERS = {'kat': kat, 'solapi': solapi}
+
+
+def send(address, body):
+    """Send one message and return the provider's id for it.
+
+    Temporary: nothing was sent, try again later. Rejected: nothing was sent, do not try again.
+    Any other exception: it may have been sent.
+    """
+    provider = PROVIDERS.get(env('SMS_PROVIDER').lower() or 'kat')
+    if not provider:
+        refuse('CG_SMS_PROVIDER must be kat or solapi')
+    allowed = [digits(n) for n in env('SMS_ALLOW').split(',') if digits(n)]
+    if allowed and address not in allowed:
+        refuse('number is not in CG_SMS_ALLOW')
+    limit = env('SMS_DAILY_LIMIT') or '200'
+    if not limit.isdigit() or sent_today() >= int(limit):
+        refuse('CG_SMS_DAILY_LIMIT reached')
+    return provider(address, body)
