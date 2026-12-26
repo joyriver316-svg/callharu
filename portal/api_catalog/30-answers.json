@@ -58,7 +58,8 @@
       "path": "/api/speak",
       "body": {"personal": true, "question": "[테스트] 발렛 서비스 되나요?", "chat": true, "context": ""},
       "expect": {"has": ["id", "answer", "review", "context"]},
-      "save": {"trialId": "id"}
+      "save": {"trialId": "id"},
+      "note": "2026-12-27 전체 실행에서 이 질문(발렛 서비스)에 \"매직 스트레이트: 120,000원입니다\"라고 답했다(review: false). 규정에 없는 질문에 다른 항목의 가격을 답한 것이다. 이 때문에 뒤의 \"답 고치기\" 세 항목이 409가 된다. 그 전 실행들에서는 \"담당자 확인\"으로 답했다. 원인은 아직 확인하지 않았다."
     },
     {
       "id": "answers.read",
