@@ -3,6 +3,9 @@ from datetime import datetime, timezone, timedelta
 import json, base64
 from fastapi import Request, HTTPException
 import re
+import logging
+
+log=logging.getLogger(__name__)
 
 TITLES = ['매장 정보','영업일','서비스','가격·기장','예약','변경·취소','디자이너','할인·회원','주차·방문','결제','불만·재작업','상담 범위']
 FIELDS = dict(area='위치',hours='평일 영업시간',sat='토요일',sun='일요일',holiday='공휴일',off='정기 휴무',
@@ -292,7 +295,10 @@ def polish(portal, field, original):
     try:
         with portal.speech.pick_lock:
             candidate=portal.speech._complete(payload).strip(' "\n“”')
-    except (OSError,RuntimeError,KeyError,ValueError,IndexError):
+    except (OSError,RuntimeError,KeyError,ValueError,IndexError) as error:
+        # The caller only sees 503: keep what the model server actually said.
+        detail=error.read(300).decode('utf-8','replace') if hasattr(error,'read') else ''
+        log.warning('polish failed: %s: %s %s',type(error).__name__,error,detail)
         raise HTTPException(503,'로컬 AI에 연결하지 못했습니다. 원문은 유지됩니다.') from None
     candidate=text(candidate,140)
     if candidate.rstrip('.!')==original.rstrip('.!'):
