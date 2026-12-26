@@ -1,6 +1,7 @@
 """Low-latency half-turn prediction, interruptible by live speech."""
 import asyncio
 from admin.meter import Meter
+from admin import call_timing as timing
 import base64
 import contextlib
 import hashlib
@@ -75,6 +76,7 @@ def voice(text, role, steps=3, voice_id=None, speed=1.06):
     import numpy as np
     from admin.compare_calls import synthesizer
     with TTS_LOCK:
+        timing.mark("tts_lock")
         model, styles = synthesizer()
         if voice_id:
             role=("F1","M1","F2").index(voice_id)

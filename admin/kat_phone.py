@@ -25,12 +25,14 @@ import time
 import uuid
 import warnings
 import wave
+from collections import deque
 from contextlib import suppress
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import PlainTextResponse
+from admin import call_timing as timing
 from admin import inbound_phone as phone
 from shared import naver_voice
 from admin import phone_handoff as handoff
@@ -125,17 +127,24 @@ class Call(phone.Call):
     def voice(self, text, profile=None):
         speech = getattr(self.app.state, 'portal_speech', None)
         if speech:
+            timing.mark("tts_engine_chosen", tts_engine="portal")
             return speech.synthesize(text, profile or self.project.p['profile'])
-        return speak(text) if cloud() else super().voice(text)
+        if not cloud():
+            return super().voice(text)
+        timing.mark("tts_engine_chosen", tts_engine="naver")
+        return speak(text)
 
     def answer(self, pcm, row):
         speech = getattr(self.app.state, 'portal_speech', None)
         if speech:
             heard = speech.recognize(pcm, self.project.p['category'])
+            timing.mark("stt_first", stt_engine="portal")
             return speech.answer(self.project, heard, row)
         if not cloud():
             return super().answer(pcm, row)
-        return phone.respond(self.project, pcm, row, heard=recognize(pcm))
+        heard = recognize(pcm)
+        timing.mark("stt_first", stt_engine="naver")
+        return phone.respond(self.project, pcm, row, heard=heard)
 
 
 class Line:
@@ -157,20 +166,28 @@ class Line:
                 payload=base64.b64encode(self.encode(pcm, 2)).decode()))))
 
 
-async def pump(ws, reader, decode):
-    """Feed the caller's audio and keys to Call.listen in the AudioSocket framing it reads."""
+async def pump(ws, reader, decode, arrivals=None):
+    """Feed the caller's audio and keys to Call.listen in the AudioSocket framing it reads.
+
+    arrivals, when given, receives the time each frame arrived, one entry per frame fed.
+    """
     try:
         while True:
             msg = json.loads(await ws.receive_text())
+            at = timing.now()
             kind = msg.get("event")
             if kind == "media" and msg["media"].get("track", "inbound") != "agent":
                 pcm = decode(base64.b64decode(msg["media"]["payload"]), 2)
                 for i in range(0, len(pcm), 320):
                     part = pcm[i:i + 320]
                     reader.feed_data(struct.pack("!BH", 16, len(part)) + part)
+                    if arrivals is not None:
+                        arrivals.append(at)
             elif kind == "dtmf":
                 digit = str(msg["dtmf"].get("digit", ""))[:1].encode()
                 reader.feed_data(struct.pack("!BH", 3, len(digit)) + digit)
+                if arrivals is not None:
+                    arrivals.append(at)
             elif kind == "stop":
                 return
     except (WebSocketDisconnect, RuntimeError, ValueError, KeyError, TypeError, AttributeError):
@@ -230,9 +247,14 @@ async def answer_locally(ws, start, sid, service):
     key = uuid.uuid4().hex
     hub.active[task] = (pid, key)
     reader = asyncio.StreamReader()
-    feeder = asyncio.create_task(pump(ws, reader, audioop.alaw2lin if alaw else audioop.ulaw2lin))
+    arrivals = deque() if timing.enabled() else None
+    feeder = asyncio.create_task(pump(ws, reader, audioop.alaw2lin if alaw else audioop.ulaw2lin, arrivals))
     try:
-        await Call(ws.app, reader, Line(ws, sid, audioop.lin2alaw if alaw else audioop.lin2ulaw), call, key).run()
+        answering = Call(ws.app, reader, Line(ws, sid, audioop.lin2alaw if alaw else audioop.lin2ulaw), call, key)
+        answering.arrivals = arrivals
+        if answering.timing.on:
+            answering.timing.call.update(line="kat", code=service.get("code"), gate=service.get("gate"), run_start=timing.now())
+        await answering.run()
     finally:
         hub.active.pop(task, None)
         feeder.cancel()

@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 from admin import call_privacy as privacy
 from admin import phone_handoff as handoff
+from admin import call_timing as timing
 import time
 import io
 import json
@@ -74,7 +75,9 @@ def save(p,origin,started,suffix,pcm,turns,phone_key=None,transfer=None):
         raise HTTPException(422,"고객 발화와 15분 이내 녹음이 필요합니다.")
     pid=p["id"]
     turns,masked,muted=privacy.protect(turns,pcm)
+    timing.mark("protected")
     with c.connection(True) as db:
+        timing.mark("db_open")
         authorize(db,pid)
         digest="pbx-"+phone_key if phone_key else hashlib.sha256(pcm).hexdigest()
         if db.execute("SELECT 1 FROM customer_calls WHERE project=? AND digest=?",(pid,digest)).fetchone():
@@ -88,6 +91,7 @@ def save(p,origin,started,suffix,pcm,turns,phone_key=None,transfer=None):
             db.execute("INSERT INTO customer_audio VALUES(?,?)",(cid,pack(masked)))
         action(db,cid,STATES[0],"미배정",origin+" 등록","전화 수신 시스템" if phone_key else None)
         if transfer:handoff.record(db,cid,*transfer)
+        timing.mark("db_written")
         return cid
 
 def summary(model,turns):
