@@ -156,6 +156,7 @@ class Runner:
             query, body, form, extra = (fill(item.get(k), self.known) for k in ('query', 'body', 'form', 'headers'))
         except Missing as missing:
             return dict(result, state='skip', reason=f'앞 단계의 값이 없음: {missing}')
+        time.sleep(item.get('wait', 0))
         try:
             for wait in (21, 21, 21, 0):
                 status, kind, raw, took = self.send(item['method'], path, item.get('auth', group['auth']), query, body, form,

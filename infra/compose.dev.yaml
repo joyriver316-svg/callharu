@@ -24,6 +24,9 @@ services:
       # changes the signed-in shop's data. Only this account sees the menu.
       CALLHARU_API_TEST: "1"
       CALLHARU_API_TEST_LOGIN: admin
+      # How long a booking keeps the customer's name and number. Without it no booking with a
+      # contact can be made.
+      CALLHARU_BOOKING_RETENTION_DAYS: "30"
     volumes:
       - ${CALLHARU_HOME}/secrets:/run/callharu:ro
       - ${CALLHARU_HOME}/data:/srv/callharu/data

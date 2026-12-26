@@ -85,6 +85,7 @@ async function run(group,item,byHand){
   return finish(e instanceof Missing?{state:'skip',reason:`앞 단계의 값이 없음: ${e.message}`}:{state:'fail',reason:'보낼 내용이 JSON이 아닙니다.'})
  }
  result.sent=parts
+ if(item.wait)await new Promise(r=>setTimeout(r,item.wait*1000))
  const expect=item.expect||{},wanted=expect.status||[200]
  let answer
  try{

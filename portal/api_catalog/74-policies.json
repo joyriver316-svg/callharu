@@ -278,6 +278,7 @@
       "method": "GET",
       "path": "/project-options/{{polPid}}/docs/{{polDocB}}/analysis",
       "route": "/project-options/{pid}/docs/{did}/analysis",
+      "wait": 8,
       "expect": {"has": ["alerts.0.status", "alerts.0.reason", "alerts.0.old.text", "alerts.0.new.text", "alerts.0.proposal", "total"]},
       "save": {"polToken": "alerts.0.proposal"}
     },
