@@ -39,8 +39,9 @@ services:
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
     init: true
-    # Lower than the production service: the server is shared and its swap is nearly full.
-    mem_limit: 5g
+    # The same as the production service. 5g was too little: two model servers (about 2 GB each)
+    # and the speech models went over it, and the kernel killed a model server (2026-12-27).
+    mem_limit: 8g
     cpus: 4
     logging:
       driver: json-file
