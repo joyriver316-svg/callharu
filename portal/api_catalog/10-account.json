@@ -1,0 +1,100 @@
+{
+  "group": "계정·로그인",
+  "about": "매장 계정으로 들어오고, 내 매장의 기본 정보를 읽고 고친다. 화면이 열릴 때 가장 먼저 불리는 API들이다.",
+  "auth": "store",
+  "items": [
+    {
+      "id": "account.options",
+      "name": "가입 화면 선택지",
+      "desc": "업종별 예시, 문의 단계, 통화량 선택지와 사이트 공개 정보를 받는다. 로그인 없이 열린다.",
+      "method": "GET",
+      "path": "/api/options",
+      "auth": "none",
+      "expect": {"has": ["examples", "stages", "volumes", "needs", "site"]}
+    },
+    {
+      "id": "account.login.wrong",
+      "name": "로그인 (틀린 비밀번호)",
+      "desc": "틀린 비밀번호를 보내 거절되는지 본다. 맞는 비밀번호 로그인은 이 화면에 들어올 때 이미 한 것이라 다시 하지 않는다.",
+      "method": "POST",
+      "path": "/api/login",
+      "auth": "none",
+      "body": {"login": "api-test-no-such-account", "password": "wrong-password-{{uniq}}"},
+      "expect": {"status": [401], "has": ["detail"]}
+    },
+    {
+      "id": "account.login.short",
+      "name": "로그인 (3자 아이디)",
+      "desc": "아이디가 4자보다 짧으면 422로 거절하고 이유를 알려 준다.",
+      "method": "POST",
+      "path": "/api/login",
+      "auth": "none",
+      "body": {"login": "joy", "password": "wrong-password-{{uniq}}"},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "account.me",
+      "name": "내 계정 조회",
+      "desc": "로그인한 매장의 이름·업종·목소리·규정과 요금제, 최근 30일 상담 기록을 받는다. 화면이 열릴 때마다 불린다.",
+      "method": "GET",
+      "path": "/api/me",
+      "expect": {"has": ["profile.shop", "profile.sector", "plan", "rows", "bookingSession"]},
+      "save": {"shop": "profile.shop", "voice": "profile.voice", "speed": "profile.speed", "rules": "profile.rules"}
+    },
+    {
+      "id": "account.profile.save",
+      "name": "매장 기본 설정 저장",
+      "desc": "매장 이름, 목소리, 말 빠르기, 상담 규정을 저장한다. 테스트는 방금 조회한 값을 그대로 다시 저장하므로 설정이 바뀌지 않는다.",
+      "method": "POST",
+      "path": "/api/profile",
+      "body": {"shop": "{{shop}}", "voice": "{{voice}}", "speed": "{{speed}}", "rules": "{{rules}}"},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "account.profile.invalid",
+      "name": "매장 기본 설정 저장 (잘못된 값)",
+      "desc": "말 빠르기에 없는 값을 보내면 422로 거절하는지 본다. 아무것도 저장되지 않는다.",
+      "method": "POST",
+      "path": "/api/profile",
+      "body": {"shop": "{{shop}}", "voice": "{{voice}}", "speed": 5, "rules": "{{rules}}"},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "account.apitest.catalog",
+      "name": "API 목록 받기",
+      "desc": "이 화면이 쓰는 API 목록이다. 개발 서버에서 테스트 계정으로 로그인했을 때만 열리고, 그 밖에는 404다.",
+      "method": "GET",
+      "path": "/api/api-test/catalog",
+      "expect": {"has": ["groups.0.items", "login"]}
+    },
+    {
+      "id": "account.apitest.page",
+      "name": "API 테스트 화면",
+      "desc": "이 화면의 HTML이다. 개발 서버에서만 열린다.",
+      "method": "GET",
+      "path": "/api-test",
+      "auth": "none",
+      "expect": {"type": "text/html"}
+    },
+    {
+      "id": "account.join",
+      "name": "가입",
+      "desc": "새 매장 계정을 만들고 바로 로그인한다. 아이디 4자 이상, 비밀번호 8자 이상, 매장 이름과 업종이 필요하다.",
+      "method": "POST",
+      "path": "/api/join",
+      "auth": "none",
+      "body": {"login": "test-{{uniq}}", "password": "비밀번호를 직접 넣으세요", "shop": "[테스트] 매장 {{uniq}}", "sector": "미용실"},
+      "mode": "manual",
+      "why": "실행할 때마다 계정이 하나씩 쌓이고, 성공하면 지금 로그인이 새 계정으로 바뀐다."
+    },
+    {
+      "id": "account.logout",
+      "name": "로그아웃",
+      "desc": "지금 로그인을 끝낸다.",
+      "method": "POST",
+      "path": "/api/logout",
+      "mode": "manual",
+      "why": "실행하는 순간 뒤의 테스트가 모두 401로 실패한다. 다 끝난 뒤에 한 번만 누른다."
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "group": "관리자 알림·발송 설정",
+  "about": "관리센터 안의 알림함과, 관리자가 이메일·알림톡으로 알림을 받기 위한 내 수신 설정, 그리고 서버가 이메일·알림톡을 내보내는 데 쓰는 발송 설정이다. 개발 서버에는 발송 설정이 없어서 실제로 나가는 것은 없다.",
+  "auth": "admin",
+  "items": [
+    {
+      "id": "adminnotify.inbox",
+      "name": "알림함",
+      "desc": "로그인한 관리자에게 온 알림(정책 승인 요청, 승인·반려 결과, 사전 변경)을 읽지 않은 것부터 받는다. 없으면 빈 목록이다.",
+      "method": "GET",
+      "path": "/policy-auth/inbox"
+    },
+    {
+      "id": "adminnotify.seen",
+      "name": "알림 읽음 표시",
+      "desc": "알림 하나를 읽은 것으로 표시한다. 알림의 번호(id)와 상태(status)를 보낸다. 내 알림함에 없는 알림이면 아무것도 바뀌지 않고 ok만 온다. 테스트는 없는 번호를 보낸다.",
+      "method": "POST",
+      "path": "/policy-auth/seen",
+      "body": {"id": 0, "status": "승인 대기"},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "adminnotify.prefs",
+      "name": "내 알림 수신 설정",
+      "desc": "내 이메일 주소와 알림톡 받을 휴대폰 번호, 어떤 알림(승인 대기, 승인 완료, 반려)을 어느 쪽으로 받을지, 서버에 발송 설정이 되어 있는지, 최근 발송 10건을 받는다.",
+      "method": "GET",
+      "path": "/policy-auth/notifications",
+      "expect": {"has": ["email", "kakao", "choices.email", "choices.kakao", "configured.email", "configured.kakao", "history"]},
+      "save": {"notifyEmail": "email", "notifyKakao": "kakao", "notifyByEmail": "choices.email", "notifyByKakao": "choices.kakao"}
+    },
+    {
+      "id": "adminnotify.prefs.save",
+      "name": "내 알림 수신 설정 저장",
+      "desc": "내 수신 주소와 받을 알림 종류를 저장한다. 주소가 바뀌면 진행 중이던 비밀번호 재설정 번호는 못 쓰게 된다. 테스트는 방금 조회한 값을 그대로 다시 저장하므로 설정이 바뀌지 않는다.",
+      "method": "POST",
+      "path": "/policy-auth/notifications",
+      "body": {"email": "{{notifyEmail}}", "kakao": "{{notifyKakao}}", "choices": {"email": "{{notifyByEmail}}", "kakao": "{{notifyByKakao}}"}},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "adminnotify.prefs.invalid",
+      "name": "내 알림 수신 설정 저장 (잘못된 이메일)",
+      "desc": "이메일 모양이 아닌 주소를 보내면 422로 거절하는지 본다. 아무것도 저장되지 않는다.",
+      "method": "POST",
+      "path": "/policy-auth/notifications",
+      "body": {"email": "이메일-아님", "kakao": "", "choices": {"email": [], "kakao": []}},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "adminnotify.providers",
+      "name": "발송 설정 보기",
+      "desc": "이메일(SMTP)과 알림톡(솔라피) 발송 설정을 받는다. 비밀번호와 키는 값 대신 '저장되어 있음' 여부만 온다. 설정이 어디서 왔는지(환경 변수, 관리센터), 발송 준비가 됐는지, 마지막 시험 발송 결과도 함께 온다. 시스템 관리자만 볼 수 있다.",
+      "method": "GET",
+      "path": "/policy-auth/providers",
+      "expect": {"has": ["email.values.SMTP_HOST", "email.stored", "email.enabled", "email.source", "email.ready", "kakao.values.SOLAPI_PF_ID", "kakao.ready"]}
+    },
+    {
+      "id": "adminnotify.providers.badchannel",
+      "name": "발송 설정 저장 (없는 채널)",
+      "desc": "채널이 email도 kakao도 아니면 422로 거절하는지 본다. 아무것도 저장되지 않는다.",
+      "method": "POST",
+      "path": "/policy-auth/providers",
+      "label": "저장",
+      "body": {"channel": "fax", "values": {}, "enabled": false},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "adminnotify.providers.save",
+      "name": "발송 설정 저장",
+      "desc": "이메일 또는 알림톡 발송에 쓸 서버 주소, 계정, 키를 저장하고 켜거나 끈다. 비밀번호·키 칸을 비우면 저장돼 있던 값을 그대로 쓴다. 저장하면 그 채널의 시험 발송 확인은 처음부터 다시 해야 한다.",
+      "method": "POST",
+      "path": "/policy-auth/providers",
+      "label": "저장",
+      "body": {"channel": "email", "values": {"SMTP_HOST": "", "SMTP_PORT": "587", "SMTP_FROM": "", "SMTP_USER": "", "SMTP_PASSWORD": ""}, "enabled": true},
+      "mode": "manual",
+      "why": "서버 전체의 발송 설정이 바뀌고, 실제 메일 서버 주소와 비밀번호를 직접 넣어야 한다."
+    },
+    {
+      "id": "adminnotify.providers.reset",
+      "name": "발송 설정 지우기",
+      "desc": "관리센터에서 저장한 발송 설정을 지워, 서버 환경 변수에 적힌 설정으로 돌아간다.",
+      "method": "POST",
+      "path": "/policy-auth/providers",
+      "label": "reset: true",
+      "body": {"channel": "email", "reset": true},
+      "mode": "manual",
+      "why": "서버 전체의 발송 설정이 지워진다. 지운 값은 되살릴 수 없다."
+    },
+    {
+      "id": "adminnotify.providers.send.unset",
+      "name": "시험 발송 (발송 설정 없음)",
+      "desc": "발송 설정이 없는 채널로 시험 발송을 누르면 보내지 않고 422로 알려 주는지 본다. 개발 서버에는 발송 설정이 없다. 설정이 있더라도 주소가 내 수신 설정과 다르므로 나가지 않는다.",
+      "method": "POST",
+      "path": "/policy-auth/providers/send",
+      "body": {"channel": "email", "address": "api-test@example.invalid"},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "adminnotify.providers.send",
+      "name": "시험 발송",
+      "desc": "저장한 발송 설정으로 내 수신 주소에 6자리 확인 번호를 보낸다. 채널마다 60초에 한 번만 된다. 답은 접수 결과(접수 완료 또는 실패 이유)다.",
+      "method": "POST",
+      "path": "/policy-auth/providers/send",
+      "body": {"channel": "email", "address": "내 수신 설정의 주소를 직접 넣으세요"},
+      "mode": "manual",
+      "why": "실제로 이메일이나 알림톡이 나간다."
+    },
+    {
+      "id": "adminnotify.providers.confirm.none",
+      "name": "시험 발송 확인 (받은 번호 없음)",
+      "desc": "시험 발송을 하지 않은 상태에서 확인 번호를 보내면 409로 거절하는지 본다. 10분 안에 실제 시험 발송을 해 둔 상태라면 틀린 번호 한 번으로 세어진다.",
+      "method": "POST",
+      "path": "/policy-auth/providers/confirm",
+      "body": {"channel": "email", "code": "000000"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "adminnotify.providers.confirm",
+      "name": "시험 발송 확인",
+      "desc": "시험 발송으로 받은 6자리 번호를 넣어 실제로 도착했음을 확인한다. 10분 안에, 다섯 번 틀리기 전에 넣어야 한다.",
+      "method": "POST",
+      "path": "/policy-auth/providers/confirm",
+      "body": {"channel": "email", "code": "받은 번호 6자리"},
+      "mode": "manual",
+      "why": "먼저 실제 시험 발송으로 받은 번호가 있어야 한다."
+    }
+  ]
+}

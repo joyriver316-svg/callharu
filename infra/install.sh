@@ -51,6 +51,13 @@ if [ $mode = dev ]; then
     sed -n 's/^MARIADB_PASSWORD=//p' "$HOME/callharu-dev-db/init.env" | head -1 | setenv CG_DB_PASSWORD
     echo "Database password stored."
   fi
+  # Customer names and numbers of bookings are stored encrypted with this key. It is made once and
+  # kept: with another key the contacts already stored cannot be read. Production gets its own key
+  # by a deliberate step, not here.
+  if ! has CALLHARU_BOOKING_KEY; then
+    python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())' | setenv CALLHARU_BOOKING_KEY
+    echo "Booking contact key made."
+  fi
 elif [ ! -s "$secrets/kat-secret" ]; then
   read -rsp "KAT webhook signing secret (whsec_...): " value; echo
   value=$(printf %s "$value" | tr -d '[:space:]')

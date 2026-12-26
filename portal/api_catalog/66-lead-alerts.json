@@ -1,0 +1,115 @@
+{
+  "group": "접수 알림 설정",
+  "about": "새 도입 신청이 들어오면 본사 담당자에게 이메일·카카오톡으로 알리는 설정이다. 받는 곳, 발송 서버, 홈페이지에 공개하는 회사 정보를 함께 다룬다. 본사 관리자 계정(관리센터 로그인)만 쓴다.",
+  "auth": "admin",
+  "items": [
+    {
+      "id": "alerts.status",
+      "name": "알림 설정·상태 조회",
+      "desc": "알림 받는 곳과 켜짐 여부, 채널별 준비 상태(수신 꺼짐, 발송 서버 미설정 등), 신청별 알림 진행 상태를 받는다. 비밀번호 같은 비밀 값은 주지 않고 저장돼 있는지만 알려 준다.",
+      "method": "GET",
+      "path": "/api/alerts",
+      "expect": {"has": ["settings.company", "settings.contact", "states.email", "states.kakao", "senders.email.state", "senders.kakao.state", "jobs", "actor"]}
+    },
+    {
+      "id": "alerts.save.invalid",
+      "name": "알림 설정 저장 (틀린 이메일)",
+      "desc": "문의 이메일이 이메일 모양이 아니면 422로 거절한다. 아무것도 저장되지 않는다.",
+      "method": "POST",
+      "path": "/api/alerts",
+      "headers": {"X-Callharu": "1"},
+      "body": {"company": "[테스트] 회사", "contact": "이메일-아님", "recipient": "", "phone": "", "domain": "", "template": "", "senders": {}, "live": false, "email": false, "kakao": false},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "alerts.save",
+      "name": "알림 설정 저장",
+      "desc": "회사 이름, 문의 이메일, 알림 받을 이메일·휴대폰, 공개 도메인, 알림 켜짐 여부를 저장한다. senders에 값을 넣으면 발송 서버(SMTP·솔라피) 설정도 함께 바꾼다. 회사 이름과 문의 이메일은 홈페이지에 그대로 나온다.",
+      "method": "POST",
+      "path": "/api/alerts",
+      "headers": {"X-Callharu": "1"},
+      "body": {"company": "[테스트] 회사", "contact": "api-test@example.com", "recipient": "", "phone": "", "domain": "", "template": "", "senders": {}, "live": false, "email": false, "kakao": false},
+      "mode": "manual",
+      "why": "개발 서버 전체에 하나뿐인 설정이고 홈페이지에 나오는 회사 정보가 바뀐다. 지금은 회사 이름과 문의 이메일이 비어 있는데 빈 값은 저장할 수 없어, 조회한 값을 그대로 다시 저장하는 방식으로는 테스트할 수 없다."
+    },
+    {
+      "id": "alerts.test",
+      "name": "알림 시험 발송 (발송 설정 없음)",
+      "desc": "저장한 수신처로 확인 번호를 시험 발송하는 API다. 개발 서버에는 수신처와 발송 서버 설정이 없어, 보내기 전에 409로 거절한다. 실제로 나가는 것은 없다.",
+      "method": "POST",
+      "path": "/api/alerts/test",
+      "label": "channel: email",
+      "headers": {"X-Callharu": "1"},
+      "body": {"channel": "email", "address": "api-test@example.com", "code": ""},
+      "expect": {"status": [409], "has": ["detail"]},
+      "note": "실제 발송(200)은 수신처와 발송 서버를 등록한 서버에서만 된다. 그때는 이메일이나 카카오톡이 정말 나가므로 직접 눌러 확인한다."
+    },
+    {
+      "id": "alerts.test.channel",
+      "name": "알림 시험 발송 (없는 채널)",
+      "desc": "이메일·카카오톡이 아닌 채널을 보내면 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/alerts/test",
+      "label": "channel: sms",
+      "headers": {"X-Callharu": "1"},
+      "body": {"channel": "sms", "address": "01000000000", "code": ""},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "alerts.confirm",
+      "name": "시험 발송 확인 번호 입력 (발송 설정 없음)",
+      "desc": "시험 발송으로 받은 확인 번호를 넣어 수신처를 확인하는 API다. 개발 서버에는 수신처와 발송 서버 설정이 없어 409로 거절한다.",
+      "method": "POST",
+      "path": "/api/alerts/confirm",
+      "label": "channel: email",
+      "headers": {"X-Callharu": "1"},
+      "body": {"channel": "email", "address": "api-test@example.com", "code": "000000"},
+      "expect": {"status": [409], "has": ["detail"]},
+      "note": "확인 성공(200)은 시험 발송이 실제로 나간 뒤에만 볼 수 있다."
+    },
+    {
+      "id": "alerts.apply",
+      "name": "(준비) 테스트 신청 만들기",
+      "desc": "알림 대기열을 확인할 [테스트] 신청을 하나 만든다. 신청이 생기면 본사 알림이 이메일·카카오톡 한 건씩 대기열에 들어가고, 알림이 꺼져 있어 '수신 꺼짐'으로 끝난다. 나가는 것은 없다.",
+      "method": "POST",
+      "path": "/api/apply",
+      "auth": "none",
+      "body": {"shop": "[테스트] 접수 알림 {{uniq}}", "sector": "미용실", "contact": "테스트 담당", "phone": "010-0000-0000", "volume": "10통 미만", "needs": ["예약 문의"], "channel": "API 테스트", "receipt": "", "updates": false, "both": false, "consent": true},
+      "expect": {"has": ["ok", "appointment"]}
+    },
+    {
+      "id": "alerts.lead.find",
+      "name": "(준비) 방금 만든 신청 찾기",
+      "desc": "문의 목록의 맨 위가 방금 만든 신청이다. 번호와 버전을 꺼낸다.",
+      "method": "GET",
+      "path": "/api/leads",
+      "expect": {"has": ["rows.0.id", "rows.0.version"]},
+      "save": {"alertLead": "rows.0.id", "alertVersion": "rows.0.version"}
+    },
+    {
+      "id": "alerts.retry",
+      "name": "접수 알림 다시 보내기 (발송 설정 없음)",
+      "desc": "보내지 못한 본사 접수 알림을 다시 대기열에 올리는 API다. 개발 서버에는 수신처와 발송 서버 설정이 없어 409로 거절한다. 나가는 것은 없다.",
+      "method": "POST",
+      "path": "/api/alerts/{{alertLead}}/email",
+      "route": "/api/alerts/{lid}/{ch}",
+      "label": "ch: email",
+      "headers": {"X-Callharu": "1"},
+      "body": {},
+      "expect": {"status": [409], "has": ["detail"]},
+      "note": "다시 보내기 성공(200)은 수신처와 발송 서버를 등록한 서버에서만 된다."
+    },
+    {
+      "id": "alerts.lead.delete",
+      "name": "(정리) 테스트 신청 삭제",
+      "desc": "위에서 만든 [테스트] 신청을 지운다. 대기열의 알림도 함께 지워진다.",
+      "method": "POST",
+      "path": "/api/leads/{{alertLead}}",
+      "route": "/api/leads/{lid}",
+      "label": "delete: true",
+      "headers": {"X-Callharu": "1"},
+      "body": {"delete": true, "version": "{{alertVersion}}"},
+      "expect": {"has": ["ok"]}
+    }
+  ]
+}

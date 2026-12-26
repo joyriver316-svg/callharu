@@ -1,0 +1,253 @@
+// API reference and test page. Sends the requests the screens send, to the same addresses.
+// The catalog format and its rules: portal/api_catalog/README.md. scripts/api_test.py runs the same
+// catalog from a command line, by the same rules: change the two together.
+const $=id=>document.getElementById(id)
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
+const marks={pass:'✔',fail:'✖',skip:'⏭',manual:'✋',run:'…'}
+const words={pass:'통과',fail:'실패',skip:'건너뜀',manual:'수동',run:'실행 중'}
+let groups=[],shown=-1,results={},known={},edits={},running=false,halt=false,adminUser=null
+
+function builtins(){
+ const day=n=>{const d=new Date(Date.now()+n*864e5);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map((v,i)=>String(v).padStart(i?2:4,'0')).join('-')}
+ return {stamp:Math.floor(Date.now()/1000),today:day(0),tomorrow:day(1),nextweek:day(7),uniq:Math.random().toString(16).slice(2,8).padEnd(6,'0')}
+}
+class Missing extends Error{}
+// A string that is only {{name}} keeps the saved value's own type.
+function fill(value){
+ if(Array.isArray(value))return value.map(fill)
+ if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,fill(v)]))
+ if(typeof value!=='string')return value
+ const whole=value.match(/^\{\{(\w+)\}\}$/)
+ const get=name=>{if(!(name in known))throw new Missing(name);return known[name]}
+ return whole?get(whole[1]):value.replace(/\{\{(\w+)\}\}/g,(_,name)=>String(get(name)))
+}
+function dig(data,path){
+ for(const part of path.split('.')){
+  if(data===null||typeof data!=='object'||!(part in data))throw Error(path)
+  data=data[part]
+ }
+ return data
+}
+const all=()=>groups.flatMap(g=>g.items.map(item=>[g,item]))
+const request=item=>Object.fromEntries(['query','body','form'].filter(k=>item[k]!==undefined).map(k=>[k,item[k]]))
+
+async function send(group,item,parts){
+ const auth=item.auth||group.auth,headers={}
+ // The management pages send the first, the shop and sales pages the second. Some sales
+ // addresses take the administrator's sign-in but sit behind the shop pages' check.
+ if(auth==='admin'&&item.method!=='GET')headers['x-cg-policy']='1'
+ if(item.method==='POST')headers['X-Callharu']='1'
+ let body
+ if(parts.form){
+  body=new FormData()
+  for(const [name,v] of Object.entries(parts.form)){
+   if(v&&typeof v==='object')body.append(name,new Blob([v.text||''],{type:v.type||'application/octet-stream'}),v.file)
+   else body.append(name,String(v))
+  }
+ }else if(parts.body!==undefined){body=JSON.stringify(parts.body);headers['Content-Type']='application/json'}
+ Object.assign(headers,fill(item.headers||{}))
+ const query=parts.query?'?'+new URLSearchParams(parts.query):''
+ const started=performance.now()
+ const response=await fetch(parts.path+query,{method:item.method,headers,body,credentials:auth==='none'?'omit':'same-origin',signal:AbortSignal.timeout((item.timeout||60)*1000)})
+ const kind=response.headers.get('content-type')||'',raw=await response.blob()
+ let data,text=''
+ if(kind.includes('json')||kind.startsWith('text/')){
+  text=await raw.text()
+  if(kind.includes('json'))try{data=JSON.parse(text)}catch{}
+ }
+ return {status:response.status,kind,data,ms:Math.round(performance.now()-started),
+  received:data!==undefined?data:text?text.slice(0,3000):`${kind||'내용 없음'} · ${raw.size} bytes`}
+}
+
+function socket(item){
+ // A real-time line: only whether the server accepts the connection is checked.
+ return new Promise(done=>{
+  const started=performance.now(),ws=new WebSocket(location.origin.replace(/^http/,'ws')+fill(item.path))
+  const end=(state,reason)=>{done({state,reason,ms:Math.round(performance.now()-started)});try{ws.close()}catch{}}
+  ws.onopen=()=>end('pass','연결됨')
+  ws.onclose=e=>end('fail',`연결되지 않음 (코드 ${e.code})`)
+  setTimeout(()=>end('fail','10초 안에 연결되지 않음'),10000)
+ })
+}
+
+async function run(group,item,byHand){
+ const result={state:'run'}
+ results[item.id]=result
+ paint(item.id)
+ const finish=more=>{Object.assign(result,more);paint(item.id);counts();return result}
+ if(!byHand&&(item.mode==='manual'||item.method==='WS'))return finish({state:'manual',reason:item.why||'실시간 연결'})
+ if(item.method==='WS')return finish(await socket(item))
+ let parts
+ try{
+  parts=fill(JSON.parse(edits[item.id]??JSON.stringify(request(item))))
+  parts.path=fill(item.path)
+ }catch(e){
+  return finish(e instanceof Missing?{state:'skip',reason:`앞 단계의 값이 없음: ${e.message}`}:{state:'fail',reason:'보낼 내용이 JSON이 아닙니다.'})
+ }
+ result.sent=parts
+ const expect=item.expect||{},wanted=expect.status||[200]
+ let answer
+ try{
+  for(const wait of [21,21,21,0]){
+   answer=await send(group,item,parts)
+   // The server allows each address only so many calls a minute. That is not the API failing.
+   if(answer.status!==429||wanted.includes(429)||!wait)break
+   finish({state:'run',reason:'호출 제한에 걸려 기다리는 중'})
+   await new Promise(r=>setTimeout(r,wait*1000))
+  }
+ }catch(e){
+  return finish({state:'fail',reason:e.name==='TimeoutError'?`${item.timeout||60}초 안에 응답 없음`:'연결 실패: '+e.message})
+ }
+ Object.assign(result,{status:answer.status,ms:answer.ms,received:answer.received,reason:''})
+ if(!wanted.includes(answer.status)){
+  const detail=answer.data&&typeof answer.data==='object'&&answer.data.detail
+  return finish({state:'fail',reason:`상태 코드 ${answer.status} (기대 ${wanted.join(', ')})`+(typeof detail==='string'?' · '+detail:'')})
+ }
+ if(expect.type&&!answer.kind.includes(expect.type))return finish({state:'fail',reason:`응답 종류 ${answer.kind||'없음'} (기대 ${expect.type})`})
+ for(const key of expect.has||[]){
+  try{dig(answer.data,key)}catch{return finish({state:'fail',reason:`응답에 ${key} 없음`})}
+ }
+ for(const [name,key] of Object.entries(item.save||{})){
+  try{known[name]=dig(answer.data,key)}catch{return finish({state:'fail',reason:`응답에서 ${key} 값을 꺼낼 수 없음`})}
+ }
+ return finish({state:'pass'})
+}
+
+async function runMany(list){
+ if(running)return
+ const needsAdmin=list.some(([g,item])=>(item.auth||g.auth)==='admin'&&item.mode!=='manual')
+ if(needsAdmin&&!adminUser&&!confirm('관리센터에 로그인하지 않았습니다. 관리센터 API는 모두 401로 실패합니다. 그대로 실행할까요?'))return
+ running=true;halt=false
+ $('stop').hidden=false
+ for(const [,item] of list)delete results[item.id]
+ draw()
+ for(const [group,item] of list){
+  if(halt)break
+  await run(group,item,false)
+ }
+ running=false
+ $('stop').hidden=true
+ keep()
+}
+
+const state=id=>results[id]?.state
+function tally(items){
+ const t={pass:0,fail:0,skip:0,manual:0,total:items.length}
+ for(const item of items)if(state(item.id) in t)t[state(item.id)]++
+ return t
+}
+function counts(){
+ const everything=all().map(([,item])=>item),t=tally(everything)
+ const ms=everything.reduce((sum,item)=>sum+(results[item.id]?.ms||0),0)
+ $('summary').textContent=`전체 ${t.total}개 · 통과 ${t.pass} · 실패 ${t.fail} · 건너뜀 ${t.skip} · 수동 ${t.manual} · 아직 ${t.total-t.pass-t.fail-t.skip-t.manual} · 응답 시간 합계 ${(ms/1000).toFixed(1)}초`
+ const side=(label,items,i)=>{
+  const g=tally(items),bad=g.fail+g.skip
+  return `<button data-group="${i}" ${shown===i?'aria-current="true"':''}><span>${esc(label)}</span><i class="${bad?'bad':g.pass?'good':''}">${bad?'✖ '+bad:g.pass?'✔ '+g.pass:''}<small>${items.length}</small></i></button>`
+ }
+ $('groups').innerHTML='<h2>기능별 API</h2>'+side('전체',everything,-1)+groups.map((g,i)=>side(g.group,g.items,i)).join('')
+}
+function card(group,item){
+ const r=results[item.id]||{},open=r.state==='fail'||r.state==='skip'
+ const show=v=>esc(typeof v==='string'?v:JSON.stringify(v,null,1))
+ return `<details class="atItem" id="item-${esc(item.id)}" data-state="${r.state||''}" ${open?'open':''}>
+ <summary><b class="atMark" title="${words[r.state]||'아직 실행 전'}">${marks[r.state]||'·'}</b><span class="atName">${esc(item.name)}</span>
+  <code><em data-m="${item.method}">${item.method}</em> ${esc(item.path)}${item.label?` <u>${esc(item.label)}</u>`:''}</code>
+  <span class="atStat">${r.status?r.status+' · ':''}${r.ms!==undefined?(r.ms/1000).toFixed(2)+'초':''}</span></summary>
+ <div class="atInner"><p>${esc(item.desc)}</p>
+  ${item.note?`<p class="atNote">알아 둘 점: ${esc(item.note)}</p>`:''}
+  ${item.mode==='manual'?`<p class="atNote">자동 실행에서 뺀 이유: ${esc(item.why)}</p>`:''}
+  ${r.reason?`<p class="atReason" data-state="${r.state}">${words[r.state]||''}: ${esc(r.reason)}</p>`:''}
+  <div class="atCols"><label>보낼 내용 (고쳐서 다시 보낼 수 있습니다)<textarea data-edit="${esc(item.id)}" spellcheck="false" rows="6">${esc(edits[item.id]??JSON.stringify(request(item),null,1))}</textarea></label>
+  <label>받은 내용<pre>${r.received!==undefined?show(r.received):'아직 실행하지 않았습니다.'}</pre></label></div>
+  <p class="atMeta">기대: 상태 코드 ${(item.expect?.status||[200]).join(', ')}${item.expect?.has?' · 응답에 '+item.expect.has.map(esc).join(', '):''}${item.expect?.type?' · 종류 '+esc(item.expect.type):''}
+   · 로그인: ${({store:'매장 계정',admin:'관리센터',none:'없음'})[item.auth||group.auth]} · <span>${esc(item.id)}</span></p>
+  <button data-run="${esc(item.id)}">${item.method==='WS'?'연결 확인':'이 API만 실행'}</button></div></details>`
+}
+function draw(){
+ counts()
+ const list=shown<0?all():groups[shown].items.map(item=>[groups[shown],item])
+ const only=$('failed').checked
+ $('about').textContent=shown<0?'서버의 모든 API입니다. 왼쪽에서 그룹을 고르면 그 그룹만 봅니다.':groups[shown].about||''
+ $('runGroup').disabled=shown<0
+ const rows=list.filter(([,item])=>!only||['fail','skip'].includes(state(item.id)))
+ let last=null
+ $('items').innerHTML=rows.map(([g,item])=>(shown<0&&g!==last?(last=g,`<h3>${esc(g.group)}</h3>`):'')+card(g,item)).join('')||'<p class="atEmpty">보여 줄 항목이 없습니다.</p>'
+}
+function paint(id){
+ const node=document.getElementById('item-'+id),pair=all().find(([,item])=>item.id===id)
+ if(!node||!pair)return
+ const wasOpen=node.open,holder=document.createElement('div')
+ holder.innerHTML=card(...pair)
+ if(wasOpen)holder.firstElementChild.open=true
+ node.replaceWith(holder.firstElementChild)
+}
+function keep(){
+ try{sessionStorage.setItem('apiTestResults',JSON.stringify(results))}catch{}
+}
+function table(){
+ return ['| 그룹 | 결과 | 이름 | 주소 | 상태 코드 | 시간(초) | 이유 |','|---|---|---|---|---|---|---|',
+  ...all().map(([g,item])=>{const r=results[item.id]||{};return `| ${g.group} | ${words[r.state]||'-'} | ${item.name} | ${item.method} ${item.path}${item.label?' ('+item.label+')':''} | ${r.status||''} | ${r.ms!==undefined?(r.ms/1000).toFixed(2):''} | ${(r.reason||'').replace(/\|/g,'/')} |`})].join('\n')
+}
+
+async function admin(){
+ const box=$('adminState')
+ try{
+  const status=await (await fetch('/policy-auth/status')).json()
+  adminUser=status.user
+ }catch{adminUser=null}
+ if(adminUser){box.innerHTML=`관리센터: <b>${esc(adminUser.login)}</b> 로그인됨`;return}
+ box.innerHTML='<form id="adminForm">관리센터 로그인 <input name="login" placeholder="아이디" autocomplete="username" required><input name="password" type="password" placeholder="비밀번호" autocomplete="current-password" required><button>로그인</button><span role="status"></span></form>'
+ $('adminForm').onsubmit=async e=>{
+  e.preventDefault()
+  const f=e.target,note=f.querySelector('span')
+  const res=await fetch('/policy-auth/login',{method:'POST',headers:{'Content-Type':'application/json','x-cg-policy':'1'},body:JSON.stringify({login:f.login.value,password:f.password.value})})
+  if(res.ok)return admin()
+  note.textContent=(await res.json().catch(()=>({}))).detail||'로그인하지 못했습니다.'
+ }
+}
+
+async function start(){
+ const res=await fetch('/api/api-test/catalog')
+ if(!res.ok){
+  $('summary').innerHTML='개발 서버에서 테스트 계정으로 로그인했을 때만 열립니다. <a href="/app">매장 화면에서 로그인하기</a>'
+  document.querySelector('.atTools').hidden=true
+  return
+ }
+ groups=(await res.json()).groups
+ known=builtins()
+ try{results=JSON.parse(sessionStorage.getItem('apiTestResults'))||{}}catch{results={}}
+ await admin()
+ draw()
+}
+$('groups').onclick=e=>{
+ const b=e.target.closest('[data-group]')
+ if(b){shown=+b.dataset.group;draw();scrollTo(0,0)}
+}
+$('items').onclick=async e=>{
+ const id=e.target.dataset.run
+ if(!id||running)return
+ const [group,item]=all().find(([,it])=>it.id===id)
+ if(item.mode==='manual'&&!confirm(`자동 실행에서 뺀 API입니다.\n\n${item.why}\n\n그래도 실행할까요?`))return
+ await run(group,item,true)
+ keep()
+}
+$('items').oninput=e=>{if(e.target.dataset.edit)edits[e.target.dataset.edit]=e.target.value}
+$('failed').onchange=draw
+$('stop').onclick=()=>{halt=true}
+$('runAll').onclick=()=>{
+ if(!confirm('모든 API를 실행합니다. 로그인한 매장과 개발 DB의 데이터가 실제로 바뀝니다. 계속할까요?'))return
+ known=builtins()
+ runMany(all())
+}
+$('runGroup').onclick=()=>shown>=0&&runMany(groups[shown].items.map(item=>[groups[shown],item]))
+$('clear').onclick=()=>{results={};edits={};known=builtins();keep();draw()}
+$('copy').onclick=async()=>{await navigator.clipboard.writeText(table());$('copy').textContent='복사했습니다';setTimeout(()=>$('copy').textContent='결과 표 복사',1500)}
+$('save').onclick=()=>{
+ const rows=all().map(([g,item])=>({group:g.group,id:item.id,name:item.name,method:item.method,path:item.path,label:item.label,...results[item.id]}))
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({at:new Date().toISOString(),host:location.host,rows},null,1)],{type:'application/json'}))
+ link.download=`api-test-${builtins().today}.json`
+ link.click()
+ URL.revokeObjectURL(link.href)
+}
+start()

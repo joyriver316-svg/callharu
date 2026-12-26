@@ -20,6 +20,10 @@ services:
       CG_DB_PORT: "3306"
       CG_DB_NAME: callharu_dev
       CG_DB_USER: callharu_dev
+      # The API test page (/api-test). Never set on a production server: its "test all" button
+      # changes the signed-in shop's data. Only this account sees the menu.
+      CALLHARU_API_TEST: "1"
+      CALLHARU_API_TEST_LOGIN: admin
     volumes:
       - ${CALLHARU_HOME}/secrets:/run/callharu:ro
       - ${CALLHARU_HOME}/data:/srv/callharu/data

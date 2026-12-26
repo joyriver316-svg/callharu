@@ -21,6 +21,7 @@ from portal import studio_automation, studio_monthly, studio_coach, studio_profi
 from portal import studio_weekly
 from portal import studio_history, studio_service, studio_operations, studio_performance
 from portal import store_booking, lead_alerts
+from portal import api_test
 from portal import lead_follow
 from portal import lead_desk
 from portal import lead_routing
@@ -244,7 +245,7 @@ def asset(file:str):
     if file=='haru-logo.png':return FileResponse(ROOT/'campaign/haru-logo.png',media_type='image/png')
     if file not in ('local_materials.js','local_shop.js','local_shop.css','shop_setup.js','shop_setup.css','booking_desk.css','phone_desk.css','report_desk.css','settings_desk.js','settings_desk.css','dev_desk.js','dev_desk.css',
                     'dev_outbound.js','dev_outbound.css','readiness.js','readiness.css','store_report.js','store_report.css','store_messages.js','store_industry.js','store_intake.js','store_booking.js','store_booking_actions.js','store_booking_settings.js',
-                    'store_messages.css','store_booking.css','store_booking_settings.css','builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
+                    'api_test.js','api_test.css','store_messages.css','store_booking.css','store_booking_settings.css','builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
     return FileResponse(WEB/file,media_type='text/css' if file.endswith('css') else 'text/javascript')
 
 
@@ -452,7 +453,9 @@ def me(request:Request):
         studio_conversion.mark(db,uid,'visit',now())
         rows=db.execute('SELECT * FROM trials WHERE uid=? AND created>? ORDER BY id DESC LIMIT 100',(uid,now()-2592000))
         plan=studio_billing.tier(db,uid,studio_billing.months(now())[0])
-        return dict(bookingSession=booking_session(request),profile=p,plan=studio_billing.NAMES[plan],sources=studio_knowledge.display_sources(db,uid),rows=[dict(r) for r in rows])
+        me=dict(bookingSession=booking_session(request),profile=p,plan=studio_billing.NAMES[plan],sources=studio_knowledge.display_sources(db,uid),rows=[dict(r) for r in rows])
+        if api_test.allowed(db,uid):me['apiTest']=True   # development only: shows the API test menu
+        return me
 
 
 def validate_rules(data):
@@ -869,6 +872,7 @@ from portal import studio_rehearsal
 studio_rehearsal.install(sys.modules[__name__])
 studio_service.install(sys.modules[__name__])
 store_booking.install(sys.modules[__name__])
+api_test.install(sys.modules[__name__])
 from admin import store_booking_bridge
 store_booking_bridge.install_test(sys.modules[__name__])
 salon.install(sys.modules[__name__])

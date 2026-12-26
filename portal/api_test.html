@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>콜하루 · API 테스트</title>
+<link rel="stylesheet" href="/portal/api_test.css">
+<script src="/portal/api_test.js" defer></script>
+</head>
+<body>
+<header class="atTop">
+ <a class="atBrand" href="/app"><img src="/portal/haru-logo.png" width="36" height="31" alt="">콜하루</a>
+ <b>API 테스트</b><span class="atEnv">개발 서버</span>
+ <span class="atGrow"></span>
+ <span id="adminState" class="atAdmin"></span>
+ <a class="atBack" href="/app">매장 화면으로</a>
+</header>
+<div class="atBody">
+ <nav id="groups" class="atSide" aria-label="기능별 API"></nav>
+ <main>
+  <div class="atTools">
+   <button id="runAll" class="atPrimary">모두 테스트</button>
+   <button id="runGroup">이 그룹 테스트</button>
+   <button id="stop" hidden>멈추기</button>
+   <label><input type="checkbox" id="failed"> 실패만 보기</label>
+   <span class="atGrow"></span>
+   <button id="copy">결과 표 복사</button>
+   <button id="save">결과 내려받기</button>
+   <button id="clear">결과 지우기</button>
+  </div>
+  <p id="summary" class="atSummary" role="status">목록을 불러오고 있습니다.</p>
+  <div id="about" class="atAbout"></div>
+  <div id="items"></div>
+ </main>
+</div>
+</body>
+</html>

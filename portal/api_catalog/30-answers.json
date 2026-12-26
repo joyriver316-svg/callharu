@@ -1,0 +1,380 @@
+{
+  "group": "AI 답변·연습",
+  "about": "AI에게 물어보고 답을 고치는 화면과, 통화 전에 미리 해 보는 연습(리허설, 규정 변경 시뮬레이션, 모의 업무, 발신 연습)이 쓰는 API다. 발신 연습은 화면 안의 모의 통화이고 실제 전화는 걸지 않는다.",
+  "auth": "store",
+  "items": [
+    {
+      "id": "answers.guide",
+      "name": "빠진 안내 찾기",
+      "desc": "업종에 꼭 필요한 안내(가격, 예약 변경, 주차 등) 가운데 아직 답이 없는 것과 이미 답할 수 있는 것을 나눠 준다.",
+      "method": "POST",
+      "path": "/api/studio-guide",
+      "body": {},
+      "expect": {"has": ["total", "items", "passed"]},
+      "timeout": 120
+    },
+    {
+      "id": "answers.fill",
+      "name": "빠진 안내에 답 달기",
+      "desc": "빠진 안내 하나에 답을 등록한다. \"보완 · 커트 가격\" 자료가 생기고, 등록 뒤 다시 점검한 결과를 돌려준다.",
+      "method": "POST",
+      "path": "/api/studio-answer",
+      "body": {"topic": "커트 가격", "answer": "커트는 25,000원입니다.", "method": "텍스트"},
+      "expect": {"has": ["topic", "check.passed"]}
+    },
+    {
+      "id": "answers.fill.again",
+      "name": "빠진 안내에 답 달기 (이미 보완한 항목)",
+      "desc": "이미 답이 있는 항목은 409로 거절한다.",
+      "method": "POST",
+      "path": "/api/studio-answer",
+      "body": {"topic": "커트 가격", "answer": "커트는 25,000원입니다.", "method": "텍스트"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "answers.profile",
+      "name": "보완 자료 번호와 지금 규정 읽기 (준비)",
+      "desc": "방금 생긴 \"보완 · 커트 가격\" 자료의 번호와, 뒤에서 되돌릴 때 쓸 지금의 상담 규정을 읽는다. 계정·로그인 그룹의 \"내 계정 조회\"와 같은 API다.",
+      "method": "GET",
+      "path": "/api/me",
+      "expect": {"has": ["sources.0.id", "profile.rules"]},
+      "save": {"fillId": "sources.0.id", "baseRules": "profile.rules", "shopName": "profile.shop", "shopVoice": "profile.voice", "shopSpeed": "profile.speed"}
+    },
+    {
+      "id": "answers.fill.remove",
+      "name": "보완 자료 삭제 (정리)",
+      "desc": "테스트가 만든 \"보완 · 커트 가격\" 자료를 지운다. 상담 지식 그룹의 \"자료 삭제\"와 같은 API다.",
+      "method": "POST",
+      "path": "/api/knowledge/{{fillId}}",
+      "route": "/api/knowledge/{sid}",
+      "body": {},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "answers.speak.review",
+      "name": "AI에게 물어보기 (답 못 하는 질문)",
+      "desc": "상담 스튜디오에서 글로 질문한다. 규정에 없는 질문이라 \"담당자 확인\"으로 답하고, 상담 기록에 확인 필요로 남는다. 테스트 질문은 \"[테스트] 발렛 서비스 되나요?\"다.",
+      "method": "POST",
+      "path": "/api/speak",
+      "body": {"personal": true, "question": "[테스트] 발렛 서비스 되나요?", "chat": true, "context": ""},
+      "expect": {"has": ["id", "answer", "review", "context"]},
+      "save": {"trialId": "id"}
+    },
+    {
+      "id": "answers.read",
+      "name": "저장된 답 다시 듣기",
+      "desc": "상담 기록 한 건의 답을 매장 목소리로 읽은 음성을 받는다.",
+      "method": "POST",
+      "path": "/api/read-trial",
+      "body": {"id": "{{trialId}}"},
+      "expect": {"has": ["audio"]},
+      "timeout": 120
+    },
+    {
+      "id": "answers.read.none",
+      "name": "저장된 답 다시 듣기 (없는 기록)",
+      "desc": "없는 기록 번호는 404다.",
+      "method": "POST",
+      "path": "/api/read-trial",
+      "body": {"id": 999999999},
+      "expect": {"status": [404], "has": ["detail"]}
+    },
+    {
+      "id": "answers.improve.preview",
+      "name": "답 고치기 (미리 보기)",
+      "desc": "답하지 못한 질문에 새 규정을 넣으면 어떻게 답할지 미리 본다. 저장하지 않는다.",
+      "method": "POST",
+      "path": "/api/dev-improve",
+      "label": "action: preview",
+      "body": {"id": "{{trialId}}", "action": "preview", "topic": "발렛 서비스", "answer": "[테스트] 발렛 서비스는 하지 않습니다.", "base": "{{baseRules}}"},
+      "expect": {"has": ["passed", "answer", "source"]}
+    },
+    {
+      "id": "answers.improve.recheck",
+      "name": "답 고치기 (다시 확인)",
+      "desc": "규정을 바꾸지 않고 지금 규정으로 그 질문에 답할 수 있게 됐는지만 다시 본다. 아직 답이 없으면 passed가 false다.",
+      "method": "POST",
+      "path": "/api/dev-improve",
+      "label": "action: recheck",
+      "body": {"id": "{{trialId}}", "action": "recheck"},
+      "expect": {"has": ["passed", "answer"]}
+    },
+    {
+      "id": "answers.improve.save",
+      "name": "답 고치기 (저장)",
+      "desc": "새 규정을 매장 상담 규정에 더하고, 같은 질문의 기록을 확인 완료로 바꾼다. 테스트는 \"발렛 서비스\" 규정을 더한 뒤 바로 다음 단계에서 되돌린다.",
+      "method": "POST",
+      "path": "/api/dev-improve",
+      "label": "action: save",
+      "body": {"id": "{{trialId}}", "action": "save", "topic": "발렛 서비스", "answer": "[테스트] 발렛 서비스는 하지 않습니다.", "base": "{{baseRules}}"},
+      "expect": {"has": ["passed", "count"]}
+    },
+    {
+      "id": "answers.improve.restore",
+      "name": "상담 규정 되돌리기 (정리)",
+      "desc": "테스트가 더한 \"발렛 서비스\" 규정을 빼고 처음 읽은 규정으로 되돌린다. 계정·로그인 그룹의 \"매장 기본 설정 저장\"과 같은 API다.",
+      "method": "POST",
+      "path": "/api/profile",
+      "body": {"shop": "{{shopName}}", "voice": "{{shopVoice}}", "speed": "{{shopSpeed}}", "rules": "{{baseRules}}"},
+      "expect": {"has": ["ok"]},
+      "note": "매장에 상담 규정이 이미 있으면 이 단계가 422로 실패하고 \"발렛 서비스\" 규정이 남는다. 서버는 규정을 [이름, 답변] 묶음으로 돌려주는데 저장할 때는 {topic, answer} 모양을 받기 때문이다. 지금 테스트 매장은 규정이 비어 있어 문제없다."
+    },
+    {
+      "id": "answers.speak.second",
+      "name": "AI에게 물어보기 (확인 완료용)",
+      "desc": "확인 완료로 바꿀 기록을 하나 더 만든다. 테스트 질문은 \"[테스트] 대리 주차 되나요?\"다.",
+      "method": "POST",
+      "path": "/api/speak",
+      "body": {"personal": true, "question": "[테스트] 대리 주차 되나요?", "chat": true, "context": ""},
+      "expect": {"has": ["id", "review"]},
+      "save": {"doneId": "id"}
+    },
+    {
+      "id": "answers.done",
+      "name": "확인 필요 기록을 확인 완료로",
+      "desc": "상담 기록 한 건을 사장님이 확인했다고 표시한다.",
+      "method": "POST",
+      "path": "/api/trials/{{doneId}}",
+      "route": "/api/trials/{tid}",
+      "body": {},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "answers.done.none",
+      "name": "확인 완료로 (없는 기록)",
+      "desc": "없는 기록 번호는 404다.",
+      "method": "POST",
+      "path": "/api/trials/999999999",
+      "route": "/api/trials/{tid}",
+      "body": {},
+      "expect": {"status": [404]}
+    },
+    {
+      "id": "answers.rehearsal.preview",
+      "name": "개통 전 리허설 (미리 보기)",
+      "desc": "지금 자료로 일반 문의, 예외 요청, 반복 민원에 어떻게 답하는지 채점해 \"개통 가능 / 보완 필요\"를 알려 준다. 미리 보기라 결과를 기록하지 않는다.",
+      "method": "POST",
+      "path": "/api/rehearsal",
+      "body": {"voice": false, "preview": true},
+      "expect": {"has": ["verdict", "rows", "plan", "signature"]},
+      "timeout": 120
+    },
+    {
+      "id": "answers.rehearsal.voice",
+      "name": "개통 전 리허설 (음성, 미리 보기)",
+      "desc": "같은 리허설을 손님 음성을 만들어 들려주는 방식으로 한다. 음성 합성과 인식을 해서 30초쯤 걸린다.",
+      "method": "POST",
+      "path": "/api/rehearsal",
+      "body": {"voice": true, "preview": true},
+      "expect": {"has": ["verdict", "rows", "voice"]},
+      "timeout": 180
+    },
+    {
+      "id": "answers.rehearsal",
+      "name": "개통 전 리허설 (결과 기록)",
+      "desc": "리허설을 하고 결과를 매장의 운영 점검 기록에 남긴다.",
+      "method": "POST",
+      "path": "/api/rehearsal",
+      "body": {"voice": false},
+      "expect": {"has": ["verdict", "rows", "signature"]},
+      "timeout": 120
+    },
+    {
+      "id": "answers.simulation",
+      "name": "규정 변경 시뮬레이션",
+      "desc": "상담 규정을 이렇게 바꾸면 손님 질문에 대한 답이 어떻게 달라지는지 바꾸기 전과 후를 비교한다. 저장하지 않는다. 테스트는 \"주차\" 규정을 더하는 경우를 본다.",
+      "method": "POST",
+      "path": "/api/simulation",
+      "body": {"rules": [{"topic": "주차", "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다."}], "voice": false},
+      "expect": {"has": ["rows.0.before", "rows.0.after", "plan", "signature", "suggestions"]},
+      "timeout": 120
+    },
+    {
+      "id": "answers.simulation.voice",
+      "name": "규정 변경 시뮬레이션 (음성)",
+      "desc": "같은 비교를 하고, 첫 질문은 음성으로 만들어 알아듣는지와 답 음성까지 돌려준다.",
+      "method": "POST",
+      "path": "/api/simulation",
+      "body": {"rules": [{"topic": "주차", "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다."}], "voice": true},
+      "expect": {"has": ["rows", "voice.question", "voice.audio"]},
+      "timeout": 180
+    },
+    {
+      "id": "answers.simulation.same",
+      "name": "규정 변경 시뮬레이션 (바뀐 것 없음)",
+      "desc": "지금 규정과 똑같이 보내면 비교할 것이 없어 422로 거절한다. 테스트 매장은 규정이 비어 있어 빈 목록을 보낸다.",
+      "method": "POST",
+      "path": "/api/simulation",
+      "body": {"rules": "{{baseRules}}", "voice": false},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "tasks.list",
+      "name": "모의 업무 목록",
+      "desc": "상담에서 생긴 모의 업무(예약, 다시 전화, 직원 확인)를 모두 받는다.",
+      "method": "POST",
+      "path": "/api/dev-tasks",
+      "label": "action: list",
+      "body": {"action": "list"},
+      "expect": {"has": ["items", "today"]}
+    },
+    {
+      "id": "tasks.add",
+      "name": "모의 업무 추가 (예약)",
+      "desc": "모의 예약 업무를 \"대기\"로 만든다. 테스트는 일주일 뒤 새벽 3시에 \"[테스트] 예약 업무\"를 만든다. 모의 업무는 지우는 API가 없어 끝난 뒤에도 완료 상태로 목록에 남는다.",
+      "method": "POST",
+      "path": "/api/dev-tasks",
+      "label": "action: add",
+      "body": {"action": "add", "kind": "예약", "label": "[테스트] 예약 업무", "note": "[테스트] API 테스트가 만든 모의 업무입니다.", "slot": "{{nextweek}}T03:00", "minutes": 15},
+      "expect": {"has": ["items.0.id", "items.0.revision"]},
+      "save": {"taskId": "items.0.id", "taskRev": "items.0.revision"}
+    },
+    {
+      "id": "tasks.add.past",
+      "name": "모의 업무 추가 (지난 시간)",
+      "desc": "이미 지난 시간으로는 만들 수 없다. 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/dev-tasks",
+      "label": "action: add",
+      "body": {"action": "add", "kind": "예약", "label": "[테스트] 예약 업무", "note": "[테스트] API 테스트가 만든 모의 업무입니다.", "slot": "2020-01-01T10:00", "minutes": 15},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "tasks.move",
+      "name": "모의 업무 시간 바꾸기",
+      "desc": "업무의 시간과 걸리는 시간을 바꾼다. 상태는 \"대기\"로 돌아간다.",
+      "method": "POST",
+      "path": "/api/dev-tasks",
+      "label": "action: move",
+      "body": {"action": "move", "id": "{{taskId}}", "revision": "{{taskRev}}", "slot": "{{nextweek}}T04:00", "minutes": 30},
+      "expect": {"has": ["items.0.revision"]},
+      "save": {"taskRev": "items.0.revision"}
+    },
+    {
+      "id": "tasks.approve",
+      "name": "모의 업무 승인",
+      "desc": "\"대기\" 업무를 \"승인\"으로 바꾼다. 승인된 예약은 발신 연습의 대상 목록에 나온다.",
+      "method": "POST",
+      "path": "/api/dev-tasks",
+      "label": "action: approve",
+      "body": {"action": "approve", "id": "{{taskId}}", "revision": "{{taskRev}}"},
+      "expect": {"has": ["items.0.revision"]},
+      "save": {"taskRev": "items.0.revision"}
+    },
+    {
+      "id": "tasks.finish",
+      "name": "모의 업무 완료",
+      "desc": "\"승인\" 업무를 \"완료\"로 바꾼다.",
+      "method": "POST",
+      "path": "/api/dev-tasks",
+      "label": "action: finish",
+      "body": {"action": "finish", "id": "{{taskId}}", "revision": "{{taskRev}}"},
+      "expect": {"has": ["items"]}
+    },
+    {
+      "id": "tasks.add.check",
+      "name": "모의 업무 추가 (직원 확인)",
+      "desc": "시간이 없는 \"직원 확인\" 업무를 만든다. 테스트는 \"[테스트] 확인 업무\"를 만들고 바로 취소한다.",
+      "method": "POST",
+      "path": "/api/dev-tasks",
+      "label": "action: add",
+      "body": {"action": "add", "kind": "직원 확인", "label": "[테스트] 확인 업무", "note": "[테스트] API 테스트가 만든 모의 업무입니다."},
+      "expect": {"has": ["items.0.id", "items.0.revision"]},
+      "save": {"checkId": "items.0.id", "checkRev": "items.0.revision"}
+    },
+    {
+      "id": "tasks.cancel",
+      "name": "모의 업무 취소",
+      "desc": "업무를 \"취소\"로 바꾼다.",
+      "method": "POST",
+      "path": "/api/dev-tasks",
+      "label": "action: cancel",
+      "body": {"action": "cancel", "id": "{{checkId}}", "revision": "{{checkRev}}"},
+      "expect": {"has": ["items"]}
+    },
+    {
+      "id": "tasks.cancel.again",
+      "name": "모의 업무 취소 (이미 끝난 업무)",
+      "desc": "이미 취소했거나 변경 번호가 지난 업무는 409로 거절한다.",
+      "method": "POST",
+      "path": "/api/dev-tasks",
+      "label": "action: cancel",
+      "body": {"action": "cancel", "id": "{{checkId}}", "revision": "{{checkRev}}"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "outbound.open",
+      "name": "발신 연습 열기",
+      "desc": "발신 연습 화면에 필요한 것(요금 계획, 모델과 시나리오 목록, 승인된 일정, 최근 연습 30건)을 받는다.",
+      "method": "POST",
+      "path": "/api/dev-outbound",
+      "label": "action: open",
+      "body": {"action": "open"},
+      "expect": {"has": ["shop", "plan.rates", "models", "scenarios", "tasks", "history"]},
+      "save": {"planModel": "plan.model", "planRates": "plan.rates", "planCalls": "plan.calls", "planSeconds": "plan.seconds", "planBudget": "plan.budget"}
+    },
+    {
+      "id": "outbound.settings",
+      "name": "발신 요금 계획 저장",
+      "desc": "모델, 분당 단가, 월 통화 수, 평균 통화 시간, 예산을 저장한다. 테스트는 방금 받은 값을 그대로 다시 저장한다.",
+      "method": "POST",
+      "path": "/api/dev-outbound",
+      "label": "action: settings",
+      "body": {"action": "settings", "model": "{{planModel}}", "rates": "{{planRates}}", "calls": "{{planCalls}}", "seconds": "{{planSeconds}}", "budget": "{{planBudget}}"},
+      "expect": {"has": ["plan.rates", "tasks"]}
+    },
+    {
+      "id": "outbound.settings.invalid",
+      "name": "발신 요금 계획 저장 (잘못된 값)",
+      "desc": "없는 모델 번호와 범위를 벗어난 숫자는 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/dev-outbound",
+      "label": "action: settings",
+      "body": {"action": "settings", "model": 9, "rates": [1], "calls": 0, "seconds": 0, "budget": -1},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "outbound.simulate",
+      "name": "모의 통화 시작",
+      "desc": "화면 안에서 하는 모의 발신 통화다. 실제 전화는 걸지 않는다. \"전화 받기\"까지 진행해 상담사의 첫 말과 고를 수 있는 손님 응답을 받는다.",
+      "method": "POST",
+      "path": "/api/dev-outbound",
+      "label": "action: simulate",
+      "body": {"action": "simulate", "scenario": "예약 확인", "token": "00000000-0000-4000-8000-000000{{uniq}}", "path": ["pick"]},
+      "expect": {"has": ["options.yes", "lines.0", "path"]}
+    },
+    {
+      "id": "outbound.simulate.text",
+      "name": "모의 통화 (손님 말 입력하고 끝내기)",
+      "desc": "손님 말을 글로 넣으면 어떤 응답인지 가려 통화를 이어 간다. \"예정대로 방문할게요\"로 통화가 끝나고, 결과와 예상 비용이 최근 연습 기록에 한 건 남는다(최근 30건만 보관).",
+      "method": "POST",
+      "path": "/api/dev-outbound",
+      "label": "action: simulate",
+      "body": {"action": "simulate", "scenario": "예약 확인", "token": "00000000-0000-4000-8000-000000{{uniq}}", "path": ["pick", "yes"], "text": "예정대로 방문할게요"},
+      "expect": {"has": ["result", "summary", "cost", "lines"]}
+    },
+    {
+      "id": "outbound.voice",
+      "name": "모의 통화 음성 만들기",
+      "desc": "상담사 말을 매장 목소리로 읽은 음성을 받는다.",
+      "method": "POST",
+      "path": "/api/dev-outbound",
+      "label": "action: voice",
+      "body": {"action": "voice", "text": "안녕하세요. 개발 매장입니다."},
+      "expect": {"has": ["audio"]},
+      "save": {"outboundClip": "audio"},
+      "timeout": 120
+    },
+    {
+      "id": "outbound.listen",
+      "name": "모의 통화 손님 말 알아듣기",
+      "desc": "녹음한 손님 말을 글로 바꾼다. 테스트는 마이크가 없어 방금 만든 상담사 음성 파일을 그대로 보낸다. 녹음 속도가 달라 글자는 엉뚱하게 나오며, 글자가 돌아오는지만 본다.",
+      "method": "POST",
+      "path": "/api/dev-outbound",
+      "label": "action: listen",
+      "body": {"action": "listen", "pcm": "{{outboundClip}}"},
+      "expect": {"has": ["text"]},
+      "timeout": 120
+    }
+  ]
+}

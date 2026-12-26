@@ -1,0 +1,239 @@
+{
+  "group": "손님 예약 접수",
+  "about": "손님이 공개 상담 화면에서 채팅으로 예약을 접수하는 흐름(시간 조회 → 내용 확인 → 접수)과, 개발자 PC에서 그 흐름을 채팅·전화로 연습하는 API다. 공개 접수는 매장의 공개 상담이 운영 중이어야 해서 자동 테스트는 거절 응답만 확인한다.",
+  "auth": "none",
+  "items": [
+    {
+      "id": "intake.public.invalid",
+      "name": "손님 예약 접수 (없는 상담 주소)",
+      "desc": "운영 중이 아닌 상담 주소로 예약을 넣으면 409로 거절하고 운영시간을 확인하라고 알려 준다. 아무것도 만들어지지 않는다.",
+      "method": "POST",
+      "path": "/api/service/booking",
+      "label": "없는 상담 주소",
+      "body": {
+        "access": "apitest-no-such-service-{{uniq}}",
+        "conversation": "apitest-{{uniq}}",
+        "action": "slots",
+        "date": "{{nextweek}}",
+        "serviceId": "test-cut",
+        "staffId": "test-designer",
+        "option": "기본"
+      },
+      "expect": {
+        "status": [
+          409
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "intake.public.slots",
+      "name": "손님 예약 접수: 빈 시간 조회",
+      "desc": "손님이 예약 양식에서 날짜와 서비스를 고르면 그날의 빈 시작 시각 목록을 준다. 상담 주소(access)와 그 상담에서 받은 대화 번호(conversation)가 필요하다.",
+      "method": "POST",
+      "path": "/api/service/booking",
+      "label": "action: slots",
+      "body": {
+        "access": "공개 상담 주소의 열쇠",
+        "conversation": "상담에서 받은 대화 번호",
+        "action": "slots",
+        "option": "기본",
+        "serviceId": "test-cut",
+        "staffId": "test-designer",
+        "date": "{{nextweek}}"
+      },
+      "expect": {
+        "has": [
+          "slots"
+        ]
+      },
+      "mode": "manual",
+      "why": "매장의 공개 상담이 운영 중이고(음성 리허설 통과, 운영 시작, 운영시간 안) 그 상담에서 '예약하고 싶어요'로 대화를 시작해 대화 번호를 받아야 한다. 개발 매장은 공개 상담을 열지 않은 상태다."
+    },
+    {
+      "id": "intake.public.prepare",
+      "name": "손님 예약 접수: 내용 확인",
+      "desc": "손님이 고른 시간·서비스·담당자와 이름·연락처를 검사하고, 확인용 요약 문장과 5분짜리 접수 열쇠(requestKey)를 준다. 아직 예약은 만들어지지 않는다.",
+      "method": "POST",
+      "path": "/api/service/booking",
+      "label": "action: prepare",
+      "body": {
+        "access": "공개 상담 주소의 열쇠",
+        "conversation": "상담에서 받은 대화 번호",
+        "action": "prepare",
+        "option": "기본",
+        "startAt": 0,
+        "serviceId": "test-cut",
+        "staffId": "test-designer",
+        "customerName": "[테스트] 손님",
+        "phone": "01000000000"
+      },
+      "expect": {
+        "has": [
+          "requestKey",
+          "summary"
+        ]
+      },
+      "mode": "manual",
+      "why": "매장의 공개 상담이 운영 중이어야 하고, 앞 단계(빈 시간 조회)에서 받은 시각을 startAt에 넣어야 한다."
+    },
+    {
+      "id": "intake.public.confirm",
+      "name": "손님 예약 접수: 접수",
+      "desc": "손님이 요약을 확인하고 접수를 누른 경우다. 확인한 내용과 똑같은 값, 접수 열쇠를 함께 보내야 예약이 만들어진다. 자동 확정 방식이면 바로 확정, 아니면 사장님 대기함에 요청으로 들어간다.",
+      "method": "POST",
+      "path": "/api/service/booking",
+      "label": "action: confirm",
+      "body": {
+        "access": "공개 상담 주소의 열쇠",
+        "conversation": "상담에서 받은 대화 번호",
+        "action": "confirm",
+        "confirmed": true,
+        "requestKey": "내용 확인에서 받은 접수 열쇠",
+        "option": "기본",
+        "startAt": 0,
+        "serviceId": "test-cut",
+        "staffId": "test-designer",
+        "customerName": "[테스트] 손님",
+        "phone": "01000000000"
+      },
+      "expect": {
+        "has": [
+          "answer",
+          "status"
+        ]
+      },
+      "mode": "manual",
+      "why": "매장의 공개 상담이 운영 중이어야 하고, 실행하면 실제 예약이 만들어진다. 만든 예약은 예약 화면에서 취소해야 한다."
+    },
+    {
+      "id": "intake.local.start",
+      "name": "예약 연습(채팅): 시작",
+      "desc": "사장님이 가상 손님이 되어 '내일 오후 3시 예약하고 싶어요'처럼 말하면 예약 양식에 넣을 선택지와 대화 번호를 준다. 개발자 PC 전용이라 서버에서는 403이 정상이다.",
+      "method": "POST",
+      "path": "/api/store-booking/intake",
+      "auth": "store",
+      "label": "action: start",
+      "body": {
+        "action": "start",
+        "question": "내일 오후 3시 예약하고 싶어요"
+      },
+      "expect": {
+        "status": [
+          403
+        ],
+        "has": [
+          "detail"
+        ]
+      },
+      "note": "개발자 PC(LOCAL_BOOKING_TEST)에서만 열린다. 서버에서는 어떤 동작이든 403 '개발용 예약 상담 전용입니다.'가 온다. PC에서는 200이다. 화면은 머리말 X-Booking-Session(내 계정 조회의 bookingSession 값)도 함께 보내는데, 이 테스트는 머리말에 받은 값을 넣을 수 없어 빼고 보낸다."
+    },
+    {
+      "id": "intake.local.slots",
+      "name": "예약 연습(채팅): 빈 시간 조회",
+      "desc": "연습 대화에서 날짜와 서비스를 고르면 빈 시작 시각 목록을 준다. 개발자 PC 전용이라 서버에서는 403이 정상이다.",
+      "method": "POST",
+      "path": "/api/store-booking/intake",
+      "auth": "store",
+      "label": "action: slots",
+      "body": {
+        "conversation": "apitest-{{uniq}}",
+        "action": "slots",
+        "option": "기본",
+        "serviceId": "test-cut",
+        "staffId": "test-designer",
+        "date": "{{nextweek}}"
+      },
+      "expect": {
+        "status": [
+          403
+        ],
+        "has": [
+          "detail"
+        ]
+      },
+      "note": "개발자 PC에서만 열린다. 서버에서는 403이다."
+    },
+    {
+      "id": "intake.local.prepare",
+      "name": "예약 연습(채팅): 내용 확인",
+      "desc": "연습 대화에서 고른 내용을 검사하고 확인용 요약과 접수 열쇠를 준다. 개발자 PC 전용이라 서버에서는 403이 정상이다.",
+      "method": "POST",
+      "path": "/api/store-booking/intake",
+      "auth": "store",
+      "label": "action: prepare",
+      "body": {
+        "conversation": "apitest-{{uniq}}",
+        "action": "prepare",
+        "option": "기본",
+        "startAt": 0,
+        "serviceId": "test-cut",
+        "staffId": "test-designer",
+        "customerName": "[테스트] 손님",
+        "phone": "01000000000"
+      },
+      "expect": {
+        "status": [
+          403
+        ],
+        "has": [
+          "detail"
+        ]
+      },
+      "note": "개발자 PC에서만 열린다. 서버에서는 403이다."
+    },
+    {
+      "id": "intake.local.confirm",
+      "name": "예약 연습(채팅): 접수",
+      "desc": "연습 대화의 예약을 실제로 접수해 예약 화면 대기함에 넣는다. 개발자 PC 전용이라 서버에서는 403이 정상이다.",
+      "method": "POST",
+      "path": "/api/store-booking/intake",
+      "auth": "store",
+      "label": "action: confirm",
+      "body": {
+        "conversation": "apitest-{{uniq}}",
+        "action": "confirm",
+        "confirmed": true,
+        "requestKey": "apitest-{{uniq}}",
+        "option": "기본",
+        "startAt": 0,
+        "serviceId": "test-cut",
+        "staffId": "test-designer",
+        "customerName": "[테스트] 손님",
+        "phone": "01000000000"
+      },
+      "expect": {
+        "status": [
+          403
+        ],
+        "has": [
+          "detail"
+        ]
+      },
+      "note": "개발자 PC에서만 열린다. 서버에서는 403이다."
+    },
+    {
+      "id": "intake.phone.test",
+      "name": "예약 연습(전화)",
+      "desc": "전화로 예약하는 흐름을 한 마디씩 주고받으며 연습한다. 말(text)이나 키패드 입력(keys)을 순서 번호(turn)와 함께 보내면 다음 안내와 단계를 준다. 개발자 PC 전용이라 서버에서는 403이 정상이다.",
+      "method": "POST",
+      "path": "/api/store-booking/phone-test",
+      "auth": "store",
+      "body": {
+        "turn": 1,
+        "text": "내일 오후 3시 예약하고 싶어요"
+      },
+      "expect": {
+        "status": [
+          403
+        ],
+        "has": [
+          "detail"
+        ]
+      },
+      "note": "개발자 PC(LOCAL_BOOKING_TEST)에서만 열린다. 서버에서는 403 '개발 전화 테스트 전용입니다.'가 온다. PC에서는 200이다. 화면은 머리말 X-Booking-Session(내 계정 조회의 bookingSession 값)도 함께 보내는데, 이 테스트는 머리말에 받은 값을 넣을 수 없어 빼고 보낸다."
+    }
+  ]
+}
