@@ -32,6 +32,7 @@ import sys
 from contextlib import contextmanager, asynccontextmanager, closing
 from pathlib import Path
 from urllib.request import Request as ModelRequest, urlopen
+import logging
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
@@ -557,6 +558,10 @@ class Speech:
 
     def _complete(self,payload):
         from shared.setup_policy import LocalModel
+        if self.model is not None and self.model.process.poll() is not None:
+            # The model server has gone (killed for memory, say): its address answers nothing now.
+            logging.getLogger(__name__).warning('local model exited with %s; starting it again',self.model.process.returncode)
+            self.model=None
         if self.model is None:
             self.model=LocalModel(startup_timeout=120)
         req=ModelRequest(self.model.url+'/v1/chat/completions',json.dumps(payload).encode(),
