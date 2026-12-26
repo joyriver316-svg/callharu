@@ -38,7 +38,7 @@ def main():
         ssh=Path(os.environ['SystemRoot'])/'System32/OpenSSH/ssh.exe'
         cmd=[str(ssh),'-T','-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','ConnectTimeout=10',
              '-o','StrictHostKeyChecking=yes','-o','HostKeyAlgorithms=ssh-ed25519',
-             '-o','UserKnownHostsFile=.home/answerly_known_hosts','-i',str(Path.home()/'.ssh/id_rsa'),
+             '-o','UserKnownHostsFile=.home/callharu_known_hosts','-i',str(Path.home()/'.ssh/id_rsa'),
              'knowlearn@175.126.146.186','bash -c '+shlex.quote(script)]
         result=subprocess.run(cmd,cwd=ROOT,input=package(key),stdout=subprocess.PIPE,timeout=330)
         if result.returncode or b'MODEL_API_INSTALLED' not in result.stdout.splitlines():

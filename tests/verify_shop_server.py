@@ -8,20 +8,20 @@ from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fastapi.testclient import TestClient
-from portal import answerly_portal as p, shop_service
+from portal import callharu_portal as p, shop_service
 from scripts import local_vectors
 from shared import sqlstore
 
 
 def verify(folder):
-    p.DB = Path(folder) / 'answerly-beta.sqlite'
+    p.DB = Path(folder) / 'callharu-beta.sqlite'
     p.ADMIN = Path(folder) / 'policy_center.sqlite'
     assert not sqlstore.target(p.DB)
     with p.database() as db:
         db.executescript(p.SCHEMA + p.lead_alerts.SCHEMA)
         p.studio_history.migrate(db)
     shop_service.install(p)
-    headers = {'Origin':'https://testserver', 'X-Answerly':'1'}
+    headers = {'Origin':'https://testserver', 'X-Callharu':'1'}
     a, b = (TestClient(p.app,base_url='https://testserver',headers=headers) for _ in range(2))
     page = a.get('/app').text
     assert '개발 DB' not in page

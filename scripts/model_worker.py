@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 
 def run(serve=None):
-    if sys.platform != 'linux' or os.getenv('ANSWERLY_MODEL_ONLY') != '1':
+    if sys.platform != 'linux' or os.getenv('CALLHARU_MODEL_ONLY') != '1':
         raise SystemExit('Requires the isolated server container')
     # Native model libraries may print to stdout. Reserve a separate descriptor for replies.
     replies = os.fdopen(os.dup(1), 'w', encoding='utf8')
@@ -62,7 +62,7 @@ def run(serve=None):
             raise RuntimeError('Voice self-test failed')
         if serve is not None:
             return serve(complete,audio)
-        send({'ready':'answerly-models-v1'})
+        send({'ready':'callharu-models-v1'})
         while True:
             signal.alarm(1200)
             raw=sys.stdin.buffer.readline(131074)

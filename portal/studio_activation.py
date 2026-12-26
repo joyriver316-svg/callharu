@@ -58,7 +58,7 @@ def message(g,site,title):
     body=g['body'] if g['action']!='test' else '등록한 정책에 대해 채팅이나 목소리로 질문하고 답변을 확인하세요.'
     if title in impact.RECOVERY_TITLES:
         body=impact.RECOVERY[g['action']][1]
-    lines=[f"[Answerly] {g['sector']} 무료 체험 진행 안내",title,body,
+    lines=[f"[Callharu] {g['sector']} 무료 체험 진행 안내",title,body,
            '사업자 홈에서 이어서 진행할 수 있습니다. 수신 해제는 홈의 체험 알림에서 가능합니다.']
     if site['live'] and site['domain']:lines.append('https://'+site['domain']+'/app#trial')
     return '\n'.join(lines)
@@ -120,7 +120,7 @@ def tick(portal,stop):
                     delivery=portal.lead_alerts.delivery
                     code='T'+period
                     if ch=='email':
-                        delivery.mail(cfg[ch],code,'체험 진행',provider,receipt=('[Answerly] 무료 체험 진행 안내',body))
+                        delivery.mail(cfg[ch],code,'체험 진행',provider,receipt=('[Callharu] 무료 체험 진행 안내',body))
                     else:
                         delivery.kakao(cfg[ch],code,body,provider,receipt=True)
                     state,detail='발송 접수',title

@@ -147,7 +147,7 @@ def run(folder):
 if __name__=='__main__':
     with TemporaryDirectory() as tmp:
         rows=list(run(Path(tmp)))
-    with Path('.home/Answerly-sample-check.csv').open('w',encoding='utf-8-sig',newline='') as f:
+    with Path('.home/Callharu-sample-check.csv').open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.writer(f)
         w.writerow(['유형','질문','항목','기대 답변','실제 답변','판정','근거'])
         w.writerows(rows)

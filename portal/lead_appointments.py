@@ -226,7 +226,7 @@ def run_one(portal,now):
     try:
         if ch=='email':
             delivery.mail(address,code,kind,provider,receipt=(
-                f'[Answerly] {kind} · {code}',f'{kind}\n상담 일정 (한국 시간)  {schedule}\n관리번호 {code}\n\n{link}'))
+                f'[Callharu] {kind} · {code}',f'{kind}\n상담 일정 (한국 시간)  {schedule}\n관리번호 {code}\n\n{link}'))
         else:
             delivery.kakao(address,code,kind,provider,schedule=(schedule,link))
         state='발송 접수'

@@ -1,4 +1,4 @@
-# Answerly 새 Windows PC 설치 및 실행
+# Callharu 새 Windows PC 설치 및 실행
 
 8030 통합 관리자와 개발 MariaDB 연결 변경이 포함된 소스를 사용하세요. Windows PowerShell 기준입니다.
 
@@ -7,7 +7,7 @@
 | 새 PC에서 소스를 수정하고 실행 | 1 → 2 → 3 → 4 → 5 | 새 PC에 받은 소스 |
 | 여러 PC에서 동시에 개발망 화면과 음성 사용 | 1 → 2 → 6 → 5 | 서버에 배포된 개발 앱 |
 
-두 방법은 같은 개발 MariaDB `answerly_dev`를 사용합니다. 한 PC에서 저장한 매장 정보·상담 자료·예약·업무는 다른 PC에서도 보입니다. 운영 DB와 동기화하지 않습니다. 한 PC에서 두 방법을 동시에 쓰면 8030 포트가 충돌합니다.
+두 방법은 같은 개발 MariaDB `callharu_dev`를 사용합니다. 한 PC에서 저장한 매장 정보·상담 자료·예약·업무는 다른 PC에서도 보입니다. 운영 DB와 동기화하지 않습니다. 한 PC에서 두 방법을 동시에 쓰면 8030 포트가 충돌합니다.
 
 ## 1. 소스 받기
 
@@ -26,12 +26,12 @@ Get-Command git,ssh.exe,scp.exe,ssh-keygen.exe
 New-Item -ItemType Directory -Force "$HOME\source" | Out-Null
 Set-Location "$HOME\source"
 git clone https://github.com/joyriver316-svg/Answerly.git
-Set-Location .\Answerly
+Set-Location .\Callharu
 git status -sb
 git log -1 --oneline
 ```
 
-기존 폴더에서는 변경 사항을 보존하세요. 실행 전 `scripts/dev_maria.py`가 `answerly_dev`를 사용하고 `scripts/dev_gateway.py`가 있는지 확인합니다.
+기존 폴더에서는 변경 사항을 보존하세요. 실행 전 `scripts/dev_maria.py`가 `callharu_dev`를 사용하고 `scripts/dev_gateway.py`가 있는지 확인합니다.
 
 ## 2. 새 PC의 SSH 접속 준비
 
@@ -49,14 +49,14 @@ if (!(Test-Path "$HOME\.ssh\id_rsa") -and !(Test-Path "$HOME\.ssh\id_rsa.pub")) 
 ssh-keygen -lf "$HOME\.ssh\id_rsa.pub"
 ```
 
-기존 PC 또는 관리자에게 **검증된 서버 공개 호스트 키 파일** `.home\answerly_known_hosts`를 받아 새 PC의 같은 경로에 둡니다. `.home` 폴더 전체를 복사하지 마세요. 아래 지문을 별도 경로로 확인한 관리자 값과 대조합니다. 불일치하면 연결을 중단하고 관리자에게 키 교체 여부를 확인합니다.
+기존 PC 또는 관리자에게 **검증된 서버 공개 호스트 키 파일** `.home\callharu_known_hosts`를 받아 새 PC의 같은 경로에 둡니다. `.home` 폴더 전체를 복사하지 마세요. 아래 지문을 별도 경로로 확인한 관리자 값과 대조합니다. 불일치하면 연결을 중단하고 관리자에게 키 교체 여부를 확인합니다.
 
 - 확인한 ED25519 지문은 `SHA256:UAiZ8GXH5AzTE2f/5nnFIDABQR7NwJywFbNQWZj66iI`입니다.
 - 개발 앱과 DB는 서버의 루프백에서만 수신합니다. 새 PC에 외부 DB 포트를 열거나 Docker, MariaDB를 설치할 필요가 없습니다.
 
 ```powershell
-ssh-keygen -lf .home\answerly_known_hosts
-$sshOptions = @('-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile=.home/answerly_known_hosts','-o','ConnectTimeout=10')
+ssh-keygen -lf .home\callharu_known_hosts
+$sshOptions = @('-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile=.home/callharu_known_hosts','-o','ConnectTimeout=10')
 $server = 'knowlearn@175.126.146.186'
 ssh @sshOptions $server 'curl -fsS http://127.0.0.1:8030/__models'
 ```
@@ -91,7 +91,7 @@ New-Item -ItemType Directory -Force data\development,.models | Out-Null
 
 ```powershell
 foreach ($name in @('policy-embed','zipformer-ko','sensevoice-ko')) {
-    scp @sshOptions -r "${server}:answerly/models/$name" .models/
+    scp @sshOptions -r "${server}:callharu/models/$name" .models/
     if ($LASTEXITCODE -ne 0) { throw "모델 복사 실패 $name" }
 }
 .\.venv\Scripts\python.exe -B -c "import sys;sys.path.insert(0,'scripts');import local_portal,local_stream,local_vectors;print(bool(local_stream.streaming()),bool(local_stream.alternative()),local_vectors.encoder()(['가게 안내']).shape)"
@@ -102,13 +102,13 @@ foreach ($name in @('policy-embed','zipformer-ko','sensevoice-ko')) {
 ## 4. 새 PC에서 직접 실행
 
 ```powershell
-.\Answerly-start.cmd
+.\Callharu-start.cmd
 ```
 
-브라우저에 [고객 앱](http://127.0.0.1:8030/app)이 열립니다. 주소는 `localhost` 대신 `127.0.0.1`을 그대로 사용합니다. [서버 식별 정보](http://127.0.0.1:8030/__home)에 `MariaDB answerly_dev`가 표시되는지 확인합니다.
+브라우저에 [고객 앱](http://127.0.0.1:8030/app)이 열립니다. 주소는 `localhost` 대신 `127.0.0.1`을 그대로 사용합니다. [서버 식별 정보](http://127.0.0.1:8030/__home)에 `MariaDB callharu_dev`가 표시되는지 확인합니다.
 
 - DB 연결은 PC의 `127.0.0.1:33309` → SSH → 서버의 `127.0.0.1:33307`입니다.
-- [모델 상태](http://127.0.0.1:8030/__models)에서 `connected`가 `true`이고 `transport`가 `private`인지 확인합니다. 33311 및 33312는 내부 관리자와 개발 음성 전용 SSH 연결에 사용합니다. 종료는 `Answerly-stop.cmd`입니다.
+- [모델 상태](http://127.0.0.1:8030/__models)에서 `connected`가 `true`이고 `transport`가 `private`인지 확인합니다. 33311 및 33312는 내부 관리자와 개발 음성 전용 SSH 연결에 사용합니다. 종료는 `Callharu-stop.cmd`입니다.
 
 ## 5. 7개 주소와 음성 확인
 
@@ -146,7 +146,7 @@ ssh @sshOptions -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerA
 서버 방식에서는 서버의 전화 테스트 키를 사용해야 합니다. PC로 키를 내려받지 않고 별도 PowerShell에서 프로젝트 폴더로 이동해 아래 명령을 실행합니다.
 
 ```powershell
-ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=.home/answerly_known_hosts knowlearn@175.126.146.186 'docker exec answerly-dev-8030 python tests/verify_local_routes.py'
+ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=.home/callharu_known_hosts knowlearn@175.126.146.186 'docker exec callharu-dev-8030 python tests/verify_local_routes.py'
 ```
 
 ## 7. 문제 해결
@@ -154,11 +154,11 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=.home/an
 | 증상 | 먼저 확인할 사항 |
 |---|---|
 | SSH 인증 거부 | 공개키 등록, `ssh-add -l`, Windows OpenSSH 사용 여부, 기본 키와 `id_rsa` 일치 여부 |
-| 호스트 키 오류 | 프로젝트 루트에서 실행했는지, 검증된 `.home\answerly_known_hosts`가 있는지 확인 |
+| 호스트 키 오류 | 프로젝트 루트에서 실행했는지, 검증된 `.home\callharu_known_hosts`가 있는지 확인 |
 | 연결 거부 | `Get-Content .home\server.log -Tail 40`으로 시작 실패 원인 확인. 서버 접속 방식은 터널 창 확인 |
 | 포트 충돌 | `Get-NetTCPConnection -LocalPort 8030,33309 -State Listen -ErrorAction SilentlyContinue`로 사용 중인 프로세스 확인 |
 | DB 연결 실패 | 개발 키·SSH·서버 컨테이너 상태 확인. 컨테이너 재생성 시 고정된 식별자를 서버 관리자와 확인 |
 | 글만 보이고 소리가 안 남 | `/__models`, 모델 중복 실행, ‘음성으로 듣기’, 브라우저 마이크·오디오 권한 확인 |
 | 일부 검색 또는 인식이 느림 | 3단계 모델 로드 검사와 `requirements-local-search.txt` 설치 확인 |
 
-새 PC 설치에는 운영 배포, DB 재이전, Nginx 설정, 전화 라우팅 변경이 필요하지 않습니다. `Answerly-DEV.cmd`, `Answerly-Install-Model-API.cmd`, `scripts/migrate_development.py copy`는 이 설치 절차에서 사용하지 않습니다.
+새 PC 설치에는 운영 배포, DB 재이전, Nginx 설정, 전화 라우팅 변경이 필요하지 않습니다. `Callharu-DEV.cmd`, `Callharu-Install-Model-API.cmd`, `scripts/migrate_development.py copy`는 이 설치 절차에서 사용하지 않습니다.

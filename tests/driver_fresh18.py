@@ -18,7 +18,7 @@ ml.STATE=run/'ssh.state'
 ml.LOG=run/'ssh.log'
 link=ml.link
 command=ml.command
-ml.command=lambda:[arg.replace('answerly-dev-models-8030','answerly-eval18-'+str(proc.pid)) for arg in command()]
+ml.command=lambda:[arg.replace('callharu-dev-models-8030','callharu-eval18-'+str(proc.pid)) for arg in command()]
 link.connect()
 assert link.ready(),link.state
 atexit.register(link.close)

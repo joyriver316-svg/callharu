@@ -256,7 +256,7 @@ def install(app):
     @app.websocket("/operator/{pid}/{key}")
     async def join(ws:WebSocket,pid:int,key:str):
         host=ws.headers.get("host","")
-        if not ws.scope.get("answerly_admin") and (host.split(":")[0] not in ("localhost","127.0.0.1") or ws.headers.get("origin")!="http://"+host):
+        if not ws.scope.get("callharu_admin") and (host.split(":")[0] not in ("localhost","127.0.0.1") or ws.headers.get("origin")!="http://"+host):
             return await ws.close(code=1008)
         c.access.session.set(c.access.digest(ws.cookies.get(c.access.COOKIE,"")))
         await ws.accept()

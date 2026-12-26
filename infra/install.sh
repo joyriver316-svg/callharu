@@ -1,8 +1,8 @@
 #!/bin/bash
-# Run as knowlearn on 175.126.146.186 whenever the code or its keys change (scripts\Setup-Answerly-Server.cmd).
-# Builds and starts the answerly-phone container. Touches only ~/answerly; no sudo.
+# Run as knowlearn on 175.126.146.186 whenever the code or its keys change (scripts\Setup-Callharu-Server.cmd).
+# Builds and starts the callharu-phone container. Touches only ~/callharu; no sudo.
 set -Eeuo pipefail
-base=$HOME/answerly
+base=$HOME/callharu
 src=$base/deploy/src
 secrets=$base/secrets
 rel=$base/releases/$(date +%Y%m%d-%H%M%S)
@@ -32,7 +32,7 @@ os.close(fd)
 os.replace(path + ".new", path)' "$secrets/env" "$1"
 }
 has() { grep -q "^$1=." "$secrets/env" 2>/dev/null; }
-sent=$base/deploy/naver.env   # written by scripts\Setup-Answerly-Server.cmd from the PC's own key file
+sent=$base/deploy/naver.env   # written by scripts\Setup-Callharu-Server.cmd from the PC's own key file
 trap 'rm -f "$sent"' EXIT
 
 if [ ! -s "$secrets/kat-secret" ]; then
@@ -61,7 +61,7 @@ if ! has NAVER_CLOVA_CLIENT_ID || ! has NAVER_CLOVA_CLIENT_SECRET; then
 fi
 rm -f "$sent"
 if ! has CG_DB_PASSWORD; then
-  read -rsp "MariaDB password of the answerly account: " value; echo
+  read -rsp "MariaDB password of the callharu account: " value; echo
   printf %s "$value" | setenv CG_DB_PASSWORD
   unset value
   echo "Database password stored."
@@ -74,11 +74,11 @@ fi
 chmod 600 "$secrets/env"
 
 previous=$(readlink -f "$base/current" 2>/dev/null || true)
-export ANSWERLY_HOME=$base ANSWERLY_USER="$(id -u):$(id -g)"
+export CALLHARU_HOME=$base CALLHARU_USER="$(id -u):$(id -g)"
 compose() { docker compose -f "$1/compose.yaml" --project-directory "$1" "${@:2}"; }
 healthy() {
   for _ in $(seq 40); do
-    id=$(compose "$1" ps -q answerly-phone)
+    id=$(compose "$1" ps -q callharu-phone)
     [ -n "$id" ] && [ "$(docker inspect -f '{{.State.Health.Status}}' "$id")" = healthy ] && return 0
     sleep 3
   done
@@ -90,14 +90,14 @@ if [ -z "$previous" ] && ss -ltnH 'sport = :8017' | grep -q .; then
   exit 1
 fi
 
-compose "$rel" build answerly-phone
-# The model files (about 5 GB) are downloaded once into ~/answerly/models. The phone lines do
+compose "$rel" build callharu-phone
+# The model files (about 5 GB) are downloaded once into ~/callharu/models. The phone lines do
 # not need them, so a failed download does not stop the release: run this script again later.
 # Raise the number when the list of models changes; files already there are not fetched again.
 ready=$base/models/.ready-2
 if [ ! -f "$ready" ]; then
   echo "Downloading the local speech and language models. This takes a few minutes."
-  if compose "$rel" run --rm --no-deps -T answerly-phone python -c \
+  if compose "$rel" run --rm --no-deps -T callharu-phone python -c \
     "import setup_models as m, setup_policy, setup_sense; m.install_asr(); m.install_whisper(); m.install_tts(); setup_policy.install(); setup_sense.install()"; then
     touch "$ready"
   else
@@ -105,13 +105,13 @@ if [ ! -f "$ready" ]; then
   fi
 fi
 
-compose "$rel" up -d --force-recreate answerly-phone
+compose "$rel" up -d --force-recreate callharu-phone
 if ! healthy "$rel"; then
-  echo "answerly-phone did not become healthy. Last log lines:"
-  compose "$rel" logs --tail 30 answerly-phone || true
+  echo "callharu-phone did not become healthy. Last log lines:"
+  compose "$rel" logs --tail 30 callharu-phone || true
   if [ -n "$previous" ] && [ -d "$previous" ]; then
     echo "Starting the previous release again: $previous"
-    compose "$previous" up -d --build --force-recreate answerly-phone
+    compose "$previous" up -d --build --force-recreate callharu-phone
   else
     compose "$rel" down
   fi
@@ -119,13 +119,13 @@ if ! healthy "$rel"; then
   exit 1
 fi
 ln -sfn "$rel" "$base/current"
-# The relay for calls sent to /phone-dev/stream (scripts\Open-Answerly-DevPhone.cmd). Not needed to answer the phone.
-compose "$rel" up -d --force-recreate answerly-dev || echo "The development relay did not start. The phone service is not affected."
+# The relay for calls sent to /phone-dev/stream (scripts\Open-Callharu-DevPhone.cmd). Not needed to answer the phone.
+compose "$rel" up -d --force-recreate callharu-dev || echo "The development relay did not start. The phone service is not affected."
 # The portal used to run in a container of its own; the phone service serves it now.
-docker rm -f answerly-answerly-portal-1 >/dev/null 2>&1 || true
+docker rm -f callharu-callharu-portal-1 >/dev/null 2>&1 || true
 ls -1d "$base"/releases/* | head -n -3 | xargs -r rm -rf   # keep the three newest releases
 
-if [ -f "$HOME/project/config/nginx/conf.d/answerly.conf" ]; then
+if [ -f "$HOME/project/config/nginx/conf.d/callharu.conf" ]; then
   # The container has a new address; nginx looks it up per request, so no reload is needed.
   code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 --retry 5 --retry-delay 2 --retry-all-errors \
     --resolve answerly.dplab.co.kr:443:127.0.0.1 https://answerly.dplab.co.kr/phone/stream || true)
@@ -134,11 +134,11 @@ if [ -f "$HOME/project/config/nginx/conf.d/answerly.conf" ]; then
     --resolve answerly.dplab.co.kr:443:127.0.0.1 https://answerly.dplab.co.kr/api/options || true)
   echo "https://answerly.dplab.co.kr/portal answers $code through nginx (200 is correct)."
 else
-  echo "nginx is not connected yet. Run scripts\Setup-Answerly-HTTPS.cmd once."
+  echo "nginx is not connected yet. Run scripts\Setup-Callharu-HTTPS.cmd once."
 fi
-setup=$(docker exec "$(compose "$rel" ps -q answerly-phone)" python -c "import json,urllib.request; print(json.load(urllib.request.urlopen('http://127.0.0.1:8017/policy-auth/status',timeout=5))['setup'])" 2>/dev/null || true)
+setup=$(docker exec "$(compose "$rel" ps -q callharu-phone)" python -c "import json,urllib.request; print(json.load(urllib.request.urlopen('http://127.0.0.1:8017/policy-auth/status',timeout=5))['setup'])" 2>/dev/null || true)
 if [ "$setup" = True ]; then
-  echo "answerly-phone is running. No administrator yet: run scripts\Open-Answerly-Admin.cmd to register one."
+  echo "callharu-phone is running. No administrator yet: run scripts\Open-Callharu-Admin.cmd to register one."
 else
-  echo "answerly-phone is running. Sign in at https://answerly.dplab.co.kr/"
+  echo "callharu-phone is running. Sign in at https://answerly.dplab.co.kr/"
 fi

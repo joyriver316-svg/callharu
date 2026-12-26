@@ -1,11 +1,11 @@
 import json,sqlite3,sys,time,statistics,csv,hashlib
 from pathlib import Path
-from portal import answerly_portal as a,studio_knowledge as k,studio_questions as sq
+from portal import callharu_portal as a,studio_knowledge as k,studio_questions as sq
 out=Path('.home/search-p1')
 out.mkdir(exist_ok=True)
 mode=sys.argv[1]
-db=sqlite3.connect('file:data/answerly-beta.sqlite?mode=ro',uri=True)
-sid,name,raw=db.execute("select id,name,facts from studio_sources where name=? order by id limit 1",('Answerly_미용실_표준정책_데모.pdf',)).fetchone()
+db=sqlite3.connect('file:data/callharu-beta.sqlite?mode=ro',uri=True)
+sid,name,raw=db.execute("select id,name,facts from studio_sources where name=? order by id limit 1",('Callharu_미용실_표준정책_데모.pdf',)).fetchone()
 facts=json.loads(raw)
 assert len(facts)==68 and '매주 월요일' in facts[10]['text']
 cases=[]

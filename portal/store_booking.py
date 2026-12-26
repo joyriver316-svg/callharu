@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS store_booking_feedback(
 
 
 def owner(db, request) -> int:
-    from portal.answerly_portal import current
+    from portal.callharu_portal import current
     uid, _ = current(db, request)
     return uid
 
@@ -144,7 +144,7 @@ CHECKED = "json_extract(e.result,'$.externalCheckedAt') IS NOT NULL"
 
 
 def _views(db, uid, cfg, condition, args):
-    from portal.answerly_portal import now
+    from portal.callharu_portal import now
     current = now()
     prefs, _ = store_notifications.preferences(db, uid)
     survey = store_notifications.allowed(prefs, 'feedback', 'owner')

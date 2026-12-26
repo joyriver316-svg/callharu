@@ -25,9 +25,9 @@ def database():
     password=secrets.token_hex(32)
     env=dict(os.environ,MARIADB_PASSWORD=password,MARIADB_ROOT_PASSWORD=secrets.token_hex(32))
     cid=subprocess.check_output(docker+['run','-d','--rm','-p','127.0.0.1:33308:3306',
-        '-e','MARIADB_USER=answerly_qa','-e','MARIADB_DATABASE=answerly_qa','-e','MARIADB_PASSWORD',
+        '-e','MARIADB_USER=callharu_qa','-e','MARIADB_DATABASE=callharu_qa','-e','MARIADB_PASSWORD',
         '-e','MARIADB_ROOT_PASSWORD','mariadb:11.4','--character-set-server=utf8mb4','--collation-server=utf8mb4_bin'],env=env,text=True).strip()
-    cfg=dict(host='127.0.0.1',port=33308,user='answerly_qa',database='answerly_qa',password=password)
+    cfg=dict(host='127.0.0.1',port=33308,user='callharu_qa',database='callharu_qa',password=password)
     try:
         for _ in range(60):
             try:
@@ -49,11 +49,11 @@ async def restore(cfg,cmd):
     import sqlite3
     import re
     from contextlib import closing
-    folder=sorted((dev.directory/'backups').glob('*/answerly.sql'))[-1]
+    folder=sorted((dev.directory/'backups').glob('*/callharu.sql'))[-1]
     raw=folder.read_bytes()
     assert not re.search(b'INSERT INTO .(?:admin|portal)_sessions.',raw)
-    subprocess.run(cmd+['MYSQL_PWD=$MARIADB_ROOT_PASSWORD mariadb -uroot answerly_qa'],
-                   input=raw.replace(b'DEFINER=`answerly`@',b'DEFINER=`answerly_qa`@'),check=True)
+    subprocess.run(cmd+['MYSQL_PWD=$MARIADB_ROOT_PASSWORD mariadb -uroot callharu_qa'],
+                   input=raw.replace(b'DEFINER=`callharu`@',b'DEFINER=`callharu_qa`@'),check=True)
     dev_maria.enable(dev.directory,cfg)
     dev.prepare()
     p=dev.p
@@ -63,7 +63,7 @@ async def restore(cfg,cmd):
             query='SELECT salt,pw,profile FROM businesses WHERE login=?'
             original=source.execute(query,(login,)).fetchone()
             with p.database(True) as db:
-                assert db.cfg['database']=='answerly_qa' and db.execute(query,(login,)).fetchone()==original
+                assert db.cfg['database']=='callharu_qa' and db.execute(query,(login,)).fetchone()==original
                 db.execute('UPDATE businesses SET pw=? WHERE login=?',(p.password(pw,original[0]),login))
             headers,result=await request('/api/login',dict(login=login,password=pw))
             assert result['ok']
@@ -81,6 +81,6 @@ if __name__=='__main__':
         else:
             def dump(path):
                 with path.open('wb') as out:
-                    subprocess.run(cmd+['MYSQL_PWD=$MARIADB_PASSWORD mariadb-dump -uanswerly_qa --single-transaction --ignore-table-data=answerly_qa.admin_sessions --ignore-table-data=answerly_qa.portal_sessions answerly_qa'],stdout=out,check=True)
+                    subprocess.run(cmd+['MYSQL_PWD=$MARIADB_PASSWORD mariadb-dump -ucallharu_qa --single-transaction --ignore-table-data=callharu_qa.admin_sessions --ignore-table-data=callharu_qa.portal_sessions callharu_qa'],stdout=out,check=True)
             dev_maria.dump=dump
             verify_console.run(cfg)

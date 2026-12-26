@@ -1,6 +1,6 @@
 """Offline measurement of the existing portal ASR recipe on the same CPU."""
 from listen17 import *
-from portal import answerly_portal as p
+from portal import callharu_portal as p
 recognize=p.recognize
 import local_portal as lp
 import sherpa_onnx as so,tempfile

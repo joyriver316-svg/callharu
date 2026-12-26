@@ -9,7 +9,7 @@ opener=urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({}))
 def local(path):
     with opener.open('http://127.0.0.1:8030/'+path,timeout=5) as r:
         return r.read()
-assert local('__home')==b'Answerly local development | MariaDB answerly | remote speech'
+assert local('__home')==b'Callharu local development | MariaDB callharu | remote speech'
 assert 'data-store-booking="local"'.encode() in local('app')
 print('8030 development OK',local('__models'))
 def check_audio(encoded):
@@ -39,12 +39,12 @@ else:
     raise SystemExit('HTTPS not ready. No development data changed.')
 opener=urllib.request.build_opener(NoRedirect(),urllib.request.ProxyHandler({}),urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 def post(path,**body):
-    req=urllib.request.Request('http://127.0.0.1:8030/api/'+path,json.dumps(body).encode(),{'Content-Type':'application/json','Origin':'http://127.0.0.1:8030','X-Answerly':'1'})
+    req=urllib.request.Request('http://127.0.0.1:8030/api/'+path,json.dumps(body).encode(),{'Content-Type':'application/json','Origin':'http://127.0.0.1:8030','X-Callharu':'1'})
     with opener.open(req,timeout=255) as r:return json.load(r)
 import dev_maria
 dev_maria.ensure_server()
 dev_maria.enable()
-db=sqlstore.connect(dev_maria.DATA/'answerly-beta.sqlite')   # the portal's tables on the server
+db=sqlstore.connect(dev_maria.DATA/'callharu-beta.sqlite')   # the portal's tables on the server
 login='qa_'+secrets.token_hex(10)
 assert not db.execute("select id from businesses where login=?",(login,)).fetchone()
 answer='평일 영업시간은 오전 10시부터 오후 6시까지입니다.'

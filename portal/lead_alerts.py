@@ -114,7 +114,7 @@ def worker(portal,stop):
                 receipt=lead_receipts.run_one(portal)
                 if not run_one(portal) and not receipt:break
         except Exception:
-            logging.warning('Answerly lead notification worker needs attention')
+            logging.warning('Callharu lead notification worker needs attention')
             stop.wait(30)
 
 

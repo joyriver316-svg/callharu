@@ -246,7 +246,7 @@ class Accounts(unittest.TestCase):
             self.assertEqual(self.req(url,cookie=owner)[channel]["source"],"환경 변수")
 
     def test_public_host(self):
-        host="answerly.test"
+        host="callharu.test"
         def call(path,data=None,origin="https://"+host,name=host):
             # urllib forces Connection: close. On Windows an early 403 can reset
             # the socket while the POST body is still being sent. Use HTTP/1.1

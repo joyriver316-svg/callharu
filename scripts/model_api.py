@@ -11,7 +11,7 @@ import threading
 import time
 
 PREFIX = '/ai-dev/v1/'
-VERSION = 'answerly-models-v1'
+VERSION = 'callharu-models-v1'
 
 
 def signature(key, stamp, nonce, path, raw):
@@ -35,7 +35,7 @@ def handler(key, complete, audio, extra=None):
             self.send_header('Content-Type','application/json')
             self.send_header('Content-Length',str(len(raw)))
             if code == 200:
-                self.send_header('X-Answerly-Proof', signature(key,'reply',self.nonce,self.path,raw))
+                self.send_header('X-Callharu-Proof', signature(key,'reply',self.nonce,self.path,raw))
             self.end_headers()
             self.wfile.write(raw)
 
@@ -48,13 +48,13 @@ def handler(key, complete, audio, extra=None):
                 limit=550000 if self.path==PREFIX+'listen' and 'listen' in extra else 131072
                 if self.headers.get('Transfer-Encoding') or not 0 < size <= limit:
                     return self.send_json(413,{})
-                stamp = self.headers['X-Answerly-Time']
-                self.nonce = self.headers['X-Answerly-Nonce']
+                stamp = self.headers['X-Callharu-Time']
+                self.nonce = self.headers['X-Callharu-Nonce']
                 if abs(time.time()-int(stamp)) > 120 or len(self.nonce)!=32:
                     raise ValueError()
                 raw = self.rfile.read(size)
                 expected = signature(key,stamp,self.nonce,self.path,raw)
-                if len(raw)!=size or not hmac.compare_digest(expected,self.headers['X-Answerly-Sign']):
+                if len(raw)!=size or not hmac.compare_digest(expected,self.headers['X-Callharu-Sign']):
                     raise ValueError()
             except (ValueError,TypeError,OverflowError):
                 return self.send_json(401,{})

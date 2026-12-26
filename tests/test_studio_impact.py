@@ -1,6 +1,6 @@
 import sqlite3
 import unittest
-from portal import answerly_portal as portal, studio_conversion as cv, studio_impact as impact
+from portal import callharu_portal as portal, studio_conversion as cv, studio_impact as impact
 from tests import test_studio_activation as activation
 
 

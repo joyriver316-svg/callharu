@@ -17,7 +17,7 @@ home = root / '.home'
 log = home / 'dev-session.log'
 flag = home / 'dev-stop.flag'
 url = 'http://127.0.0.1:8030'
-marker = b'Answerly local development | MariaDB answerly_dev | remote speech'
+marker = b'Callharu local development | MariaDB callharu_dev | remote speech'
 
 
 def report(line):

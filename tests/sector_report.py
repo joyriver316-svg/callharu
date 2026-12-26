@@ -39,9 +39,9 @@ for x,y in zip(r,g):
 with (out/'results.csv').open('w',newline='',encoding='utf-8-sig') as f:
     csv.writer(f).writerows(details)
 
-html="""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Answerly 상담 테스트</title>
+html="""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Callharu 상담 테스트</title>
 <style>body{font:15px/1.65 'Malgun Gothic',sans-serif;background:#f4f7fc;color:#153052;margin:30px auto;padding:0 16px;max-width:1150px}b,h2{color:#244dcc}table{width:100%;border-collapse:collapse;background:white;font-size:14px}td{padding:8px;border-bottom:1px solid #dce5f3}tr:first-child{background:#183b78;color:white;font-weight:bold}tr:hover:not(:first-child){background:#eef5ff}section{overflow:auto}select,input{padding:9px;margin:4px;border:1px solid #a5b8d5;border-radius:6px}article{background:white;margin:10px 0;border-radius:10px;padding:15px}summary{cursor:pointer}em{font-style:normal;color:#b33916}small{color:#536787}p{margin:6px 0}</style>
-<b>Answerly · 로컬 상담 품질 점검</b><h1>8개 업종의 전화 문의 208건</h1>
+<b>Callharu · 로컬 상담 품질 점검</b><h1>8개 업종의 전화 문의 208건</h1>
 <p>업종별 엑셀 3종만 등록한 임시 계정에서 합성 질문 26개씩을 같은 순서로 두 번 실행했습니다. 병원 비용은 임의 시험값입니다. 실제 고객 기록은 사용하지 않았습니다.</p>
 <p>시간은 음성 인식이 끝난 것으로 가정한 텍스트를 로컬 상담 함수에 넣어 답변이 반환될 때까지의 밀리초입니다. 네트워크, 원격 언어 모델, 음성 인식·합성은 제외했습니다. 첫 P95는 첫 회차의 95%가 응답한 시간입니다.</p>
 <h2>업종과 유형별 결과</h2><section>"""+table(rows)+"""</section>

@@ -8,7 +8,7 @@ TABLES = ('businesses', 'trials', 'studio_sources', 'trial_events',
 
 
 def snapshot():
-    path = ROOT / 'data/answerly-beta.sqlite'
+    path = ROOT / 'data/callharu-beta.sqlite'
     if any(Path(str(path) + suffix).exists() for suffix in ('-wal', '-journal')):
         raise RuntimeError('Close the SQLite writer before importing.')
     src = sqlite3.connect(':memory:')

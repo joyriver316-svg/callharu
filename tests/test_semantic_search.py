@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from portal import answerly_portal as portal, dialogue, studio_questions as sq, studio_knowledge as k
+from portal import callharu_portal as portal, dialogue, studio_questions as sq, studio_knowledge as k
 from portal import semantic_search as sem
 
 

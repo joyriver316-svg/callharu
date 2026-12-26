@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys,hashlib,json,csv,time,statistics,re
 from docx import Document
-from portal import answerly_portal as a,studio_knowledge as k
+from portal import callharu_portal as a,studio_knowledge as k
 from admin.policy_center import extract
 folder=Path('.home/search-p2')
 mode=sys.argv[1]

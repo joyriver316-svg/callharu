@@ -1,9 +1,9 @@
-// Keep the native controls and scripts inside the Answerly navigation.
+// Keep the native controls and scripts inside the Callharu navigation.
 ;(() => {
  const style=document.createElement('style')
  style.textContent=`
- @font-face{font-family:Answerly;src:url(/PretendardVariable.woff2)}
- html body{margin:0;padding:0;background:#f6f8fd;color:#142847;font:14px/1.48 Answerly,"Malgun Gothic",sans-serif}
+ @font-face{font-family:Callharu;src:url(/PretendardVariable.woff2)}
+ html body{margin:0;padding:0;background:#f6f8fd;color:#142847;font:14px/1.48 Callharu,"Malgun Gothic",sans-serif}
  body main{margin:0 auto;padding:10px;width:100%;max-width:100%;box-sizing:border-box}
  body h1{font-size:20px;margin:0 0 6px;letter-spacing:-.04em}
  body h2{font-size:16px;margin:0 0 6px}
@@ -48,7 +48,7 @@
  }
  if(window===parent){
   const home=document.createElement('a')
-  home.href='/admin';home.className='lab-return';home.textContent='← Answerly 통합 관리'
+  home.href='/admin';home.className='lab-return';home.textContent='← Callharu 통합 관리'
   document.body.prepend(home)
  }
  document.addEventListener('click',ev=>{

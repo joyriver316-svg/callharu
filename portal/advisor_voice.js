@@ -70,7 +70,7 @@ export function voiceController(panel,submit,blocked){
    const lines=text.split(/(?<=[.!?])\s+/).filter(Boolean)
    async function synthesize(line){
     const res=await fetch('/api/advisor/voice',{method:'POST',signal,
-     headers:{'Content-Type':'application/json','X-Answerly':'1'},body:JSON.stringify({text:line})})
+     headers:{'Content-Type':'application/json','X-Callharu':'1'},body:JSON.stringify({text:line})})
     const data=await res.json()
     if(!res.ok)throw Error(data.detail||'음성 생성에 실패했습니다.')
     return context.decodeAudioData(Uint8Array.from(atob(data.audio),c=>c.charCodeAt(0)).buffer)

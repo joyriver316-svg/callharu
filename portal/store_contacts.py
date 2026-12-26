@@ -8,7 +8,7 @@ from fastapi import HTTPException
 
 def _cipher():
     try:
-        return Fernet(os.environ['ANSWERLY_BOOKING_KEY'])
+        return Fernet(os.environ['CALLHARU_BOOKING_KEY'])
     except (KeyError, ValueError):
         raise HTTPException(503, '예약 연락처 암호화 키 설정을 확인하세요.') from None
 
@@ -20,7 +20,7 @@ def create_contact(db, uid, name, phone, now) -> int:
         raise HTTPException(422, '고객 이름과 연락처를 확인하세요.')
     cipher = _cipher()
     try:
-        days = int(os.environ['ANSWERLY_BOOKING_RETENTION_DAYS'])
+        days = int(os.environ['CALLHARU_BOOKING_RETENTION_DAYS'])
         if not 1 <= days <= 3650:
             raise ValueError
     except (KeyError, ValueError):
@@ -32,7 +32,7 @@ def create_contact(db, uid, name, phone, now) -> int:
 
 
 def masked_contact(db, uid, contact_id) -> dict:
-    from portal.answerly_portal import now
+    from portal.callharu_portal import now
     if contact_id is None:
         return {}
     row = db.execute('SELECT name_cipher,phone_cipher FROM store_contacts WHERE uid=? AND id=? AND purge_at>?',

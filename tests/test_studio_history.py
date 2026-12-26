@@ -5,7 +5,7 @@ from fastapi import HTTPException,FastAPI
 from portal import studio_history as hist
 from portal import studio_knowledge as knowledge
 from portal import studio_learning as learn
-from portal import answerly_portal as portal
+from portal import callharu_portal as portal
 
 
 class HistoryTest(unittest.TestCase):

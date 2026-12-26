@@ -9,8 +9,8 @@ function ownerTitle(label){
 function notifyOwnerSessionChange(){
  // Send only an invalidation event. Booking requests also verify the session when storage is unavailable.
  try{
-  localStorage.setItem('answerly-owner-change','1')
-  localStorage.removeItem('answerly-owner-change')
+  localStorage.setItem('callharu-owner-change','1')
+  localStorage.removeItem('callharu-owner-change')
  }catch{}
 }
 function account(join){

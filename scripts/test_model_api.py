@@ -73,9 +73,9 @@ def main():
         assert post({})==401
         stamp=str(int(time.time()))
         nonce=secrets.token_hex(16)
-        headers={'X-Answerly-Time':stamp,'X-Answerly-Nonce':nonce,'X-Answerly-Sign':signature(key,stamp,nonce,path,b'{}')}
+        headers={'X-Callharu-Time':stamp,'X-Callharu-Nonce':nonce,'X-Callharu-Sign':signature(key,stamp,nonce,path,b'{}')}
         assert post(headers)==200 and post(headers)==409
-        assert post(dict(headers,**{'X-Answerly-Sign':'bad'}))==401
+        assert post(dict(headers,**{'X-Callharu-Sign':'bad'}))==401
         f=Path(d)/'key'
         f.write_bytes(key)
         with patch.object(client,'KEY',f),patch.object(http.client,'HTTPSConnection',local):

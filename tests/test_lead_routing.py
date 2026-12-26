@@ -3,7 +3,7 @@ import unittest
 from contextlib import closing
 from unittest.mock import patch
 from tests import test_lead_alerts
-from portal import answerly_portal as portal
+from portal import callharu_portal as portal
 from portal import lead_routing as routing
 import sqlite3
 

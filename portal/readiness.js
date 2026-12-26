@@ -91,7 +91,7 @@ export function mount(box,profile,session,lock){
  }
  async function probe(){
   const response=await fetch('/api/store-booking/readiness',{method:'POST',cache:'no-store',
-   headers:{'X-Booking-Session':session,'X-Answerly':'1','Content-Type':'application/json'},body:'{}'})
+   headers:{'X-Booking-Session':session,'X-Callharu':'1','Content-Type':'application/json'},body:'{}'})
   if(!response.ok)throw Error()
   return response.json()
  }

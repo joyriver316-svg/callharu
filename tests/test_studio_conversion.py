@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock
 from fastapi import FastAPI,HTTPException
-from portal import answerly_portal as portal,studio_conversion as cv,studio_service as service
+from portal import callharu_portal as portal,studio_conversion as cv,studio_service as service
 
 
 class Conversion(TestCase):

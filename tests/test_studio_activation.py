@@ -8,7 +8,7 @@ from unittest.mock import Mock,patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from portal import answerly_portal as base,studio_activation as act,studio_automation as auto
+from portal import callharu_portal as base,studio_activation as act,studio_automation as auto
 
 
 class ActivationTests(unittest.TestCase):

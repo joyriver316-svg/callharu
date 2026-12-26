@@ -13,7 +13,7 @@ import dev_maria
 SOCKET = Path('/run/manager/admin.sock')
 HOST = '127.0.0.1:8030'
 ORIGIN = 'http://' + HOST
-LAB = 'answerly_lab_staff'
+LAB = 'callharu_lab_staff'
 LIMIT = 32 * 1024 * 1024
 
 
@@ -103,19 +103,19 @@ def unified(portal):
         path = scope['path']
         desk = path in ('/api/desk/login','/api/desk/logout')
         if desk:
-            if scope['method']!='POST' or origin!=ORIGIN or req.headers.get('x-answerly')!='1':
+            if scope['method']!='POST' or origin!=ORIGIN or req.headers.get('x-callharu')!='1':
                 return await JSONResponse({'detail':'Invalid request'},403)(scope,receive,send)
             scope = dict(scope,raw_path=path.replace('/api/desk/','/policy-auth/').encode())
         if native(path) and not desk:
             # The lead desk and console use the original policy cookie name internally.
-            cookies = {k:v for k,v in req.cookies.items() if k in ('answerly_dev_8030',LAB)}
+            cookies = {k:v for k,v in req.cookies.items() if k in ('callharu_dev_8030',LAB)}
             if LAB in cookies:
                 cookies['cg_policy_session'] = cookies.pop(LAB)
             mapped = [(k,v) for k,v in scope['headers'] if k!=b'cookie']
             mapped.append((b'cookie','; '.join(k+'='+v for k,v in cookies.items()).encode('latin1')))
             async def session(message):
                 if message['type']=='http.response.start':
-                    message['headers']=[(k,v.replace(b'cg_policy_session=',b'answerly_lab_staff=',1)
+                    message['headers']=[(k,v.replace(b'cg_policy_session=',b'callharu_lab_staff=',1)
                                          if k==b'set-cookie' else v) for k,v in message['headers']]
                 await send(message)
             return await portal(dict(scope,headers=mapped),receive,session)
@@ -123,7 +123,7 @@ def unified(portal):
         if ws:
             return await bridge(scope,receive,send,cookie)
         headers = {k:v for k,v in req.headers.items() if k in
-                   ('origin','content-type','x-cg-policy','x-answerly','range','accept','x-requested-with')}
+                   ('origin','content-type','x-cg-policy','x-callharu','range','accept','x-requested-with')}
         headers.update({'Host':HOST, 'Cookie':cookie})
         if desk:
             headers['X-CG-Policy']='1'

@@ -23,12 +23,12 @@ def command():
     worker=(ROOT/'scripts/model_worker.py').read_text('utf-8-sig')
     remote = """set -eu
 test "$(id -un)" = knowlearn
-test -d "$HOME/answerly/models"
+test -d "$HOME/callharu/models"
 test "$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)" -ge 4194304
-exec docker run --name answerly-dev-models-8030 --pull=never --log-driver=none --rm --init -i --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=384m --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 3g --cpus 1.5 --user "$(id -u):$(id -g)" -e HOME=/tmp -e ANSWERLY_MODEL_ONLY=1 -e HF_HUB_OFFLINE=1 -e OMP_NUM_THREADS=2 -e OPENBLAS_NUM_THREADS=1 --mount "type=bind,src=$HOME/answerly/models,dst=/srv/answerly/.models,readonly" -w /srv/answerly --entrypoint python answerly-phone:server -B -u -c """
+exec docker run --name callharu-dev-models-8030 --pull=never --log-driver=none --rm --init -i --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=384m --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 --memory 3g --cpus 1.5 --user "$(id -u):$(id -g)" -e HOME=/tmp -e CALLHARU_MODEL_ONLY=1 -e HF_HUB_OFFLINE=1 -e OMP_NUM_THREADS=2 -e OPENBLAS_NUM_THREADS=1 --mount "type=bind,src=$HOME/callharu/models,dst=/srv/callharu/.models,readonly" -w /srv/callharu --entrypoint python callharu-phone:server -B -u -c """
     ssh=Path(os.environ['SystemRoot'])/'System32/OpenSSH/ssh.exe'
     return [str(ssh),'-T','-E',str(LOG),'-i',str(Path.home()/'.ssh/id_rsa'),
-            '-o','UserKnownHostsFile=.home/answerly_known_hosts','-o','StrictHostKeyChecking=yes',
+            '-o','UserKnownHostsFile=.home/callharu_known_hosts','-o','StrictHostKeyChecking=yes',
             '-o','HostKeyAlgorithms=ssh-ed25519','-o','IdentitiesOnly=yes','-o','ConnectTimeout=12',
             '-o','BatchMode=yes','-o','ServerAliveInterval=15','-o','ServerAliveCountMax=3',
             'knowlearn@175.126.146.186', remote+shlex.quote(worker)]
@@ -82,7 +82,7 @@ class ModelLink:
                 self.proc=subprocess.Popen(command(),cwd=ROOT,stdin=subprocess.PIPE,
                     stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
                     creationflags=subprocess.CREATE_NO_WINDOW)
-                if self.read(260) != {'ready':'answerly-models-v1'}:
+                if self.read(260) != {'ready':'callharu-models-v1'}:
                     raise ValueError('Unexpected worker')
                 self.set_state('ready')
             except (OSError,ValueError):
@@ -168,9 +168,9 @@ if __name__=='__main__':
     import urllib.request
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with opener.open('http://127.0.0.1:8030/__home',timeout=3) as r:
-        if r.read(200)!=b'Answerly local development | MariaDB answerly | remote speech':
+        if r.read(200)!=b'Callharu local development | MariaDB callharu | remote speech':
             sys.exit('Start the 8030 local development portal first.')
-    if not api.KEY.exists() and not (HOME/'answerly_known_hosts').is_file():
+    if not api.KEY.exists() and not (HOME/'callharu_known_hosts').is_file():
         sys.exit('Missing pinned SSH host key.')
     STATE.write_text('requested',encoding='ascii')
     REQUEST.touch()

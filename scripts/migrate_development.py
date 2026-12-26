@@ -14,7 +14,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import dev_maria as dev
 from shared import sqlstore
 
-FILES = ('answerly-beta.sqlite','policy_center.sqlite')
+FILES = ('callharu-beta.sqlite','policy_center.sqlite')
 
 
 def snapshot():
@@ -35,8 +35,8 @@ def snapshot():
 
 
 def transfer(action):
-    if dev.config()['database'] != 'answerly_qa':
-        raise RuntimeError('Legacy SQLite import disabled for the shared Answerly database')
+    if dev.config()['database'] != 'callharu_qa':
+        raise RuntimeError('Legacy SQLite import disabled for the shared Callharu database')
     dev.ensure_server()
     dev.enable()
     directory=snapshot() if action=='copy' else dev.DATA

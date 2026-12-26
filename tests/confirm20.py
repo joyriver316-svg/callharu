@@ -18,7 +18,7 @@ ml.STATE=run/'confirmation.state'
 ml.LOG=run/'confirmation.log'
 link=ml.link
 command=ml.command
-ml.command=lambda:[arg.replace('answerly-dev-models-8030','answerly-confirm20-'+str(proc.pid)) for arg in command()]
+ml.command=lambda:[arg.replace('callharu-dev-models-8030','callharu-confirm20-'+str(proc.pid)) for arg in command()]
 link.connect()
 assert link.ready(),link.state
 atexit.register(link.close)

@@ -3,7 +3,7 @@ import re
 from functools import lru_cache
 from admin.policy_ontology import key
 
-META = re.compile(r'^(?:s\d{2}(?!\d)|demo(?:가상|용|$)|answerly(?:salon\d*|$)|[a-z]+policy\d+|시술항목기본가격|매장정보영업시간시술|예약할인고객편의|추가요금및가격안내$)|표준상담정책$')
+META = re.compile(r'^(?:s\d{2}(?!\d)|demo(?:가상|용|$)|callharu(?:salon\d*|$)|[a-z]+policy\d+|시술항목기본가격|매장정보영업시간시술|예약할인고객편의|추가요금및가격안내$)|표준상담정책$')
 DAY = re.compile('[월화수목금토일]요일')
 TIME = re.compile(r'\d{1,2}(?::\d\d|시(?!간))')
 MONEY = re.compile(r'(?:\d[\d,.]*|[일이삼사오육칠팔구십백천만]+)\s*[만천백]?\s*원')

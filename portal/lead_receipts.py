@@ -25,8 +25,8 @@ CREATE TRIGGER IF NOT EXISTS remove_receipts AFTER DELETE ON leads BEGIN
  DELETE FROM receipts WHERE lead=OLD.id;
 END;
 """
-DEFAULT=dict(email=0,kakao=0,subject='[Answerly] 무료 사전 신청이 접수되었습니다',
-             body='안녕하세요. Answerly 무료 사전 신청이 접수되었습니다.\n\n접수번호 {접수번호}\n담당자가 입력하신 연락처로 도입 상담을 안내해 드리겠습니다.\n\n문의 {문의이메일}',
+DEFAULT=dict(email=0,kakao=0,subject='[Callharu] 무료 사전 신청이 접수되었습니다',
+             body='안녕하세요. Callharu 무료 사전 신청이 접수되었습니다.\n\n접수번호 {접수번호}\n담당자가 입력하신 연락처로 도입 상담을 안내해 드리겠습니다.\n\n문의 {문의이메일}',
              template='',notice='무료 사전 신청이 접수되었습니다.',actor='')
 
 
@@ -50,7 +50,7 @@ def templates(db,stages):
               '상담 완료':'상담이 완료되었습니다. 추가 문의가 있으시면 연락해 주세요.',
               '무료 체험':'무료 체험 단계로 변경되었습니다.','서비스 도입 확정':'서비스 도입이 확정되었습니다. 다음 절차를 안내해 드리겠습니다.',
               '도입 완료':'서비스 도입이 완료되었습니다.','보류':'진행이 잠시 보류되었습니다.'}[stage]
-        out[stage]=dict(email=0,kakao=0,template='',notice=text,subject='[Answerly] {진행상태} 안내',
+        out[stage]=dict(email=0,kakao=0,template='',notice=text,subject='[Callharu] {진행상태} 안내',
                         body=text+'\n\n접수번호 {접수번호}\n문의 {문의이메일}')
     for row in db.execute('SELECT * FROM stage_templates'):
         if row['stage'] in out:out[row['stage']]=dict(row)

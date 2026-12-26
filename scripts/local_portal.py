@@ -12,14 +12,14 @@ sys.path[:0] = [str(root), str(root / 'scripts'), str(root / '.home')]
 for name in list(os.environ):
     if name.startswith(('CG_', 'OPENAI_', 'NAVER_', 'ANTHROPIC_', 'SOLAPI_', 'SMTP_', 'AWS_', 'LLAMA_')):
         os.environ.pop(name)
-os.environ['ANSWERLY_DEV_VOICE']='1'
+os.environ['CALLHARU_DEV_VOICE']='1'
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse, PlainTextResponse, JSONResponse, Response
 from shared import sqlstore
 import dev_maria
 # Fail closed even for modules imported before the app starts.
 dev_maria.enable()
-from portal import answerly_portal as p
+from portal import callharu_portal as p
 from admin import policy_center
 from model_link import link, api as model_api
 from cryptography.fernet import Fernet
@@ -35,19 +35,19 @@ headers = {'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
            'Referrer-Policy':'no-referrer',
            'Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'"}
 
-marker = 'Answerly local development | MariaDB answerly_dev | remote speech'
+marker = 'Callharu local development | MariaDB callharu_dev | remote speech'
 stop = root/'.home/stop.flag'
 
 
 directory = root / 'data' / 'development'
-p.DB = directory / 'answerly-beta.sqlite'
+p.DB = directory / 'callharu-beta.sqlite'
 p.ADMIN = policy_center.DB = directory / 'policy_center.sqlite'
 
 
 def prepare():
     # Never bootstrap, migrate, or clean a DB from this launcher.
     cfg = dev_maria.config()
-    if p.HOST or cfg['database'] != 'answerly_dev' or any(
+    if p.HOST or cfg['database'] != 'callharu_dev' or any(
             sqlstore.target(path) != dict(cfg,prefix=prefix)
             for path,prefix in [(p.DB,'portal_'),(p.ADMIN,'admin_'),(policy_center.DB,'admin_')]):
         raise RuntimeError('Expected the dedicated development database')
@@ -56,15 +56,15 @@ def prepare():
         with db.cursor() as cur:
             cur.execute('START TRANSACTION READ ONLY')
             cur.execute('SELECT DATABASE(),SUBSTRING_INDEX(CURRENT_USER(),"@",1),@@hostname')
-            if cur.fetchone()!=('answerly_dev','answerly_dev','25662051cc49'):
+            if cur.fetchone()!=('callharu_dev','callharu_dev','25662051cc49'):
                 raise RuntimeError('Unexpected database identity')
             for table in ('portal_businesses','portal_shop_data','portal_store_contacts','admin_accounts'):
                 cur.execute(f'SELECT 1 FROM {table} LIMIT 0')
         db.rollback()
     key = (root/'.home/dev-booking.key').read_bytes()
     Fernet(key)
-    os.environ['ANSWERLY_BOOKING_KEY'] = key.decode('ascii')
-    os.environ['ANSWERLY_BOOKING_RETENTION_DAYS'] = '30'
+    os.environ['CALLHARU_BOOKING_KEY'] = key.decode('ascii')
+    os.environ['CALLHARU_BOOKING_RETENTION_DAYS'] = '30'
 
 
 def remote(path, payload):
@@ -204,7 +204,7 @@ p.speech = ServerSpeech()
 p.recognize = recognize
 p.semantic_search.encoder = lambda: None
 p.LOCAL_BOOKING_TEST = True
-p.COOKIE = 'answerly_dev_8030'
+p.COOKIE = 'callharu_dev_8030'
 p.MONTHLY_OFFLINE = True
 # Match the shop API bundled with each portal without relaying customer data.
 if (root/'portal/shop_service.py').is_file():
@@ -219,7 +219,7 @@ else:
 @p.app.middleware('http')
 async def development(request, call_next):
     path = request.url.path
-    if request.headers.get('x-answerly-mode') == 'shared':
+    if request.headers.get('x-callharu-mode') == 'shared':
         return JSONResponse({'detail':'매장 화면이 변경되었습니다. 새로고침하세요.'},409)
     if path == '/__models':
         return JSONResponse(dict(connected=link.ready(),state=link.state,transport=link.state if link.state in ('private','https') else 'ssh' if link.ready() else None),headers=headers)

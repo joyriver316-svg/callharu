@@ -28,7 +28,7 @@ def verify(page, url):
 
     page.goto(url + '/portal')
     page.wait_for_selector('#faq')
-    expect(page).to_have_title('Answerly · 우리 가게 AI 상담사')
+    expect(page).to_have_title('Callharu · 우리 가게 AI 상담사')
     assert not page.locator('meta[name=robots]').count()
     page.goto(url + '/app')
     title('고객 로그인')

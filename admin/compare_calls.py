@@ -279,7 +279,7 @@ def sample():
 
 @app.websocket("/compare")
 async def compare(ws:WebSocket):
-    if not ws.scope.get("answerly_admin") and ws.headers.get("origin") not in ("http://127.0.0.1:8017","http://localhost:8017"):
+    if not ws.scope.get("callharu_admin") and ws.headers.get("origin") not in ("http://127.0.0.1:8017","http://localhost:8017"):
         return await ws.close()
     await ws.accept()
     try:

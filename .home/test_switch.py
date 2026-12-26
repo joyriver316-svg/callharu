@@ -13,8 +13,8 @@ class SwitchTests(unittest.IsolatedAsyncioTestCase):
         self.up.return_value=(200,'application/json',b'{}',[])
 
     async def call(self,path,method='POST',**extra):
-        h={'host':s.HOST,'x-answerly-mode':'shared','origin':s.ORIGIN,'content-length':'2',
-           'x-answerly':'1','content-type':'application/json','cookie':'answerly_beta=local'}
+        h={'host':s.HOST,'x-callharu-mode':'shared','origin':s.ORIGIN,'content-length':'2',
+           'x-callharu':'1','content-type':'application/json','cookie':'callharu_beta=local'}
         h.update(extra)
         async def receive():
             return {'type':'http.request','body':b'{}'}
@@ -23,7 +23,7 @@ class SwitchTests(unittest.IsolatedAsyncioTestCase):
         return await s.route(path,req)
 
     async def test_stale(self):
-        self.assertEqual((await self.call('api/knowledge',**{'x-answerly-mode':''})).status_code,409)
+        self.assertEqual((await self.call('api/knowledge',**{'x-callharu-mode':''})).status_code,409)
         self.up.assert_not_called()
 
     async def test_origin(self):
@@ -53,13 +53,13 @@ class SwitchTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_session(self):
         token='x'*43
-        self.up.return_value=(200,'application/json',b'{}',['answerly_beta='+token+'; Secure; HttpOnly; Path=/'])
+        self.up.return_value=(200,'application/json',b'{}',['callharu_beta='+token+'; Secure; HttpOnly; Path=/'])
         r=await self.call('api/login')
         self.up.assert_called_with('/api/login','POST',b'{}','')
         c=r.headers['set-cookie']
         self.assertNotIn(token,c)
         self.assertIn('HttpOnly',c)
-        cookie=c.split(';')[0]+'; answerly_beta=local'
+        cookie=c.split(';')[0]+'; callharu_beta=local'
         await self.call('api/knowledge',cookie=cookie)
         self.up.assert_called_with('/api/knowledge','POST',b'{}',token)
         await self.call('api/logout',cookie=cookie)

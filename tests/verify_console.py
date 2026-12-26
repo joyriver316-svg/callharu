@@ -12,7 +12,7 @@ def run(cfg=None):
     p=dev.p
     with tempfile.TemporaryDirectory() as tmp, socket.socket() as sock:
         folder=Path(tmp)
-        p.DB=folder/'answerly-beta.sqlite'
+        p.DB=folder/'callharu-beta.sqlite'
         p.ADMIN=policy_center.DB=folder/'policy_center.sqlite'
         assert not dev.sqlstore.target(p.DB) and not dev.sqlstore.target(p.ADMIN)
         if cfg:
@@ -47,7 +47,7 @@ def run(cfg=None):
             subprocess.run([os.getenv('BROWSER_PYTHON','python'),'-X','utf8',str(Path(__file__).resolve()),f'http://127.0.0.1:{port}'],check=True,timeout=100)
             backup_folder=next((folder/'backups').iterdir())
             if cfg:
-                assert (backup_folder/'answerly.sql').stat().st_size>0
+                assert (backup_folder/'callharu.sql').stat().st_size>0
             for f in backup_folder.glob('*.sqlite'):
                 with sqlite3.connect(':memory:') as db:
                     db.deserialize(f.read_bytes())

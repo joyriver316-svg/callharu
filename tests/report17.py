@@ -108,12 +108,12 @@ def delta(a,b,unit=''):
 def panel(title,value):
     return f'<article><small>{title}</small><strong>{value}</strong></article>'
 a,b=stats[0]
-page="""<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Answerly · 17단계 음성 검증</title><style>
+page="""<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Callharu · 17단계 음성 검증</title><style>
 body{background:#f1f5fb;color:#162b49;font:14px/1.7 'Malgun Gothic',sans-serif;margin:auto;padding:3vw;max-width:1230px}
 h1{font-size:clamp(23px,3vw,35px);margin:3px 0}h2{font-size:20px;margin:28px 0 8px}
 b,a,strong{color:#224fc6}a{margin-right:14px}article,.wrap,details{background:white;border:1px solid #dce5f4;border-radius:13px}article,details{padding:15px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(237px,1fr));gap:10px}
 small{color:#466087;font-size:13px}strong{display:block;font-size:20px}.wrap{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:8px 12px;border-bottom:1px solid #edf1fb}th,tr:hover{background:#eaf0ff}td:first-child,th:first-child{text-align:left;padding-left:16px}td:nth-child(4){color:#1c52ca;font-weight:bold}button,input,select{font:inherit;background:white;border:1px solid #c8d6ec;border-radius:8px;color:inherit;padding:6px;margin:4px 3px}summary,button{cursor:pointer}details{margin-top:6px}p{color:#415879}summary{font-weight:bold}label{display:inline-block}
-</style><b>ANSWERLY　/　LOCAL　17</b><h1>8개 업종 음성 상담 비교</h1>
+</style><b>CALLHARU　/　LOCAL　17</b><h1>8개 업종 음성 상담 비교</h1>
 <p>업종별 64건씩 합성 음성 512건을 두 버전에서 평가했습니다. 수치는 적용 전 → 적용 후 순서입니다.</p><main>"""
 page+=panel('보정 후 문장 완전 일치율',delta(a[10],b[10],'%'))+panel('답변 정확도',delta(a[7],b[7],'%'))+panel('오답률',delta(a[8],b[8],'%'))+panel('첫 재생 중앙값 · 단계 합산',delta(round(a[21]),round(b[21]),'ms'))+'</main>'
 page+='<h2>음성 인식기 비교</h2>'+table(asr)

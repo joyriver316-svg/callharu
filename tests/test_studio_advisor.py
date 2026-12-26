@@ -4,7 +4,7 @@ import sqlite3
 import unittest
 
 from fastapi import HTTPException
-from portal import answerly_portal as app, studio_advisor as a
+from portal import callharu_portal as app, studio_advisor as a
 from portal.studio_executive import KST, report
 
 

@@ -48,7 +48,7 @@ def complete(payload):
     calls[-1]=(time.perf_counter()-start)*1000
     return value
 lp.link.complete=complete
-req=Request(dict(type='http',headers=[(b'x-answerly',b'1')]))
+req=Request(dict(type='http',headers=[(b'x-callharu',b'1')]))
 import base64,subprocess,io,wave,audioop,local_voice
 live='--live' in sys.argv
 folder=root/'.home'/'run16'

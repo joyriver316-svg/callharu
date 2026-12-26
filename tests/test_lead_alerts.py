@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from portal import answerly_portal as portal
+from portal import callharu_portal as portal
 from portal import lead_alerts as alerts
 
 

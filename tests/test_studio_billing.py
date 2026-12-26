@@ -8,7 +8,7 @@ from unittest import TestCase
 from unittest.mock import Mock
 import wave
 from fastapi import FastAPI,HTTPException
-from portal import answerly_portal as portal, studio_billing as b
+from portal import callharu_portal as portal, studio_billing as b
 
 
 class Billing(TestCase):

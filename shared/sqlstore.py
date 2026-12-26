@@ -21,10 +21,10 @@ ROOT=Path(__file__).resolve().parents[1]   # the repository: data/ and .env
 DATA=ROOT/"data"
 KEYS=("CG_DB_HOST","CG_DB_PORT","CG_DB_NAME","CG_DB_USER","CG_DB_PASSWORD")
 SERVER="175.126.146.186"   # the one MariaDB. On the server CG_DB_HOST names the same one from inside (compose.yaml)
-WRITER="answerly-writer"   # one writer at a time, as with SQLite's BEGIN IMMEDIATE
+WRITER="callharu-writer"   # one writer at a time, as with SQLite's BEGIN IMMEDIATE
 IDLE=60                    # seconds a pooled connection is trusted without a ping
 # Files whose tables share names with another file's: in the one database each gets a prefix.
-PREFIXES={"policy_center.sqlite":"admin_","answerly-beta.sqlite":"portal_"}
+PREFIXES={"policy_center.sqlite":"admin_","callharu-beta.sqlite":"portal_"}
 ADOPTS="admin_"   # tables created before prefixes existed carry none: they become this file's
 
 def settings():
@@ -35,8 +35,8 @@ def settings():
             key,_,value=line.strip().partition("=")
             if key.strip() in KEYS and value.strip():
                 env.setdefault(key.strip(),value.strip())
-    return dict(host=env.get("CG_DB_HOST",SERVER),port=int(env.get("CG_DB_PORT",3306)),database=env.get("CG_DB_NAME","answerly"),
-                user=env.get("CG_DB_USER","answerly"),password=env.get("CG_DB_PASSWORD",""))
+    return dict(host=env.get("CG_DB_HOST",SERVER),port=int(env.get("CG_DB_PORT",3306)),database=env.get("CG_DB_NAME","callharu"),
+                user=env.get("CG_DB_USER","callharu"),password=env.get("CG_DB_PASSWORD",""))
 
 def testing():
     main=getattr(sys.modules.get("__main__"),"__file__",None) or (sys.argv[0] if sys.argv else "")

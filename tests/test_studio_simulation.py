@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from portal import answerly_portal as portal, studio_simulation as sim
+from portal import callharu_portal as portal, studio_simulation as sim
 
 
 class SimulationTests(unittest.TestCase):

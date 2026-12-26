@@ -16,5 +16,5 @@ def prepare_contacts(db, key_path):
             output.write(Fernet.generate_key())
     key = key_path.read_bytes()
     Fernet(key)
-    os.environ['ANSWERLY_BOOKING_KEY'] = key.decode('ascii')
-    os.environ['ANSWERLY_BOOKING_RETENTION_DAYS'] = '30'
+    os.environ['CALLHARU_BOOKING_KEY'] = key.decode('ascii')
+    os.environ['CALLHARU_BOOKING_RETENTION_DAYS'] = '30'

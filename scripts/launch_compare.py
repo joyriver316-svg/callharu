@@ -1,3 +1,3 @@
 """Retired Windows launcher. AI runs on the shared server."""
 if __name__ == "__main__":
-    raise SystemExit("Local AI disabled. Use Answerly-start.cmd.")
+    raise SystemExit("Local AI disabled. Use Callharu-start.cmd.")

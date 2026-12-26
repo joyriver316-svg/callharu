@@ -1,4 +1,4 @@
-"""Local Answerly beta. Separate tenant store, no access to production call records."""
+"""Local Callharu beta. Separate tenant store, no access to production call records."""
 import base64
 import hashlib
 import hmac
@@ -38,9 +38,9 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 ROOT = Path(__file__).resolve().parents[1]   # the repository: data/, web/ and this folder
 WEB = ROOT / 'portal'
-DB = ROOT / 'data' / 'answerly-beta.sqlite'
+DB = ROOT / 'data' / 'callharu-beta.sqlite'
 ADMIN = ROOT / 'data' / 'policy_center.sqlite'
-COOKIE = 'answerly_beta'
+COOKIE = 'callharu_beta'
 STAGES = ['신규 신청','상담 예정','상담 완료','무료 체험','서비스 도입 확정','도입 완료','보류']
 VOLUME = ['10통 미만','10~30통','31~100통','100통 초과']
 NEEDS = ['업무 중 전화 응대','AI 대리인 대응','예약 문의','취소·환불','영업시간 외 문의','상담 직원 지원']
@@ -184,7 +184,7 @@ mutex=threading.Lock()
 async def private(req:Request,call_next):
     if req.method=='POST':
         site='https://'+HOST if online(req) else str(req.base_url).rstrip('/')
-        if req.headers.get('origin')!=site or req.headers.get('x-answerly')!='1':
+        if req.headers.get('origin')!=site or req.headers.get('x-callharu')!='1':
             return JSONResponse({'detail':'같은 사이트에서 다시 시도해 주세요.'},403)
         size=req.headers.get('content-length','')
         max_body={'/api/salon/import':17*1024*1024,'/api/knowledge':17*1024*1024,'/api/rehearsal':6*1024*1024}.get(req.url.path,560000)

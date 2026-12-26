@@ -183,7 +183,7 @@ def test(url):
             route('quality')
             page.wait_for_selector('.ddStats');fit()
             print('PASS approval, overlap, move, cancellation, completion, responsive layouts')
-            headers={'Origin':url,'X-Answerly':'1'}
+            headers={'Origin':url,'X-Callharu':'1'}
             def post(ctx,endpoint,**data):
                 return ctx.post(url+'/api/'+endpoint,headers=headers,data=data)
             session=page.request

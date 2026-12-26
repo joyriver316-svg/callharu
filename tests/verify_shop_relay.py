@@ -12,13 +12,13 @@ def verify():
     assert not any(r.path in ('/api/shop','/api/shop-listen','/api/local-shop','/api/local-listen')
                    for r in local.p.app.routes)
     origin = 'http://127.0.0.1:8030'
-    client = TestClient(local.app,base_url=origin,headers={'Origin':origin,'X-Answerly':'1'})
+    client = TestClient(local.app,base_url=origin,headers={'Origin':origin,'X-Callharu':'1'})
     token = 'a'*43
     with patch.object(local,'upstream') as send, patch.object(local.p,'database',side_effect=AssertionError):
         assert client.post('/api/shop',json={}).status_code == 401
         client.cookies.set(local.p.COOKIE,token)
         assert client.post('/api/shop',json={},headers={'Origin':'https://example.org'}).status_code == 403
-        assert client.post('/api/shop',json={},headers={'X-Answerly':'0'}).status_code == 403
+        assert client.post('/api/shop',json={},headers={'X-Callharu':'0'}).status_code == 403
         assert client.post('/api/local-shop',json={}).status_code == 404
         send.assert_not_called()
         send.return_value = (409,'application/json',b'{"detail":"changed"}',[])

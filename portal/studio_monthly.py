@@ -81,7 +81,7 @@ def tick(portal,stop):
                     if settings(db,uid)!=cfg or stop.is_set():raise InterruptedError()
                 code='M'+period.replace('-','')
                 delivery=portal.lead_alerts.delivery
-                if ch=='email':delivery.mail(addr,code,'월간 경영',provider,receipt=('[Answerly] '+period+' 상담 경영 리포트',body))
+                if ch=='email':delivery.mail(addr,code,'월간 경영',provider,receipt=('[Callharu] '+period+' 상담 경영 리포트',body))
                 else:delivery.kakao(addr,code,body,provider,receipt=True)
                 state,detail='발송 접수','수신함에서 확인하세요.'
             except HTTPException as e:state,detail='실패',str(e.detail)[:100]

@@ -10,7 +10,7 @@ assert.ok(/^http:\/\/127\.0\.0\.1:\d+$/.test(url) && !url.endsWith(':8020'))
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  async function fit(){assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && [...document.querySelectorAll('dialog[open]')].every(d=>d.scrollWidth<=d.clientWidth)))}
- const headers={Origin:url,'X-Answerly':'1'}
+ const headers={Origin:url,'X-Callharu':'1'}
  const post=(path,data)=>p.request.post(url+'/api/'+path,{headers,data})
  await p.goto(url+'/?utm_source=trial')
  await p.setViewportSize({width:1280,height:800})

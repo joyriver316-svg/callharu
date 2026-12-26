@@ -38,7 +38,7 @@ function toolPage(raw){
  const item=items.find(([key])=>key===raw)||(['live','ai'].includes(view)&&items[0])
  if(!item)return false
  const [key,label,src]=item
- document.title=label+' · Answerly 관리'
+ document.title=label+' · Callharu 관리'
  page.innerHTML='<div class="heading"><h1>'+label+'</h1><div class="actions"><small>'+(isolated?'개발 전용 · 실제 발신 없음':'공유 서버')+'</small><a class="btn" target="_blank" rel="noopener" href="'+src+'">크게 보기 ↗</a></div></div>'+toolsBar(key)+'<iframe class="lab-frame" title="'+label+'" allow="microphone \'self\'" src="'+src+'"></iframe>'
  return true
 }
@@ -66,7 +66,7 @@ function toast(msg,error=false){
  timer=setTimeout(()=>$('toast').hidden=true,error?6000:3200)
 }
 async function api(path,body){
- const r=await fetch(path,{cache:'no-store',method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','X-CG-Policy':'1','X-Answerly':'1'}:{},body:body?JSON.stringify(body):undefined})
+ const r=await fetch(path,{cache:'no-store',method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','X-CG-Policy':'1','X-Callharu':'1'}:{},body:body?JSON.stringify(body):undefined})
  const out=await r.json().catch(()=>({}))
  if(!r.ok){
   if(r.status===401&&user){user=null;void load()}
@@ -76,7 +76,7 @@ async function api(path,body){
 }
 function login(setup){
  nav.hidden=true;$('user').innerHTML=''
- page.innerHTML='<div class="login">'+tag(isolated?'Answerly · 개발 DB':'Answerly · 공유 DB')+'<h1>'+(setup?'첫 관리자 등록':'관리자 로그인')+'</h1><p>'+(setup?'서버에 직접 연결하여 첫 관리자 계정을 만드세요.':'고객 앱과 구분된 관리자 계정을 사용하세요.')+'</p><form class="stack" data-form="'+(setup?'setup':'login')+'">'+(setup?field('name','관리자 이름','text','required maxlength="50"'):'')+field('login','아이디','text','autocomplete="username" required minlength="3" maxlength="48"')+field('password',setup?'비밀번호 · 12자 이상':'비밀번호','password',setup?'autocomplete="new-password" minlength="12" required':'autocomplete="current-password" required')+submit(setup?'등록하고 시작하기':'로그인')+'</form><p id="error" class="error" role="alert"></p><div class="actions">'+go('신청 담당자','/leads')+go('정책 관리','/admin/policies')+'</div></div>'
+ page.innerHTML='<div class="login">'+tag(isolated?'Callharu · 개발 DB':'Callharu · 공유 DB')+'<h1>'+(setup?'첫 관리자 등록':'관리자 로그인')+'</h1><p>'+(setup?'서버에 직접 연결하여 첫 관리자 계정을 만드세요.':'고객 앱과 구분된 관리자 계정을 사용하세요.')+'</p><form class="stack" data-form="'+(setup?'setup':'login')+'">'+(setup?field('name','관리자 이름','text','required maxlength="50"'):'')+field('login','아이디','text','autocomplete="username" required minlength="3" maxlength="48"')+field('password',setup?'비밀번호 · 12자 이상':'비밀번호','password',setup?'autocomplete="new-password" minlength="12" required':'autocomplete="current-password" required')+submit(setup?'등록하고 시작하기':'로그인')+'</form><p id="error" class="error" role="alert"></p><div class="actions">'+go('신청 담당자','/leads')+go('정책 관리','/admin/policies')+'</div></div>'
 }
 function heading(title,sub,actions=''){
  return '<div class="heading"><div><h1>'+e(title)+'</h1><p>'+e(sub)+'</p></div><div class="actions">'+actions+btn('새로고침','reload')+'</div></div>'
@@ -192,7 +192,7 @@ function audit(list){
 function system(){
  return heading('시스템 관리','관리 환경 · '+location.host,isolated?'':go('정책 시스템 설정','/admin/policies#system'))+
  metrics([[isolated?'모의 상담 모델':'고객 앱 모델',data.models?'연결됨':'미연결'],['전화 서명 키',data.kat?'설정됨':'없음'],['디스크 여유',(data.free/1073741824).toFixed(1)+' GB'],['검증된 백업',data.backups.length]])+
- card('연결 상태',table(['서비스','상태'],[[isolated?'모의 상담':'고객 앱 음성·답변',e(data.transport)],['데이터 저장소',isolated?'개발 MariaDB · answerly_dev':'공유 MariaDB · answerly'],['KAT 수신 경로',isolated?'사용 안 함':'/phone/stream · /phone-dev/stream']])+note('서명 키 설정은 외부 전화 연결 여부를 의미하지 않습니다.'))+
+ card('연결 상태',table(['서비스','상태'],[[isolated?'모의 상담':'고객 앱 음성·답변',e(data.transport)],['데이터 저장소',isolated?'개발 MariaDB · callharu_dev':'공유 MariaDB · callharu'],['KAT 수신 경로',isolated?'사용 안 함':'/phone/stream · /phone-dev/stream']])+note('서명 키 설정은 외부 전화 연결 여부를 의미하지 않습니다.'))+
  card(isolated?'개발 데이터 백업':'공유 데이터 백업',note('고객·관리자·매장 데이터를 '+(isolated?'data/development/backups':'data/backups')+'에 보관합니다. 로그인 세션은 제외됩니다. 계정과 상담 정보가 포함되어 있으니 외부 공유에 주의하세요.')+
  (data.backups.length?table(['최근 백업 폴더','생성 시 검사','현재 상태'],data.backups.slice(0,5).map(b=>[e(b),tag('무결성 확인','good'),btn('다시 검사','verify',b)])):''),btn('백업 만들기','backup','','primary'))+
  card('관리자 활동 · 최근 100건',audit(data.audit))
@@ -224,7 +224,7 @@ async function load(){
    data.models=status.voice==='ready'&&status.model==='ready'
    data.transport=data.models?'로컬 음성·답변 준비 완료':'음성 '+status.voice+' · 답변 '+status.model
   }
-  document.title=tabs.find(t=>t[0]===view)[1]+' · Answerly 관리'
+  document.title=tabs.find(t=>t[0]===view)[1]+' · Callharu 관리'
   if(uid)page.innerHTML=detailView()
   else if(['shops','materials','answers','phone'].includes(view))page.innerHTML=listView()
   else page.innerHTML=({home:dashboard,tasks:()=>heading('예약·업무','예약과 업무의 처리 상태를 확인합니다.')+tasks(),reports:()=>heading('서비스 분석','체험 질문과 전화 기록을 구분해 집계합니다.')+reports(),billing,sales,accounts:()=>accounts(staff),system})[view]()

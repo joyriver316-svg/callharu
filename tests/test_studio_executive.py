@@ -2,7 +2,7 @@ import json
 import sqlite3
 from datetime import datetime
 from unittest import TestCase
-from portal import answerly_portal as portal, studio_billing as billing, studio_executive as hq
+from portal import callharu_portal as portal, studio_billing as billing, studio_executive as hq
 
 
 class Executive(TestCase):

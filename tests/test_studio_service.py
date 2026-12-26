@@ -2,7 +2,7 @@ import unittest
 import sqlite3
 from datetime import datetime
 from fastapi import HTTPException
-from portal import answerly_portal as portal, studio_service as svc
+from portal import callharu_portal as portal, studio_service as svc
 
 
 class ServiceTests(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""Loopback-only Answerly production portal. Does not import or initialize any DB."""
+"""Loopback-only Callharu production portal. Does not import or initialize any DB."""
 import http.client
 import re
 import secrets
@@ -15,7 +15,7 @@ from starlette.concurrency import run_in_threadpool
 SITE = 'answerly.dplab.co.kr'
 HOST = '127.0.0.1:8030'
 ORIGIN = 'http://' + HOST
-COOKIE = 'answerly_shared_8030'
+COOKIE = 'callharu_shared_8030'
 LIMIT = 17 * 1024 * 1024
 stop = Path(__file__).with_name('stop.flag')
 sessions = {}
@@ -30,7 +30,7 @@ window.fetch = function(resource, options = {}) {
   const url = new URL(resource instanceof Request ? resource.url : resource, location.href);
   if (url.origin === location.origin && url.pathname.startsWith('/api/')) {
     const headers = new Headers(options.headers || (resource instanceof Request ? resource.headers : {}));
-    headers.set('X-Answerly-Mode', 'shared');
+    headers.set('X-Callharu-Mode', 'shared');
     options = {...options, headers};
   }
   return originalFetch(resource, options);
@@ -40,9 +40,9 @@ window.fetch = function(resource, options = {}) {
 def upstream(path, method, body, token):
     h = {'Accept-Encoding':'identity'}
     if token:
-        h['Cookie'] = 'answerly_beta=' + token
+        h['Cookie'] = 'callharu_beta=' + token
     if method == 'POST':
-        h.update({'Content-Type':'application/json', 'Origin':'https://' + SITE, 'X-Answerly':'1'})
+        h.update({'Content-Type':'application/json', 'Origin':'https://' + SITE, 'X-Callharu':'1'})
     conn = http.client.HTTPSConnection(SITE, timeout=90, context=ssl.create_default_context())
     try:
         conn.request(method, path, body, h)
@@ -65,19 +65,19 @@ async def route(path:str, request:Request):
     if h.get('host') != HOST or h.get('origin', ORIGIN) != ORIGIN:
         return error(403,'8030에서 다시 접속해 주세요.')
     if path == '__home':
-        return PlainTextResponse('Answerly home - Shared HTTPS | '+SITE+' | server-only',headers=headers)
+        return PlainTextResponse('Callharu home - Shared HTTPS | '+SITE+' | server-only',headers=headers)
     if path == '__shared.js':
         return Response(script,media_type='text/javascript',headers=headers)
     api = bool(re.fullmatch(r'api/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*',path))
     page = path in ('','app','portal')
     if api:
-        if h.get('x-answerly-mode') != 'shared':
+        if h.get('x-callharu-mode') != 'shared':
             return error(409,'공용 모드입니다. 새로고침 후 다시 로그인해 주세요.')
     elif not page and not re.fullmatch(r'portal/[a-zA-Z0-9_-]+\.(?:css|js|woff2)',path):
         return error(404,'공용 모드는 고객 포털 전용입니다.')
     body = None
     if request.method == 'POST':
-        if not api or h.get('origin') != ORIGIN or h.get('x-answerly')!='1' or h.get('content-type','').split(';')[0]!='application/json':
+        if not api or h.get('origin') != ORIGIN or h.get('x-callharu')!='1' or h.get('content-type','').split(';')[0]!='application/json':
             return error(403,'같은 사이트에서 다시 시도해 주세요.')
         if not h.get('content-length','').isdigit() or int(h['content-length'])>LIMIT or 'transfer-encoding' in h:
             return error(413,'요청이 너무 큽니다.')
@@ -98,14 +98,14 @@ async def route(path:str, request:Request):
             return error(502,'운영 화면 형식이 변경되었습니다.')
         data=data.replace(b'</head>',b'<script src="/__shared.js"></script></head>',1)
         data=data.replace(b'<title>', '<title>[운영 DB] '.encode(),1)
-        data=data.replace(b'</svg>Answerly', '</svg><span style="font-size:15px;color:#a13a00">Answerly · 운영 DB</span>'.encode(),1)
+        data=data.replace(b'</svg>Callharu', '</svg><span style="font-size:15px;color:#a13a00">Callharu · 운영 DB</span>'.encode(),1)
     if api and 'text/html' in mime:
         return error(status if status>=400 else 502,'운영 서버 응답을 확인해 주세요.')
     response=Response(data,status,headers={**headers,'Content-Type':mime})
     if path in ('api/login','api/join') and status==200:
         for raw in cookies:
             jar=SimpleCookie(raw)
-            item=jar.get('answerly_beta')
+            item=jar.get('callharu_beta')
             if item and re.fullmatch(r'[a-zA-Z0-9_-]{32,128}',item.value):
                 sessions.pop(sid,None)
                 key=secrets.token_urlsafe(32)

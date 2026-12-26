@@ -34,7 +34,7 @@ def complete(payload):
     value=original(payload)
     return value
 lp.link.complete=complete
-req=Request(dict(type='http',headers=[(b'x-answerly',b'1')]))
+req=Request(dict(type='http',headers=[(b'x-callharu',b'1')]))
 out=root/'.home'/('pre17.json' if before else 'post17.json')
 if '--live' not in sys.argv:
     out=out.with_name('offline-'+out.name)

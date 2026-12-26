@@ -274,7 +274,7 @@ def dispatch(portal,now):
     try:
         if ch=='email':
             delivery.mail(address,code,label,provider,receipt=(
-                f'[Answerly] {label} · {code}',f'{label}\n관리번호 {code}\n사전 신청 관리에서 확인해 주세요.'))
+                f'[Callharu] {label} · {code}',f'{label}\n관리번호 {code}\n사전 신청 관리에서 확인해 주세요.'))
         else:delivery.kakao(address,code,label,provider)
         state='발송 접수'
     except (delivery.Temporary,ConnectionRefusedError):
