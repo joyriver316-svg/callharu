@@ -123,6 +123,7 @@ async def lifespan(app):
     with database() as db:
         db.executescript(SCHEMA+lead_alerts.SCHEMA)
         studio_history.migrate(db)
+        studio_growth.migrate(db)
         lead_alerts.lead_receipts.migrate(db)
         lead_desk.backfill(db,ADMIN)
     stop=threading.Event()

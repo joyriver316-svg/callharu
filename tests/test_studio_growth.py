@@ -1,7 +1,7 @@
 import sqlite3
 import unittest
 from datetime import datetime,timezone
-from portal.studio_growth import SCHEMA,record,summarize
+from portal.studio_growth import SCHEMA,migrate,record,summarize
 
 
 class GrowthTests(unittest.TestCase):
@@ -43,6 +43,29 @@ class GrowthTests(unittest.TestCase):
         record(self.db,1,'1-0',[self.fixed,self.fixed],self.now)
         d=self.summary()['daily'][0]
         self.assertEqual((d['learned'],d['trials'],d['correct']),(2,2,2))
+
+    def test_old_column_name_is_put_right(self):
+        # A table made before the column was quoted: record() failed on it with "Unknown column 'trials'".
+        db=sqlite3.connect(':memory:')
+        db.row_factory=sqlite3.Row
+        self.addCleanup(db.close)
+        db.executescript(SCHEMA.replace('`trials`','portal_trials'))
+        db.execute("INSERT INTO studio_growth VALUES(1,'2026-12-21','1-0','정책 불일치',4,0,4,0)")
+        migrate(db)
+        migrate(db)
+        record(db,1,'1-0',[self.fixed],self.now)
+        self.assertEqual(db.execute('SELECT trials FROM studio_growth').fetchone()[0],5)
+
+    def test_right_column_name_is_left_alone(self):
+        record(self.db,1,'1-0',[self.fixed],self.now)
+        migrate(self.db)
+        self.assertEqual(self.summary()['daily'][0]['trials'],1)
+
+    def test_mariadb_column_rename_keeps_the_names(self):
+        from shared import sqlstore
+        query=sqlstore.translate(sqlstore.rename(
+            'ALTER TABLE studio_growth RENAME COLUMN `portal_trials` TO `trials`','portal_',{'trials','studio_growth'}))
+        self.assertEqual(query,'ALTER TABLE portal_studio_growth RENAME COLUMN `portal_trials` TO `trials`')
 
     def test_mariadb_growth_column_is_not_a_table(self):
         from shared import sqlstore
