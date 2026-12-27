@@ -1,14 +1,16 @@
 # Server only. infra/install.sh copies this next to the Dockerfile and the sources.
 # The service name must stay unique on the shared network: never call it `api`.
-name: answerly
+name: callharu
 services:
-  answerly-phone:
-    image: answerly-phone:server
+  callharu-phone:
+    image: callharu-phone:server
     build: .
-    user: "${ANSWERLY_USER}"   # the deploying account, so it can read the mounted folders without sudo
-    env_file: ${ANSWERLY_HOME}/secrets/env   # Naver keys and CG_KAT_PROJECT, written by install.sh
+    user: "${CALLHARU_USER}"   # the deploying account, so it can read the mounted folders without sudo
+    env_file: ${CALLHARU_HOME}/secrets/env   # Naver keys and CG_KAT_PROJECT, written by install.sh
+    # Booking messages are paid only when that file also has CALLHARU_SMS_LIVE=1 and the SOLAPI
+    # values listed in docs/callharu-sms/design.md. They are typed in by hand, never by install.sh.
     environment:
-      CG_KAT_SECRET_FILE: /run/answerly/kat-secret
+      CG_KAT_SECRET_FILE: /run/callharu/kat-secret
       # The one address nginx serves the management pages and the customer portal (/portal, /app,
       # /leads) on. Sign-in is required there, and the first administrator can only be registered
       # through the local port below.
@@ -19,14 +21,14 @@ services:
       # The password (CG_DB_PASSWORD) is in the env file above.
       CG_DB_HOST: mariadb
       CG_DB_PORT: "3306"
-      CG_DB_NAME: answerly
-      CG_DB_USER: answerly
+      CG_DB_NAME: callharu
+      CG_DB_USER: callharu
     volumes:
-      - ${ANSWERLY_HOME}/secrets:/run/answerly:ro
-      - ${ANSWERLY_HOME}/data:/srv/answerly/data   # files kept from before the move to MariaDB
+      - ${CALLHARU_HOME}/secrets:/run/callharu:ro
+      - ${CALLHARU_HOME}/data:/srv/callharu/data   # files kept from before the move to MariaDB
       # Speech and language model files, downloaded once by install.sh. llama.cpp logs here too.
-      - ${ANSWERLY_HOME}/models:/srv/answerly/.models
-    # Local port for the SSH tunnel (Open-Answerly-Admin.cmd): first administrator, emergencies.
+      - ${CALLHARU_HOME}/models:/srv/callharu/.models
+    # Local port for the SSH tunnel (Open-Callharu-Admin.cmd): first administrator, emergencies.
     ports: ["127.0.0.1:8017:8017"]
     read_only: true
     tmpfs: [/tmp]
@@ -47,13 +49,13 @@ services:
       retries: 5
     networks: [platform]
   # Development only: joins calls sent to /phone-dev/stream to a developer's PC that connected
-  # through SSH (Open-Answerly-DevPhone.cmd). Idle, and refusing those calls, while no PC is.
-  answerly-dev:
-    image: answerly-phone:server
-    user: "${ANSWERLY_USER}"
+  # through SSH (Open-Callharu-DevPhone.cmd). Idle, and refusing those calls, while no PC is.
+  callharu-dev:
+    image: callharu-phone:server
+    user: "${CALLHARU_USER}"
     command: ["python", "infra/dev_relay.py"]
     volumes:
-      - ${ANSWERLY_HOME}/dev:/run/answerly-dev   # the socket the PC's SSH connection ends at
+      - ${CALLHARU_HOME}/dev:/run/callharu-dev   # the socket the PC's SSH connection ends at
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

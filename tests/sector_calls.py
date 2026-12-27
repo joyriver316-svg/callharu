@@ -20,7 +20,7 @@ if guard:
             return None
         return hit
     local_vectors.Index.lookup=lookup
-req=Request(dict(type='http',headers=[(b'x-answerly',b'1')]))
+req=Request(dict(type='http',headers=[(b'x-callharu',b'1')]))
 out=root/'.home'/('guard16.json' if guard else 'sector16.json')
 lines=Path(__file__).with_suffix('.txt').read_text('utf8').splitlines()
 records=[]

@@ -17,7 +17,7 @@ opener=build_opener(ProxyHandler({}))
 
 def api(path,data=None):
     req=Request(URL+path,json.dumps(data).encode() if data else None,
-                {'Origin':URL,'X-Answerly':'1','Content-Type':'application/json'})
+                {'Origin':URL,'X-Callharu':'1','Content-Type':'application/json'})
     with opener.open(req,timeout=150) as response:
         return json.load(response)
 
@@ -31,7 +31,7 @@ def pcm(encoded):
 
 
 def main():
-    assert os.getenv('ANSWERLY_PRIVATE_APP')=='1'
+    assert os.getenv('CALLHARU_PRIVATE_APP')=='1'
     assert api('/__models')['transport']=='private'
     import local_portal as dev
     from model_link import api as client,link

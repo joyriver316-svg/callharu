@@ -19,7 +19,7 @@ const icons={
 const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
 let config,sectors,selected='미용실',timer,player,stopMic
 async function api(path,body){
- const res=await fetch('/api/'+path,body?{method:'POST',headers:{'X-Answerly':'1','Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ const res=await fetch('/api/'+path,body?{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:JSON.stringify(body)}:{})
  const data=await res.json()
  if(!res.ok)throw Object.assign(new Error(data.detail||'요청을 처리하지 못했습니다.'),{status:res.status})
  return data

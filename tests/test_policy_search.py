@@ -23,7 +23,7 @@ class PolicySearchTests(unittest.TestCase):
         self.assertTrue(k.lookup([d],'공휴일 쉬어요?')['review'])
 
     def test_filter(self):
-        d=source('S01 매장 기본정보','DEMO | 가상의 매장','SALON-POLICY-012 / v2','Answerly / SALON-12','평일 09:00~18:00')
+        d=source('S01 매장 기본정보','DEMO | 가상의 매장','SALON-POLICY-012 / v2','Callharu / SALON-12','평일 09:00~18:00')
         self.assertEqual(len(d['facts']),1)
         self.assertEqual([n for n,f in sq.candidates(d)],['영업시간'])
 

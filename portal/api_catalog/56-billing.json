@@ -1,0 +1,290 @@
+{
+  "group": "요금·전환·유지 (본사)",
+  "about": "전체 매장의 이용량과 손익, 요금표, 무료 체험에서 유료로 넘어가는 단계, 이탈 위험을 본사가 본다. 본사용이다. 매장 로그인이 아니라 관리센터 로그인이 필요하고, 그 계정이 시스템 관리자여야 한다(아니면 403, 로그인이 없으면 401). 매장 화면과 같은 주소 체계라 POST에는 X-Callharu 머리말을 붙인다.",
+  "auth": "admin",
+  "items": [
+    {
+      "id": "billing.list",
+      "name": "고객별 손익 조회",
+      "desc": "이번 달 매장별 이용량, 요금제, 매출·원가·이익과 요금표를 받는다.",
+      "method": "GET",
+      "path": "/api/billing",
+      "query": {
+        "period": ""
+      },
+      "expect": {
+        "has": [
+          "months.11",
+          "period",
+          "plans.3",
+          "unit.2",
+          "rows.0.uid",
+          "rows.0.usage",
+          "rows.0.profit",
+          "revision",
+          "example"
+        ]
+      },
+      "save": {
+        "billOld": "months.11"
+      }
+    },
+    {
+      "id": "billing.old",
+      "name": "고객별 손익 조회 (달 지정)",
+      "desc": "최근 12개월 가운데 한 달을 골라 받는다. 테스트는 영향이 가장 적은 가장 오래된 달을 고르고, 뒤의 저장도 그 달에 한다.",
+      "method": "GET",
+      "path": "/api/billing",
+      "query": {
+        "period": "{{billOld}}"
+      },
+      "expect": {
+        "has": [
+          "rows.0.uid",
+          "rows.0.tier",
+          "rows.0.revision",
+          "plans",
+          "unit",
+          "revision"
+        ]
+      },
+      "save": {
+        "billPlans": "plans",
+        "billUnit": "unit",
+        "billRev": "revision",
+        "billUid": "rows.0.uid",
+        "billTier": "rows.0.tier",
+        "billRevenue": "rows.0.revenue",
+        "billCost": "rows.0.cost",
+        "billAccountRev": "rows.0.revision"
+      }
+    },
+    {
+      "id": "billing.rates",
+      "name": "요금표 저장",
+      "desc": "그 달의 요금제 4종 가격·제공량과 원가 단가를 저장한다. 테스트는 조회한 값을 그대로 보낸다. 처음 저장하는 달은 \"예시 요금표\" 표시가 꺼진다.",
+      "method": "POST",
+      "path": "/api/billing",
+      "label": "action: rates",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "period": "{{billOld}}",
+        "action": "rates",
+        "revision": "{{billRev}}",
+        "plans": "{{billPlans}}",
+        "unit": "{{billUnit}}"
+      },
+      "expect": {
+        "has": [
+          "ok"
+        ]
+      }
+    },
+    {
+      "id": "billing.account",
+      "name": "매장 요금제·실제 금액 저장",
+      "desc": "한 매장의 그 달 요금제와 실제 매출·원가(없으면 null)를 저장한다. 유료 요금제로 저장하면 유료 전환으로 기록된다. 테스트는 목록 첫 매장에 조회한 값을 그대로 보내므로 값은 바뀌지 않는다.",
+      "method": "POST",
+      "path": "/api/billing",
+      "label": "action: account",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "period": "{{billOld}}",
+        "action": "account",
+        "uid": "{{billUid}}",
+        "revision": "{{billAccountRev}}",
+        "tier": "{{billTier}}",
+        "revenue": "{{billRevenue}}",
+        "cost": "{{billCost}}"
+      },
+      "expect": {
+        "has": [
+          "ok"
+        ]
+      }
+    },
+    {
+      "id": "billing.invalid",
+      "name": "손익 저장 (없는 동작)",
+      "desc": "action은 rates·account만 된다. 다른 값은 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/billing",
+      "label": "action: delete",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "period": "{{billOld}}",
+        "action": "delete"
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "billing.stale",
+      "name": "요금표 저장 (낡은 화면)",
+      "desc": "다른 사람이 먼저 고친 뒤처럼 맞지 않는 수정 번호를 보내면 409로 거절한다.",
+      "method": "POST",
+      "path": "/api/billing",
+      "label": "action: rates",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "period": "{{billOld}}",
+        "action": "rates",
+        "revision": -1,
+        "plans": "{{billPlans}}",
+        "unit": "{{billUnit}}"
+      },
+      "expect": {
+        "status": [
+          409
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "conversion.list",
+      "name": "체험 전환 현황 조회",
+      "desc": "매장마다 가입 → 정책 등록 → 테스트 → 개통 → 유료의 어디까지 왔는지, 막힌 이유와 권할 조치, 미전환 사유를 받는다.",
+      "method": "GET",
+      "path": "/api/conversions",
+      "expect": {
+        "has": [
+          "rows.0.uid",
+          "rows.0.stages",
+          "rows.0.issue",
+          "rows.0.action",
+          "reasons",
+          "now"
+        ]
+      },
+      "save": {
+        "convUid": "rows.0.uid",
+        "convReason": "rows.0.reason",
+        "convChanged": "rows.0.changed"
+      }
+    },
+    {
+      "id": "conversion.feedback",
+      "name": "미전환 사유 저장",
+      "desc": "매장이 유료로 넘어오지 않는 사유를 기록한다. 테스트는 목록 첫 매장에 지금 사유를 그대로 다시 저장한다(기록 시각과 기록자만 바뀐다).",
+      "method": "POST",
+      "path": "/api/conversions",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "uid": "{{convUid}}",
+        "changed": "{{convChanged}}",
+        "reason": "{{convReason}}"
+      },
+      "expect": {
+        "has": [
+          "ok"
+        ]
+      }
+    },
+    {
+      "id": "conversion.feedback.invalid",
+      "name": "미전환 사유 저장 (없는 사유)",
+      "desc": "정해진 사유 목록에 없는 값을 보내면 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/conversions",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "uid": "{{convUid}}",
+        "changed": "{{convChanged}}",
+        "reason": "없는 사유"
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "conversion.impact",
+      "name": "체험 안내 효과 조회",
+      "desc": "최근 30·60·90일에 보낸 체험 진행 안내가 다음 단계 진행으로 이어졌는지 문구별로 비교한 결과를 받는다.",
+      "method": "GET",
+      "path": "/api/trial-impact",
+      "query": {
+        "days": 30
+      },
+      "expect": {
+        "has": [
+          "total",
+          "pending",
+          "metrics",
+          "groups",
+          "optimization"
+        ]
+      }
+    },
+    {
+      "id": "conversion.impact.invalid",
+      "name": "체험 안내 효과 조회 (없는 기간)",
+      "desc": "기간은 30·60·90일만 된다. 다른 값은 422다.",
+      "method": "GET",
+      "path": "/api/trial-impact",
+      "query": {
+        "days": 45
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "retention.list",
+      "name": "이탈 위험 조회",
+      "desc": "매장별 최근 이용 변화와 이탈 위험 점수, 위험 신호, 권할 개선 안내를 받는다.",
+      "method": "GET",
+      "path": "/api/retention",
+      "expect": {
+        "has": [
+          "rows.0.uid",
+          "rows.0.level",
+          "rows.0.score",
+          "rows.0.signals",
+          "end"
+        ]
+      }
+    },
+    {
+      "id": "retention.checks",
+      "name": "개선 안내 사후 점검 조회",
+      "desc": "이용 감소 안내를 본 매장이 그 뒤 이용을 회복했는지 점검한 기록을 받는다. 부를 때 기한이 된 점검을 먼저 채운다.",
+      "method": "GET",
+      "path": "/api/retention/checks",
+      "expect": {
+        "has": [
+          "rows"
+        ]
+      }
+    }
+  ]
+}

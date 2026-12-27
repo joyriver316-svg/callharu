@@ -75,10 +75,10 @@ def view(groups):
     return table(['구분','건수','정답률 %','오답 건수','인식 글자 정확도 %','첫 재생 ms','LLM 문항'],[[a[0],a[2],*[delta(a,b,k) for k in (7,6,10,12,15)]] for a,b in groups])
 a,b=results[0]
 page="""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Answerly · 18단계 음성 비교</title>
+<title>Callharu · 18단계 음성 비교</title>
 <style>
 *{box-sizing:border-box}body{color:#162945;background:#f4f7fc;font:15px/1.65 'Malgun Gothic',sans-serif;margin:0}main{width:min(1150px,95%);margin:24px auto}header{background:#132f5d;color:#fff;padding:24px;border-radius:20px}h1{font-size:clamp(23px,4vw,34px);margin:4px 0;letter-spacing:-1px}small{color:#99cef7;letter-spacing:1px}h2{font-size:20px;margin:0 0 12px}h3{font-size:16px}p{margin:8px 0;overflow-wrap:anywhere}article{background:white;padding:20px;border-radius:18px;border:1px solid #dce4f0;margin:15px 0}.cards{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-top:20px}.cards div{background:#214479;border-radius:10px;padding:12px}.cards b{display:block;font-size:21px;color:#a1f2da}.scroll{overflow:auto}table{font-size:14px;border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:right;padding:7px 12px;border-bottom:1px solid #dee6ee;font-variant-numeric:tabular-nums}th{background:#edf5ff}td:first-child,th:first-child{text-align:left}td:last-child{color:#174bac}tr:hover{background:#f3fcfc}select,input,button{font:inherit;max-width:100%;padding:6px 10px;background:white;border:1px solid #c8d6e8;border-radius:8px;margin:4px}button{background:#1e52be;color:white}details{border-top:1px solid #dde6f0;padding:10px 4px}summary,button{cursor:pointer}details p{padding-left:12px;color:#374e69}a{color:#1555b2;display:inline-block;margin:8px 15px 0 0}#n{font-weight:bold}summary{overflow-wrap:anywhere}
-</style><main><header><small>ANSWERLY　/　VOICE EVALUATION　18</small><h1>전화 상담 답변을 어떻게 바꿨을까?</h1>
+</style><main><header><small>CALLHARU　/　VOICE EVALUATION　18</small><h1>전화 상담 답변을 어떻게 바꿨을까?</h1>
 <p>8개 업종에서 새로 녹음한 512건을 비교했습니다. 모든 수치는 적용 전 → 적용 후 순서입니다.</p><div class="cards">"""
 for k,title,suffix in [(7,'완전 정답률','%'),(8,'오답률','%'),(10,'보정 후 글자 정확도','%'),(12,'첫 음성 재생 중앙값',' ms')]:
     page+=f'<div>{title}<b>{a[k]}{suffix} → {b[k]}{suffix}</b></div>'

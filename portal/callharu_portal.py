@@ -1,4 +1,4 @@
-"""Local Answerly beta. Separate tenant store, no access to production call records."""
+"""Local Callharu beta. Separate tenant store, no access to production call records."""
 import base64
 import hashlib
 import hmac
@@ -21,6 +21,7 @@ from portal import studio_automation, studio_monthly, studio_coach, studio_profi
 from portal import studio_weekly
 from portal import studio_history, studio_service, studio_operations, studio_performance
 from portal import store_booking, lead_alerts
+from portal import api_test
 from portal import lead_follow
 from portal import lead_desk
 from portal import lead_routing
@@ -31,6 +32,7 @@ import sys
 from contextlib import contextmanager, asynccontextmanager, closing
 from pathlib import Path
 from urllib.request import Request as ModelRequest, urlopen
+import logging
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
@@ -38,9 +40,9 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 ROOT = Path(__file__).resolve().parents[1]   # the repository: data/, web/ and this folder
 WEB = ROOT / 'portal'
-DB = ROOT / 'data' / 'answerly-beta.sqlite'
+DB = ROOT / 'data' / 'callharu-beta.sqlite'
 ADMIN = ROOT / 'data' / 'policy_center.sqlite'
-COOKIE = 'answerly_beta'
+COOKIE = 'callharu_beta'
 STAGES = ['신규 신청','상담 예정','상담 완료','무료 체험','서비스 도입 확정','도입 완료','보류']
 VOLUME = ['10통 미만','10~30통','31~100통','100통 초과']
 NEEDS = ['업무 중 전화 응대','AI 대리인 대응','예약 문의','취소·환불','영업시간 외 문의','상담 직원 지원']
@@ -122,6 +124,7 @@ async def lifespan(app):
     with database() as db:
         db.executescript(SCHEMA+lead_alerts.SCHEMA)
         studio_history.migrate(db)
+        studio_growth.migrate(db)
         lead_alerts.lead_receipts.migrate(db)
         lead_desk.backfill(db,ADMIN)
     stop=threading.Event()
@@ -132,6 +135,12 @@ async def lifespan(app):
     checks=threading.Thread(target=studio_automation.worker,args=(sys.modules[__name__],stop),daemon=True)
     followups=threading.Thread(target=studio_followup.worker,args=(sys.modules[__name__],stop),daemon=True)
     briefings=threading.Thread(target=studio_briefing.worker,args=(sys.modules[__name__],stop),daemon=True)
+    # Booking messages. Paid sending needs CALLHARU_SMS_LIVE=1, otherwise the queue is only rehearsed.
+    from portal import store_sms
+    texting=store_booking.store_notifications
+    texts=threading.Thread(target=texting.worker,daemon=True,
+        args=(sys.modules[__name__],stop,store_sms.send if texting.live_mode() else texting.simulate))
+    texts.start()
     briefings.start()
     followups.start()
     checks.start()
@@ -150,20 +159,23 @@ async def lifespan(app):
         checks.join(timeout=5)
         briefings.join(timeout=5)
         followups.join(timeout=5)
+        texts.join(timeout=12)   # one SOLAPI request may be in flight
         if speech.model:
             speech.model.close()
 
 
 app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
-# The phone service serves these pages too (admin/phone_server.py), on the one HTTPS address nginx
-# gives it (CG_PUBLIC_HOST). Run alone, this is the portal by itself on a developer's PC.
-HOST=os.getenv('CG_PUBLIC_HOST','').strip().lower()
-app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','testserver',*filter(None,[HOST])])
+# The phone service serves these pages too (admin/phone_server.py), on the HTTPS addresses nginx
+# gives it (CG_PUBLIC_HOST, separated by commas). The first one goes into links sent to customers.
+# Run alone, this is the portal by itself on a developer's PC.
+HOSTS=[h for h in (x.strip().lower() for x in os.getenv('CG_PUBLIC_HOST','').split(',')) if h]
+HOST=HOSTS[0] if HOSTS else ''
+app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','testserver',*HOSTS])
 
 
 def online(req):
     # nginx ends HTTPS; behind it the request itself looks like plain HTTP from nginx.
-    return bool(HOST) and req.headers.get('host','').lower()==HOST
+    return req.headers.get('host','').lower() in HOSTS
 
 
 def caller(req):
@@ -183,8 +195,8 @@ mutex=threading.Lock()
 @app.middleware('http')
 async def private(req:Request,call_next):
     if req.method=='POST':
-        site='https://'+HOST if online(req) else str(req.base_url).rstrip('/')
-        if req.headers.get('origin')!=site or req.headers.get('x-answerly')!='1':
+        site='https://'+req.headers['host'].lower() if online(req) else str(req.base_url).rstrip('/')
+        if req.headers.get('origin')!=site or req.headers.get('x-callharu')!='1':
             return JSONResponse({'detail':'같은 사이트에서 다시 시도해 주세요.'},403)
         size=req.headers.get('content-length','')
         max_body={'/api/salon/import':17*1024*1024,'/api/knowledge':17*1024*1024,'/api/rehearsal':6*1024*1024}.get(req.url.path,560000)
@@ -235,7 +247,7 @@ def asset(file:str):
     if file=='haru-logo.png':return FileResponse(ROOT/'campaign/haru-logo.png',media_type='image/png')
     if file not in ('local_materials.js','local_shop.js','local_shop.css','shop_setup.js','shop_setup.css','booking_desk.css','phone_desk.css','report_desk.css','settings_desk.js','settings_desk.css','dev_desk.js','dev_desk.css',
                     'dev_outbound.js','dev_outbound.css','readiness.js','readiness.css','store_report.js','store_report.css','store_messages.js','store_industry.js','store_intake.js','store_booking.js','store_booking_actions.js','store_booking_settings.js',
-                    'store_messages.css','store_booking.css','store_booking_settings.css','builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
+                    'api_test.js','api_test.css','store_messages.css','store_booking.css','store_booking_settings.css','builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
     return FileResponse(WEB/file,media_type='text/css' if file.endswith('css') else 'text/javascript')
 
 
@@ -443,7 +455,9 @@ def me(request:Request):
         studio_conversion.mark(db,uid,'visit',now())
         rows=db.execute('SELECT * FROM trials WHERE uid=? AND created>? ORDER BY id DESC LIMIT 100',(uid,now()-2592000))
         plan=studio_billing.tier(db,uid,studio_billing.months(now())[0])
-        return dict(bookingSession=booking_session(request),profile=p,plan=studio_billing.NAMES[plan],sources=studio_knowledge.display_sources(db,uid),rows=[dict(r) for r in rows])
+        me=dict(bookingSession=booking_session(request),profile=p,plan=studio_billing.NAMES[plan],sources=studio_knowledge.display_sources(db,uid),rows=[dict(r) for r in rows])
+        if api_test.allowed(db,uid):me['apiTest']=True   # development only: shows the API test menu
+        return me
 
 
 def validate_rules(data):
@@ -544,6 +558,10 @@ class Speech:
 
     def _complete(self,payload):
         from shared.setup_policy import LocalModel
+        if self.model is not None and self.model.process.poll() is not None:
+            # The model server has gone (killed for memory, say): its address answers nothing now.
+            logging.getLogger(__name__).warning('local model exited with %s; starting it again',self.model.process.returncode)
+            self.model=None
         if self.model is None:
             self.model=LocalModel(startup_timeout=120)
         req=ModelRequest(self.model.url+'/v1/chat/completions',json.dumps(payload).encode(),
@@ -860,6 +878,7 @@ from portal import studio_rehearsal
 studio_rehearsal.install(sys.modules[__name__])
 studio_service.install(sys.modules[__name__])
 store_booking.install(sys.modules[__name__])
+api_test.install(sys.modules[__name__])
 from admin import store_booking_bridge
 store_booking_bridge.install_test(sys.modules[__name__])
 salon.install(sys.modules[__name__])

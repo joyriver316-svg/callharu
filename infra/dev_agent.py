@@ -1,5 +1,5 @@
-"""Runs on a developer's PC (scripts\Open-Answerly-DevPhone.cmd): receives the phone calls KAT sends to
-wss://answerly.dplab.co.kr/phone-dev/stream and hands them to the Answerly running here.
+"""Runs on a developer's PC (scripts\Open-Callharu-DevPhone.cmd): receives the phone calls KAT sends to
+wss://answerly.dplab.co.kr/phone-dev/stream and hands them to the Callharu running here.
 
 It opens one SSH connection to the server and, through it, keeps a few connections waiting at
 the relay (infra/dev_relay.py). No port is opened on this PC, the office router or the server.
@@ -12,7 +12,7 @@ import sys
 from contextlib import suppress
 
 HOST = "knowlearn@175.126.146.186"
-REMOTE = "/home/knowlearn/answerly/dev/agent.sock"
+REMOTE = "/home/knowlearn/callharu/dev/agent.sock"
 TUNNEL = 8018   # local end of the SSH connection
 WAITING = 3     # calls that can arrive at the same moment
 state = dict(up=None)
@@ -45,7 +45,7 @@ async def serve(first, reader, writer, port):
     try:
         local_reader, local_writer = await asyncio.open_connection("127.0.0.1", port)
     except OSError:
-        say(f"A call arrived, but nothing answers on 127.0.0.1:{port}. Start Answerly on this PC first.")
+        say(f"A call arrived, but nothing answers on 127.0.0.1:{port}. Start Callharu on this PC first.")
         with suppress(Exception):
             writer.write(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
             await writer.drain()

@@ -25,7 +25,7 @@ async function submitSurvey(revoke){
  const data=revoke?{token,revoke}:{token,score:Number(form.elements.score.value),comment:form.querySelector('textarea').value}
  try{
   const response=await fetch('/api/store-feedback',{method:'POST',credentials:'omit',
-   headers:{'Content-Type':'application/json','X-Answerly':'1'},body:JSON.stringify(data)})
+   headers:{'Content-Type':'application/json','X-Callharu':'1'},body:JSON.stringify(data)})
   if(response.status===410){
    form.hidden=true
    result.textContent='이미 응답했거나 사용할 수 없는 설문입니다.'

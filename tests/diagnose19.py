@@ -16,7 +16,7 @@ p=SimpleNamespace(app=FastAPI(),database=nullcontext,current=lambda *_:(uid,{}),
                   field=lambda data,key,*args,**kw:data[key])
 local_shop.install_routes(p,lambda _:shop,None,None)
 endpoint=p.app.routes[-1].endpoint
-req=Request(dict(type='http',headers=[(b'x-answerly',b'1')]))
+req=Request(dict(type='http',headers=[(b'x-callharu',b'1')]))
 rows=[]
 with tempfile.TemporaryDirectory() as tmp:
     for uid,(sector,items) in enumerate(data.items(),1):

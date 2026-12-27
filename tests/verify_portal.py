@@ -13,7 +13,7 @@ from unittest.mock import patch
 import uvicorn
 from fastapi import FastAPI
 from admin import policy_center as center
-from portal import answerly_portal as portal
+from portal import callharu_portal as portal
 
 
 def run():

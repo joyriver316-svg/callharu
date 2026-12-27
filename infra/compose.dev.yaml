@@ -1,0 +1,61 @@
+# Development phone service on the shared server. infra/install.sh dev copies this next to the
+# Dockerfile and the sources. It stands beside the old service and shares nothing with it:
+# its own folder (~/callharu-dev), its own database server and its own local port.
+name: callharu-dev
+services:
+  callharu-dev-phone:
+    container_name: callharu-dev-phone
+    image: callharu-phone:dev
+    build: .
+    user: "${CALLHARU_USER}"   # the deploying account, so it can read the mounted folders without sudo
+    env_file: ${CALLHARU_HOME}/secrets/env   # CG_DB_PASSWORD, written by install.sh
+    environment:
+      CG_KAT_SECRET_FILE: /run/callharu/kat-secret
+      # The addresses nginx serves the pages on (infra/setup-nginx.sh). The first one goes into
+      # links sent to customers. tel-dev is for calls only, so the pages refuse it.
+      CG_PUBLIC_HOST: app-dev.callharu.kr,admin-dev.callharu.kr,dev.callharu.kr
+      # No CALLBOT_REASONER_MODEL: the lighter Qwen3 1.7B, to leave the server's memory alone.
+      # The development database server, reached by name on its own network. Never the shared one.
+      CG_DB_HOST: callharu-dev-mariadb
+      CG_DB_PORT: "3306"
+      CG_DB_NAME: callharu_dev
+      CG_DB_USER: callharu_dev
+      # The API test page (/api-test). Never set on a production server: its "test all" button
+      # changes the signed-in shop's data. Only this account sees the menu.
+      CALLHARU_API_TEST: "1"
+      CALLHARU_API_TEST_LOGIN: admin
+      # How long a booking keeps the customer's name and number. Without it no booking with a
+      # contact can be made.
+      CALLHARU_BOOKING_RETENTION_DAYS: "30"
+    volumes:
+      - ${CALLHARU_HOME}/secrets:/run/callharu:ro
+      - ${CALLHARU_HOME}/data:/srv/callharu/data
+      - ${CALLHARU_HOME}/models:/srv/callharu/.models
+    # Local port for the SSH tunnel (Open-Callharu-Admin.cmd). Inside, the service listens on 8017.
+    ports: ["127.0.0.1:8027:8017"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    init: true
+    # The same as the production service. 5g was too little: two model servers (about 2 GB each)
+    # and the speech models went over it, and the kernel killed a model server (2026-12-27).
+    mem_limit: 8g
+    cpus: 4
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8017/policy-auth/status', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    networks: [platform, database]
+networks:
+  platform:
+    external: true
+    name: project_net-common
+  database:
+    external: true
+    name: callharu-dev-private

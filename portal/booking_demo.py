@@ -10,7 +10,7 @@ from contextlib import closing, asynccontextmanager
 from datetime import datetime,timedelta
 import uvicorn
 from fastapi.responses import FileResponse,JSONResponse
-from portal import answerly_portal as portal
+from portal import callharu_portal as portal
 
 
 def setup():

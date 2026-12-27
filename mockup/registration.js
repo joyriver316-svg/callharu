@@ -52,7 +52,7 @@ function problem(){
  return bad.length
 }
 async function post(path,body){
- const res=await fetch('/api/'+path,{method:'POST',headers:{'X-Answerly':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
+ const res=await fetch('/api/'+path,{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
  const data=await res.json()
  if(!res.ok)throw Error(data.detail||'등록하지 못했습니다.')
  return data

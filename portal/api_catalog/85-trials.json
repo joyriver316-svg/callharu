@@ -1,0 +1,264 @@
+{
+  "group": "모델·음성 시험",
+  "about": "AI 엔진 비교, 상담 품질 평가, 모의 민원 사례 화면과 외부 AI 연결 설정이 쓰는 API다. 실제로 모델을 돌리는 시험은 실시간 연결이라 손으로 하고, 테스트는 조회·미리보기·거절을 확인한다.",
+  "auth": "admin",
+  "items": [
+    {
+      "id": "adm.trials.engines.page",
+      "name": "AI 엔진 비교 화면",
+      "desc": "같은 질문을 여러 엔진(서버 모델, OpenAI, 혼합)에 넣어 답과 속도를 비교하는 화면의 HTML이다. 관리센터 관리자만 열 수 있다.",
+      "method": "GET",
+      "path": "/admin/engines",
+      "expect": {"type": "text/html"}
+    },
+    {
+      "id": "adm.trials.cost.script",
+      "name": "비용 계산 스크립트",
+      "desc": "엔진 비교 화면이 통화별 API 비용을 계산할 때 쓰는 스크립트 파일이다.",
+      "method": "GET",
+      "path": "/cost.js",
+      "expect": {"type": "javascript"}
+    },
+    {
+      "id": "adm.trials.status",
+      "name": "OpenAI 연결 상태",
+      "desc": "OpenAI 키가 등록돼 있는지와 쓰는 모델 이름을 받는다. 엔진 비교 화면이 OpenAI 엔진을 고를 수 있는지 정할 때 쓴다. 키 자체는 오지 않는다.",
+      "method": "GET",
+      "path": "/status",
+      "uses": ["cloud-ai"],
+      "expect": {"has": ["configured", "model"]}
+    },
+    {
+      "id": "adm.trials.sample",
+      "name": "비교 예시 통화",
+      "desc": "미리 녹음해 둔 네 엔진의 예시 통화(대화와 음성)를 받는다. 모델을 돌리지 않고 화면을 살펴볼 때 쓴다. 음성이 들어 있어 응답이 크다.",
+      "method": "GET",
+      "path": "/sample",
+      "expect": {"has": ["config", "local"]}
+    },
+    {
+      "id": "adm.trials.compare",
+      "name": "엔진 비교 통화 (실시간 연결)",
+      "desc": "고른 엔진으로 모의 통화를 한 번 돌리고 발화마다 글과 음성, 걸린 시간을 보내 준다. OpenAI 엔진을 고르면 OpenAI 요금이 든다.",
+      "method": "WS",
+      "path": "/phone/admin/compare",
+      "uses": ["model", "speech-in", "speech-out", "cloud-ai"],
+      "mode": "manual",
+      "why": "실시간 연결이고 서버 모델을 수십 초 차지한다. OpenAI 엔진은 키와 요금이 필요하다. AI 엔진 비교 화면에서 확인한다."
+    },
+    {
+      "id": "adm.trials.cases.script",
+      "name": "모의 민원 사례 스크립트",
+      "desc": "엔진 비교 화면의 민원 사례 영역이 쓰는 스크립트 파일이다.",
+      "method": "GET",
+      "path": "/cases.js",
+      "expect": {"type": "javascript"}
+    },
+    {
+      "id": "adm.trials.cases.state",
+      "name": "모의 민원 사례와 환불 한도",
+      "desc": "모의 환불 심사 한도(자동 승인, 관리자 승인)와 지금까지 돌린 사례 목록을 받는다. 실제 결제나 환불과는 이어져 있지 않은 연습용 데이터다.",
+      "method": "GET",
+      "path": "/cases/state",
+      "expect": {"has": ["policy.auto", "policy.manager", "policy.version", "cases"]},
+      "save": {"caseAuto": "policy.auto", "caseManager": "policy.manager"}
+    },
+    {
+      "id": "adm.trials.cases.policy",
+      "name": "모의 환불 한도 저장",
+      "desc": "자동 승인 한도와 관리자 승인 한도를 저장한다. 테스트는 방금 조회한 금액을 그대로 다시 저장하므로 한도는 그대로이고, 한도 버전 번호만 1 오른다.",
+      "method": "POST",
+      "path": "/cases/policy",
+      "body": {"auto": "{{caseAuto}}", "manager": "{{caseManager}}"},
+      "expect": {"has": ["auto", "manager", "version"]}
+    },
+    {
+      "id": "adm.trials.cases.policy.invalid",
+      "name": "모의 환불 한도 저장 (거꾸로 된 한도)",
+      "desc": "자동 한도가 관리자 한도보다 크면 422로 거절하는지 본다. 아무것도 저장되지 않는다.",
+      "method": "POST",
+      "path": "/cases/policy",
+      "body": {"auto": 50000, "manager": 10000},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "adm.trials.cases.preview",
+      "name": "모의 민원 판정 미리보기",
+      "desc": "가상의 고객·거래와 환불 금액을 넣으면 지금 한도로 어떤 판정(인증 대기, 자동 승인, 관리자 승인 등)이 되는지와 상담 지침을 알려 준다. 저장하지 않는다.",
+      "method": "POST",
+      "path": "/cases/preview",
+      "body": {"scenario": "refund", "form": {"site": "테스트주차장", "customer": "test-{{uniq}}", "transaction": "tx-{{uniq}}", "batch": "batch-{{uniq}}", "verified": true, "proof": true, "amount": 3000}},
+      "expect": {"has": ["code", "label", "reason", "ticket", "policy"]}
+    },
+    {
+      "id": "adm.trials.cases.preview.invalid",
+      "name": "모의 민원 판정 미리보기 (없는 문의 유형)",
+      "desc": "문의 유형은 refund·discount·gate·hours만 받는다. 다른 값을 보내 422로 거절하는지 본다.",
+      "method": "POST",
+      "path": "/cases/preview",
+      "body": {"scenario": "nope", "form": {}},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "adm.trials.cases.log",
+      "name": "모의 민원 사례 기록",
+      "desc": "사례 하나에 딸린 엔진별 통화 기록과 채점 결과를 받는다. 없는 번호면 빈 목록으로 200을 준다(404가 아니다). 테스트는 없는 번호로 빈 목록을 확인한다.",
+      "method": "GET",
+      "path": "/cases/log/999999999",
+      "route": "/cases/log/{number}"
+    },
+    {
+      "id": "adm.trials.cases.examples",
+      "name": "예시 통화 채점 결과",
+      "desc": "예시 통화 네 개를 지금 채점 기준으로 채점한 결과를 받는다. 화면이 점수표의 보기로 쓴다.",
+      "method": "GET",
+      "path": "/cases/examples",
+      "expect": {"has": ["local.score", "local.checks", "openai.score", "hybrid.score", "auto.score"]}
+    },
+    {
+      "id": "adm.trials.quality.page",
+      "name": "상담 품질 평가 화면",
+      "desc": "감독관 기록과 학습 전후 음성 시험을 보는 화면의 HTML이다. 관리센터 관리자만 열 수 있다.",
+      "method": "GET",
+      "path": "/quality",
+      "expect": {"type": "text/html"}
+    },
+    {
+      "id": "adm.trials.quality.script",
+      "name": "상담 품질 평가 화면 스크립트",
+      "desc": "품질 평가 화면이 쓰는 스크립트 파일이다.",
+      "method": "GET",
+      "path": "/quality.js",
+      "expect": {"type": "javascript"}
+    },
+    {
+      "id": "adm.trials.projects",
+      "name": "프로젝트 목록 (시험할 프로젝트 고르기)",
+      "desc": "시험 화면들이 프로젝트 선택 상자를 채울 때 부르는 목록이다. 아래 항목들은 이 목록의 첫 프로젝트를 쓴다.",
+      "method": "GET",
+      "path": "/project-options",
+      "expect": {"has": ["0.id", "0.revision"]},
+      "save": {"trialsPid": "0.id"}
+    },
+    {
+      "id": "adm.trials.history",
+      "name": "내 비교 시험 이력",
+      "desc": "로그인한 담당자가 이 프로젝트에서 돌린 비교 시험을 문의 건별로 모아 준다. 건마다 엔진별 마지막 답과 이어서 물어볼 다음 질문이 들어 있다. 돌린 시험이 없으면 빈 목록이다.",
+      "method": "GET",
+      "path": "/project-options/{{trialsPid}}/test-history",
+      "route": "/project-options/{pid}/test-history"
+    },
+    {
+      "id": "adm.trials.history.transcript",
+      "name": "비교 시험 대화 기록",
+      "desc": "문의 건 하나의 회차별·엔진별 대화 전체를 받는다. 없는 건이면 빈 목록으로 200을 준다(404가 아니다). 테스트는 없는 건으로 빈 목록을 확인한다.",
+      "method": "GET",
+      "path": "/project-options/{{trialsPid}}/test-history/api-test-no-such-ticket",
+      "route": "/project-options/{pid}/test-history/{ticket}"
+    },
+    {
+      "id": "adm.trials.voice.rule",
+      "name": "학습 전후 음성 시험 시작 (없는 학습 항목)",
+      "desc": "학습 항목 이름이 등록된 것(필요 서류, 위약금 감면 등)이 아니면 422로 거절하는지 본다. 시험은 시작되지 않는다.",
+      "method": "POST",
+      "path": "/project-options/{{trialsPid}}/voice-trials",
+      "route": "/project-options/{pid}/voice-trials",
+      "body": {"revision": 1, "rule": "없는 항목"},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "adm.trials.voice.stale",
+      "name": "학습 전후 음성 시험 시작 (지난 정책 버전)",
+      "desc": "화면이 보고 있던 정책 버전이 지금과 다르면 409로 거절한다. 테스트는 일부러 지난 버전을 보내 이 거절을 확인하고, 시험은 시작되지 않는다.",
+      "method": "POST",
+      "path": "/project-options/{{trialsPid}}/voice-trials",
+      "route": "/project-options/{pid}/voice-trials",
+      "body": {"revision": -1, "rule": "필요 서류"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "adm.trials.voice.start",
+      "name": "학습 전후 음성 시험 시작",
+      "desc": "학습 항목 하나에 대해 같은 질문 세 개를 학습 적용 전과 후로 물어 음성까지 만들어 비교하는 시험을 대기열에 넣는다. 결과는 감독관 기록 조회의 trials에 쌓인다. revision과 rule은 감독관 기록 조회에서 받은 값을 넣는다.",
+      "method": "POST",
+      "path": "/project-options/{{trialsPid}}/voice-trials",
+      "later": ["model", "speech-in", "speech-out"],
+      "route": "/project-options/{pid}/voice-trials",
+      "body": {"revision": 1, "rule": "필요 서류"},
+      "mode": "manual",
+      "why": "서버의 답변·음성 모델을 몇 분 차지하고 실제 프로젝트에 시험 기록이 남는다. 감독관이 그 항목을 찾은 통화가 있어야 시작된다(없으면 409)."
+    },
+    {
+      "id": "adm.trials.voice.recording.missing",
+      "name": "음성 시험 녹음 듣기 (없는 시험)",
+      "desc": "음성 시험의 질문별·전후별 녹음을 WAV로 받는 API다. 주소는 시험 번호/질문 순서/before 또는 after다. 없는 시험이면 404이고, 테스트는 이 404를 확인한다.",
+      "method": "GET",
+      "path": "/project-options/{{trialsPid}}/voice-trials/999999999/0/before",
+      "route": "/project-options/{pid}/voice-trials/{tid}/{seq}/{phase}",
+      "expect": {"status": [404], "has": ["detail"]}
+    },
+    {
+      "id": "adm.trials.provider.test",
+      "name": "외부 AI 연결 시험 (키 없음)",
+      "desc": "등록된 키로 OpenAI·Gemini·Claude에 실제로 연결해 본다. 개발 서버에는 키가 없어서, 연결을 시도하기 전에 422(API 키를 입력하세요)로 거절하는 것을 확인한다. 밖으로 나가는 요청은 없다.",
+      "method": "POST",
+      "path": "/policy-auth/system/provider",
+      "uses": ["cloud-ai"],
+      "label": "action: test",
+      "body": {"provider": "claude", "action": "test", "version": 0, "model": "claude-haiku-5-5", "rates": null, "key": ""},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "adm.trials.provider.save.refused",
+      "name": "외부 AI 연결 저장 (키 없이)",
+      "desc": "키를 넣지 않고 저장을 누른 경우다. 등록된 키가 없으면 422, 있으면 화면이 보낸 버전이 달라 409로 거절한다. 테스트는 일부러 틀린 버전을 보내므로 어느 쪽이든 저장되지 않는다.",
+      "method": "POST",
+      "path": "/policy-auth/system/provider",
+      "label": "action: save",
+      "body": {"provider": "claude", "action": "save", "version": -1, "model": "claude-haiku-5-5", "rates": null, "key": ""},
+      "expect": {"status": [409, 422], "has": ["detail"]}
+    },
+    {
+      "id": "adm.trials.provider.remove.stale",
+      "name": "외부 AI 연결 삭제 (지난 버전)",
+      "desc": "화면이 보고 있던 버전이 지금과 다르면 409로 거절한다. 테스트는 일부러 틀린 버전을 보내 이 거절을 확인하고, 등록된 연결은 지워지지 않는다.",
+      "method": "POST",
+      "path": "/policy-auth/system/provider",
+      "label": "action: remove",
+      "body": {"provider": "claude", "action": "remove", "version": -1, "model": "", "rates": null, "key": ""},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "adm.trials.provider.unknown",
+      "name": "외부 AI 연결 (없는 제공자)",
+      "desc": "제공자는 openai·gemini·claude, 동작은 save·test·remove만 받는다. 다른 값을 보내 422로 거절하는지 본다.",
+      "method": "POST",
+      "path": "/policy-auth/system/provider",
+      "label": "provider: nope",
+      "body": {"provider": "nope", "action": "test", "version": 0},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "adm.trials.provider.save",
+      "name": "외부 AI 연결 저장",
+      "desc": "제공자의 API 키와 모델 이름, 단가를 저장한다. 키는 암호화해 서버에 두고 다시 보여 주지 않는다. 저장하면 그 제공자를 쓰는 시험과 통화가 이 키로 요금을 낸다. version에는 시스템 설정 조회에서 받은 값을 넣는다.",
+      "method": "POST",
+      "path": "/policy-auth/system/provider",
+      "label": "action: save",
+      "body": {"provider": "claude", "action": "save", "version": 0, "model": "claude-haiku-5-5", "rates": [1, 5], "key": "키를 직접 넣으세요"},
+      "mode": "manual",
+      "why": "실제 API 키가 필요하고 서버 전체의 연결 설정이 바뀐다. 시스템 관리 화면에서 직접 한다."
+    },
+    {
+      "id": "adm.trials.provider.remove",
+      "name": "외부 AI 연결 삭제",
+      "desc": "제공자의 저장된 키와 모델, 단가를 지운다. 지운 뒤에는 그 제공자를 쓰는 시험이 되지 않는다. version에는 시스템 설정 조회에서 받은 값을 넣는다.",
+      "method": "POST",
+      "path": "/policy-auth/system/provider",
+      "label": "action: remove",
+      "body": {"provider": "claude", "action": "remove", "version": 0, "model": "", "rates": null, "key": ""},
+      "mode": "manual",
+      "why": "등록된 키를 지우면 되돌릴 수 없다. 시스템 관리 화면에서 직접 한다."
+    }
+  ]
+}

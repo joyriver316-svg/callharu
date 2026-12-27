@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock
 from fastapi import HTTPException
-from portal import answerly_portal as portal
+from portal import callharu_portal as portal
 from portal import studio_gaps as gaps
 from portal import studio_knowledge as knowledge
 

@@ -10,8 +10,8 @@ from pathlib import Path
 from model_api import PREFIX, VERSION, signature
 
 HOME=Path(__file__).resolve().parents[1]/'.home'
-SERVER_SOCKET=os.getenv('ANSWERLY_PRIVATE_APP')=='1'
-PRIVATE=SERVER_SOCKET or os.getenv('ANSWERLY_DEV_VOICE')=='1'
+SERVER_SOCKET=os.getenv('CALLHARU_PRIVATE_APP')=='1'
+PRIVATE=SERVER_SOCKET or os.getenv('CALLHARU_DEV_VOICE')=='1'
 KEY=HOME/('private-voice/access.key' if PRIVATE else 'model-api.key')
 
 
@@ -47,8 +47,8 @@ def request(op, data):
         key=KEY.read_bytes()
         if len(key)!=32:
             raise RuntimeError('Bad key')
-        headers={'Content-Type':'application/json','X-Answerly-Nonce':nonce,
-                 'X-Answerly-Time':stamp,'X-Answerly-Sign':signature(key,stamp,nonce,path,raw)}
+        headers={'Content-Type':'application/json','X-Callharu-Nonce':nonce,
+                 'X-Callharu-Time':stamp,'X-Callharu-Sign':signature(key,stamp,nonce,path,raw)}
         conn.request('POST',path,body=raw,headers=headers)
         response=conn.getresponse()
         if PRIVATE and response.status==422:
@@ -57,7 +57,7 @@ def request(op, data):
             raise RuntimeError('Model HTTP '+str(response.status))
         body=response.read(24*1024*1024+1)
         if len(body)>24*1024*1024 or not hmac.compare_digest(
-                signature(key,'reply',nonce,path,body),response.getheader('X-Answerly-Proof','')):
+                signature(key,'reply',nonce,path,body),response.getheader('X-Callharu-Proof','')):
             raise RuntimeError('Unverified response')
         value=json.loads(body)['value']
         if not isinstance(value,str) or not value:

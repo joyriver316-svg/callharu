@@ -131,7 +131,7 @@ dictionary=Dictionary(BASE/"data"/"parking-corrections.json")
 def install(app):
     @app.post("/recordings/learning")
     async def learning(request:Request):
-        if (not request.scope.get("answerly_admin") and request.headers.get("origin") not in ("http://127.0.0.1:8017","http://localhost:8017") or
+        if (not request.scope.get("callharu_admin") and request.headers.get("origin") not in ("http://127.0.0.1:8017","http://localhost:8017") or
             request.headers.get("content-type")!="application/json"):
             raise HTTPException(403)
         if int(request.headers.get("content-length",0))>16_000_000:raise HTTPException(413)

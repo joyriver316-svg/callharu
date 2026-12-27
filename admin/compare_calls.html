@@ -978,7 +978,7 @@ for(const [label,goal] of Object.values(personaKinds)){
  const line=document.createElement('div');line.textContent=label+' · '+goal;$('criteriaList').append(line)
 }
 practiceHint()
-$('practiceSave').onclick=()=>download(new Blob([JSON.stringify({project:selected().label,revision:selected().revision,results:practiceRows},null,2)],{type:'application/json'}),'answerly-personas.json')
+$('practiceSave').onclick=()=>download(new Blob([JSON.stringify({project:selected().label,revision:selected().revision,results:practiceRows},null,2)],{type:'application/json'}),'callharu-personas.json')
 $('practiceRun').onclick=async()=>{
  if(busy||!selected()||!projectReady()||!tests.valid())return
  const base={...projectConfig(),limit:Number($('practiceLimit').value)}

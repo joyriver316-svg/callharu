@@ -5,7 +5,7 @@ from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import Mock
 from fastapi import HTTPException
-from portal import studio_briefing as b, answerly_portal as app
+from portal import studio_briefing as b, callharu_portal as app
 
 
 class Morning(unittest.TestCase):

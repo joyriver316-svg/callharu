@@ -87,9 +87,9 @@ def table(headers,rows):
     return '<section><table>'+line(headers,True)+''.join(line(r) for r in rows)+'</table></section>'
 def pct(n):
     return f'{n:.1f}%'
-page="""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Answerly 13 · 상담 품질 비교</title>
+page="""<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Callharu 13 · 상담 품질 비교</title>
 <style>body{font:15px/1.7 "Malgun Gothic",sans-serif;max-width:1180px;margin:30px auto;padding:0 16px;background:#f4f7fe;color:#162c52}h1,h2{letter-spacing:-.05em;margin:20px 0 6px}b,h2{color:#2455c6}small{color:#435f8c}section{overflow:auto}table{background:white;border-collapse:collapse;white-space:nowrap;min-width:100%;font-size:14px}td,th{text-align:right;padding:7px 10px;border-bottom:1px solid #dee8f8}td:first-child,th:first-child{text-align:left}th{background:#18386d;color:white}tr:hover{background:#e8f1ff}article{border:1px solid #d8e4ff;border-radius:12px;background:white;padding:14px;margin:10px 0;overflow-wrap:anywhere}p{margin:6px 0}select,input{border:1px solid #bbceef;border-radius:8px;padding:8px;margin:3px}#controls{background:#e0ebff;position:sticky;top:0;padding:6px}summary{cursor:pointer}</style>
-<b>ANSWERLY　/　13　·　로컬 측정</b><h1>8개 업종의 전화 상담 품질</h1>
+<b>CALLHARU　/　13　·　로컬 측정</b><h1>8개 업종의 전화 상담 품질</h1>
 <p>1,072건은 실제 고객 통화를 사용하지 않고 업종별 엑셀 3종으로 만든 평가 사례입니다. 개별 문장과 이를 조합한 복합 질문, 이전 질문을 포함한 후속 대화로 구성했습니다. 병원 비용은 시험값입니다.</p>
 <h2>두 평가 세트의 해석</h2><p>560건은 문구 539종에 이전 대화가 다른 사례를 더한 개발 세트입니다. 512건은 그 뒤 별도 설계한 로컬 검색 검증 세트입니다. 최초 검증 결과를 보고 추가 조건과 대화 분리를 보완했으므로 보완 후 수치는 같은 질문을 다시 시험한 결과입니다.</p>
 <p>정확은 등록된 답변을 모두 포함하고 미등록 사항은 확인이 필요하다고 안내한 경우입니다. 일부 누락은 부분, 전체 누락은 미답변, 무관한 답변은 오답으로 집계했습니다. 문구 대조 방식이어서 의미상 동등한 대체 답변은 낮게 채점될 수 있습니다.</p>"""

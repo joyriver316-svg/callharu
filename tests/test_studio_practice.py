@@ -30,7 +30,7 @@ class VoiceChecks(unittest.TestCase):
             self.assertFalse(r['correct'])
 
     def test_no_evidence(self):
-        from portal.answerly_portal import consult
+        from portal.callharu_portal import consult
         result=consult(dict(sector='여행사',rules=[]),[],None,'정보가 없어요')
         self.assertTrue(result['review'])
         self.assertEqual(result['source'],'')

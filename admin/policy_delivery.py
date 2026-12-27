@@ -128,11 +128,11 @@ def mail(address,code,event,cfg=None,*,receipt=None):
         msg.replace_header("Subject","[CallGuard] 비밀번호 재설정 인증번호")
         msg.set_content(f"비밀번호 재설정 인증번호는 {code}입니다. 10분 안에 입력하세요. 본인이 요청하지 않았다면 번호를 공유하지 마세요.")
     if event=="사전 신청 수신 테스트":
-        msg.replace_header("Subject","[Answerly] 사전 신청 알림 테스트")
+        msg.replace_header("Subject","[Callharu] 사전 신청 알림 테스트")
         msg.set_content(f"관리번호 {code}\n사이트 · 알림 설정에서 뒤의 숫자 6자리를 10분 안에 입력해 주세요.")
     if event=="사전 신청 접수":
-        msg.replace_header("Subject",f"[Answerly] 새 사전 신청 · {code}")
-        msg.set_content(f"무료 사전 신청이 접수되었습니다.\n관리번호 {code}\nAnswerly 내부 신청자 관리에서 확인하세요.")
+        msg.replace_header("Subject",f"[Callharu] 새 사전 신청 · {code}")
+        msg.set_content(f"무료 사전 신청이 접수되었습니다.\n관리번호 {code}\nCallharu 내부 신청자 관리에서 확인하세요.")
     if receipt:
         msg.replace_header("Subject",receipt[0])
         msg.set_content(receipt[1])

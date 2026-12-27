@@ -10,7 +10,7 @@ import webbrowser
 home = Path(__file__).resolve().parent
 url = 'http://127.0.0.1:8030'
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-shared = b'Answerly home - Shared HTTPS | answerly.dplab.co.kr'
+shared = b'Callharu home - Shared HTTPS | answerly.dplab.co.kr'
 
 
 def status():
@@ -23,15 +23,15 @@ def status():
         return None
     if message == shared + b' | server-only':
         return 'shared'
-    if message == b'Answerly local development | SQLite | remote speech':
+    if message == b'Callharu local development | SQLite | remote speech':
         return 'legacy'
-    if message == b'Answerly local development | MariaDB 175.126.146.186 | remote speech':
+    if message == b'Callharu local development | MariaDB 175.126.146.186 | remote speech':
         return 'legacy'
-    if message == b'Answerly local development | MariaDB answerly | remote speech':
+    if message == b'Callharu local development | MariaDB callharu | remote speech':
         return 'legacy'
-    if message == b'Answerly local development | MariaDB answerly_dev | remote speech':
+    if message == b'Callharu local development | MariaDB callharu_dev | remote speech':
         return 'client'
-    raise SystemExit('Port 8030 is not the Answerly HTTPS portal. Stop the other service first.')
+    raise SystemExit('Port 8030 is not the Callharu HTTPS portal. Stop the other service first.')
 
 
 def main(action):
@@ -66,7 +66,7 @@ def main(action):
             raise SystemExit('Startup timeout. Check .home/server.log.')
     if action == 'start':
         webbrowser.open(url + '/app')
-    print('Answerly development portal ready at ' + url + '/app')
+    print('Callharu development portal ready at ' + url + '/app')
 
 
 if __name__ == '__main__':

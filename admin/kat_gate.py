@@ -23,6 +23,7 @@ import logging
 import warnings
 from contextlib import suppress
 from pathlib import Path
+from admin import call_timing as timing
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore", DeprecationWarning)
@@ -147,6 +148,7 @@ class Gate:
                         break  # end of input
                     if digit.isascii() and digit.isdigit():
                         self.digits += digit
+                        self.keyed = timing.now()
         return True
 
     async def run(self):
@@ -171,6 +173,9 @@ class Gate:
                 service = await asyncio.to_thread(self.lookup, code) if len(code) == DIGITS else None
                 if service:
                     self.state = ACTIVE
+                    if timing.enabled():  # for the call's timing record; the handler does not read it
+                        service["gate"] = dict(keyed=getattr(self, "keyed", None), found=timing.now(),
+                                               failures=self.failures, frames=self.frames)
                     log.info("KAT gate call=%s code=%s ok service=%s retries=%d",
                              self.call, code, service.get("label") or service.get("project"), self.failures)
                     return service

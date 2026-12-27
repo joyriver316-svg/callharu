@@ -121,10 +121,10 @@ def panel(title,values,unit):
     return f'<article>{title}<strong>{values[0]} → {values[1]}{unit}</strong></article>'
 m=[metrics(A),metrics(B)]
 head=['구분','건수','정확률 전','정확률 후','오답 건수 전 → 후','부분 후','미답변 후','첫 ms 전','첫 ms 후','모델 사용 건수 전 → 후']
-page="""<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Answerly · 16단계 검증</title>
+page="""<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Callharu · 16단계 검증</title>
 <style>
 body{background:#f3f6fb;color:#192e50;font:14px/1.65 'Malgun Gothic',sans-serif;margin:auto;padding:3vw;max-width:1200px}h1{font-size:clamp(23px,3vw,34px);margin:4px 0}h2{font-size:19px;margin:25px 0 9px}b,a,strong{color:#224ccd}a{margin-right:15px}article,.wrap,details{background:white;border:1px solid #dce5f4;border-radius:13px}article,details{padding:14px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}strong{display:block;font-size:21px}.wrap{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:8px;border-bottom:1px solid #edf1fb}th,tr:hover{background:#eaf0ff}td:first-child,th:first-child{text-align:left;padding-left:16px}td:nth-child(4){color:#1c52ca;font-weight:bold}button,input,select{font:inherit;background:white;border:1px solid #c8d6ec;border-radius:8px;color:inherit;padding:6px;margin:4px 3px}summary,button{cursor:pointer}details{margin-top:6px}p{color:#425777}summary{font-weight:bold}
-</style><b>ANSWERLY　 /　 LOCAL　 16</b><h1>16단계 · 8개 업종 전화 상담 전후 비교</h1>
+</style><b>CALLHARU　 /　 LOCAL　 16</b><h1>16단계 · 8개 업종 전화 상담 전후 비교</h1>
 <p>업종마다 512건씩 동일한 4,096건을 두 버전에서 평가했습니다. 수치는 적용 전 → 적용 후 순서입니다.</p><main>"""
 for title,i,unit in [('전체 정확률',5,'%'),('오답률',6,'%'),('언어 모델 사용률',13,'%')]:
     page+=panel(title,[round(v[i],2) for v in m],unit)

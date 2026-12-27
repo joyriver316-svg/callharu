@@ -16,7 +16,7 @@ def check(path, expected, marker=b'', origin=None):
 
 if __name__ == '__main__':
     check('/admin', 200, b'/admin/console.js')
-    check('/__home',200,b'MariaDB answerly_dev |')
+    check('/__home',200,b'MariaDB callharu_dev |')
     js = check('/admin/console.js', 200)
     check('/admin/console.css', 200, b'lab-frame')
     check('/sidebar.js', 200, b'lab-return')

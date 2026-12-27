@@ -75,8 +75,8 @@ def guidance(cfg, profile):
 
 
 def bind(db, uid, profile):
-    from portal import answerly_portal
-    if getattr(answerly_portal,'STORE_BOOKING_DISABLED',False):
+    from portal import callharu_portal
+    if getattr(callharu_portal,'STORE_BOOKING_DISABLED',False):
         return profile
     rows = guidance(store_booking.config(db,uid),profile)
     return dict(profile, bookingGuidance=rows) if rows else profile

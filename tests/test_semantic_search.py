@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from portal import answerly_portal as portal, dialogue, studio_questions as sq, studio_knowledge as k
+from portal import callharu_portal as portal, dialogue, studio_questions as sq, studio_knowledge as k
 from portal import semantic_search as sem
 
 
@@ -47,3 +47,43 @@ class RetrievalTests(unittest.TestCase):
         results=[sq.resolve(x,[d],dict(sector='숙박업',rules=[]))['review'] for x in items]
         self.assertIn(True,results)
         self.assertIn(False,results)
+
+
+class WholeWordTests(unittest.TestCase):
+    """A piece of a word shared by chance must not pick an item (docs/callharu-search/design.md)."""
+    def setUp(self):
+        import numpy as np
+        # The model scores unrelated words high (0.9 here), as the real one does: only the shared letters decide.
+        model=lambda texts:np.full((len(texts),1),.9**.5)
+        sem.matrix.cache_clear(); sem._queries.clear()
+        self.addCleanup(sem.matrix.cache_clear); self.addCleanup(sem._queries.clear)
+        p=patch.object(sem,'encoder',return_value=model); p.start(); self.addCleanup(p.stop)
+        self.prices=document('매직 스트레이트: 120,000원입니다.','드라이: 15,000원입니다.','헤드 스파: 40,000원입니다.','주차 안내: 건물 지하 2시간 무료입니다.')
+
+    def test_shared_letters(self):
+        self.assertEqual(sem.overlap('매직 스트레이트','[테스트] 발렛 서비스'),0)
+        self.assertEqual(sem.overlap('매직 스트레이트','스트레스 받을 때 받는 관리'),0)
+        self.assertEqual(sem.overlap('탁구대','탁구장'),0)
+        self.assertEqual(sem.overlap('주차 안내','주차'),2)
+        self.assertEqual(sem.overlap('주차 안내','주차는'),2)
+        self.assertEqual(sem.overlap('매직 스트레이트','매직스트레이트'),4)
+        self.assertEqual(sem.overlap('남성커트','커트는'),2)
+        self.assertEqual(sem.overlap('헤드 스파','스파게티'),0)
+        self.assertEqual(sem.overlap('뿌리 염색','염색약'),0)
+        self.assertEqual(sem.overlap('음향 장비','음향 장비 대여'),4)
+        self.assertEqual(sem.overlap('탁구대','탁구'),2)
+        self.assertEqual(sem.overlap('드라이','드라이만 해도'),3)
+
+    def test_piece_of_a_word_is_no_answer(self):
+        for q in ('[테스트] 발렛 서비스 되나요?','테스트 발렛 서비스 되나요?','스트레스 받을 때 받는 관리 있나요?','스파게티 파나요?'):
+            self.assertIsNone(sem.retrieve([self.prices],q),q)
+
+    def test_whole_word_still_answers(self):
+        self.assertIn('120,000원',sem.retrieve([self.prices],'매직스트레이트 얼마예요')['answer'])
+        self.assertIn('120,000원',sem.retrieve([self.prices],'[테스트] 매직 스트레이트 얼마예요?')['answer'])
+        self.assertIn('2시간 무료',sem.retrieve([self.prices],'주차 되나요?')['answer'])
+
+
+if __name__=='__main__':
+    unittest.main()
+

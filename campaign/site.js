@@ -75,7 +75,7 @@ function wake(node){
 }
 let config,sectors,selected='미용실',timer
 async function api(path,body){
- const res=await fetch('/api/'+path,body?{method:'POST',headers:{'X-Answerly':'1','Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ const res=await fetch('/api/'+path,body?{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:JSON.stringify(body)}:{})
  const data=await res.json()
  if(!res.ok)throw Object.assign(new Error(data.detail||'요청을 처리하지 못했습니다.'),{status:res.status})
  return data
@@ -199,7 +199,7 @@ function landing(){
    out.type='button';out.className='logout';out.textContent='로그아웃'
    out.onclick=async()=>{
     out.disabled=true
-    if((await fetch('/api/logout',{method:'POST',headers:{'X-Answerly':'1','Content-Type':'application/json'},body:'{}'}).catch(()=>null))?.ok)location.reload()
+    if((await fetch('/api/logout',{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:'{}'}).catch(()=>null))?.ok)location.reload()
     else out.disabled=false
    }
    $('actions').querySelector('[data-apply]').replaceWith(out)

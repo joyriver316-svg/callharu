@@ -12,7 +12,7 @@ from model_worker import run
 
 def serve(complete,audio):
     from fastapi import HTTPException
-    from portal import answerly_portal as portal
+    from portal import callharu_portal as portal
     from labs.policy import Embedder
     from shared import sqlstore
 

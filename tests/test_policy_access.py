@@ -246,7 +246,7 @@ class Accounts(unittest.TestCase):
             self.assertEqual(self.req(url,cookie=owner)[channel]["source"],"환경 변수")
 
     def test_public_host(self):
-        host="answerly.test"
+        host="callharu.test"
         def call(path,data=None,origin="https://"+host,name=host):
             # urllib forces Connection: close. On Windows an early 403 can reset
             # the socket while the POST body is still being sent. Use HTTP/1.1
@@ -278,6 +278,11 @@ class Accounts(unittest.TestCase):
             self.assertIn("HttpOnly",cookie)
             # The tunnel address keeps working next to the public one.
             self.assertTrue(self.req("/policy-auth/login",who))
+        # Several public addresses, separated by commas.
+        with patch.dict("os.environ",{"CG_PUBLIC_HOST":"first.test, "+host.upper()}):
+            self.assertEqual(call("/policy-auth/status")[0],200)
+            self.assertEqual(call("/policy-auth/status",name="first.test",origin="https://first.test")[0],200)
+            self.assertEqual(call("/policy-auth/status",name="other.test")[0],403)
 
     def test_login_wait(self):
         auth="/policy-auth/"

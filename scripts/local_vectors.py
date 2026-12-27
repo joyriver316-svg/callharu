@@ -131,7 +131,7 @@ def encoder():
 @lru_cache(maxsize=1)
 def _encoder():
     try:
-        if os.getenv('ANSWERLY_PRIVATE_APP')=='1':
+        if os.getenv('CALLHARU_PRIVATE_APP')=='1':
             import json
             import numpy as np
             from model_link import link

@@ -1,4 +1,4 @@
-"""Answerly operations console. Reuses staff sessions, customer data and KAT policies."""
+"""Callharu operations console. Reuses staff sessions, customer data and KAT policies."""
 from contextlib import closing
 from datetime import datetime
 import hashlib
@@ -130,7 +130,7 @@ def update_line(db, uid, record, body, actor):
     assigned=db.execute('SELECT project FROM service_codes WHERE code=?',(code,)).fetchone()
     if assigned and (not line or assigned[0]!=line['project']):
         raise HTTPException(409,'다른 프로젝트가 사용 중인 코드입니다.')
-    args=(record['shop'],f'Answerly 매장 {uid}',record['sector'],record['greeting'])
+    args=(record['shop'],f'매장 {uid}',record['sector'],record['greeting'])
     if line:
         pid=line['project']
         center.project(db,pid)
@@ -166,9 +166,9 @@ def backup(p, dump=None):
             if dump is None:
                 import dev_maria
             if dump:
-                dump(tmp/'answerly.sql')
+                dump(tmp/'callharu.sql')
             elif dev_maria.shop_db(p.DB):
-                dev_maria.dump(tmp/'answerly.sql')
+                dev_maria.dump(tmp/'callharu.sql')
             else:
                 for path in [p.DB,p.ADMIN]:
                     with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as src, closing(sqlite3.connect(tmp/path.name)) as dst:
@@ -338,7 +338,7 @@ def install(app,p,root, *, get_shop=None, dump=None, model_status=None):
         folder=p.DB.parent/'backups'/name
         try:
             manifest=json.loads((folder/'manifest.json').read_text('utf8'))
-            if 'answerly.sql' not in manifest and not {p.DB.name,p.ADMIN.name}.issubset(manifest):
+            if 'callharu.sql' not in manifest and not {p.DB.name,p.ADMIN.name}.issubset(manifest):
                 raise ValueError()
             for filename,digest in manifest.items():
                 path=folder/filename

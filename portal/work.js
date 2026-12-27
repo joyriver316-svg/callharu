@@ -9,8 +9,8 @@ function ownerTitle(label){
 function notifyOwnerSessionChange(){
  // Send only an invalidation event. Booking requests also verify the session when storage is unavailable.
  try{
-  localStorage.setItem('answerly-owner-change','1')
-  localStorage.removeItem('answerly-owner-change')
+  localStorage.setItem('callharu-owner-change','1')
+  localStorage.removeItem('callharu-owner-change')
  }catch{}
 }
 function account(join){
@@ -294,6 +294,7 @@ function ownerLayout(tab,p,target){
  const nav=(key,label,on)=>`<button data-view="${key}" ${on?'aria-current="page"':''}>${label}</button>`
  if(localLibrary){labels['상담 자료']=p.sector==='병원'?'병원 안내서':'가게 안내서';if(p.sector==='병원')labels['메뉴 및 가격표']='진료 항목 및 비용'}
  const menus=ownerMenus.map(([name,key],i)=>nav(key,`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ownerIcons[i]}"/></svg>${name}`,group===i)).join('')
+  +(me.apiTest?'<a class="apiTestLink" href="/api-test" style="margin-left:6px;padding:9px 13px;border-radius:10px;font-weight:600;color:#0e5d8b;border:1px dashed #9cc9e6">API 테스트</a>':'')   // development server, test account only
  const subs=[...(ownerMenus[group]?.[2]||[])]
 
  document.body.classList.add('owner')

@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 from fastapi import HTTPException
 from portal import booking_demo as demo
-from portal import answerly_portal as portal
+from portal import callharu_portal as portal
 
 
 class CalendarDemoTests(unittest.TestCase):

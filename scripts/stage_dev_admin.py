@@ -2,7 +2,7 @@
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-if root != Path.home()/'answerly-dev-db/manager/code' or (root/'.env').exists():
+if root != Path.home()/'callharu-dev-db/manager/code' or (root/'.env').exists():
     raise RuntimeError('Expected private staging directory')
 
 
@@ -14,7 +14,7 @@ def change(file, old, new):
 
 for folder in ('admin','portal'):
     for file in (root/folder).glob('*.py'):
-        change(file,'cg_policy_session','answerly_lab_staff')
+        change(file,'cg_policy_session','callharu_lab_staff')
         for port in ('8016','8017'):
             origin = f'"http://localhost:{port}"'
             change(file,origin,origin+',"http://127.0.0.1:8030"')

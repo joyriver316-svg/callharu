@@ -20,14 +20,14 @@ ROOT = Path(__file__).resolve().parents[1]
 def dump(path):
     cfg = sqlstore.settings()
     name = cfg['database']
-    if name != 'answerly':
+    if name not in ('callharu', 'callharu_dev'):
         raise HTTPException(503, '공유 DB 설정을 확인하세요.')
     with path.open('xb') as out:
         subprocess.run([
             'mariadb-dump', '--no-defaults', '-h', cfg['host'], '-P', str(cfg['port']),
             '-u', cfg['user'], '--single-transaction', '--quick', '--hex-blob',
-            '--no-tablespaces', '--skip-triggers', '--ignore-table-data=answerly.admin_sessions',
-            '--ignore-table-data=answerly.portal_sessions', name,
+            '--no-tablespaces', '--skip-triggers', f'--ignore-table-data={name}.admin_sessions',
+            f'--ignore-table-data={name}.portal_sessions', name,
         ], stdout=out, env={'PATH': os.environ['PATH'], 'MYSQL_PWD': cfg['password']},
             timeout=180, check=True)
     with path.open('rb') as stream:
@@ -57,7 +57,7 @@ async def staff(conn: HTTPConnection):
             if ws:
                 raise WebSocketException(1008)
             raise
-        conn.scope['answerly_admin'] = True
+        conn.scope['callharu_admin'] = True
         current = lab.server_session.set(session)
         try:
             yield

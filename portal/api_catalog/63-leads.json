@@ -1,0 +1,235 @@
+{
+  "group": "문의 관리",
+  "about": "본사가 도입 신청(문의)을 받아 진행 단계와 담당자, 연락일을 관리하는 영업 관리 화면(/leads)의 API다. 매장 계정이 아니라 관리센터 계정으로 로그인하며, 시스템 관리자만 쓸 수 있다.",
+  "auth": "admin",
+  "items": [
+    {
+      "id": "leads.page",
+      "name": "영업 관리 화면",
+      "desc": "영업 관리 화면의 HTML이다. 홈페이지와 같은 문서이고, 로그인은 화면 안에서 한다.",
+      "method": "GET",
+      "path": "/leads",
+      "auth": "none",
+      "expect": {"type": "text/html"}
+    },
+    {
+      "id": "leads.desk",
+      "name": "로그인한 직원 확인",
+      "desc": "화면이 열릴 때 가장 먼저 부른다. 누가 로그인했는지, 관리자인지를 받는다. 관리자가 아닌 담당자에게는 자기에게 배정된 상담 목록도 함께 준다.",
+      "method": "GET",
+      "path": "/api/desk",
+      "expect": {"has": ["user", "name", "admin"]},
+      "save": {"leadOwner": "user"}
+    },
+    {
+      "id": "leads.desk.login.wrong",
+      "name": "직원 로그인 (없는 계정)",
+      "desc": "없는 아이디로 로그인해 401로 거절되는지 본다. 맞는 로그인은 아래 수동 항목으로 한다.",
+      "method": "POST",
+      "path": "/api/desk/login",
+      "auth": "none",
+      "body": {"login": "api-test-no-such-account", "password": "wrong-password-{{uniq}}"},
+      "expect": {"status": [401], "has": ["detail"]}
+    },
+    {
+      "id": "leads.apply",
+      "name": "(준비) 테스트 신청 만들기",
+      "desc": "관리해 볼 [테스트] 신청을 하나 만든다. 접수 안내를 고르지 않았고 본사 알림도 꺼져 있어 나가는 것은 없다.",
+      "method": "POST",
+      "path": "/api/apply",
+      "later": ["email", "alimtalk"],
+      "auth": "none",
+      "body": {"shop": "[테스트] 문의 관리 {{uniq}}", "sector": "미용실", "contact": "테스트 담당", "phone": "010-0000-0000", "volume": "10통 미만", "needs": ["예약 문의"], "channel": "API 테스트", "receipt": "", "updates": false, "both": false, "consent": true},
+      "expect": {"has": ["ok", "appointment"]}
+    },
+    {
+      "id": "leads.list",
+      "name": "문의 목록 조회",
+      "desc": "모든 문의와 진행 이력, 상담 결과, 담당자 목록, 배정 기준, 연락일 알림 설정, 일정 변경 요청을 한 번에 받는다. 맨 위가 방금 만든 신청이다.",
+      "method": "GET",
+      "path": "/api/leads",
+      "expect": {"has": ["rows.0.id", "rows.0.stage", "changes", "results", "staff", "today", "reminders.clock", "routing.config.hours", "appointments.settings", "enabled"]},
+      "save": {
+        "leadId": "rows.0.id", "leadV1": "rows.0.version",
+        "fwClock": "reminders.clock", "fwTemplate": "reminders.template",
+        "rtActive": "routing.config.active", "rtReassign": "routing.config.reassign", "rtEmail": "routing.config.email", "rtKakao": "routing.config.kakao",
+        "rtAdminEmail": "routing.config.admin_email", "rtAdminKakao": "routing.config.admin_kakao", "rtHours": "routing.config.hours",
+        "rtPool": "routing.config.pool", "rtShifts": "routing.config.shifts", "rtTemplate": "routing.config.template"
+      }
+    },
+    {
+      "id": "leads.update",
+      "name": "문의 저장 (단계·연락일·메모)",
+      "desc": "진행 단계를 '상담 예정'으로 바꾸고 다음 연락일과 메모를 저장한다. 진행 이력이 한 줄 늘고, 신청자에게 단계 안내가 나가는지(notification)를 알려 준다. 이 신청은 진행 안내를 신청하지 않아 나가는 것이 없다.",
+      "method": "POST",
+      "path": "/api/leads/{{leadId}}",
+      "route": "/api/leads/{lid}",
+      "label": "저장",
+      "headers": {"X-Callharu": "1"},
+      "body": {"stage": "상담 예정", "owner": "", "follow": "{{tomorrow}}", "memo": "[테스트] API 테스트가 남긴 메모", "version": "{{leadV1}}"},
+      "expect": {"has": ["ok", "notification"]}
+    },
+    {
+      "id": "leads.update.stale",
+      "name": "문의 저장 (옛 버전)",
+      "desc": "그사이 다른 사람이 고친 문의를 옛 버전으로 저장하면 409로 거절한다. 덮어쓰지 않는다.",
+      "method": "POST",
+      "path": "/api/leads/{{leadId}}",
+      "route": "/api/leads/{lid}",
+      "label": "저장",
+      "headers": {"X-Callharu": "1"},
+      "body": {"stage": "상담 예정", "owner": "", "follow": "{{tomorrow}}", "memo": "[테스트] 옛 버전으로 저장", "version": "{{leadV1}}"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "leads.list.2",
+      "name": "문의 목록 다시 조회 (저장 뒤)",
+      "desc": "화면은 저장할 때마다 목록을 다시 받는다. 바뀐 버전을 꺼낸다.",
+      "method": "GET",
+      "path": "/api/leads",
+      "expect": {"has": ["rows.0.version", "changes"]},
+      "save": {"leadV2": "rows.0.version"}
+    },
+    {
+      "id": "leads.transfer",
+      "name": "담당자 배정",
+      "desc": "문의를 담당자 계정에 배정한다. 테스트는 지금 로그인한 관리자 계정에 배정한다. 배정 알림이 꺼져 있어 나가는 것은 없다.",
+      "method": "POST",
+      "path": "/api/routing/{{leadId}}",
+      "later": ["email", "alimtalk"],
+      "route": "/api/routing/{lid}",
+      "headers": {"X-Callharu": "1"},
+      "body": {"owner": "{{leadOwner}}", "version": "{{leadV2}}"},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "leads.transfer.same",
+      "name": "담당자 배정 (옛 버전)",
+      "desc": "배정으로 버전이 바뀐 뒤 옛 버전으로 또 배정하면 409로 거절한다.",
+      "method": "POST",
+      "path": "/api/routing/{{leadId}}",
+      "route": "/api/routing/{lid}",
+      "headers": {"X-Callharu": "1"},
+      "body": {"owner": "{{leadOwner}}", "version": "{{leadV2}}"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "leads.list.3",
+      "name": "문의 목록 다시 조회 (배정 뒤)",
+      "desc": "배정 뒤의 버전을 꺼낸다.",
+      "method": "GET",
+      "path": "/api/leads",
+      "expect": {"has": ["rows.0.version", "rows.0.owner"]},
+      "save": {"leadV3": "rows.0.version"}
+    },
+    {
+      "id": "leads.calendar",
+      "name": "상담 일정 변경 (캘린더)",
+      "desc": "캘린더에서 담당자와 날짜·시각을 정한다. 테스트는 내일 09:00으로 잡는다. 담당자의 근무시간·휴무·겹치는 상담을 확인한 뒤 저장하고, 진행 상태와 메모는 그대로 둔다.",
+      "method": "POST",
+      "path": "/api/calendar/{{leadId}}",
+      "later": ["email", "alimtalk"],
+      "route": "/api/calendar/{lid}",
+      "headers": {"X-Callharu": "1"},
+      "body": {"owner": "{{leadOwner}}", "follow": "{{tomorrow}}", "clock": "09:00", "version": "{{leadV3}}"},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "leads.list.4",
+      "name": "문의 목록 다시 조회 (일정 뒤)",
+      "desc": "일정 뒤의 버전을 꺼낸다.",
+      "method": "GET",
+      "path": "/api/leads",
+      "expect": {"has": ["rows.0.version", "rows.0.clock"]},
+      "save": {"leadV4": "rows.0.version"}
+    },
+    {
+      "id": "leads.desk.result",
+      "name": "상담 결과 등록 (담당자)",
+      "desc": "관리자가 아닌 담당자가 자기에게 배정된 상담의 결과와 다음 연락일을 남긴다. 진행 단계도 함께 바꿀 수 있다.",
+      "method": "POST",
+      "path": "/api/desk/results/{{leadId}}",
+      "route": "/api/desk/results/{lid}",
+      "headers": {"X-Callharu": "1"},
+      "body": {"stage": "상담 예정", "follow": "{{tomorrow}}", "summary": "[테스트] 통화했고 다음 주에 다시 연락하기로 함", "version": "{{leadV4}}"},
+      "expect": {"has": ["ok"]},
+      "note": "확인하지 못함: 이 API는 관리자가 아닌 담당자 계정만 쓸 수 있다. 테스트가 쓰는 관리센터 계정은 시스템 관리자라서 403(담당 상담의 결과만 등록할 수 있습니다)을 받는다. 담당자 계정으로 로그인하면 200이 맞다."
+    },
+    {
+      "id": "leads.routing.save",
+      "name": "배정 기준 저장",
+      "desc": "자동 배정을 켤지, 담당자별 담당 업종과 근무시간, 미처리 기준 시간, 배정 알림을 저장한다. 테스트는 방금 조회한 값을 그대로 다시 저장하므로 기준이 바뀌지 않는다.",
+      "method": "POST",
+      "path": "/api/routing",
+      "headers": {"X-Callharu": "1"},
+      "body": {"active": "{{rtActive}}", "reassign": "{{rtReassign}}", "email": "{{rtEmail}}", "kakao": "{{rtKakao}}", "admin_email": "{{rtAdminEmail}}", "admin_kakao": "{{rtAdminKakao}}", "hours": "{{rtHours}}", "template": "{{rtTemplate}}", "pool": "{{rtPool}}", "shifts": "{{rtShifts}}"},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "leads.routing.invalid",
+      "name": "배정 기준 저장 (0시간)",
+      "desc": "미처리 기준 시간에 0을 보내면 422로 거절한다. 아무것도 저장되지 않는다.",
+      "method": "POST",
+      "path": "/api/routing",
+      "headers": {"X-Callharu": "1"},
+      "body": {"active": false, "reassign": false, "email": false, "kakao": false, "admin_email": false, "admin_kakao": false, "hours": 0, "template": "", "pool": {}, "shifts": {}},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "leads.follow.save",
+      "name": "연락일 알림 설정 저장",
+      "desc": "연락일 아침 몇 시에 담당자에게 알릴지 저장한다. 테스트는 방금 조회한 시각과 템플릿을 그대로 다시 저장하고, 이메일·카카오톡 알림은 꺼짐으로 보낸다(개발 서버에는 발송 설정이 없어 켤 수 없다).",
+      "method": "POST",
+      "path": "/api/follow-settings",
+      "headers": {"X-Callharu": "1"},
+      "body": {"clock": "{{fwClock}}", "template": "{{fwTemplate}}", "email": false, "kakao": false},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "leads.follow.on.refused",
+      "name": "연락일 알림 켜기 (발송 설정 없음)",
+      "desc": "이메일 알림을 켜서 저장해 본다. 개발 서버에는 발송 업체 설정이 없어 저장 전에 422로 거절하고 이유를 알려 준다. 아무것도 바뀌지 않는다.",
+      "method": "POST",
+      "path": "/api/follow-settings",
+      "uses": ["email"],
+      "label": "email: true",
+      "headers": {"X-Callharu": "1"},
+      "body": {"clock": "{{fwClock}}", "template": "{{fwTemplate}}", "email": true, "kakao": false},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "leads.delete",
+      "name": "문의 삭제",
+      "desc": "문의와 진행 이력, 상담 결과, 일정, 대기 중인 알림을 영구히 지운다. 테스트는 위에서 만든 [테스트] 신청을 지운다.",
+      "method": "POST",
+      "path": "/api/leads/{{leadId}}",
+      "route": "/api/leads/{lid}",
+      "label": "delete: true",
+      "headers": {"X-Callharu": "1"},
+      "body": {"delete": true, "version": "{{leadV4}}"},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "leads.desk.login",
+      "name": "직원 로그인",
+      "desc": "관리센터 계정의 아이디와 비밀번호로 영업 관리 화면에 로그인한다. 계정 서버가 확인하고 로그인 쿠키를 준다.",
+      "method": "POST",
+      "path": "/api/desk/login",
+      "auth": "none",
+      "body": {"login": "아이디를 직접 넣으세요", "password": "비밀번호를 직접 넣으세요"},
+      "mode": "manual",
+      "why": "비밀번호를 직접 넣어야 하고, 성공하면 지금의 관리센터 로그인이 그 계정으로 바뀐다."
+    },
+    {
+      "id": "leads.desk.logout",
+      "name": "직원 로그아웃",
+      "desc": "영업 관리 화면의 로그인을 끝낸다. 관리센터 로그인도 함께 끝난다.",
+      "method": "POST",
+      "path": "/api/desk/logout",
+      "headers": {"X-Callharu": "1"},
+      "body": {},
+      "mode": "manual",
+      "why": "실행하는 순간 관리센터 로그인이 끝나 뒤의 관리자 테스트가 모두 401로 실패한다. 다 끝난 뒤에 한 번만 누른다."
+    }
+  ]
+}

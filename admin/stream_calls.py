@@ -1,6 +1,7 @@
 """Low-latency half-turn prediction, interruptible by live speech."""
 import asyncio
 from admin.meter import Meter
+from admin import call_timing as timing
 import base64
 import contextlib
 import hashlib
@@ -75,6 +76,7 @@ def voice(text, role, steps=3, voice_id=None, speed=1.06):
     import numpy as np
     from admin.compare_calls import synthesizer
     with TTS_LOCK:
+        timing.mark("tts_lock")
         model, styles = synthesizer()
         if voice_id:
             role=("F1","M1","F2").index(voice_id)
@@ -628,7 +630,7 @@ class Session:
 
 async def live(ws:WebSocket):
     from admin.compare_calls import lock,LabError
-    if not ws.scope.get("answerly_admin") and ws.headers.get("origin") not in ("http://127.0.0.1:8017","http://localhost:8017"):
+    if not ws.scope.get("callharu_admin") and ws.headers.get("origin") not in ("http://127.0.0.1:8017","http://localhost:8017"):
         return await ws.close()
     await ws.accept()
     try:

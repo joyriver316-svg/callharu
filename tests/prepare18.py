@@ -1,4 +1,4 @@
-"""Freeze only the Answerly modules and sample data needed by both benchmark workers."""
+"""Freeze only the Callharu modules and sample data needed by both benchmark workers."""
 import subprocess,sys,zipfile,io,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]

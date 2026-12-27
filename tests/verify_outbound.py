@@ -13,11 +13,11 @@ def run():
     p=dev.p
     def block(*args): raise AssertionError('External service called')
     with database() as (cfg,_), tempfile.TemporaryDirectory() as folder, socket.socket() as sock:
-        p.DB=Path(folder)/'answerly-beta.sqlite'
+        p.DB=Path(folder)/'callharu-beta.sqlite'
         p.ADMIN=dev.policy_center.DB=Path(folder)/'policy_center.sqlite'
         dev_maria.enable(Path(folder),cfg)
         with p.database() as db:
-            assert db.cfg['database']=='answerly_qa'
+            assert db.cfg['database']=='callharu_qa'
             db.executescript(p.SCHEMA+p.lead_alerts.SCHEMA)
             p.studio_history.migrate(db)
             p.lead_alerts.lead_receipts.migrate(db)
@@ -56,7 +56,7 @@ def test(url):
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.add_init_script("window.plays=0;HTMLMediaElement.prototype.play=async function(){window.plays++}")
         def post(endpoint='dev-outbound',**data):
-            return page.request.post(url+'/api/'+endpoint,data=data,headers={'Origin':url,'X-Answerly':'1'})
+            return page.request.post(url+'/api/'+endpoint,data=data,headers={'Origin':url,'X-Callharu':'1'})
         assert post('join',login='outboundtest',password=secrets.token_urlsafe(16),shop='봄네일',sector='네일아트').ok
         page.goto(url+'/app#outbound')
         page.wait_for_selector('#obStart')

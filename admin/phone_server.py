@@ -70,7 +70,7 @@ def font():
 def customer_portal():
     """The customer portal on the same address: /portal, /app, /leads and /api. Whatever the
     management pages above do not answer goes to it, with its own request checks."""
-    from portal import answerly_portal as portal
+    from portal import callharu_portal as portal
     from portal import shop_service
     from admin import server_console
     server_console.install(app, portal, shop_service.install(portal))

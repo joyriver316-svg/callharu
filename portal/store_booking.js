@@ -222,11 +222,11 @@ export function mountStoreBooking(root,bookingSession,initialSection='overview',
   location.replace('/app')
  }
  window.addEventListener('storage',event=>{
-  if(event.key==='answerly-owner-change'&&event.newValue)sessionChanged()
+  if(event.key==='callharu-owner-change'&&event.newValue)sessionChanged()
  },{signal})
  async function get(path,body){
   const init={signal,cache:'no-store',headers:{'X-Booking-Session':bookingSession}}
-  if(body)Object.assign(init,{method:'POST',headers:{...init.headers,'X-Answerly':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
+  if(body)Object.assign(init,{method:'POST',headers:{...init.headers,'X-Callharu':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
   const res=await fetch('/api/store-booking/'+path,init)
   if(res.status===401&&!signal.aborted){
    sessionChanged()

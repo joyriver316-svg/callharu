@@ -90,7 +90,7 @@ def build(db,now):
 
 
 def body(b):
-    return '\n'.join([f"Answerly 대표이사 브리핑 · {b['day']} {b['time']}",
+    return '\n'.join([f"Callharu 대표이사 브리핑 · {b['day']} {b['time']}",
         f"월 매출 {b['sales']:,}원 · 영업이익 {b['profit']:,}원",b['basis'],
         b['phase']+' · '+b['hint'],'전날 업무 '+str(len(b['done']))+'건 · 잠정 관찰',*b['effects'],
         '오늘의 우선 업무',*[f'{n}. {s}' for n,s in enumerate(b['tasks'],1)]])
@@ -152,7 +152,7 @@ def tick(portal):
                 code='CEO'+day.replace('-','')
                 if ch=='email':
                     sender.mail(address,code,'대표이사 브리핑',provider,
-                                receipt=('[Answerly] '+day+' 대표이사 브리핑',body(snapshot)))
+                                receipt=('[Callharu] '+day+' 대표이사 브리핑',body(snapshot)))
                 else:
                     sender.kakao(address,code,body(snapshot),provider,receipt=True)
                 state='발송 접수'

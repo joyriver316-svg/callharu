@@ -20,8 +20,8 @@ def package():
         add('scripts/dev_portal_server.py', (ROOT / 'scripts/dev_portal_server.py').read_bytes())
         db = snapshot()
         payload = db.serialize()
-        add('data/answerly-beta.sqlite', payload)
-        add('seed.sha256', (hashlib.sha256(payload).hexdigest() + '  data/answerly-beta.sqlite\n').encode())
+        add('data/callharu-beta.sqlite', payload)
+        add('seed.sha256', (hashlib.sha256(payload).hexdigest() + '  data/callharu-beta.sqlite\n').encode())
         db.close()
     return stream.getvalue()
 

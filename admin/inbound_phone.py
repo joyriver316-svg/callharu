@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from admin import policy_center as c
 from admin import call_privacy as privacy
 from admin import phone_handoff as handoff
+from admin import call_timing as timing
 
 log=logging.getLogger(__name__)
 NOTICE="인공지능 상담이며 담당자가 참여할 수 있습니다. 개인정보는 말씀하지 말아 주세요."
@@ -29,6 +30,7 @@ def synth(text,profile):
     import numpy as np
     from admin.stream_calls import voice
     raw=voice(text,0,5,profile["voice"],profile["speed"])
+    timing.mark("tts_unlock",tts_engine="local")
     x=np.frombuffer(raw,dtype="<i2")
     return x[:len(x)//3*3].reshape(-1,3).mean(axis=1).astype("<i2").tobytes()
 
@@ -57,6 +59,7 @@ def respond(call,pcm,row,heard=None):
         from admin.adaptive_stream import decode
         raw=decode(bytes(4800)+pcm+bytes(4800))
         heard=call.recognize(raw,pcm,24000)
+        timing.mark("stt_first",stt_engine="local")
     answer=booking_turn(call,row,heard)
     if answer is not None:return answer
     if local and call.p["category"]=="여행사" and re.search("언제내|언제까지|납부|입금|연결",heard):
@@ -65,6 +68,7 @@ def respond(call,pcm,row,heard=None):
         from shared import voice_numbers
         try:other=decode_extra(pcm)
         except Exception:other=""
+        timing.mark("stt_extra")
         if other and not re.search("안|못|아니|않|말고|취소|정정|말아|[0-9]",heard+other) and not voice_numbers.parse(heard) and not voice_numbers.parse(other):
             if ("연결" in heard and "연결" in other and re.search("상담원|직원|담당자",other)
                     and re.search("해주세요|부탁|해줘",heard)):
@@ -73,12 +77,14 @@ def respond(call,pcm,row,heard=None):
                   and re.search("계약금|잔금",other)):
                 heard=other
     row["text"]=heard or "[미인식]"
+    timing.mark("stt_final")
     call.evidence=[]
     if call.p["category"]=="여행사" and re.search("언제내|납부기한",heard) and not re.search("계약금|잔금|여행요금|위약금|수수료|요금",heard) and not call.travel_context:
         call.plan="납부 항목 확인"
         return "계약금과 잔금 중 어느 쪽의 납부 기한을 말씀하시나요?"
     if not heard:return "잘 듣지 못했습니다. 다시 말씀해 주시겠어요?"
     call.numbers.listen(heard,pcm if local else b"",24000)
+    timing.mark("numbers_done")
     call.heard=heard
     call.count=1
     call.index=2
@@ -104,6 +110,16 @@ class Call:
         self.queue=asyncio.Queue(maxsize=5)
         self.speaking=False
         self.pending=b""
+        self.arrivals=None   # KAT: when each frame reached this process, in the order it is read
+        self.timing=timing.Timing(project=project.p['id'])
+
+    def put(self,value,note):
+        """queue.put_nowait with the timing note kept beside it; the queued value is unchanged."""
+        try:self.queue.put_nowait(value)
+        except asyncio.QueueFull:
+            self.timing.full+=1
+            raise
+        self.timing.queued(note,self.queue.qsize())
 
     def append(self,role,text,pcm):
         t=dict(role=role,text=text,at=len(self.pcm)/48000)
@@ -122,7 +138,9 @@ class Call:
         if self.turns and self.turns[-1]["role"] and getattr(self,"reply_speed",None):
             profile=dict(profile,speed=self.reply_speed)
             self.reply_speed=None
-        audio=await asyncio.to_thread(self.voice,text,profile)
+        out=self.timing.speak(len(text))
+        audio=await asyncio.to_thread(timing.run,out,"tts_start","tts_first",self.voice,text,profile)
+        timing.stamp(out,"tts_back",audio_ms=len(audio)//16)
         self.speaking=True
         row=self.append(0,text,b"")
         row.update(sources=[{k:r.get(k) for k in ("name","place","version","text")} for r in self.project.evidence],cut=True)
@@ -134,11 +152,13 @@ class Call:
                 recorded=upsample(part)
                 self.writer.write(struct.pack("!BH",16,320)+part)
                 await self.writer.drain()
+                self.timing.sent(out)
                 self.pcm.extend(recorded)
                 await asyncio.sleep(max(0,start+i/16000+.02-clock()))
             row["cut"]=False
         finally:
             self.speaking=False
+            timing.stamp(out,"audio_end",cut=row["cut"])
             self.pcm.extend(bytes(9600))
 
     def operator_available(self):
@@ -170,22 +190,24 @@ class Call:
         quiet=0
         while True:
             kind,data=await asyncio.wait_for(frame(self.reader),60)
+            at=self.timing.arrived(self.arrivals)
             if kind in (0,255):return
             if kind==3:
                 if self.keypad=='phone':
                     if data==b'#':
-                        self.queue.put_nowait(self.digits+'#')
+                        self.put(self.digits+'#',self.timing.key(at,"keys"))
                         self.keypad=self.digits=''
                     elif data==b'*':
-                        self.queue.put_nowait(None)
+                        self.put(None,self.timing.key(at,"agent"))
                     elif data.isdigit():
                         self.digits=(self.digits+data.decode())[:12]
-                elif data==b"0":self.queue.put_nowait(None)
+                elif data==b"0":self.put(None,self.timing.key(at,"agent"))
                 elif self.keypad=='review' and data in (b'1',b'2'):
-                    self.queue.put_nowait(data.decode())
+                    self.put(data.decode(),self.timing.key(at,"keys"))
                     self.keypad=''
                 continue
             if kind!=16 or len(data)%2:raise ValueError("expected slin8")
+            self.timing.bytes+=len(data)
             if self.room.peer:
                 lead.clear()
                 buf.clear()
@@ -209,12 +231,15 @@ class Call:
                 chunk=bytes(buf[:320])
                 del buf[:320]
                 speech=vad.is_speech(chunk,8000)
+                self.timing.chunk(at,speech,len(buf))
                 if speech or self.pending:
                     self.pending+=lead+chunk
                     lead.clear()
                     quiet=0 if speech else quiet+1
                     if quiet>=28 or len(self.pending)>=224000:
-                        if len(self.pending)>12000:self.queue.put_nowait(self.pending)
+                        note=self.timing.ended(at,quiet,len(buf))
+                        if len(self.pending)>12000:self.put(self.pending,note)
+                        else:self.timing.drop(note)
                         self.pending=b""
                         quiet=0
                 else:
@@ -236,11 +261,14 @@ class Call:
                     break
                 except asyncio.TimeoutError:
                     if not self.room.peer:
+                        self.timing.idle()
                         if getattr(getattr(self.project,'booking',None),'step',''):
                             return await self.escalate('예약 응답 시간 초과')
                         raise
             self.room.ready=False
+            took=self.timing.take()
             if raw is None:
+                timing.stamp(took,"final_text",route="담당자 요청",action="넘김",styled=False)
                 self.append(1,"[0번 · 상담원 연결 요청]",bytes(9600))
                 self.room.exchange("상담원 연결 요청","")
                 return await self.escalate("고객 요청")
@@ -251,10 +279,13 @@ class Call:
             row=self.append(1,"[미인식]",bytes(len(pcm)) if sensitive else pcm)
             self.pcm.extend(bytes(9600))
             if keypad:
-                text=await asyncio.to_thread(booking_turn,self.project,row,'',raw)
+                text=await asyncio.to_thread(timing.run,took,"work_start","decided",booking_turn,self.project,row,'',raw)
             else:
-                text=await asyncio.to_thread(self.answer,pcm,row)
+                text=await asyncio.to_thread(timing.run,took,"stt_start","decided",self.answer,pcm,row)
+            timing.stamp(took,"back")
             if row.get('booking'):
+                timing.stamp(took,"final_text",route="예약",styled=False,
+                             action="넘김" if row['booking']=='handoff' else "답함")
                 if row['booking']=='handoff':
                     return await self.escalate('예약 직원 확인')
                 self.room.exchange(row['text'],text)
@@ -265,6 +296,8 @@ class Call:
             self.misses=self.misses+1 if row["text"]=="[미인식]" else 0
             reason=handoff.decision(row["text"],text,self.project,self.misses)
             if reason:
+                timing.stamp(took,"final_text",action="넘김",styled=False,reason=reason,
+                             route="미인식" if self.misses else "담당자 요청" if reason=="고객 요청" else "못 찾음")
                 self.room.exchange(row["text"],"")
                 return await self.escalate(reason)
             pace=None
@@ -272,7 +305,12 @@ class Call:
                 from admin.voice_delivery import analyze,deliver
                 pace=await asyncio.to_thread(analyze,self.project,row["text"],pcm)
                 row["cue"]=(pace or {}).get("cue")
+                plain=text
                 text,self.reply_speed=deliver(self.project,pace,text,self.project.p["profile"]["speed"])
+                timing.stamp(took,"styled_at",styled=True,reworded=text!=plain)
+            timing.stamp(took,"final_text",action="되묻기" if self.misses or getattr(self.project,"plan","")=="납부 항목 확인" else "답함",
+                         route="미인식" if self.misses else "되묻기" if getattr(self.project,"plan","")=="납부 항목 확인" else "승인 답변",
+                         evidence=bool(self.project.evidence))
             self.room.exchange(row["text"],text,pace,getattr(self.project,"plan",""),evidence=self.project.evidence)
             await self.say(text)
             if self.project.result:return
@@ -282,6 +320,7 @@ class Call:
         line=self.project.line
         self.transfer=(reason,line)
         self.project.evidence=[]
+        self.timing.kind="notice"
         await self.say("담당자 연결을 시도하겠습니다. 잠시만 기다려 주세요." if line["target"] else
                        "지금은 담당자와 바로 연결할 수 없습니다. 상담 내용을 확인 요청으로 남기겠습니다.")
 
@@ -296,6 +335,7 @@ class Call:
         finally:
             for job in jobs:job.cancel()
             await asyncio.gather(*jobs,return_exceptions=True)
+            timing.stamp(self.timing.call,"closing")
             await self.room.close()
             while not self.queue.empty():
                 remaining=self.queue.get_nowait()
@@ -304,8 +344,15 @@ class Call:
             if not any(t["role"] for t in self.turns):
                 self.append(1,"[고객 발화 없이 종료]",bytes(9600))
             p=self.project.p
+            closing=self.timing.call
+            timing.stamp(closing,"save_start",turns=len(self.turns),seconds=len(self.pcm)//48000)
+            timing.TARGET.set(closing)
             cid=ops.save(p,"수신 전화",self.started,"",bytes(self.pcm),self.turns,phone_key=self.key,transfer=self.transfer)
+            timing.stamp(closing,"saved")
             ops.schedule(self.app,cid,p,self.project.refs,self.turns)
+            if self.timing.on:
+                with suppress(Exception):
+                    await asyncio.to_thread(timing.save,cid,self.timing.record())
 
 def project(pid,port):
     with c.connection() as db:

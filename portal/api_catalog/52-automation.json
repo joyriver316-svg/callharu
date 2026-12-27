@@ -1,0 +1,287 @@
+{
+  "group": "자동 점검·리포트 수신",
+  "about": "매일 음성 점검과 주간·월간 리포트, 체험 진행 안내를 이메일·카카오톡으로 받을지 정한다. 수신처를 바꾸려면 인증번호가 필요하다. 테스트는 조회한 값을 그대로 다시 저장한다.",
+  "auth": "store",
+  "items": [
+    {
+      "id": "automation.get",
+      "name": "자동 점검·주간 리포트 설정 조회",
+      "desc": "매일 점검 여부와 시각, 주간 리포트 요일·시각·수신처, 이번 주 리포트 미리보기, 최근 실행 기록을 받는다.",
+      "method": "GET",
+      "path": "/api/automation",
+      "expect": {
+        "has": [
+          "settings.hour",
+          "settings.weekday",
+          "settings.sendhour",
+          "preview",
+          "runs"
+        ]
+      },
+      "save": {
+        "autoHour": "settings.hour",
+        "autoWeekday": "settings.weekday",
+        "autoSendhour": "settings.sendhour",
+        "autoEmail": "settings.email",
+        "autoKakao": "settings.kakao"
+      }
+    },
+    {
+      "id": "automation.save",
+      "name": "자동 점검·주간 리포트 설정 저장",
+      "desc": "매일 점검과 주간 리포트 설정을 저장한다. 테스트는 조회한 값을 그대로 보내고, 매일 점검(daily)은 끈 값으로 보낸다.",
+      "method": "POST",
+      "path": "/api/automation",
+      "later": ["email", "alimtalk"],
+      "label": "주간",
+      "body": {
+        "daily": false,
+        "hour": "{{autoHour}}",
+        "weekday": "{{autoWeekday}}",
+        "sendhour": "{{autoSendhour}}",
+        "email": "{{autoEmail}}",
+        "emailCode": "",
+        "kakao": "{{autoKakao}}",
+        "kakaoCode": ""
+      },
+      "expect": {
+        "has": [
+          "ok"
+        ]
+      }
+    },
+    {
+      "id": "automation.save.nocode",
+      "name": "설정 저장 (인증 안 한 새 이메일)",
+      "desc": "수신 이메일을 바꾸면서 맞는 인증번호를 보내지 않으면 422로 거절한다. 설정은 바뀌지 않는다.",
+      "method": "POST",
+      "path": "/api/automation",
+      "label": "주간",
+      "body": {
+        "daily": false,
+        "hour": "{{autoHour}}",
+        "weekday": "{{autoWeekday}}",
+        "sendhour": "{{autoSendhour}}",
+        "email": "api-test-{{uniq}}@example.com",
+        "emailCode": "000000",
+        "kakao": "{{autoKakao}}",
+        "kakaoCode": ""
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "automation.monthly.get",
+      "name": "월간 리포트 수신 설정 조회",
+      "desc": "월간 리포트를 받을 이메일과 카카오톡 번호는 월간 리포트 조회의 settings에 들어 있다.",
+      "method": "GET",
+      "path": "/api/monthly",
+      "query": {
+        "period": ""
+      },
+      "expect": {
+        "has": [
+          "settings.email",
+          "settings.kakao",
+          "offline"
+        ]
+      },
+      "save": {
+        "monthlyEmail": "settings.email",
+        "monthlyKakao": "settings.kakao"
+      }
+    },
+    {
+      "id": "automation.save.monthly",
+      "name": "월간 리포트 수신 설정 저장",
+      "desc": "월간 리포트 수신처를 저장한다. 테스트는 조회한 값을 그대로 보낸다.",
+      "method": "POST",
+      "path": "/api/automation",
+      "later": ["email", "alimtalk"],
+      "label": "monthly: true",
+      "body": {
+        "email": "{{monthlyEmail}}",
+        "emailCode": "",
+        "kakao": "{{monthlyKakao}}",
+        "kakaoCode": "",
+        "monthly": true
+      },
+      "expect": {
+        "has": [
+          "ok"
+        ]
+      }
+    },
+    {
+      "id": "automation.activation",
+      "name": "체험 진행 안내 조회",
+      "desc": "지금 매장이 해야 할 다음 단계 안내, 안내 수신 설정, 최근 발송 기록, 발송될 문구를 받는다. 부를 때마다 \"방문\"이 기록된다.",
+      "method": "POST",
+      "path": "/api/activation",
+      "body": {},
+      "expect": {
+        "has": [
+          "guide",
+          "settings.days",
+          "runs",
+          "offline",
+          "preview"
+        ]
+      },
+      "save": {
+        "trialEmail": "settings.email",
+        "trialKakao": "settings.kakao",
+        "trialDays": "settings.days"
+      }
+    },
+    {
+      "id": "automation.save.activation",
+      "name": "체험 진행 안내 수신 설정 저장",
+      "desc": "며칠 동안 접속이 없으면 안내를 받을지와 수신처를 저장한다. 테스트는 조회한 값을 그대로 보낸다. 수신처가 비어 있으면 안내를 받지 않는 상태로 남는다.",
+      "method": "POST",
+      "path": "/api/automation",
+      "later": ["email", "alimtalk"],
+      "label": "activation: true",
+      "body": {
+        "email": "{{trialEmail}}",
+        "emailCode": "",
+        "kakao": "{{trialKakao}}",
+        "kakaoCode": "",
+        "days": "{{trialDays}}",
+        "activation": true,
+        "consent": true
+      },
+      "expect": {
+        "has": [
+          "ok"
+        ]
+      }
+    },
+    {
+      "id": "automation.save.activation.invalid",
+      "name": "체험 진행 안내 수신 설정 저장 (없는 기간)",
+      "desc": "미접속 기간은 7·14·30일만 된다. 다른 값은 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/automation",
+      "label": "activation: true",
+      "body": {
+        "email": "",
+        "emailCode": "",
+        "kakao": "",
+        "kakaoCode": "",
+        "days": 3,
+        "activation": true,
+        "consent": true
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "automation.code.invalid",
+      "name": "인증번호 보내기 (틀린 주소)",
+      "desc": "이메일 모양이 아닌 수신처를 보내면 422로 거절한다. 아무것도 보내지 않는다.",
+      "method": "POST",
+      "path": "/api/automation/code",
+      "label": "channel: email",
+      "body": {
+        "channel": "email",
+        "email": "not-an-address"
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "automation.code.email",
+      "name": "인증번호 보내기 (이메일)",
+      "desc": "수신 이메일로 6자리 인증번호를 보낸다. 개발 서버에는 발송 서버 설정이 없어 보내기 전에 409로 거절한다. 테스트는 이 거절을 확인한다. 발송 설정이 생기면 200이 되어 실패로 표시되니 그때는 수동으로 바꿔야 한다.",
+      "method": "POST",
+      "path": "/api/automation/code",
+      "uses": ["email"],
+      "label": "channel: email",
+      "body": {
+        "channel": "email",
+        "email": "api-test@example.com"
+      },
+      "expect": {
+        "status": [
+          409
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "automation.code.kakao",
+      "name": "인증번호 보내기 (카카오톡)",
+      "desc": "휴대폰 번호로 알림톡 인증번호를 보낸다. 개발 서버에는 인증용 알림톡 템플릿과 발송 설정이 없어 보내기 전에 409로 거절한다. 테스트는 이 거절을 확인한다.",
+      "method": "POST",
+      "path": "/api/automation/code",
+      "uses": ["alimtalk"],
+      "label": "channel: kakao",
+      "body": {
+        "channel": "kakao",
+        "kakao": "01000000000"
+      },
+      "expect": {
+        "status": [
+          409
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "automation.code.send",
+      "name": "인증번호 보내기 (실제 발송)",
+      "desc": "발송 설정이 된 서버에서 내 이메일로 인증번호를 실제로 받는다. 받은 번호를 설정 저장의 emailCode에 넣는다. 체험 안내 화면은 activation:true를 함께 보낸다.",
+      "method": "POST",
+      "path": "/api/automation/code",
+      "uses": ["email"],
+      "label": "channel: email",
+      "body": {
+        "channel": "email",
+        "email": "받을 이메일을 직접 넣으세요"
+      },
+      "expect": {
+        "has": [
+          "ok"
+        ]
+      },
+      "mode": "manual",
+      "why": "이메일이 실제로 나간다. 1분에 5번, 같은 수신처는 60초에 한 번만 된다."
+    },
+    {
+      "id": "automation.retention.shown",
+      "name": "이용 감소 안내 표시 기록",
+      "desc": "이용이 줄어든 매장에 보여 준 개선 안내가 화면에 보였다고 기록하고, 그때부터 사후 점검을 시작한다. 안내할 것이 없으면 started:false다.",
+      "method": "POST",
+      "path": "/api/retention/shown",
+      "body": {},
+      "expect": {
+        "has": [
+          "started"
+        ]
+      }
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""Development relay (container answerly-dev): hands calls for /phone-dev/stream to a developer's PC.
+"""Development relay (container callharu-dev): hands calls for /phone-dev/stream to a developer's PC.
 
 The server's firewall lets no container reach the host, so an ordinary reverse SSH tunnel is
 invisible to nginx. Instead the PC connects outwards (infra/dev_agent.py, through SSH) to the
@@ -10,7 +10,7 @@ import os
 from contextlib import suppress
 from pathlib import Path
 
-SOCKET = Path(os.getenv("CG_DEV_SOCKET", "/run/answerly-dev/agent.sock"))
+SOCKET = Path(os.getenv("CG_DEV_SOCKET", "/run/callharu-dev/agent.sock"))
 PORT = 8017
 ALLOWED = b"GET /phone/stream"
 waiting = []  # (reader, writer, watch): connections from the PC that no call uses yet

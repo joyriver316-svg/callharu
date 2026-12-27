@@ -22,7 +22,7 @@ const views={
   after:back+'<div class="preview">목업 체험 번호 · 010-0000-0001</div>'}
 }
 async function post(body){
- const res=await fetch('/api/member',{method:'POST',headers:{'X-Answerly':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
+ const res=await fetch('/api/member',{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
  const data=await res.json()
  if(!res.ok)throw Error(data.detail||'요청을 처리하지 못했습니다.')
  return data
@@ -60,7 +60,7 @@ function welcome(){
  for(const b of box.querySelectorAll('.pickShop'))b.onclick=()=>open(b.dataset.id).catch(x=>{box.querySelector('.error').textContent=x.message})
  box.querySelector('#out').onclick=async e=>{
   e.target.disabled=true
-  const res=await fetch('/api/logout',{method:'POST',headers:{'X-Answerly':'1','Content-Type':'application/json'},body:'{}'}).catch(()=>null)
+  const res=await fetch('/api/logout',{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:'{}'}).catch(()=>null)
   if(res?.ok){signed=null;draw()}
   else{e.target.disabled=false;box.querySelector('.error').textContent='로그아웃하지 못했습니다. 다시 시도해 주세요.'}
  }

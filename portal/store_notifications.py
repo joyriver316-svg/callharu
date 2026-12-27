@@ -49,9 +49,9 @@ class Settings(Strict):
 
 
 def live_mode():
-    from portal import answerly_portal as p
+    from portal import callharu_portal as p
     from shared import sqlstore
-    return (os.getenv('ANSWERLY_SMS_LIVE')=='1' and not getattr(p,'LOCAL_BOOKING_TEST',False)
+    return (os.getenv('CALLHARU_SMS_LIVE')=='1' and not getattr(p,'LOCAL_BOOKING_TEST',False)
             and not getattr(sqlstore,'local_binding',None) and not getattr(p,'STORE_BOOKING_DISABLED',False))
 
 
@@ -86,7 +86,7 @@ def configure(db,uid,settings):
             raise HTTPException(422,'사장님 휴대전화 번호를 확인하세요.')
         cipher=store_contacts._cipher().encrypt(phone.encode())
     if settings.enabled and settings.feedback and live_mode():
-        from portal import answerly_portal as p
+        from portal import callharu_portal as p
         if not p.HOST:
             raise HTTPException(422,'설문을 받을 공개 호스트를 설정하세요.')
     if settings.enabled and settings.owner and not cipher:
@@ -205,7 +205,7 @@ def recipient(db,job,now):
 
 
 def dispatch_due(now,sender,*,limit=30,clock=None):
-    from portal import answerly_portal as p
+    from portal import callharu_portal as p
     active=int(live_mode())
     count=0
     query="""SELECT j.id FROM store_booking_outbox j JOIN store_message_content m ON m.job_id=j.id

@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as tmp:
         digest=lambda t:'test',COOKIE='cookie',field=lambda d,k,*a,**kw:d[k],engine=contextlib.nullcontext)
     content=(root/'.home/run17/q0.wav').read_bytes()
     profile.speech=SimpleNamespace(audio=lambda *args:base64.b64encode(content).decode())
-    req=Request(dict(type='http',headers=[(b'x-answerly',b'1')]))
+    req=Request(dict(type='http',headers=[(b'x-callharu',b'1')]))
     local_shop.install(profile,path)
     listen,shop=[r.endpoint for r in profile.app.routes[-2:]]
     pcm=(root/'.home/run17/input-0.pcm').read_bytes()

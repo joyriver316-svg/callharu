@@ -4,7 +4,7 @@ from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest import TestCase
 from fastapi import FastAPI,HTTPException
-from portal import answerly_portal as portal, studio_monthly as monthly, studio_profit as profit
+from portal import callharu_portal as portal, studio_monthly as monthly, studio_profit as profit
 from portal import studio_operations as ops
 
 

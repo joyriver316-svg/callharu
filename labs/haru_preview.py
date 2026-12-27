@@ -36,7 +36,7 @@ def with_voice(examples, offline=False):
 
 def build(target=None, registration=False):
     # Read only the public data literals, without initializing the portal or database.
-    source = (ROOT / 'portal' / 'answerly_portal.py').read_text(encoding='utf8')
+    source = (ROOT / 'portal' / 'callharu_portal.py').read_text(encoding='utf8')
     data = {n.targets[0].id: ast.literal_eval(n.value) for n in ast.parse(source).body
             if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', None) in ('EXAMPLES', 'NEEDS', 'VOLUME')}
     config = dict(examples=with_voice(data['EXAMPLES'], offline=True), needs=data['NEEDS'],

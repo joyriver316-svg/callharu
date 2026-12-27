@@ -101,7 +101,7 @@ def run_one(portal,now=None):
     try:
         if ch=='email':
             delivery.mail(address,code,'상담 예정',provider,receipt=(
-                f'[Answerly] 오늘 연락할 상담 · {code}',
+                f'[Callharu] 오늘 연락할 상담 · {code}',
                 f'{day} 연락 예정인 신청이 있습니다.\n관리번호 {code}\n사전 신청 관리에서 일정을 확인해 주세요.'))
         else:
             delivery.kakao(address,code,'오늘 상담 예정',provider)

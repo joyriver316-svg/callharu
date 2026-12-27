@@ -5,14 +5,14 @@ from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
-from portal import answerly_portal as portal
+from portal import callharu_portal as portal
 from portal import lead_alerts
 from labs.haru_preview import with_voice, CLIPS
 
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None,redirect_slashes=False)
 portal.lead_appointments.public(portal,app)
 ROOT=Path(__file__).resolve().parents[1]
-AUDIO=ROOT/'data'/'answerly-public'
+AUDIO=ROOT/'data'/'callharu-public'
 ASSETS={'/haru-symbol.svg':('haru-symbol.svg','image/svg+xml'),'/haru.png':('haru.png','image/png'),'/haru-logo.png':('haru-logo.png','image/png'),'/haru.css':('haru.css','text/css'),'/portal/appointment.js':('appointment.js','text/javascript'),'/':('index.html','text/html'),'/site.js':('site.js','text/javascript'),
         '/site.css':('site.css','text/css'),'/portal/font.woff2':('font.woff2','font/woff2')}
 buckets=defaultdict(deque)
@@ -34,7 +34,7 @@ async def guard(request:Request,call_next):
     if request.method=='POST':
         if not request.state.site['live']:
             return JSONResponse({'detail':'신청 접수 전입니다.'},403)
-        if (request.headers.get('origin')!='https://'+host or request.headers.get('x-answerly')!='1'
+        if (request.headers.get('origin')!='https://'+host or request.headers.get('x-callharu')!='1'
              or request.headers.get('content-type','').split(';')[0]!='application/json'):
             return JSONResponse({'detail':'신청 페이지를 다시 열어 주세요.'},403)
         size=request.headers.get('content-length','')

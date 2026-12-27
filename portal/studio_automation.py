@@ -161,7 +161,7 @@ def tick(portal,stop):
                         if settings(db,uid)!=cfg:raise InterruptedError()
                     code='W'+period.replace('-','')
                     delivery=portal.lead_alerts.delivery
-                    if kind=='email':delivery.mail(addr,code,'주간 성장',provider,receipt=('[Answerly] 주간 상담 성장 리포트',body))
+                    if kind=='email':delivery.mail(addr,code,'주간 성장',provider,receipt=('[Callharu] 주간 상담 성장 리포트',body))
                     else:delivery.kakao(addr,code,body,provider,receipt=True)
                     state,detail='발송 접수','수신함에서 확인해 주세요.'
             except HTTPException as e:
@@ -215,7 +215,7 @@ def install(portal):
             db.execute('REPLACE INTO owner_codes VALUES(?,?,?,?,?,0)',(uid,ch,addr,ts,portal.digest(code)))
         delivery=portal.lead_alerts.delivery
         try:
-            if ch=='email':delivery.mail(addr,code,'리포트 수신 인증',cfg,receipt=('[Answerly] 체험 안내 수신 인증' if data.get('activation') else '[Answerly] 리포트 수신 인증',f'인증번호 {code} · 10분 안에 입력하세요.'))
+            if ch=='email':delivery.mail(addr,code,'리포트 수신 인증',cfg,receipt=('[Callharu] 체험 안내 수신 인증' if data.get('activation') else '[Callharu] 리포트 수신 인증',f'인증번호 {code} · 10분 안에 입력하세요.'))
             else:delivery.kakao(addr,code,'리포트 수신 인증',cfg)
         except Exception:
             with portal.database(True) as db:

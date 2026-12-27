@@ -32,7 +32,7 @@ function localMicrophone(account,revision,show){
 
 // Each line contains a complete playable WAV. Fall back per sentence on an interrupted response.
 async function localSpokenReply(account,revision,voice,parts,tail){
- const response=await fetch('/api/shop',{method:'POST',headers:{'Content-Type':'application/json','X-Answerly':'1'},
+ const response=await fetch('/api/shop',{method:'POST',headers:{'Content-Type':'application/json','X-Callharu':'1'},
   body:JSON.stringify({action:'voice',account,revision,voice,text:parts.join(' '),sequence:true})})
  if(!response.ok||!response.body||!response.headers.get('content-type')?.includes('ndjson'))throw Error('음성 연결을 확인해 주세요.')
  const reader=response.body.getReader(),decoder=new TextDecoder()

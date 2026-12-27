@@ -1,0 +1,423 @@
+{
+  "group": "운영·개통",
+  "about": "고객 상담 창을 열고 닫는 개통 관리, 고객이 쓰는 공개 상담 창, 오늘의 운영 현황, 이번 달 이용량이다. 개통은 음성 리허설을 통과해야 되므로 여는 동작은 수동이다.",
+  "auth": "store",
+  "items": [
+    {
+      "id": "ops.service",
+      "name": "개통 상태 조회",
+      "desc": "리허설 통과 여부, 운영 중인지, 운영 요일·시간과 담당자 연결 조건, 고객 상담 주소(access), 답변을 기다리는 문의를 받는다.",
+      "method": "GET",
+      "path": "/api/service",
+      "expect": {
+        "has": [
+          "valid",
+          "running",
+          "opened",
+          "configured",
+          "config.days",
+          "config.start",
+          "config.triggers",
+          "revision",
+          "pending"
+        ]
+      },
+      "save": {
+        "svcRev": "revision",
+        "svcAccess": "access",
+        "svcDays": "config.days",
+        "svcStart": "config.start",
+        "svcEnd": "config.end",
+        "svcAllDay": "config.allDay",
+        "svcTriggers": "config.triggers",
+        "svcAway": "config.away",
+        "svcMessage": "config.message"
+      }
+    },
+    {
+      "id": "ops.service.invalid",
+      "name": "개통 관리 (없는 동작)",
+      "desc": "action은 save·start·pause·reply만 된다. 다른 값은 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/service",
+      "label": "action: stop",
+      "body": {
+        "action": "stop"
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "ops.service.save",
+      "name": "운영 설정 저장",
+      "desc": "운영 요일과 시간, 운영시간 밖 응대 방식, 담당자 연결 조건을 저장한다. 조회한 값을 그대로 보낸다.",
+      "method": "POST",
+      "path": "/api/service",
+      "label": "action: save",
+      "body": {
+        "action": "save",
+        "revision": "{{svcRev}}",
+        "days": "{{svcDays}}",
+        "start": "{{svcStart}}",
+        "end": "{{svcEnd}}",
+        "allDay": "{{svcAllDay}}",
+        "triggers": "{{svcTriggers}}",
+        "away": "{{svcAway}}",
+        "message": "{{svcMessage}}"
+      },
+      "expect": {
+        "has": [
+          "configured",
+          "revision"
+        ]
+      },
+      "save": {
+        "svcRev": "revision"
+      },
+      "mode": "manual",
+      "why": "음성 리허설(실제 목소리 녹음)을 통과한 매장에서만 된다. 개발 매장은 통과 전이라 409가 온다. 상담 자료가 바뀌면 통과가 풀린다."
+    },
+    {
+      "id": "ops.service.start",
+      "name": "고객 상담 시작",
+      "desc": "고객 상담 창을 연다. 처음 열 때 고객용 주소(access)가 만들어진다.",
+      "method": "POST",
+      "path": "/api/service",
+      "label": "action: start",
+      "body": {
+        "action": "start",
+        "revision": "{{svcRev}}"
+      },
+      "expect": {
+        "has": [
+          "running",
+          "access"
+        ]
+      },
+      "save": {
+        "svcRev": "revision",
+        "svcAccess": "access"
+      },
+      "mode": "manual",
+      "why": "음성 리허설(실제 목소리 녹음)을 통과한 매장에서만 된다. 개발 매장은 통과 전이라 409가 온다. 상담 자료가 바뀌면 통과가 풀린다. 운영 설정을 먼저 저장해야 한다. 실행하면 고객 상담이 실제로 열린다."
+    },
+    {
+      "id": "ops.chat.invalid",
+      "name": "고객 상담 창 (없는 주소)",
+      "desc": "없는 상담 주소로 들어오면 404로 거절한다. 로그인 없이 부르는 고객용 API다.",
+      "method": "POST",
+      "path": "/api/service/chat",
+      "auth": "none",
+      "body": {
+        "access": "api-test-no-such-address",
+        "info": true
+      },
+      "expect": {
+        "status": [
+          404
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "ops.chat.info",
+      "name": "고객 상담 창: 매장 정보",
+      "desc": "고객이 상담 주소를 열었을 때 매장 이름과 운영 중인지를 받는다.",
+      "method": "POST",
+      "path": "/api/service/chat",
+      "label": "info: true",
+      "auth": "none",
+      "body": {
+        "access": "{{svcAccess}}",
+        "info": true
+      },
+      "expect": {
+        "has": [
+          "shop",
+          "active",
+          "opened"
+        ]
+      },
+      "mode": "manual",
+      "why": "고객 상담을 한 번이라도 시작해 상담 주소가 있어야 한다. 개발 매장에는 아직 없다."
+    },
+    {
+      "id": "ops.chat.question",
+      "name": "고객 상담 창: 질문",
+      "desc": "고객 질문에 상담 자료로 답한다. 답할 수 없거나 운영시간 밖이면 담당자 문의로 접수하고 접수표(receipt)를 준다. 상담 기록과 이용량이 쌓인다.",
+      "method": "POST",
+      "path": "/api/service/chat",
+      "uses": ["model", "search"],
+      "label": "question",
+      "auth": "none",
+      "body": {
+        "access": "{{svcAccess}}",
+        "conversation": "",
+        "question": "영업시간이 어떻게 되나요?"
+      },
+      "expect": {
+        "has": [
+          "question",
+          "answer",
+          "receipt",
+          "opened",
+          "conversation",
+          "canResolve"
+        ]
+      },
+      "save": {
+        "svcConversation": "conversation",
+        "svcReceipt": "receipt"
+      },
+      "timeout": 120,
+      "mode": "manual",
+      "why": "고객 상담이 운영 중이어야 한다(리허설 통과 → 시작). 음성으로 물을 때는 question 대신 pcm을 보낸다. 1분에 45번까지만 된다."
+    },
+    {
+      "id": "ops.resolved.unknown",
+      "name": "상담 해결 표시 (없는 상담)",
+      "desc": "없거나 30분이 지난 상담 번호를 보내면 409로 거절한다. 로그인 없이 부르는 고객용 API다.",
+      "method": "POST",
+      "path": "/api/service/resolved",
+      "auth": "none",
+      "body": {
+        "conversation": "api-test-no-such-conversation"
+      },
+      "expect": {
+        "status": [
+          409
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "ops.resolved",
+      "name": "상담 해결 표시",
+      "desc": "고객이 \"해결됐어요\"를 누르면 그 상담을 해결로 기록한다. 해결률과 절감액에 들어간다.",
+      "method": "POST",
+      "path": "/api/service/resolved",
+      "auth": "none",
+      "body": {
+        "conversation": "{{svcConversation}}"
+      },
+      "expect": {
+        "has": [
+          "ok"
+        ]
+      },
+      "mode": "manual",
+      "why": "바로 앞의 고객 질문이 AI 답변으로 끝났을 때(canResolve) 30분 안에만 된다."
+    },
+    {
+      "id": "ops.receipt.unknown",
+      "name": "담당자 답변 확인 (없는 접수표)",
+      "desc": "없거나 30일이 지난 접수표를 보내면 404로 거절한다. 로그인 없이 부르는 고객용 API다.",
+      "method": "POST",
+      "path": "/api/service/receipt",
+      "auth": "none",
+      "body": {
+        "receipt": "api-test-no-such-receipt"
+      },
+      "expect": {
+        "status": [
+          404
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "ops.reply.unknown",
+      "name": "담당자 답변 (없는 문의)",
+      "desc": "없는 문의 번호나 이미 답한 문의에 답하면 409로 거절한다.",
+      "method": "POST",
+      "path": "/api/service",
+      "label": "action: reply",
+      "body": {
+        "action": "reply",
+        "id": 0,
+        "reply": "[테스트] 답변입니다."
+      },
+      "expect": {
+        "status": [
+          409
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "ops.reply",
+      "name": "담당자 답변",
+      "desc": "담당자에게 넘어온 고객 문의에 답을 적는다. 고객은 접수표로 이 답을 확인한다. 한 번 답하면 고칠 수 없다.",
+      "method": "POST",
+      "path": "/api/service",
+      "label": "action: reply",
+      "body": {
+        "action": "reply",
+        "id": "개통 상태 조회의 pending[].id (숫자)",
+        "reply": "[테스트] 답변입니다."
+      },
+      "expect": {
+        "has": [
+          "pending"
+        ]
+      },
+      "mode": "manual",
+      "why": "답변을 기다리는 문의가 있어야 한다(고객 상담 창에서 담당자 접수가 된 것). 개발 매장에는 없다."
+    },
+    {
+      "id": "ops.receipt",
+      "name": "담당자 답변 확인",
+      "desc": "고객이 접수표로 담당자 답변이 달렸는지 본다. 아직이면 reply가 빈 글자다.",
+      "method": "POST",
+      "path": "/api/service/receipt",
+      "auth": "none",
+      "body": {
+        "receipt": "{{svcReceipt}}"
+      },
+      "expect": {
+        "has": [
+          "reply"
+        ]
+      },
+      "mode": "manual",
+      "why": "고객 질문이 담당자 문의로 접수돼 접수표가 있어야 한다."
+    },
+    {
+      "id": "ops.service.pause",
+      "name": "고객 상담 일시정지",
+      "desc": "고객 상담 창을 닫는다. 상담 주소는 그대로 남는다.",
+      "method": "POST",
+      "path": "/api/service",
+      "label": "action: pause",
+      "body": {
+        "action": "pause",
+        "revision": "{{svcRev}}"
+      },
+      "expect": {
+        "has": [
+          "running",
+          "revision"
+        ]
+      },
+      "save": {
+        "svcRev": "revision"
+      },
+      "mode": "manual",
+      "why": "운영 중인 고객 상담이 실제로 멈춘다. 수동으로 시작한 뒤 되돌릴 때 누른다."
+    },
+    {
+      "id": "ops.today",
+      "name": "오늘 운영 현황 조회",
+      "desc": "오늘 상담 수와 결과별 건수, 시간대별 분포, 담당자 문의와 대기 건, 절감액 계산 기준(시급·상담 시간)을 받는다.",
+      "method": "GET",
+      "path": "/api/operations",
+      "expect": {
+        "has": [
+          "total",
+          "counts.resolved",
+          "hours.23",
+          "pending",
+          "queue",
+          "wage",
+          "minutes",
+          "saved"
+        ]
+      },
+      "save": {
+        "opsWage": "wage",
+        "opsMinutes": "minutes"
+      }
+    },
+    {
+      "id": "ops.labor.save",
+      "name": "절감액 계산 기준 저장",
+      "desc": "직원 시급과 상담 한 건에 걸리는 시간을 저장하고 바뀐 현황을 돌려준다. 테스트는 조회한 값을 그대로 보낸다.",
+      "method": "POST",
+      "path": "/api/operations",
+      "body": {
+        "wage": "{{opsWage}}",
+        "minutes": "{{opsMinutes}}"
+      },
+      "expect": {
+        "has": [
+          "wage",
+          "minutes",
+          "saved"
+        ]
+      }
+    },
+    {
+      "id": "ops.labor.invalid",
+      "name": "절감액 계산 기준 저장 (0분)",
+      "desc": "상담 시간은 1~180분, 시급은 0~100만원이다. 0분을 보내면 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/operations",
+      "body": {
+        "wage": "{{opsWage}}",
+        "minutes": 0
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "ops.usage",
+      "name": "이용량·예상 요금 조회",
+      "desc": "이번 달 상담 수, 음성 분, AI 판단 수와 요금제별 예상 요금, 지금 요금제를 받는다. 내 매장 것만 나온다.",
+      "method": "GET",
+      "path": "/api/usage",
+      "query": {
+        "period": ""
+      },
+      "expect": {
+        "has": [
+          "months.0",
+          "period",
+          "names",
+          "plans.3",
+          "usage.2",
+          "prices",
+          "best",
+          "tier"
+        ]
+      }
+    },
+    {
+      "id": "ops.usage.invalid",
+      "name": "이용량 조회 (범위 밖의 달)",
+      "desc": "최근 12개월 밖의 달을 보내면 422로 거절한다.",
+      "method": "GET",
+      "path": "/api/usage",
+      "query": {
+        "period": "1999-01"
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    }
+  ]
+}

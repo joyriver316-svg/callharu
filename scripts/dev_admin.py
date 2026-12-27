@@ -32,12 +32,12 @@ def configure():
         if name.startswith(('CG_', 'OPENAI_', 'SOLAPI_', 'SMTP_', 'AWS_', 'LLAMA_', 'NAVER_')):
             os.environ.pop(name)
     sys.addaudithook(private_only)
-    cfg = dict(host='127.0.0.1', port=3306, database='answerly_dev', user='answerly_dev',
+    cfg = dict(host='127.0.0.1', port=3306, database='callharu_dev', user='callharu_dev',
                password=(ROOT/'.home/remote-dev.key').read_text().strip())
     with pymysql.connect(**cfg, connect_timeout=4) as db:
         cur = db.cursor()
         cur.execute('SELECT DATABASE(),SUBSTRING_INDEX(CURRENT_USER(),"@",1),@@hostname')
-        if cur.fetchone() != ('answerly_dev', 'answerly_dev', '25662051cc49'):
+        if cur.fetchone() != ('callharu_dev', 'callharu_dev', 'deaf0ef3b947'):
             raise RuntimeError('Development DB mismatch')
     DATA.mkdir(parents=True, exist_ok=True)
     from shared import sqlstore
@@ -46,10 +46,10 @@ def configure():
 
     def dump(path):
         with path.open('xb') as out:
-            subprocess.run(['/usr/bin/mariadb-dump','--no-defaults','-h127.0.0.1','-uanswerly_dev',
+            subprocess.run(['/usr/bin/mariadb-dump','--no-defaults','-h127.0.0.1','-ucallharu_dev',
                             '--single-transaction','--quick','--hex-blob','--no-tablespaces',
-                            '--ignore-table-data=answerly_dev.portal_sessions',
-                            '--ignore-table-data=answerly_dev.admin_sessions','answerly_dev'],
+                            '--ignore-table-data=callharu_dev.portal_sessions',
+                            '--ignore-table-data=callharu_dev.admin_sessions','callharu_dev'],
                            env=dict(os.environ, MYSQL_PWD=cfg['password']), stdout=out,
                            check=True, timeout=120)
         if b'Dump completed' not in path.read_bytes()[-256:]:
@@ -60,14 +60,14 @@ def configure():
 def create():
     configure()
     from admin import policy_center as center, policy_access as access, case_lab
-    from portal import answerly_portal as portal
+    from portal import callharu_portal as portal
     import local_admin
-    portal.DB = DATA/'answerly-beta.sqlite'
+    portal.DB = DATA/'callharu-beta.sqlite'
     portal.ADMIN = center.DB = DATA/'policy_center.sqlite'
     case_lab.DB = DATA/'case_lab.sqlite'
     portal.lead_desk.AUTH_PORT = 8030
-    portal.COOKIE = 'answerly_lab_customer'
-    if access.COOKIE != 'answerly_lab_staff':
+    portal.COOKIE = 'callharu_lab_customer'
+    if access.COOKIE != 'callharu_lab_staff':
         raise RuntimeError('Isolated session required')
     from admin import compare_calls as lab, parking_live as parking
     app = lab.app

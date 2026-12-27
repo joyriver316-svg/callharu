@@ -1,4 +1,4 @@
-"""Compare in isolated stores. Run with initialized Answerly model transport."""
+"""Compare in isolated stores. Run with initialized Callharu model transport."""
 import json
 import sys
 import tempfile

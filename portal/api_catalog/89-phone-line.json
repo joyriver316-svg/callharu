@@ -1,0 +1,320 @@
+{
+  "group": "관리 홈과 전화 연결",
+  "about": "관리센터 첫 화면(/admin)이 쓰는 API다. 가입한 매장 전체를 한눈에 보고, 매장의 상담 자료를 전화 번호(서비스 코드)에 연결하고, 매장이 올린 업무와 못 답한 질문을 처리하고, 백업을 만든다. 통신사(KAT)가 전화를 넘겨 주는 주소도 여기에 있다.",
+  "auth": "admin",
+  "items": [
+    {
+      "id": "adm.line.page",
+      "name": "관리 홈 화면",
+      "desc": "관리센터 첫 화면의 HTML이다. 화면 자체는 로그인 없이 열리고, 로그인 창과 데이터는 아래 API가 맡는다.",
+      "method": "GET",
+      "path": "/admin",
+      "auth": "none",
+      "expect": {"type": "text/html"}
+    },
+    {
+      "id": "adm.line.page.script",
+      "name": "관리 홈 스크립트",
+      "desc": "관리 홈 화면이 쓰는 스크립트 파일이다.",
+      "method": "GET",
+      "path": "/admin/console.js",
+      "auth": "none",
+      "expect": {"type": "javascript"}
+    },
+    {
+      "id": "adm.line.page.style",
+      "name": "관리 홈 꾸밈 파일",
+      "desc": "관리 홈 화면의 모양(CSS) 파일이다.",
+      "method": "GET",
+      "path": "/admin/console.css",
+      "auth": "none",
+      "expect": {"type": "text/css"}
+    },
+    {
+      "id": "adm.line.overview",
+      "name": "관리 홈 전체 현황",
+      "desc": "가입한 매장 목록과 매장별 전화 연결 상태, 매장이 올린 업무, 확인 요청, 사전 신청 단계별 건수, 요금 현황, 관리 기록, 백업 목록, 모델 준비 상태를 한 번에 받는다. 관리 홈이 열릴 때마다 불린다.",
+      "method": "GET",
+      "path": "/policy-auth/console/overview",
+      "expect": {"has": ["shops.0.uid", "shops.0.shop", "tasks", "requests", "leads", "billing", "audit", "backups", "models", "transport", "kat", "free", "now"]},
+      "save": {"lineUid": "shops.0.uid"}
+    },
+    {
+      "id": "adm.line.shop",
+      "name": "매장 상세",
+      "desc": "매장 하나의 상담 규정, 인사말, 올린 자료, 못 답한 질문(inbox), 최근 체험 질문 50건을 받는다. 조회했다는 사실이 관리 기록에 남는다. 테스트는 목록 맨 위(가장 최근에 가입한) 매장을 연다.",
+      "method": "GET",
+      "path": "/policy-auth/console/shops/{{lineUid}}",
+      "uses": ["search"],
+      "route": "/policy-auth/console/shops/{uid}",
+      "expect": {"has": ["shop", "sector", "rules", "greeting", "fingerprint", "materials", "sources", "inbox", "history", "values"]},
+      "save": {"lineFingerprint": "fingerprint"}
+    },
+    {
+      "id": "adm.line.shop.missing",
+      "name": "매장 상세 (없는 매장)",
+      "desc": "없는 매장 번호를 보내면 404로 알려 주는지 본다.",
+      "method": "GET",
+      "path": "/policy-auth/console/shops/999999999",
+      "route": "/policy-auth/console/shops/{uid}",
+      "expect": {"status": [404], "has": ["detail"]}
+    },
+    {
+      "id": "adm.line.shop.test",
+      "name": "매장 답변 시험",
+      "desc": "매장이 저장한 상담 자료로 질문 하나에 어떻게 답하는지 미리 본다. 기록이나 학습에는 남지 않는다. 매장이 가게 정보를 한 번도 저장하지 않았으면 409다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{lineUid}}",
+      "uses": ["search"],
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: test",
+      "body": {"action": "test", "question": "영업시간이 어떻게 되나요?", "fingerprint": "{{lineFingerprint}}"},
+      "expect": {"has": ["answer"]}
+    },
+    {
+      "id": "adm.line.task.add",
+      "name": "매장 업무 만들기 (준비)",
+      "desc": "관리 홈에서 처리할 업무는 매장 쪽에서 생긴다. 테스트 매장 계정으로 [테스트] '직원 확인' 업무를 하나 만든다. 아래에서 승인하고 완료 처리한다.",
+      "method": "POST",
+      "path": "/api/dev-tasks",
+      "auth": "store",
+      "label": "action: add",
+      "body": {"action": "add", "kind": "직원 확인", "label": "[테스트] 관리 홈 {{uniq}}", "note": "API 테스트가 만든 업무입니다."},
+      "expect": {"has": ["items", "today"]}
+    },
+    {
+      "id": "adm.line.task.find",
+      "name": "방금 만든 업무 찾기",
+      "desc": "전체 현황을 다시 받아 가장 최근 업무의 번호, 매장, 버전을 꺼낸다. 화면도 이 목록의 값으로 처리 요청을 보낸다.",
+      "method": "GET",
+      "path": "/policy-auth/console/overview",
+      "expect": {"has": ["tasks.0.id", "tasks.0.uid", "tasks.0.revision"]},
+      "save": {"taskId": "tasks.0.id", "taskUid": "tasks.0.uid", "taskRev": "tasks.0.revision"}
+    },
+    {
+      "id": "adm.line.task.approve",
+      "name": "매장 업무 승인",
+      "desc": "대기 중인 업무를 승인한다. 업무 상태가 '승인'으로 바뀌고 관리 기록에 남는다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{taskUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: approve",
+      "body": {"action": "approve", "id": "{{taskId}}", "revision": "{{taskRev}}"},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "adm.line.task.approved",
+      "name": "승인된 업무 버전 확인",
+      "desc": "업무를 처리할 때마다 버전이 오르므로, 다음 처리를 위해 현황을 다시 받는다.",
+      "method": "GET",
+      "path": "/policy-auth/console/overview",
+      "expect": {"has": ["tasks.0.revision"]},
+      "save": {"taskId": "tasks.0.id", "taskUid": "tasks.0.uid", "taskRev": "tasks.0.revision"}
+    },
+    {
+      "id": "adm.line.task.finish",
+      "name": "매장 업무 완료",
+      "desc": "승인된 업무를 완료 처리한다. 업무 상태가 '완료'로 바뀌고 더 고칠 수 없게 된다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{taskUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: finish",
+      "body": {"action": "finish", "id": "{{taskId}}", "revision": "{{taskRev}}"},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "adm.line.task.add.second",
+      "name": "매장 업무 하나 더 만들기 (준비)",
+      "desc": "취소를 확인하려고 테스트 매장 계정으로 [테스트] 업무를 하나 더 만든다.",
+      "method": "POST",
+      "path": "/api/dev-tasks",
+      "auth": "store",
+      "label": "action: add",
+      "body": {"action": "add", "kind": "직원 확인", "label": "[테스트] 관리 홈 취소 {{uniq}}", "note": "API 테스트가 만든 업무입니다."},
+      "expect": {"has": ["items"]}
+    },
+    {
+      "id": "adm.line.task.find.second",
+      "name": "두 번째 업무 찾기",
+      "desc": "전체 현황에서 방금 만든 업무의 번호와 버전을 꺼낸다.",
+      "method": "GET",
+      "path": "/policy-auth/console/overview",
+      "expect": {"has": ["tasks.0.id"]},
+      "save": {"taskId": "tasks.0.id", "taskUid": "tasks.0.uid", "taskRev": "tasks.0.revision"}
+    },
+    {
+      "id": "adm.line.task.cancel",
+      "name": "매장 업무 취소",
+      "desc": "대기 또는 승인 상태의 업무를 취소한다. 업무 상태가 '취소'로 바뀌고 더 고칠 수 없게 된다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{taskUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: cancel",
+      "body": {"action": "cancel", "id": "{{taskId}}", "revision": "{{taskRev}}"},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "adm.line.task.cancel.again",
+      "name": "매장 업무 취소 (이미 끝난 업무)",
+      "desc": "이미 취소된 업무를 다시 취소하면 409로 거절하는지 본다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{taskUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: cancel",
+      "body": {"action": "cancel", "id": "{{taskId}}", "revision": "{{taskRev}}"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "adm.line.connect.stale",
+      "name": "전화 연결 (그 사이 바뀐 자료)",
+      "desc": "매장의 상담 자료를 서비스 코드 4자리에 연결하는 API다. 화면이 보고 있던 자료와 지금 자료가 다르면 409로 거절한다. 테스트는 일부러 틀린 확인값(fingerprint)을 보내 이 거절을 확인하고, 아무것도 연결하지 않는다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{lineUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: connect",
+      "body": {"action": "connect", "code": "0000", "fingerprint": "api-test-stale", "previous": "api-test-stale"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "adm.line.disconnect.stale",
+      "name": "전화 연결 해제 (그 사이 바뀐 자료)",
+      "desc": "매장의 전화 연결을 끊는 API다. 연결할 때와 같이 확인값이 지금과 다르면 409로 거절한다. 테스트는 틀린 확인값으로 이 거절을 확인하고, 연결은 그대로다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{lineUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: disconnect",
+      "body": {"action": "disconnect", "fingerprint": "api-test-stale", "previous": "api-test-stale"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "adm.line.learn.missing",
+      "name": "못 답한 질문에 답 등록 (없는 질문)",
+      "desc": "매장의 AI가 못 답한 질문에 답을 붙여 다음부터 답하게 한다. 테스트 매장에는 그런 질문이 없어서, 화면이 보내는 모양으로 없는 질문 번호를 보내 409로 거절하는 것을 확인한다. 아무것도 등록되지 않는다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{lineUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: learn",
+      "body": {"action": "learn", "id": "api-test-no-such-question", "version": 1, "aliases": [], "topic": "", "answer": "[테스트] 답변", "fingerprint": "{{lineFingerprint}}"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "adm.line.ignore.missing",
+      "name": "못 답한 질문 제외 (없는 질문)",
+      "desc": "못 답한 질문을 검토 목록에서 뺀다. 없는 질문 번호를 보내 409로 거절하는 것을 확인한다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{lineUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: ignore",
+      "body": {"action": "ignore", "id": "api-test-no-such-question", "version": 1, "aliases": [], "fingerprint": "{{lineFingerprint}}"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "adm.line.undo.missing",
+      "name": "등록한 답을 검토로 되돌리기 (없는 질문)",
+      "desc": "답을 등록했거나 제외한 질문을 다시 검토 대기로 돌린다. 없는 질문 번호를 보내 409로 거절하는 것을 확인한다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{lineUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: undo",
+      "body": {"action": "undo", "id": "api-test-no-such-question", "version": 1, "aliases": [], "fingerprint": "{{lineFingerprint}}"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "adm.line.restore.missing",
+      "name": "이전 답변 복원 (없는 질문)",
+      "desc": "답을 고쳐 등록한 질문을 바로 전 답으로 되돌린다. 이전 답이 없는 질문이면 409다. 없는 질문 번호를 보내 이 거절을 확인한다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{lineUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: restore",
+      "body": {"action": "restore", "id": "api-test-no-such-question", "version": 1, "aliases": [], "fingerprint": "{{lineFingerprint}}"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "adm.line.action.unknown",
+      "name": "매장 작업 (없는 동작)",
+      "desc": "동작 이름이 정해진 것(approve·cancel·finish·connect·disconnect·learn·restore·undo·ignore·test)이 아니면 422로 거절하는지 본다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{lineUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: nope",
+      "body": {"action": "nope"},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "adm.line.connect",
+      "name": "전화 연결",
+      "desc": "매장의 상담 규정으로 상담 프로젝트를 만들고(이미 있으면 고치고) 서비스 코드 4자리를 붙인다. 그 뒤부터 통신사 번호로 걸려 온 전화에서 이 코드를 누르면 이 매장 자료로 AI가 답한다. fingerprint는 매장 상세에서, previous는 전체 현황의 그 매장 line.fingerprint(없으면 null)를 넣는다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{lineUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: connect",
+      "body": {"action": "connect", "code": "9990", "fingerprint": "{{lineFingerprint}}", "previous": null},
+      "mode": "manual",
+      "why": "실제 전화가 이 매장으로 연결되기 시작하고, 상담 프로젝트가 새로 생겨 연결을 끊어도 남는다."
+    },
+    {
+      "id": "adm.line.disconnect",
+      "name": "전화 연결 해제",
+      "desc": "매장에 붙인 서비스 코드를 뗀다. 그 뒤부터 그 코드를 눌러도 이 매장으로 연결되지 않는다. fingerprint와 previous는 연결할 때와 같은 곳에서 받은 지금 값을 넣는다.",
+      "method": "POST",
+      "path": "/policy-auth/console/shops/{{lineUid}}",
+      "route": "/policy-auth/console/shops/{uid}",
+      "label": "action: disconnect",
+      "body": {"action": "disconnect", "fingerprint": "{{lineFingerprint}}", "previous": "전체 현황의 line.fingerprint 값을 넣으세요"},
+      "mode": "manual",
+      "why": "실제 전화 연결이 끊긴다. 연결된 매장이 있을 때만 관리 홈의 전화 연결 탭에서 직접 한다."
+    },
+    {
+      "id": "adm.line.verify.missing",
+      "name": "백업 검증 (없는 백업)",
+      "desc": "백업 폴더의 파일이 만들 때와 같은지(손상·누락이 없는지) 확인하는 API다. 목록에 없는 이름을 보내면 404이고, 테스트는 이 404를 확인한다.",
+      "method": "POST",
+      "path": "/policy-auth/console/verify",
+      "body": {"name": "api-test-no-such-backup"},
+      "expect": {"status": [404], "has": ["detail"]}
+    },
+    {
+      "id": "adm.line.verify",
+      "name": "백업 검증",
+      "desc": "백업 하나의 파일들을 다시 읽어 만들 때 적어 둔 확인값과 같은지 본다. name에는 전체 현황의 backups에 있는 이름을 넣는다. 검증한 사실이 관리 기록에 남는다.",
+      "method": "POST",
+      "path": "/policy-auth/console/verify",
+      "body": {"name": "전체 현황의 backups에 있는 이름을 넣으세요"},
+      "mode": "manual",
+      "why": "개발 서버에 만들어 둔 백업이 없으면 확인할 대상이 없다. 백업 만들기를 한 뒤에 실행한다."
+    },
+    {
+      "id": "adm.line.backup",
+      "name": "백업 만들기",
+      "desc": "지금 데이터베이스 전체를 서버 디스크에 백업한다(로그인 세션 내용은 뺀다). 만든 백업 이름을 돌려주고 관리 기록에 남는다.",
+      "method": "POST",
+      "path": "/policy-auth/console/backup",
+      "body": {},
+      "mode": "manual",
+      "why": "누를 때마다 서버 디스크에 전체 백업이 하나씩 쌓이고, 지우는 API가 없다.",
+      "timeout": 180
+    },
+    {
+      "id": "adm.line.kat.plain",
+      "name": "통신사 전화 연결 주소 (일반 요청)",
+      "desc": "통신사(KAT)가 걸려 온 전화의 음성을 넘겨 주는 주소다. 실시간 연결만 받으므로 보통 요청에는 426(WebSocket only)으로 답한다. 주소가 서버까지 닿는지 확인할 때 쓴다.",
+      "method": "GET",
+      "path": "/phone/stream",
+      "auth": "none",
+      "expect": {"status": [426], "type": "text/plain"}
+    },
+    {
+      "id": "adm.line.kat.stream",
+      "name": "통신사 전화 연결 (실시간 연결)",
+      "desc": "KAT가 전화 한 통마다 여는 연결이다. 로그인 대신 KAT가 붙인 서명(x-webhook-signature, 시각 ±5분)을 확인하고, 서명이 없거나 틀리면 받지 않고 끊는다. 연결되면 서비스 코드를 물어 해당 매장 자료로 AI가 답한다.",
+      "method": "WS",
+      "path": "/phone/stream",
+      "uses": ["speech-in", "speech-out", "phone", "clova"],
+      "later": ["model"],
+      "auth": "none",
+      "mode": "manual",
+      "why": "실시간 연결이고 KAT의 서명과 실제 전화가 있어야 한다. 개발 번호로 전화를 걸어 확인한다."
+    }
+  ]
+}

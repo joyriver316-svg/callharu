@@ -1163,7 +1163,7 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == '/api/member':
                 # Another website open in the browser must not be able to send paid messages.
                 host = self.headers.get('Host', '')
-                if (host.rsplit(':', 1)[0] not in ('127.0.0.1', 'localhost') or self.headers.get('X-Answerly') != '1'
+                if (host.rsplit(':', 1)[0] not in ('127.0.0.1', 'localhost') or self.headers.get('X-Callharu') != '1'
                         or self.headers.get('Origin') not in (None, 'http://' + host) or self.command != 'POST'):
                     raise Problem(403, '허용되지 않은 요청입니다.')
                 if texting and not re.fullmatch(r'010\d{8}', str(body.get('phone'))):

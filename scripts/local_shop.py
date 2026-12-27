@@ -57,7 +57,7 @@ def install_routes(p, get_shop, router, synthesize, home=None, bank=None):
     @p.app.post('/api/shop-listen' if server else '/api/local-listen')
     def listen(request: Request,data: dict):
         import re
-        if request.headers.get('x-answerly')!='1':
+        if request.headers.get('x-callharu')!='1':
             raise HTTPException(403)
         with p.database() as db:
             uid,profile=p.current(db,request)
@@ -83,7 +83,7 @@ def install_routes(p, get_shop, router, synthesize, home=None, bank=None):
 
     @p.app.post('/api/shop' if server else '/api/local-shop')
     def shop(request: Request, data: dict):
-        if request.headers.get('x-answerly') != '1':
+        if request.headers.get('x-callharu') != '1':
             raise HTTPException(403)
         with p.database() as db:
             uid, profile = p.current(db, request)

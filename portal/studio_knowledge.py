@@ -1,4 +1,4 @@
-"""Customer-owned, source-linked facts for the Answerly studio."""
+"""Customer-owned, source-linked facts for the Callharu studio."""
 import base64
 from portal import studio_gaps, policy_search
 from portal import studio_questions, salon

@@ -1,0 +1,284 @@
+{
+  "group": "상담 지식",
+  "about": "상담 스튜디오의 자료 올리기, 예상 질문, 인식 단어, 미용실 정책 편집기가 쓰는 API다. 테스트가 올린 자료는 끝에서 지운다.",
+  "auth": "store",
+  "items": [
+    {
+      "id": "knowledge.text",
+      "name": "자료 올리기 (글)",
+      "desc": "직접 쓴 글을 상담 자료로 저장하고, 문장 수(count)를 돌려준다. 테스트는 \"[테스트] 메모\"를 올린다.",
+      "method": "POST",
+      "path": "/api/knowledge",
+      "body": {"kind": "텍스트", "name": "[테스트] 메모", "text": "헤드 스파: 40,000원입니다.\n네일 케어는 하지 않습니다."},
+      "expect": {"has": ["count"]}
+    },
+    {
+      "id": "knowledge.empty",
+      "name": "자료 올리기 (빈 내용)",
+      "desc": "내용이 없으면 422로 거절한다. 아무것도 저장되지 않는다.",
+      "method": "POST",
+      "path": "/api/knowledge",
+      "body": {"kind": "텍스트", "name": "[테스트] 빈 자료", "text": ""},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "knowledge.doc",
+      "name": "자료 올리기 (문서)",
+      "desc": "엑셀·워드·PDF 파일을 base64로 올리면 문장을 뽑아 저장한다. 테스트는 가격 네 줄이 든 작은 엑셀 파일(\"[테스트] 가격 안내.xlsx\")을 올린다.",
+      "method": "POST",
+      "path": "/api/knowledge",
+      "body": {"kind": "문서", "name": "[테스트] 가격 안내.xlsx", "file": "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"},
+      "expect": {"has": ["count"]}
+    },
+    {
+      "id": "knowledge.sources",
+      "name": "올린 자료 번호 찾기 (준비)",
+      "desc": "방금 올린 자료의 번호는 저장 응답에 없어서, 화면처럼 내 계정 조회(GET /api/me)의 sources에서 읽는다. 계정·로그인 그룹의 \"내 계정 조회\"와 같은 API다.",
+      "method": "GET",
+      "path": "/api/me",
+      "expect": {"has": ["sources.0.id", "sources.1.id"]},
+      "save": {"docId": "sources.0.id", "textId": "sources.1.id"}
+    },
+    {
+      "id": "knowledge.expected",
+      "name": "예상 질문 받기",
+      "desc": "올린 문서에서 손님이 물을 만한 질문을 만들고, 지금 자료로 답할 수 있는지 함께 알려 준다. 답이 없는 질문이 앞에 온다.",
+      "method": "POST",
+      "path": "/api/expected",
+      "body": {},
+      "expect": {"has": ["items.0.ref", "items.0.question", "more"]},
+      "save": {"ref": "items.0.ref"},
+      "timeout": 120
+    },
+    {
+      "id": "knowledge.expected.answer",
+      "name": "예상 질문에 답 달기",
+      "desc": "답이 없던 예상 질문에 답을 등록한다. \"문답 · …\" 자료가 하나 생긴다.",
+      "method": "POST",
+      "path": "/api/expected-answer",
+      "body": {"ref": "{{ref}}", "variant": "", "answer": "40분 정도 걸립니다.", "method": "텍스트"},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "knowledge.expected.answer.again",
+      "name": "예상 질문에 답 달기 (이미 답한 질문)",
+      "desc": "이미 답이 있는 질문에 또 달면 409로 거절한다.",
+      "method": "POST",
+      "path": "/api/expected-answer",
+      "body": {"ref": "{{ref}}", "variant": "", "answer": "40분 정도 걸립니다.", "method": "텍스트"},
+      "expect": {"status": [409], "has": ["detail"]}
+    },
+    {
+      "id": "knowledge.sources.answer",
+      "name": "답 자료 번호 찾기 (준비)",
+      "desc": "방금 생긴 \"문답 · …\" 자료의 번호를 읽는다. 방금 올린 자료의 번호는 저장 응답에 없어서, 화면처럼 내 계정 조회(GET /api/me)의 sources에서 읽는다. 계정·로그인 그룹의 \"내 계정 조회\"와 같은 API다.",
+      "method": "GET",
+      "path": "/api/me",
+      "expect": {"has": ["sources.0.id"]},
+      "save": {"answerId": "sources.0.id"}
+    },
+    {
+      "id": "knowledge.practice",
+      "name": "예상 질문 음성 검증",
+      "desc": "예상 질문을 두 가지 말로 바꿔 음성으로 만들고, 그 음성을 알아듣고 같은 답을 하는지 본다. 음성 합성과 인식을 여러 번 해서 30초쯤 걸린다. 성장 기록에 결과가 쌓인다.",
+      "method": "POST",
+      "path": "/api/practice",
+      "uses": ["model", "speech-in", "speech-out", "search"],
+      "body": {"ref": "{{ref}}"},
+      "expect": {"has": ["reference", "turns.0.question"]},
+      "timeout": 180,
+      "note": "2026-12-27 수정: 개발 DB의 연습 기록 표에 옛 열 이름(portal_trials)이 남아 저장 단계에서 500이었다. 포털이 시작될 때 열 이름을 바로잡게 한 뒤 200으로 통과한다(약 40초)."
+    },
+    {
+      "id": "knowledge.remove.answer",
+      "name": "자료 삭제 (답 자료)",
+      "desc": "자료 하나를 지운다. 테스트가 만든 \"문답 · …\" 자료를 지운다.",
+      "method": "POST",
+      "path": "/api/knowledge/{{answerId}}",
+      "route": "/api/knowledge/{sid}",
+      "body": {},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "knowledge.remove.doc",
+      "name": "자료 삭제 (문서)",
+      "desc": "테스트가 올린 \"[테스트] 가격 안내.xlsx\"를 지운다. 이 문서의 예상 질문도 함께 없어진다.",
+      "method": "POST",
+      "path": "/api/knowledge/{{docId}}",
+      "route": "/api/knowledge/{sid}",
+      "body": {},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "knowledge.remove.text",
+      "name": "자료 삭제 (글)",
+      "desc": "테스트가 올린 \"[테스트] 메모\"를 지운다.",
+      "method": "POST",
+      "path": "/api/knowledge/{{textId}}",
+      "route": "/api/knowledge/{sid}",
+      "body": {},
+      "expect": {"has": ["ok"]}
+    },
+    {
+      "id": "knowledge.remove.none",
+      "name": "자료 삭제 (없는 번호)",
+      "desc": "없는 자료 번호는 404다.",
+      "method": "POST",
+      "path": "/api/knowledge/999999999",
+      "route": "/api/knowledge/{sid}",
+      "body": {},
+      "expect": {"status": [404]}
+    },
+    {
+      "id": "terms.list",
+      "name": "인식 단어 목록",
+      "desc": "음성 인식이 손님 말에서 배운 매장 단어와 사용 여부를 받는다.",
+      "method": "POST",
+      "path": "/api/voice-terms",
+      "body": {},
+      "expect": {"has": ["terms"]}
+    },
+    {
+      "id": "terms.toggle",
+      "name": "인식 단어 켜고 끄기",
+      "desc": "배운 단어 하나를 쓰지 않게(또는 다시 쓰게) 한다. 테스트는 목록에 없는 \"[테스트] 없는 표현\"을 꺼서 실제로는 아무것도 바뀌지 않는다.",
+      "method": "POST",
+      "path": "/api/voice-terms",
+      "body": {"phrase": "[테스트] 없는 표현", "enabled": false},
+      "expect": {"has": ["terms"]}
+    },
+    {
+      "id": "terms.toggle.invalid",
+      "name": "인식 단어 켜고 끄기 (잘못된 값)",
+      "desc": "켜짐 여부가 참/거짓이 아니면 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/voice-terms",
+      "body": {"phrase": "[테스트] 없는 표현", "enabled": "yes"},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "salon.get",
+      "name": "미용실 정책 초안 불러오기",
+      "desc": "미용실 정책 편집기의 초안, 빠진 항목, 운영 중인 정책과의 차이를 받는다. 미용실 업종 계정만 쓸 수 있다.",
+      "method": "POST",
+      "path": "/api/salon",
+      "body": {"action": "get"},
+      "expect": {"has": ["form", "revision", "version", "fields", "missing", "sections"]},
+      "save": {"salonRev": "revision", "salonForm": "form", "salonOrigin": "origin", "salonRefs": "refs", "salonStep": "step"},
+      "label": "action: get"
+    },
+    {
+      "id": "salon.save",
+      "name": "미용실 정책 초안 저장",
+      "desc": "편집기의 초안을 저장하고 초안 번호를 하나 올린다. 테스트는 방금 불러온 내용을 그대로 다시 저장한다.",
+      "method": "POST",
+      "path": "/api/salon",
+      "body": {"action": "save", "revision": "{{salonRev}}", "form": "{{salonForm}}", "origin": "{{salonOrigin}}", "refs": "{{salonRefs}}", "step": "{{salonStep}}"},
+      "expect": {"has": ["revision", "missing", "changes"]},
+      "save": {"salonRev": "revision"},
+      "label": "action: save"
+    },
+    {
+      "id": "salon.test",
+      "name": "초안으로 질문해 보기",
+      "desc": "저장한 초안을 기준으로 손님 질문에 어떻게 답할지와 그 음성을 받는다. 저장되는 것은 없다.",
+      "method": "POST",
+      "path": "/api/salon",
+      "uses": ["speech-out"],
+      "body": {"action": "test", "revision": "{{salonRev}}", "question": "영업시간이 어떻게 되나요?"},
+      "expect": {"has": ["answer", "review", "audio"]},
+      "timeout": 120,
+      "label": "action: test"
+    },
+    {
+      "id": "salon.rehearse",
+      "name": "초안 음성 리허설",
+      "desc": "초안으로 여러 질문을 음성으로 묻고 답을 채점한다. 통과하면 초안에 통과 표시가 남는다. 30초쯤 걸린다.",
+      "method": "POST",
+      "path": "/api/salon",
+      "uses": ["model", "speech-in", "speech-out", "search"],
+      "body": {"action": "rehearse", "revision": "{{salonRev}}"},
+      "expect": {"has": ["verdict", "rows", "failed"]},
+      "timeout": 180,
+      "label": "action: rehearse"
+    },
+    {
+      "id": "salon.publish.unapproved",
+      "name": "정책 게시 (승인 없이)",
+      "desc": "승인 표시가 없거나 빠진 항목이 있으면 409로 거절한다. 게시되지 않는다.",
+      "method": "POST",
+      "path": "/api/salon",
+      "body": {"action": "publish", "revision": "{{salonRev}}", "approved": false},
+      "expect": {"status": [409], "has": ["detail"]},
+      "label": "action: publish"
+    },
+    {
+      "id": "salon.publish",
+      "name": "정책 게시",
+      "desc": "초안을 새 정책 버전으로 게시한다. 그때부터 이 매장의 상담 답변이 이 정책을 따른다.",
+      "method": "POST",
+      "path": "/api/salon",
+      "body": {"action": "publish", "revision": "{{salonRev}}", "approved": true, "override": true},
+      "mode": "manual",
+      "why": "게시하면 매장의 실제 상담 답변 기준이 바뀌고, 이전 버전으로 되돌리는 API가 없다. 빠진 항목을 다 채운 초안이 있을 때만 성공한다.",
+      "label": "action: publish"
+    },
+    {
+      "id": "salon.assist",
+      "name": "입력 도우미 (형식 맞추기)",
+      "desc": "말로 쓴 값을 편집기 형식으로 바꿔 준다. \"오전 10시부터 오후 8시까지\" → \"10:00~20:00\". 저장되는 것은 없다.",
+      "method": "POST",
+      "path": "/api/salon/assist",
+      "body": {"field": "hours", "value": "오전 10시부터 오후 8시까지", "polish": false},
+      "expect": {"has": ["value"]}
+    },
+    {
+      "id": "salon.assist.invalid",
+      "name": "입력 도우미 (알 수 없는 시간)",
+      "desc": "시간으로 읽을 수 없는 말은 422로 거절하고 예시 형식을 알려 준다.",
+      "method": "POST",
+      "path": "/api/salon/assist",
+      "body": {"field": "hours", "value": "아무 때나", "polish": false},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "salon.assist.polish",
+      "name": "입력 도우미 (문장 다듬기)",
+      "desc": "안내 문장을 손님에게 말하는 격식체로 다듬은 제안을 받는다. 언어 모델을 쓴다. 저장되는 것은 없다.",
+      "method": "POST",
+      "path": "/api/salon/assist",
+      "uses": ["model"],
+      "body": {"field": "parking", "value": "건물 지하에 두 시간 무료로 주차할 수 있어요", "polish": true},
+      "expect": {"status": [200, 422], "type": "json"},
+      "timeout": 120,
+      "note": "언어 모델이 낸 문장에서 숫자나 조건이 바뀌면 서버가 제안을 보류하고 422를 돌려준다(정상 동작). 그래서 200과 422를 모두 통과로 본다. 503이면 언어 모델 프로그램에 연결하지 못한 것이다. 2026-12-27까지는 개발 메모리 한도(5GB) 때문에 모델 프로그램이 강제 종료돼 503이었고, 한도를 8GB로 올린 뒤 모델까지 닿는다."
+    },
+    {
+      "id": "salon.import",
+      "name": "원문에서 정책 읽기 (글)",
+      "desc": "붙여 넣은 글에서 영업시간, 휴무일, 서비스 가격을 찾아 편집기 칸에 맞춰 돌려준다. 저장되는 것은 없다.",
+      "method": "POST",
+      "path": "/api/salon/import",
+      "body": {"form": {}, "text": "평일 영업시간: 10:00~20:00\n남성 커트 20,000원 30분\n매주 화요일 휴무"},
+      "expect": {"has": ["form.hours", "form.items.0.name", "refs", "warnings"]}
+    },
+    {
+      "id": "salon.import.empty",
+      "name": "원문에서 정책 읽기 (빈 글)",
+      "desc": "글도 파일도 없으면 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/salon/import",
+      "body": {"form": {}, "text": ""},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "salon.import.photos",
+      "name": "가격표 사진 읽기 (사진 없음)",
+      "desc": "같은 주소에 photos를 보내면 가격표 사진에서 서비스명과 가격을 읽는다. 테스트는 사진 없이 보내 422로 거절되는지만 본다. 실제 사진 읽기는 화면에서 확인한다.",
+      "method": "POST",
+      "path": "/api/salon/import",
+      "body": {"photos": []},
+      "expect": {"status": [422], "has": ["detail"]}
+    }
+  ]
+}

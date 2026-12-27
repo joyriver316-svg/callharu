@@ -1,0 +1,581 @@
+{
+  "group": "경영 현황·목표 (본사)",
+  "about": "월별 경영 실적, 영업이익 목표와 진행, 대표이사 아침 브리핑, 경영 경보, 말로 묻는 경영 비서다. 본사용이다. 매장 로그인이 아니라 관리센터 로그인이 필요하고, 그 계정이 시스템 관리자여야 한다(아니면 403, 로그인이 없으면 401). POST에는 X-Callharu 머리말을 붙인다.",
+  "auth": "admin",
+  "items": [
+    {
+      "id": "exec.dashboard",
+      "name": "경영 실적 조회",
+      "desc": "최근 12개월의 가입·유료·전환율·이탈률·매출·원가·이익과 이번 달 예측에 쓰는 값을 받는다. 예측·목표 화면도 이 API를 쓴다.",
+      "method": "GET",
+      "path": "/api/executive",
+      "expect": {
+        "has": [
+          "rows.11.month",
+          "rows.11.sales",
+          "rows.11.profit",
+          "forecast.month",
+          "forecast.prices",
+          "forecast.paid",
+          "now"
+        ]
+      },
+      "save": {
+        "execMonth": "forecast.month",
+        "execPaid": "forecast.paid"
+      }
+    },
+    {
+      "id": "goals.progress",
+      "name": "목표 진행 조회",
+      "desc": "저장한 영업이익 목표와 날마다의 진행 기록, 오늘 할 일 추천을 받는다. 목표가 없으면 빈 목록이다.",
+      "method": "GET",
+      "path": "/api/goals",
+      "expect": {
+        "has": [
+          "goals",
+          "history"
+        ]
+      }
+    },
+    {
+      "id": "goals.stale",
+      "name": "목표 변경 (지난 달 화면)",
+      "desc": "화면을 연 뒤 달이 바뀐 것처럼 기준 월이 지금과 다르면 409로 거절한다. 아무것도 저장하지 않는다.",
+      "method": "POST",
+      "path": "/api/goals",
+      "label": "action: spend",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "action": "spend",
+        "id": 0,
+        "month": "2000-01",
+        "amount": null
+      },
+      "expect": {
+        "status": [
+          409
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "goals.save",
+      "name": "목표 저장",
+      "desc": "월 영업이익 목표와 계산 조건(가격·원가·전환율·이탈률·광고 단가)을 저장한다. 가장 최근에 저장한 목표만 날마다 추적한다.",
+      "method": "POST",
+      "path": "/api/goals",
+      "label": "action: save",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "action": "save",
+        "month": "{{execMonth}}",
+        "added": 5,
+        "params": {
+          "target": 1000000,
+          "price": 29000,
+          "cost": 5700,
+          "fixed": 0,
+          "freeCost": 0,
+          "organic": 0,
+          "cpa": 30000,
+          "days": 20,
+          "months": 12,
+          "paid": "{{execPaid}}",
+          "conversion": 20,
+          "churn": 3
+        }
+      },
+      "expect": {
+        "has": [
+          "goals.0.id",
+          "history",
+          "coach"
+        ]
+      },
+      "mode": "manual",
+      "why": "본사 전체의 \"현재 목표\"가 새로 저장되고 지우는 API가 없다. 브리핑과 경영 경보가 이 목표를 기준으로 바뀐다. added는 조건으로 계산한 최소 신규 유료 수여야 한다(예시 값은 유료 고객 0곳 기준 5)."
+    },
+    {
+      "id": "goals.spend",
+      "name": "이번 달 광고 집행액 기록",
+      "desc": "이번 달 실제 광고비를 적는다. null을 보내면 지운다.",
+      "method": "POST",
+      "path": "/api/goals",
+      "label": "action: spend",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "action": "spend",
+        "id": "목표 진행 조회의 goals[0].id (숫자)",
+        "month": "{{execMonth}}",
+        "amount": 0
+      },
+      "expect": {
+        "has": [
+          "goals",
+          "history",
+          "coach"
+        ]
+      },
+      "mode": "manual",
+      "why": "저장된 목표가 있어야 한다. 개발 서버에는 목표가 없어 409가 온다."
+    },
+    {
+      "id": "goals.task",
+      "name": "오늘 할 일 완료 표시",
+      "desc": "추천된 할 일을 했다고 표시하거나 푼다(done).",
+      "method": "POST",
+      "path": "/api/goals",
+      "label": "action: task",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "action": "task",
+        "id": "goals[0].id (숫자)",
+        "month": "{{execMonth}}",
+        "day": "{{today}}",
+        "task": "check",
+        "done": true
+      },
+      "expect": {
+        "has": [
+          "goals",
+          "history",
+          "coach"
+        ]
+      },
+      "mode": "manual",
+      "why": "저장된 목표가 있어야 한다. 개발 서버에는 목표가 없어 409가 온다."
+    },
+    {
+      "id": "goals.assumptions",
+      "name": "개선안 비교 조건 저장",
+      "desc": "전환율·이탈 방지 개선 폭과 건당 비용 가정을 저장한다.",
+      "method": "POST",
+      "path": "/api/goals",
+      "label": "action: assumptions",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "action": "assumptions",
+        "id": "goals[0].id (숫자)",
+        "month": "{{execMonth}}",
+        "day": "{{today}}",
+        "settings": {
+          "lift": 3,
+          "prevention": 1,
+          "trialCost": 500,
+          "paidCost": 250
+        }
+      },
+      "expect": {
+        "has": [
+          "goals",
+          "history",
+          "coach"
+        ]
+      },
+      "mode": "manual",
+      "why": "저장된 목표가 있어야 한다. 개발 서버에는 목표가 없어 409가 온다."
+    },
+    {
+      "id": "briefing.view",
+      "name": "대표이사 브리핑 조회",
+      "desc": "지금 매출·이익과 목표 단계, 오늘 할 일, 최근 14일 아침 기록, 발송 설정과 수신처를 받는다.",
+      "method": "GET",
+      "path": "/api/briefing",
+      "expect": {
+        "has": [
+          "live.day",
+          "live.sales",
+          "live.tasks",
+          "history",
+          "config.clock",
+          "offline"
+        ]
+      },
+      "save": {
+        "briefClock": "config.clock",
+        "briefTemplate": "config.template",
+        "briefEmail": "config.email",
+        "briefKakao": "config.kakao"
+      }
+    },
+    {
+      "id": "briefing.save",
+      "name": "브리핑 발송 설정 저장",
+      "desc": "아침 브리핑을 보낼 시각과 채널(이메일·카카오톡), 알림톡 템플릿을 저장한다. 테스트는 조회한 값을 그대로 보낸다. 이 API는 저장만 하고 발송은 서버가 아침에 따로 한다.",
+      "method": "POST",
+      "path": "/api/briefing",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "clock": "{{briefClock}}",
+        "template": "{{briefTemplate}}",
+        "email": "{{briefEmail}}",
+        "kakao": "{{briefKakao}}"
+      },
+      "expect": {
+        "has": [
+          "live",
+          "config.clock"
+        ]
+      }
+    },
+    {
+      "id": "briefing.save.invalid",
+      "name": "브리핑 발송 설정 저장 (오후 시각)",
+      "desc": "발송 시각은 오전 5시~11시 59분만 된다. 13:00을 보내면 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/briefing",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "clock": "13:00",
+        "template": "{{briefTemplate}}",
+        "email": "{{briefEmail}}",
+        "kakao": "{{briefKakao}}"
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "watch.view",
+      "name": "경영 경보 조회",
+      "desc": "매출 급감, 이탈 증가, 광고 효율 악화 경보와 대응 업무 목록을 받는다. 15분이 지났으면 다시 계산한다.",
+      "method": "GET",
+      "path": "/api/management-watch",
+      "expect": {
+        "has": [
+          "items",
+          "gaps",
+          "checked",
+          "jobs",
+          "recommendations"
+        ]
+      }
+    },
+    {
+      "id": "watch.refresh",
+      "name": "경영 경보 다시 계산",
+      "desc": "기다리지 않고 지금 다시 점검한다.",
+      "method": "POST",
+      "path": "/api/management-watch",
+      "label": "action: refresh",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "action": "refresh"
+      },
+      "expect": {
+        "has": [
+          "items",
+          "checked",
+          "jobs"
+        ]
+      }
+    },
+    {
+      "id": "watch.ack.unknown",
+      "name": "경보 확인 (없는 경보)",
+      "desc": "목록에 없는 경보를 확인 처리하면 409로 거절한다. 경보가 바뀐 뒤 낡은 화면에서 누른 경우와 같다.",
+      "method": "POST",
+      "path": "/api/management-watch",
+      "label": "action: ack",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "action": "ack",
+        "id": "api-test-no-such-alert"
+      },
+      "expect": {
+        "status": [
+          409
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "watch.ack",
+      "name": "경보 확인",
+      "desc": "경보를 확인했다고 표시한다. 로그인한 관리자마다 따로 기록된다.",
+      "method": "POST",
+      "path": "/api/management-watch",
+      "label": "action: ack",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "action": "ack",
+        "id": "경영 경보 조회의 items[].id"
+      },
+      "expect": {
+        "has": [
+          "items"
+        ]
+      },
+      "mode": "manual",
+      "why": "떠 있는 경보가 있어야 한다. 개발 서버에는 비교할 실적이 없어 경보가 없다."
+    },
+    {
+      "id": "watch.heard",
+      "name": "경보 음성 안내 들음",
+      "desc": "경보 음성 안내를 끝까지 들었다고 표시한다. 같은 경보를 다시 읽어 주지 않는다.",
+      "method": "POST",
+      "path": "/api/management-watch",
+      "label": "action: heard",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "action": "heard",
+        "id": "경영 경보 조회의 items[].id"
+      },
+      "expect": {
+        "has": [
+          "items"
+        ]
+      },
+      "mode": "manual",
+      "why": "떠 있는 경보가 있어야 한다. 개발 서버에는 없다."
+    },
+    {
+      "id": "watch.plan",
+      "name": "대응 업무 실행 방법 저장",
+      "desc": "경보에 딸린 대응 업무의 실행 방법과 그때의 예상 효과를 저장한다.",
+      "method": "POST",
+      "path": "/api/management-watch",
+      "label": "action: plan",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "action": "plan",
+        "id": "jobs[].id",
+        "method": "jobs[].methods 가운데 하나",
+        "preview": []
+      },
+      "expect": {
+        "has": [
+          "items",
+          "jobs"
+        ]
+      },
+      "mode": "manual",
+      "why": "대응 업무(jobs)가 있어야 한다. 개발 서버에는 없다. preview에는 그 업무의 simulations[method] 값을 그대로 넣는다."
+    },
+    {
+      "id": "watch.done",
+      "name": "대응 업무 완료",
+      "desc": "대응 업무를 고른 방법으로 실행했다고 기록한다. 이후 실적과 비교해 예측 오차를 잰다.",
+      "method": "POST",
+      "path": "/api/management-watch",
+      "label": "action: done",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "action": "done",
+        "id": "jobs[].id",
+        "method": "jobs[].methods 가운데 하나",
+        "preview": []
+      },
+      "expect": {
+        "has": [
+          "items",
+          "jobs"
+        ]
+      },
+      "mode": "manual",
+      "why": "대응 업무(jobs)가 있어야 한다. 개발 서버에는 없다. 완료 기록은 되돌릴 수 없다."
+    },
+    {
+      "id": "advisor.ask.sales",
+      "name": "경영 비서에게 질문 (매출)",
+      "desc": "글로 물으면 실적을 계산해 답과 근거, 이어서 물을 만한 질문을 준다. 받은 context를 다음 질문에 다시 보내면 대화가 이어진다.",
+      "method": "POST",
+      "path": "/api/advisor",
+      "label": "question",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "question": "이번 달 매출은 어때?",
+        "context": {},
+        "cpa": null
+      },
+      "expect": {
+        "has": [
+          "text",
+          "details",
+          "month",
+          "follow",
+          "context.topic"
+        ]
+      },
+      "timeout": 120,
+      "save": {
+        "advContext": "context"
+      }
+    },
+    {
+      "id": "advisor.ask.ads",
+      "name": "경영 비서에게 질문 (광고비)",
+      "desc": "광고비를 더 쓰면 신규 유료와 이익이 어떻게 될지 계산해 준다. 실제 광고는 집행되지 않는다. 앞 질문의 context를 이어 보낸다.",
+      "method": "POST",
+      "path": "/api/advisor",
+      "label": "question",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "question": "광고비 50만 원 더 쓰면?",
+        "context": "{{advContext}}",
+        "cpa": null
+      },
+      "expect": {
+        "has": [
+          "text",
+          "details",
+          "context.budget"
+        ]
+      },
+      "timeout": 120
+    },
+    {
+      "id": "advisor.ask.invalid",
+      "name": "경영 비서에게 질문 (빈 질문)",
+      "desc": "질문이 비었거나 300자를 넘으면 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/advisor",
+      "label": "question",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "question": "",
+        "context": {},
+        "cpa": null
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "id": "advisor.listen.silent",
+      "name": "경영 비서 음성 질문 (무음)",
+      "desc": "녹음(16비트 PCM, base64)을 글로 바꾼다. 테스트는 0.2초 무음을 보내 음성 인식까지 돈 뒤 \"다시 말씀해 주세요\"(422)가 오는지 본다.",
+      "method": "POST",
+      "path": "/api/advisor",
+      "uses": ["speech-in"],
+      "label": "pcm",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "pcm": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      },
+      "timeout": 180
+    },
+    {
+      "id": "advisor.listen",
+      "name": "경영 비서 음성 질문",
+      "desc": "실제로 말한 녹음을 보내면 알아들은 문장(text)과 그 안의 금액(amount)을 돌려준다. 화면은 이 문장을 질문 칸에 채운다.",
+      "method": "POST",
+      "path": "/api/advisor",
+      "uses": ["speech-in"],
+      "label": "pcm",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "pcm": "0.2~12초 녹음한 16비트 PCM을 base64로 넣으세요"
+      },
+      "expect": {
+        "has": [
+          "text",
+          "amount"
+        ]
+      },
+      "timeout": 180,
+      "mode": "manual",
+      "why": "실제 목소리 녹음이 있어야 성공한다."
+    },
+    {
+      "id": "advisor.voice",
+      "name": "경영 비서 답변 읽어 주기",
+      "desc": "답변 문장을 음성(WAV, base64)으로 만든다. 숫자와 금액은 읽기 좋게 바꿔 읽는다.",
+      "method": "POST",
+      "path": "/api/advisor/voice",
+      "uses": ["speech-out"],
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "text": "이번 달 매출은 120만 원입니다."
+      },
+      "expect": {
+        "has": [
+          "audio"
+        ]
+      },
+      "timeout": 180
+    },
+    {
+      "id": "advisor.voice.invalid",
+      "name": "경영 비서 답변 읽어 주기 (빈 문장)",
+      "desc": "읽을 문장이 비었거나 220자를 넘으면 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/advisor/voice",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "text": ""
+      },
+      "expect": {
+        "status": [
+          422
+        ],
+        "has": [
+          "detail"
+        ]
+      }
+    }
+  ]
+}
