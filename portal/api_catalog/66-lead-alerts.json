@@ -106,6 +106,7 @@
       "desc": "위에서 만든 [테스트] 신청을 지운다. 대기열의 알림도 함께 지워진다.",
       "method": "POST",
       "path": "/api/leads/{{alertLead}}",
+      "tidy": "alertLead",
       "route": "/api/leads/{lid}",
       "label": "delete: true",
       "headers": {"X-Callharu": "1"},

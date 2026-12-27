@@ -263,6 +263,7 @@
       "desc": "처음에 만든 [테스트] 프로젝트를 휴지통으로 보낸다. 목록에서 사라지고 휴지통에만 남는다.",
       "method": "POST",
       "path": "/project-options/{{learnPid}}/trash",
+      "tidy": "learnPid",
       "route": "/project-options/{pid}/trash",
       "body": {"restore": false, "revision": "{{learnRev}}"},
       "expect": {"has": ["restored"]}

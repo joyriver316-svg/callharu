@@ -179,14 +179,38 @@ async function runOne(group,item,whole){
  if(running)return
  running=true;halt=false
  $('stop').hidden=false
- const first=whole?group.items.slice(0,group.items.indexOf(item)).map(it=>[group,it]):leading(group,item)
- for(const [g,it] of first){
-  if(halt)break
-  await run(g,it,false)
+ const start=group.items.slice(0,group.items.indexOf(item)).map(it=>[group,it])
+ let first=whole?start:leading(group,item),again=''
+ const lead=async()=>{
+  for(const [g,it] of first){
+   if(halt)break
+   await run(g,it,false)
+  }
+ }
+ await lead()
+ // A step that makes a value may itself lean on what the steps before it did (a document must be
+ // uploaded before its questions can be read). Then the group runs from its start.
+ const stuck=first.find(([,it])=>['fail','skip'].includes(state(it.id)))
+ if(!whole&&!halt&&stuck&&start.length>first.length){
+  again=`앞 단계 "${stuck[1].name}"가 혼자서는 통과하지 못해 그룹 처음부터 실행했습니다. `
+  first=start
+  await lead()
  }
  if(!halt){
   const result=await run(group,item,true)
   result.before=first.map(([,it])=>it.name)
+  result.again=again
+  // What these steps made is put away again: the group's tidying steps for the values made just now.
+  const ran=[...first.map(([,it])=>it),item].filter(it=>state(it.id)==='pass')
+  const made=new Set(ran.flatMap(it=>Object.keys(it.save||{})))
+  result.after=[]
+  for(const it of group.items.slice(group.items.indexOf(item)+1)){
+   if(halt)break
+   if(!it.tidy||!made.has(it.tidy)||byHandOnly(it))continue
+   const tidied=await run(group,it,false)
+   if(tidied.state==='pass')Object.keys(it.save||{}).forEach(name=>made.add(name))
+   result.after.push(it.name+(tidied.state==='pass'?'':` (${words[tidied.state]||tidied.state})`))
+  }
   paint(item.id)
  }
  running=false
@@ -250,7 +274,7 @@ function card(group,item){
  const lacking=asked(item).filter(name=>!(name in known)).map(name=>[name,maker(group,item,name)])
  return `<details class="atItem" id="item-${esc(item.id)}" data-state="${r.state||''}" ${open?'open':''}>
  <summary><b class="atMark" title="${words[r.state]||'아직 실행 전'}">${marks[r.state]||'·'}</b><span class="atName">${esc(item.name)}${uses(item).length?` <small class="atOut" title="외부: ${esc(uses(item).map(label).join(', '))}">외부</small>`:''}</span>
-  <code><em data-m="${item.method}">${item.method}</em> ${esc(item.path)}${item.label?` <u>${esc(item.label)}</u>`:''}</code>
+  <code><em data-m="${item.method}">${item.method}</em> ${esc(item.path)}${item.label?` <u>${esc(item.label)}</u>`:''}${item.tidy?' <u>정리 단계</u>':''}</code>
   <span class="atStat">${r.status?r.status+' · ':''}${r.ms!==undefined?(r.ms/1000).toFixed(2)+'초':''}</span></summary>
  <div class="atInner"><p>${esc(item.desc)}</p>
   ${uses(item).length?`<p class="atUses">외부: ${uses(item).map(id=>`<b>${esc(label(id))}</b>`).join(' ')}</p>`:''}
@@ -258,7 +282,8 @@ function card(group,item){
   ${item.note?`<p class="atNote">알아 둘 점: ${esc(item.note)}</p>`:''}
   ${item.mode==='manual'?`<p class="atNote">자동 실행에서 뺀 이유: ${esc(item.why)}</p>`:''}
   ${r.reason?`<p class="atReason" data-state="${r.state}">${words[r.state]||''}: ${esc(r.reason)}</p>`:''}
-  ${r.before?.length?`<p class="atNote">먼저 실행한 앞 단계: ${r.before.map(esc).join(' → ')}</p>`:''}
+  ${r.before?.length?`<p class="atNote">${esc(r.again||'')}먼저 실행한 앞 단계 ${r.before.length}개: ${r.before.map(esc).join(' → ')}</p>`:''}
+  ${r.after?.length?`<p class="atNote">이어서 실행한 정리 단계 ${r.after.length}개: ${r.after.map(esc).join(' → ')}</p>`:''}
   <div class="atCols"><label>보낼 내용 (고쳐서 다시 보낼 수 있습니다)<textarea data-edit="${esc(item.id)}" spellcheck="false" rows="6">${esc(edits[item.id]??JSON.stringify(request(item),null,1))}</textarea></label>
   <label>${r.sent?'실제로 보낸 내용 (값이 채워짐)':'값을 채운 내용 (지금 알고 있는 값)'}<pre>${show(r.sent||filled)}</pre>${lacking.length&&!r.sent?`<small>아직 없는 값: ${lacking.map(([name,from])=>esc(name)+(from?` ← ${esc(from[1].name)}`:'')).join(', ')}. 실행하면 앞 단계가 먼저 돌아 채워집니다.</small>`:''}</label>
   <label>받은 내용<pre>${r.received!==undefined?show(r.received):'아직 실행하지 않았습니다.'}</pre></label></div>

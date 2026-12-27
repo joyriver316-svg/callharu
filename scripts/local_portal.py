@@ -19,6 +19,7 @@ from shared import env_badge, sqlstore
 import dev_maria
 # Fail closed even for modules imported before the app starts.
 dev_maria.enable()
+os.environ.setdefault('CALLHARU_API_TEST','1')   # a developer's machine: the API test page is on
 from portal import callharu_portal as p
 from admin import policy_center
 from model_link import link, api as model_api

@@ -49,6 +49,7 @@
       "desc": "테스트가 만든 \"보완 · 커트 가격\" 자료를 지운다. 상담 지식 그룹의 \"자료 삭제\"와 같은 API다.",
       "method": "POST",
       "path": "/api/knowledge/{{fillId}}",
+      "tidy": "fillId",
       "route": "/api/knowledge/{sid}",
       "body": {},
       "expect": {"has": ["ok"]}
@@ -124,6 +125,7 @@
       "desc": "테스트가 더한 \"발렛 서비스\" 규정을 빼고 처음 읽은 규정으로 되돌린다. 계정·로그인 그룹의 \"매장 기본 설정 저장\"과 같은 API다.",
       "method": "POST",
       "path": "/api/profile",
+      "tidy": "baseRules",
       "body": {"shop": "{{shopName}}", "voice": "{{shopVoice}}", "speed": "{{shopSpeed}}", "rules": "{{baseRules}}"},
       "expect": {"has": ["ok"]},
       "note": "매장에 상담 규정이 이미 있으면 이 단계가 422로 실패하고 \"발렛 서비스\" 규정이 남는다. 서버는 규정을 [이름, 답변] 묶음으로 돌려주는데 저장할 때는 {topic, answer} 모양을 받기 때문이다. 지금 테스트 매장은 규정이 비어 있어 문제없다."
@@ -303,6 +305,7 @@
       "desc": "업무를 \"취소\"로 바꾼다.",
       "method": "POST",
       "path": "/api/dev-tasks",
+      "tidy": "checkId",
       "label": "action: cancel",
       "body": {"action": "cancel", "id": "{{checkId}}", "revision": "{{checkRev}}"},
       "expect": {"has": ["items"]}

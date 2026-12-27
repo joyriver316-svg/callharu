@@ -148,6 +148,7 @@
       "desc": "대기 또는 승인 상태의 업무를 취소한다. 업무 상태가 '취소'로 바뀌고 더 고칠 수 없게 된다.",
       "method": "POST",
       "path": "/policy-auth/console/shops/{{taskUid}}",
+      "tidy": "taskId",
       "route": "/policy-auth/console/shops/{uid}",
       "label": "action: cancel",
       "body": {"action": "cancel", "id": "{{taskId}}", "revision": "{{taskRev}}"},

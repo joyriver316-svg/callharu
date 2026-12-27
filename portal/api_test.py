@@ -60,8 +60,13 @@ def problems(groups, outside=None):
         if not name or group.get('auth') not in ('store', 'admin', 'none') or not isinstance(group.get('items'), list):
             found.append(f'{name}: group, auth (store, admin, none) and items are required')
             continue
+        made = set()
         for item in group['items']:
             ident = item.get('id')
+            # A tidying step names the value whose making calls for it: made earlier in its group.
+            if 'tidy' in item and item['tidy'] not in made:
+                found.append(f'{ident}: tidy must name a value an earlier step of the group saves')
+            made |= set(item.get('save') or {})
             if not ident or ident in seen:
                 found.append(f'{name}: id missing or repeated: {ident}')
             seen.add(ident)

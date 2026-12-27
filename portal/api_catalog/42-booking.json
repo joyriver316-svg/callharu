@@ -525,6 +525,7 @@
       "desc": "확정된 예약을 취소한다. 그 시간은 다시 비고, 안내 문자가 켜져 있으면 취소 문자가 나간다. 테스트 예약을 여기서 끝낸다.",
       "method": "POST",
       "path": "/api/store-booking/bookings/{{bookingId}}/actions",
+      "tidy": "bookingId",
       "later": ["sms"],
       "route": "/api/store-booking/bookings/{booking_id}/actions",
       "label": "action: cancel",
@@ -639,6 +640,7 @@
       "desc": "아직 확정하지 않은 예약을 취소한다. 손님 정보가 든 테스트 예약을 여기서 끝낸다.",
       "method": "POST",
       "path": "/api/store-booking/bookings/{{contactId}}/actions",
+      "tidy": "contactId",
       "route": "/api/store-booking/bookings/{booking_id}/actions",
       "label": "action: cancel · 요청 상태",
       "body": {
@@ -760,6 +762,7 @@
       "desc": "네이버에서 먼저 취소했다는 확인 표시와 함께 취소한다. 세 번째 테스트 예약을 여기서 끝낸다.",
       "method": "POST",
       "path": "/api/store-booking/bookings/{{naverId}}/actions",
+      "tidy": "naverId",
       "later": ["sms"],
       "route": "/api/store-booking/bookings/{booking_id}/actions",
       "label": "action: cancel · 네이버 확인",
@@ -784,6 +787,7 @@
       "desc": "네이버 방식 시험이 끝나 예약 방식을 사장님 승인으로 되돌린다. 처리 중인 예약이 남아 있으면 409로 거절된다.",
       "method": "POST",
       "path": "/api/store-booking/config",
+      "tidy": "cfgRev",
       "label": "mode: owner",
       "body": {
         "commandKey": "apitest-{{stamp}}-{{uniq}}-naveroff",

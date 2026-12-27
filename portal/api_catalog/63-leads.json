@@ -203,6 +203,7 @@
       "desc": "문의와 진행 이력, 상담 결과, 일정, 대기 중인 알림을 영구히 지운다. 테스트는 위에서 만든 [테스트] 신청을 지운다.",
       "method": "POST",
       "path": "/api/leads/{{leadId}}",
+      "tidy": "leadId",
       "route": "/api/leads/{lid}",
       "label": "delete: true",
       "headers": {"X-Callharu": "1"},
