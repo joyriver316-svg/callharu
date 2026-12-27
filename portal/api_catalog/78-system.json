@@ -94,6 +94,7 @@
       "desc": "서버에 설치된 판단 모델에 질문 하나를 분류시켜 걸린 시간을 재고, 설정대로라면 환불 재문의가 어느 쪽(서버 모델, 외부 AI)으로 갈지 알려 준다. 외부로 나가는 요청은 없다.",
       "method": "POST",
       "path": "/policy-auth/system/test",
+      "uses": ["model"],
       "label": "section: engine",
       "body": {"values": "{{sysValues}}", "revision": "{{sysRev}}", "section": "engine", "usd": 0},
       "expect": {"has": ["message"]},
@@ -105,6 +106,7 @@
       "desc": "서버의 음성 합성으로 짧은 문장 두 개를 만들고 음성 인식에 들려줘, 맞장구('아, 네')와 끼어들기('아니요…')를 구분하는지 본다. 서버 안에서만 돌고 전화는 걸지 않는다.",
       "method": "POST",
       "path": "/policy-auth/system/test",
+      "uses": ["speech-in", "speech-out"],
       "label": "section: voice",
       "body": {"values": "{{sysValues}}", "revision": "{{sysRev}}", "section": "voice", "usd": 0},
       "expect": {"has": ["message"]},
@@ -116,6 +118,7 @@
       "desc": "서버에 OpenAI 키가 없으면 연결을 시도하지 않고 422로 알려 주는지 본다. 개발 서버에는 키가 없다. 키가 있으면 OpenAI 실시간 세션을 한 번 열었다 닫는다(음성은 보내지 않는다).",
       "method": "POST",
       "path": "/policy-auth/system/test",
+      "uses": ["cloud-ai"],
       "label": "section: cloud",
       "body": {"values": "{{sysValues}}", "revision": "{{sysRev}}", "section": "cloud", "usd": 0},
       "expect": {"status": [422], "has": ["detail"]}

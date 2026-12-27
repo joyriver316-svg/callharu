@@ -60,4 +60,20 @@ main h3{margin:26px 0 8px;font-size:17px}
 .atCols label{font-size:13px;color:var(--soft);display:flex;flex-direction:column;gap:4px;min-width:0}
 .atCols textarea,.atCols pre{margin:0;min-height:130px;max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:9px;padding:9px;background:#fafcfd;color:var(--ink);font-family:ui-monospace,Consolas,monospace;font-size:12.5px;line-height:1.45;white-space:pre-wrap;word-break:break-all;resize:vertical}
 .atEmpty{color:var(--soft)}
+.atViews{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:10px;background:#e8f0f5;border-radius:10px;padding:3px}
+.atSide .atViews button{justify-content:center;border-radius:8px;padding:6px 4px;font-weight:650;font-size:14px}
+.atSide .atViews button[aria-current]{background:#fff;color:var(--ink);box-shadow:0 1px 2px #0c2b3d22}
+.atBoard{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;font-size:14px}
+.atBoard caption{text-align:left;font-weight:700;padding:0 0 6px}
+.atBoard th,.atBoard td{padding:7px 12px;border-top:1px solid var(--line);text-align:left;font-weight:400}
+.atBoard tr:first-child th,.atBoard tr:first-child td{border-top:0}
+.atBoard th button{border:0;background:none;padding:0;font-weight:650;color:var(--blue)}
+.atBoard td:nth-child(2),.atBoard td:nth-child(4){color:var(--soft)}
+.atBoard b{font-weight:700;color:var(--soft)}
+.atBoard [data-now=ok] b{color:var(--good)}
+.atBoard [data-now=fail] b{color:var(--bad)}
+.atBoard [data-now=unset] b,.atBoard [data-now=manual] b{color:var(--warn)}
+.atOut{font-size:11px;font-weight:700;color:#5b3fa6;background:#ece7fa;border-radius:5px;padding:1px 6px;margin-left:4px}
+.atUses{font-size:13px;color:var(--soft)}
+.atUses b{font-weight:650;color:#5b3fa6;background:#ece7fa;border-radius:5px;padding:1px 7px;margin-right:4px}
 @media(max-width:900px){.atBody{grid-template-columns:1fr}.atSide{position:static;max-height:none;flex-direction:row;flex-wrap:wrap}.atCols{grid-template-columns:1fr}.atItem summary{grid-template-columns:26px 1fr}.atItem code,.atStat{grid-column:2}.atInner{padding-left:16px}}

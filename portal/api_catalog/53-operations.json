@@ -155,6 +155,7 @@
       "desc": "고객 질문에 상담 자료로 답한다. 답할 수 없거나 운영시간 밖이면 담당자 문의로 접수하고 접수표(receipt)를 준다. 상담 기록과 이용량이 쌓인다.",
       "method": "POST",
       "path": "/api/service/chat",
+      "uses": ["model", "search"],
       "label": "question",
       "auth": "none",
       "body": {

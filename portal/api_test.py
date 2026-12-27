@@ -27,9 +27,19 @@ def allowed(db, uid):
     return bool(row) and row[0] == (os.getenv('CALLHARU_API_TEST_LOGIN') or 'admin')
 
 
+def files(folder=FOLDER):
+    """The group files in the order they are shown and run. services.json is not a group."""
+    return sorted(folder.glob('[0-9]*.json'))
+
+
 def catalog(folder=FOLDER):
     """The groups in file-name order. Each file is one group: see api_catalog/README.md."""
-    return [json.loads(path.read_text('utf-8')) for path in sorted(folder.glob('*.json'))]
+    return [json.loads(path.read_text('utf-8')) for path in files(folder)]
+
+
+def services(folder=FOLDER):
+    """The engines and other companies' services an item can reach: docs/callharu-api-test/external.md"""
+    return json.loads((folder / 'services.json').read_text('utf-8'))['services']
 
 
 def route(item):
@@ -37,9 +47,14 @@ def route(item):
     return item['method'], item.get('route') or item['path']
 
 
-def problems(groups):
+def problems(groups, outside=None):
     """What is wrong with the catalog itself, as readable lines. Empty when it is sound."""
     found, seen = [], set()
+    outside = services() if outside is None else outside
+    names = {s.get('id') for s in outside}
+    for s in outside:
+        if not all(isinstance(s.get(k), str) and s[k] for k in ('id', 'name', 'about')) or s.get('kind') not in ('engine', 'company'):
+            found.append(f'service {s.get("id")}: id, name, about and kind (engine, company) are required')
     for group in groups:
         name = group.get('group')
         if not name or group.get('auth') not in ('store', 'admin', 'none') or not isinstance(group.get('items'), list):
@@ -60,9 +75,17 @@ def problems(groups):
                 found.append(f'{ident}: a manual item says why')
             if '{{' in route(item)[1]:
                 found.append(f'{ident}: the path carries a value, so "route" must give the registered address')
+            for field in ('uses', 'later'):
+                value = item.get(field, [])
+                if not isinstance(value, list) or not set(value) <= names:
+                    found.append(f'{ident}: {field} lists services from services.json')
             status = item.get('expect', {}).get('status', [200])
             if not isinstance(status, list) or not all(isinstance(s, int) for s in status):
                 found.append(f'{ident}: expect.status is a list of numbers')
+    for s in outside:
+        for ident in s.get('unset', []):
+            if ident not in seen:
+                found.append(f'service {s["id"]}: unset names an item that is not in the catalog: {ident}')
     return found
 
 
@@ -79,4 +102,4 @@ def install(portal):
             uid, _ = portal.current(db, request)
             if not allowed(db, uid):
                 raise HTTPException(404)
-        return dict(groups=catalog(), login=os.getenv('CALLHARU_API_TEST_LOGIN') or 'admin')
+        return dict(groups=catalog(), services=services(), login=os.getenv('CALLHARU_API_TEST_LOGIN') or 'admin')

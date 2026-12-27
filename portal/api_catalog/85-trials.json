@@ -25,6 +25,7 @@
       "desc": "OpenAI 키가 등록돼 있는지와 쓰는 모델 이름을 받는다. 엔진 비교 화면이 OpenAI 엔진을 고를 수 있는지 정할 때 쓴다. 키 자체는 오지 않는다.",
       "method": "GET",
       "path": "/status",
+      "uses": ["cloud-ai"],
       "expect": {"has": ["configured", "model"]}
     },
     {
@@ -41,6 +42,7 @@
       "desc": "고른 엔진으로 모의 통화를 한 번 돌리고 발화마다 글과 음성, 걸린 시간을 보내 준다. OpenAI 엔진을 고르면 OpenAI 요금이 든다.",
       "method": "WS",
       "path": "/phone/admin/compare",
+      "uses": ["model", "speech-in", "speech-out", "cloud-ai"],
       "mode": "manual",
       "why": "실시간 연결이고 서버 모델을 수십 초 차지한다. OpenAI 엔진은 키와 요금이 필요하다. AI 엔진 비교 화면에서 확인한다."
     },
@@ -180,6 +182,7 @@
       "desc": "학습 항목 하나에 대해 같은 질문 세 개를 학습 적용 전과 후로 물어 음성까지 만들어 비교하는 시험을 대기열에 넣는다. 결과는 감독관 기록 조회의 trials에 쌓인다. revision과 rule은 감독관 기록 조회에서 받은 값을 넣는다.",
       "method": "POST",
       "path": "/project-options/{{trialsPid}}/voice-trials",
+      "later": ["model", "speech-in", "speech-out"],
       "route": "/project-options/{pid}/voice-trials",
       "body": {"revision": 1, "rule": "필요 서류"},
       "mode": "manual",
@@ -200,6 +203,7 @@
       "desc": "등록된 키로 OpenAI·Gemini·Claude에 실제로 연결해 본다. 개발 서버에는 키가 없어서, 연결을 시도하기 전에 422(API 키를 입력하세요)로 거절하는 것을 확인한다. 밖으로 나가는 요청은 없다.",
       "method": "POST",
       "path": "/policy-auth/system/provider",
+      "uses": ["cloud-ai"],
       "label": "action: test",
       "body": {"provider": "claude", "action": "test", "version": 0, "model": "claude-haiku-5-5", "rates": null, "key": ""},
       "expect": {"status": [422], "has": ["detail"]}

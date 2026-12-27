@@ -151,6 +151,7 @@
       "desc": "다음 항목이 보낼 계정 번호(account)를 받는다. 화면도 이 값을 받아 두었다가 함께 보낸다.",
       "method": "POST",
       "path": "/api/shop",
+      "uses": ["search"],
       "label": "action: load",
       "body": {"action": "load"},
       "expect": {"has": ["account"]},

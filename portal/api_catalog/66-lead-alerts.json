@@ -73,6 +73,7 @@
       "desc": "알림 대기열을 확인할 [테스트] 신청을 하나 만든다. 신청이 생기면 본사 알림이 이메일·카카오톡 한 건씩 대기열에 들어가고, 알림이 꺼져 있어 '수신 꺼짐'으로 끝난다. 나가는 것은 없다.",
       "method": "POST",
       "path": "/api/apply",
+      "later": ["email", "alimtalk"],
       "auth": "none",
       "body": {"shop": "[테스트] 접수 알림 {{uniq}}", "sector": "미용실", "contact": "테스트 담당", "phone": "010-0000-0000", "volume": "10통 미만", "needs": ["예약 문의"], "channel": "API 테스트", "receipt": "", "updates": false, "both": false, "consent": true},
       "expect": {"has": ["ok", "appointment"]}

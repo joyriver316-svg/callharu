@@ -494,6 +494,7 @@
       "desc": "녹음(16비트 PCM, base64)을 글로 바꾼다. 테스트는 0.2초 무음을 보내 음성 인식까지 돈 뒤 \"다시 말씀해 주세요\"(422)가 오는지 본다.",
       "method": "POST",
       "path": "/api/advisor",
+      "uses": ["speech-in"],
       "label": "pcm",
       "headers": {
         "X-Callharu": "1"
@@ -517,6 +518,7 @@
       "desc": "실제로 말한 녹음을 보내면 알아들은 문장(text)과 그 안의 금액(amount)을 돌려준다. 화면은 이 문장을 질문 칸에 채운다.",
       "method": "POST",
       "path": "/api/advisor",
+      "uses": ["speech-in"],
       "label": "pcm",
       "headers": {
         "X-Callharu": "1"
@@ -540,6 +542,7 @@
       "desc": "답변 문장을 음성(WAV, base64)으로 만든다. 숫자와 금액은 읽기 좋게 바꿔 읽는다.",
       "method": "POST",
       "path": "/api/advisor/voice",
+      "uses": ["speech-out"],
       "headers": {
         "X-Callharu": "1"
       },

@@ -9,6 +9,7 @@
       "desc": "업종에 꼭 필요한 안내(가격, 예약 변경, 주차 등) 가운데 아직 답이 없는 것과 이미 답할 수 있는 것을 나눠 준다.",
       "method": "POST",
       "path": "/api/studio-guide",
+      "uses": ["model", "search"],
       "body": {},
       "expect": {"has": ["total", "items", "passed"]},
       "timeout": 120
@@ -19,6 +20,7 @@
       "desc": "빠진 안내 하나에 답을 등록한다. \"보완 · 커트 가격\" 자료가 생기고, 등록 뒤 다시 점검한 결과를 돌려준다.",
       "method": "POST",
       "path": "/api/studio-answer",
+      "uses": ["search"],
       "body": {"topic": "커트 가격", "answer": "커트는 25,000원입니다.", "method": "텍스트"},
       "expect": {"has": ["topic", "check.passed"]}
     },
@@ -28,6 +30,7 @@
       "desc": "이미 답이 있는 항목은 409로 거절한다.",
       "method": "POST",
       "path": "/api/studio-answer",
+      "uses": ["search"],
       "body": {"topic": "커트 가격", "answer": "커트는 25,000원입니다.", "method": "텍스트"},
       "expect": {"status": [409], "has": ["detail"]}
     },
@@ -56,6 +59,7 @@
       "desc": "상담 스튜디오에서 글로 질문한다. 규정에 없는 질문이라 \"담당자 확인\"으로 답하고, 상담 기록에 확인 필요로 남는다. 테스트 질문은 \"[테스트] 발렛 서비스 되나요?\"다.",
       "method": "POST",
       "path": "/api/speak",
+      "uses": ["model", "search"],
       "body": {"personal": true, "question": "[테스트] 발렛 서비스 되나요?", "chat": true, "context": ""},
       "expect": {"has": ["id", "answer", "review", "context"]},
       "save": {"trialId": "id"},
@@ -67,6 +71,7 @@
       "desc": "상담 기록 한 건의 답을 매장 목소리로 읽은 음성을 받는다.",
       "method": "POST",
       "path": "/api/read-trial",
+      "uses": ["speech-out"],
       "body": {"id": "{{trialId}}"},
       "expect": {"has": ["audio"]},
       "timeout": 120
@@ -86,6 +91,7 @@
       "desc": "답하지 못한 질문에 새 규정을 넣으면 어떻게 답할지 미리 본다. 저장하지 않는다.",
       "method": "POST",
       "path": "/api/dev-improve",
+      "uses": ["search"],
       "label": "action: preview",
       "body": {"id": "{{trialId}}", "action": "preview", "topic": "발렛 서비스", "answer": "[테스트] 발렛 서비스는 하지 않습니다.", "base": "{{baseRules}}"},
       "expect": {"has": ["passed", "answer", "source"]}
@@ -96,6 +102,7 @@
       "desc": "규정을 바꾸지 않고 지금 규정으로 그 질문에 답할 수 있게 됐는지만 다시 본다. 아직 답이 없으면 passed가 false다.",
       "method": "POST",
       "path": "/api/dev-improve",
+      "uses": ["model", "search"],
       "label": "action: recheck",
       "body": {"id": "{{trialId}}", "action": "recheck"},
       "expect": {"has": ["passed", "answer"]}
@@ -106,6 +113,7 @@
       "desc": "새 규정을 매장 상담 규정에 더하고, 같은 질문의 기록을 확인 완료로 바꾼다. 테스트는 \"발렛 서비스\" 규정을 더한 뒤 바로 다음 단계에서 되돌린다.",
       "method": "POST",
       "path": "/api/dev-improve",
+      "uses": ["search"],
       "label": "action: save",
       "body": {"id": "{{trialId}}", "action": "save", "topic": "발렛 서비스", "answer": "[테스트] 발렛 서비스는 하지 않습니다.", "base": "{{baseRules}}"},
       "expect": {"has": ["passed", "count"]}
@@ -126,6 +134,7 @@
       "desc": "확인 완료로 바꿀 기록을 하나 더 만든다. 테스트 질문은 \"[테스트] 대리 주차 되나요?\"다.",
       "method": "POST",
       "path": "/api/speak",
+      "uses": ["model", "search"],
       "body": {"personal": true, "question": "[테스트] 대리 주차 되나요?", "chat": true, "context": ""},
       "expect": {"has": ["id", "review"]},
       "save": {"doneId": "id"}
@@ -156,6 +165,7 @@
       "desc": "지금 자료로 일반 문의, 예외 요청, 반복 민원에 어떻게 답하는지 채점해 \"개통 가능 / 보완 필요\"를 알려 준다. 미리 보기라 결과를 기록하지 않는다.",
       "method": "POST",
       "path": "/api/rehearsal",
+      "uses": ["model", "search"],
       "body": {"voice": false, "preview": true},
       "expect": {"has": ["verdict", "rows", "plan", "signature"]},
       "timeout": 120
@@ -166,6 +176,7 @@
       "desc": "같은 리허설을 손님 음성을 만들어 들려주는 방식으로 한다. 음성 합성과 인식을 해서 30초쯤 걸린다.",
       "method": "POST",
       "path": "/api/rehearsal",
+      "uses": ["model", "speech-in", "speech-out", "search"],
       "body": {"voice": true, "preview": true},
       "expect": {"has": ["verdict", "rows", "voice"]},
       "timeout": 180
@@ -176,6 +187,7 @@
       "desc": "리허설을 하고 결과를 매장의 운영 점검 기록에 남긴다.",
       "method": "POST",
       "path": "/api/rehearsal",
+      "uses": ["model", "search"],
       "body": {"voice": false},
       "expect": {"has": ["verdict", "rows", "signature"]},
       "timeout": 120
@@ -186,6 +198,7 @@
       "desc": "상담 규정을 이렇게 바꾸면 손님 질문에 대한 답이 어떻게 달라지는지 바꾸기 전과 후를 비교한다. 저장하지 않는다. 테스트는 \"주차\" 규정을 더하는 경우를 본다.",
       "method": "POST",
       "path": "/api/simulation",
+      "uses": ["model", "search"],
       "body": {"rules": [{"topic": "주차", "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다."}], "voice": false},
       "expect": {"has": ["rows.0.before", "rows.0.after", "plan", "signature", "suggestions"]},
       "timeout": 120
@@ -196,6 +209,7 @@
       "desc": "같은 비교를 하고, 첫 질문은 음성으로 만들어 알아듣는지와 답 음성까지 돌려준다.",
       "method": "POST",
       "path": "/api/simulation",
+      "uses": ["model", "speech-in", "speech-out", "search"],
       "body": {"rules": [{"topic": "주차", "answer": "건물 지하 주차장을 두 시간 무료로 이용할 수 있습니다."}], "voice": true},
       "expect": {"has": ["rows", "voice.question", "voice.audio"]},
       "timeout": 180
@@ -360,6 +374,7 @@
       "desc": "상담사 말을 매장 목소리로 읽은 음성을 받는다.",
       "method": "POST",
       "path": "/api/dev-outbound",
+      "uses": ["speech-out"],
       "label": "action: voice",
       "body": {"action": "voice", "text": "안녕하세요. 개발 매장입니다."},
       "expect": {"has": ["audio"]},
@@ -372,6 +387,7 @@
       "desc": "녹음한 손님 말을 글로 바꾼다. 테스트는 마이크가 없어 방금 만든 상담사 음성 파일을 그대로 보낸다. 녹음 속도가 달라 글자는 엉뚱하게 나오며, 글자가 돌아오는지만 본다.",
       "method": "POST",
       "path": "/api/dev-outbound",
+      "uses": ["speech-in"],
       "label": "action: listen",
       "body": {"action": "listen", "pcm": "{{outboundClip}}"},
       "expect": {"has": ["text"]},

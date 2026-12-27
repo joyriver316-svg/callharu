@@ -85,6 +85,7 @@
       "desc": "손님이 요약을 확인하고 접수를 누른 경우다. 확인한 내용과 똑같은 값, 접수 열쇠를 함께 보내야 예약이 만들어진다. 자동 확정 방식이면 바로 확정, 아니면 사장님 대기함에 요청으로 들어간다.",
       "method": "POST",
       "path": "/api/service/booking",
+      "later": ["sms"],
       "label": "action: confirm",
       "body": {
         "access": "공개 상담 주소의 열쇠",

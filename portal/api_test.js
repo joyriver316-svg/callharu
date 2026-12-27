@@ -6,6 +6,9 @@ const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const marks={pass:'✔',fail:'✖',skip:'⏭',manual:'✋',run:'…'}
 const words={pass:'통과',fail:'실패',skip:'건너뜀',manual:'수동',run:'실행 중'}
 let groups=[],shown=-1,results={},known={},edits={},running=false,halt=false,adminUser=null
+// The second view: the same items, by the engine or outside company they reach. docs/callharu-api-test/external.md
+let services=[],view='group',service=''
+const stateWords={fail:'실패',unset:'키 없음',manual:'수동만',ok:'정상',part:'일부 실행',idle:'아직 안 돌림',none:'바로 닿는 API 없음'}
 
 function builtins(){
  const day=n=>{const d=new Date(Date.now()+n*864e5);return [d.getFullYear(),d.getMonth()+1,d.getDate()].map((v,i)=>String(v).padStart(i?2:4,'0')).join('-')}
@@ -29,6 +32,10 @@ function dig(data,path){
  return data
 }
 const all=()=>groups.flatMap(g=>g.items.map(item=>[g,item]))
+const uses=item=>item.uses||[]
+const reaching=id=>all().filter(([,item])=>id?uses(item).includes(id):uses(item).length)
+const byHandOnly=item=>item.mode==='manual'||item.method==='WS'
+const label=id=>services.find(s=>s.id===id)?.name||id
 const request=item=>Object.fromEntries(['query','body','form'].filter(k=>item[k]!==undefined).map(k=>[k,item[k]]))
 
 async function send(group,item,parts){
@@ -132,6 +139,28 @@ async function runMany(list){
 }
 
 const state=id=>results[id]?.state
+// How a service stands, from its items' results. "No key" is not a failure: the development
+// server has no keys for sending, on purpose.
+function standing(svc){
+ const items=reaching(svc.id).map(([,item])=>item),auto=items.filter(item=>!byHandOnly(item)),t=tally(items)
+ let now='idle'
+ if(!items.length)now='none'
+ else if(t.fail+t.skip)now='fail'
+ else if((svc.unset||[]).some(id=>state(id)==='pass'))now='unset'
+ else if(!auto.length)now='manual'
+ else if(auto.every(item=>state(item.id)==='pass'))now='ok'
+ else if(t.pass)now='part'
+ const later=all().filter(([,item])=>(item.later||[]).includes(svc.id)).length
+ return {now,auto:auto.length,byHand:items.length-auto.length,later,...t}
+}
+function board(){
+ const row=svc=>{
+  const s=standing(svc)
+  return `<tr data-now="${s.now}"><th><button data-service="${esc(svc.id)}">${esc(svc.name)}</button></th><td>${svc.kind==='engine'?'서버 안의 엔진':'다른 회사 서비스'}</td><td><b>${stateWords[s.now]}</b></td><td>자동 ${s.auto}개 중 통과 ${s.pass}${s.fail+s.skip?` · 실패 ${s.fail+s.skip}`:''}${s.byHand?` · 수동 ${s.byHand}`:''}${s.later?` · 응답 뒤에 이어서 쓰는 API ${s.later}`:''}</td></tr>`
+ }
+ $('status').hidden=view!=='service'
+ $('status').innerHTML=view!=='service'?'':`<table class="atBoard"><caption>외부 서비스 상태</caption><tbody>${services.map(row).join('')}</tbody></table>`
+}
 function tally(items){
  const t={pass:0,fail:0,skip:0,manual:0,total:items.length}
  for(const item of items)if(state(item.id) in t)t[state(item.id)]++
@@ -145,16 +174,26 @@ function counts(){
   const g=tally(items),bad=g.fail+g.skip
   return `<button data-group="${i}" ${shown===i?'aria-current="true"':''}><span>${esc(label)}</span><i class="${bad?'bad':g.pass?'good':''}">${bad?'✖ '+bad:g.pass?'✔ '+g.pass:''}<small>${items.length}</small></i></button>`
  }
- $('groups').innerHTML='<h2>기능별 API</h2>'+side('전체',everything,-1)+groups.map((g,i)=>side(g.group,g.items,i)).join('')
+ const tabs=`<div class="atViews"><button data-view="group" ${view==='group'?'aria-current="true"':''}>기능별</button><button data-view="service" ${view==='service'?'aria-current="true"':''}>외부 서비스별</button></div>`
+ const pick=(name,id,items)=>{
+  const now=id?standing(services.find(s=>s.id===id)).now:''
+  return `<button data-service="${esc(id)}" ${service===id?'aria-current="true"':''}><span>${esc(name)}</span><i class="${now==='fail'?'bad':now==='ok'?'good':''}">${id?stateWords[now]:''}<small>${items.length}</small></i></button>`
+ }
+ $('groups').innerHTML=tabs+(view==='group'
+  ?side('전체',everything,-1)+groups.map((g,i)=>side(g.group,g.items,i)).join('')
+  :pick('외부 API 전체','',reaching(''))+services.map(s=>pick(s.name,s.id,reaching(s.id))).join(''))
+ board()
 }
 function card(group,item){
  const r=results[item.id]||{},open=r.state==='fail'||r.state==='skip'
  const show=v=>esc(typeof v==='string'?v:JSON.stringify(v,null,1))
  return `<details class="atItem" id="item-${esc(item.id)}" data-state="${r.state||''}" ${open?'open':''}>
- <summary><b class="atMark" title="${words[r.state]||'아직 실행 전'}">${marks[r.state]||'·'}</b><span class="atName">${esc(item.name)}</span>
+ <summary><b class="atMark" title="${words[r.state]||'아직 실행 전'}">${marks[r.state]||'·'}</b><span class="atName">${esc(item.name)}${uses(item).length?` <small class="atOut" title="외부: ${esc(uses(item).map(label).join(', '))}">외부</small>`:''}</span>
   <code><em data-m="${item.method}">${item.method}</em> ${esc(item.path)}${item.label?` <u>${esc(item.label)}</u>`:''}</code>
   <span class="atStat">${r.status?r.status+' · ':''}${r.ms!==undefined?(r.ms/1000).toFixed(2)+'초':''}</span></summary>
  <div class="atInner"><p>${esc(item.desc)}</p>
+  ${uses(item).length?`<p class="atUses">외부: ${uses(item).map(id=>`<b>${esc(label(id))}</b>`).join(' ')}</p>`:''}
+  ${(item.later||[]).length?`<p class="atUses">응답 뒤에 이어서: ${item.later.map(id=>`<b>${esc(label(id))}</b>`).join(' ')} (대기열에 넣고 서버가 나중에 보냄)</p>`:''}
   ${item.note?`<p class="atNote">알아 둘 점: ${esc(item.note)}</p>`:''}
   ${item.mode==='manual'?`<p class="atNote">자동 실행에서 뺀 이유: ${esc(item.why)}</p>`:''}
   ${r.reason?`<p class="atReason" data-state="${r.state}">${words[r.state]||''}: ${esc(r.reason)}</p>`:''}
@@ -166,13 +205,18 @@ function card(group,item){
 }
 function draw(){
  counts()
- const list=shown<0?all():groups[shown].items.map(item=>[groups[shown],item])
+ const byService=view==='service'
+ const list=byService?reaching(service):shown<0?all():groups[shown].items.map(item=>[groups[shown],item])
  const only=$('failed').checked
- $('about').textContent=shown<0?'서버의 모든 API입니다. 왼쪽에서 그룹을 고르면 그 그룹만 봅니다.':groups[shown].about||''
- $('runGroup').disabled=shown<0
+ const chosen=services.find(s=>s.id===service)
+ $('about').textContent=byService
+  ?(chosen?chosen.about:'서버 밖의 엔진이나 다른 회사 서비스에 닿는 API만 모았습니다. 왼쪽에서 서비스를 고르면 그 서비스만 봅니다.')+' 테스트는 이 API가 들어 있는 그룹을 통째로 실행합니다(준비와 정리 단계가 함께 돌아야 해서).'
+  :shown<0?'서버의 모든 API입니다. 왼쪽에서 그룹을 고르면 그 그룹만 봅니다.':groups[shown].about||''
+ $('runGroup').disabled=!byService&&shown<0
+ $('runGroup').textContent=byService?(chosen?'이 서비스 테스트':'외부 API 전체 테스트'):'이 그룹 테스트'
  const rows=list.filter(([,item])=>!only||['fail','skip'].includes(state(item.id)))
  let last=null
- $('items').innerHTML=rows.map(([g,item])=>(shown<0&&g!==last?(last=g,`<h3>${esc(g.group)}</h3>`):'')+card(g,item)).join('')||'<p class="atEmpty">보여 줄 항목이 없습니다.</p>'
+ $('items').innerHTML=rows.map(([g,item])=>((byService||shown<0)&&g!==last?(last=g,`<h3>${esc(g.group)}</h3>`):'')+card(g,item)).join('')||'<p class="atEmpty">보여 줄 항목이 없습니다.</p>'
 }
 function paint(id){
  const node=document.getElementById('item-'+id),pair=all().find(([,item])=>item.id===id)
@@ -214,16 +258,24 @@ async function start(){
   document.querySelector('.atTools').hidden=true
   return
  }
- groups=(await res.json()).groups
+ const loaded=await res.json()
+ groups=loaded.groups
+ services=loaded.services||[]
  known=builtins()
  try{results=JSON.parse(sessionStorage.getItem('apiTestResults'))||{}}catch{results={}}
  await admin()
  draw()
 }
-$('groups').onclick=e=>{
- const b=e.target.closest('[data-group]')
- if(b){shown=+b.dataset.group;draw();scrollTo(0,0)}
+const choose=e=>{
+ const b=e.target.closest('[data-group],[data-view],[data-service]')
+ if(!b)return
+ if(b.dataset.view)view=b.dataset.view
+ else if(b.dataset.service!==undefined){view='service';service=b.dataset.service}
+ else shown=+b.dataset.group
+ draw();scrollTo(0,0)
 }
+$('groups').onclick=choose
+$('status').onclick=choose
 $('items').onclick=async e=>{
  const id=e.target.dataset.run
  if(!id||running)return
@@ -240,13 +292,22 @@ $('runAll').onclick=()=>{
  known=builtins()
  runMany(all())
 }
-$('runGroup').onclick=()=>shown>=0&&runMany(groups[shown].items.map(item=>[groups[shown],item]))
+$('runGroup').onclick=()=>{
+ if(view!=='service')return shown>=0&&runMany(groups[shown].items.map(item=>[groups[shown],item]))
+ // A service's items need the steps before them (sign-in values, uploaded material) and the
+ // tidying after them, so their whole groups run, in the catalog's order.
+ const whole=groups.filter(g=>g.items.some(item=>service?uses(item).includes(service):uses(item).length))
+ if(!whole.length)return
+ if(!confirm(`${service?label(service):'외부 API'}에 닿는 API가 들어 있는 그룹 ${whole.length}개를 통째로 실행합니다.\n\n${whole.map(g=>g.group).join(', ')}\n\n로그인한 매장과 개발 DB의 데이터가 실제로 바뀝니다. 계속할까요?`))return
+ known=builtins()
+ runMany(whole.flatMap(g=>g.items.map(item=>[g,item])))
+}
 $('clear').onclick=()=>{results={};edits={};known=builtins();keep();draw()}
 $('copy').onclick=async()=>{await navigator.clipboard.writeText(table());$('copy').textContent='복사했습니다';setTimeout(()=>$('copy').textContent='결과 표 복사',1500)}
 $('save').onclick=()=>{
- const rows=all().map(([g,item])=>({group:g.group,id:item.id,name:item.name,method:item.method,path:item.path,label:item.label,...results[item.id]}))
+ const rows=all().map(([g,item])=>({group:g.group,id:item.id,name:item.name,method:item.method,path:item.path,label:item.label,uses:uses(item),...results[item.id]}))
  const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob([JSON.stringify({at:new Date().toISOString(),host:location.host,rows},null,1)],{type:'application/json'}))
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({at:new Date().toISOString(),host:location.host,services:services.map(s=>({id:s.id,name:s.name,...standing(s)})),rows},null,1)],{type:'application/json'}))
  link.download=`api-test-${builtins().today}.json`
  link.click()
  URL.revokeObjectURL(link.href)

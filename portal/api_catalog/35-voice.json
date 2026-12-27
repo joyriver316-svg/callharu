@@ -19,6 +19,7 @@
       "desc": "고른 목소리, 빠르기, 인사말로 읽은 음성을 받는다. 저장하지 않는다.",
       "method": "POST",
       "path": "/api/dev-style",
+      "uses": ["speech-out"],
       "label": "action: listen",
       "body": {"action": "listen", "voice": "{{voice}}", "speed": "{{speed}}", "tone": "{{tone}}", "greeting": "안녕하세요. 개발 매장입니다."},
       "expect": {"has": ["audio"]},
@@ -51,6 +52,7 @@
       "desc": "첫 화면의 체험이다. 로그인 없이 업종 예시 규정으로 답하고 그 음성을 돌려준다. 기록은 남지 않는다.",
       "method": "POST",
       "path": "/api/speak",
+      "uses": ["speech-out"],
       "body": {"personal": false, "sector": "미용실", "question": "커트 얼마예요?"},
       "auth": "none",
       "expect": {"has": ["answer", "audio", "topic"]},
@@ -62,6 +64,7 @@
       "desc": "내 매장의 자료와 규정으로 답하고 그 음성을 돌려준다. 상담 기록에 한 건 남는다.",
       "method": "POST",
       "path": "/api/speak",
+      "uses": ["model", "speech-out", "search"],
       "body": {"personal": true, "question": "영업시간이 어떻게 되나요?", "chat": false, "context": ""},
       "expect": {"has": ["id", "answer", "audio", "context"]},
       "timeout": 120
@@ -82,6 +85,7 @@
       "desc": "녹음(16kHz PCM, base64)을 글로 바꾼다. 로그인 없이 쓴다. 테스트는 마이크가 없어 앞에서 만든 인사말 음성 파일을 그대로 보낸다. 녹음 속도가 달라 글자는 엉뚱하게 나오며, 글자가 돌아오는지만 본다.",
       "method": "POST",
       "path": "/api/listen",
+      "uses": ["speech-in"],
       "body": {"pcm": "{{clip}}", "sector": "미용실"},
       "auth": "none",
       "expect": {"has": ["text"]},
@@ -93,6 +97,7 @@
       "desc": "매장 화면의 마이크 입력이다. 녹음을 글로 바꿔 입력 칸에 넣는다. 테스트는 마이크가 없어 앞에서 만든 인사말 음성 파일을 그대로 보낸다. 녹음 속도가 달라 글자는 엉뚱하게 나오며, 글자가 돌아오는지만 본다.",
       "method": "POST",
       "path": "/api/listen",
+      "uses": ["speech-in"],
       "body": {"sector": "미용실", "pcm": "{{clip}}", "dictating": true, "personal": true},
       "expect": {"has": ["text"]},
       "timeout": 120
@@ -124,6 +129,7 @@
       "desc": "말하는 동안 녹음을 조각으로 나눠 보내면 그때까지 알아들은 글(partial)을 돌려준다. 테스트는 소리 없는 아주 짧은 조각 하나를 보낸다. 가게 정보가 저장돼 있어야 한다.",
       "method": "POST",
       "path": "/api/shop-listen",
+      "uses": ["speech-in"],
       "body": {"account": "{{account}}", "revision": "{{revision}}", "stream": "00000000-0000-4000-8000-000000{{uniq}}", "seq": 0, "chunk": "AAAAAAAA", "end": false},
       "expect": {"has": ["partial"]}
     },
@@ -133,6 +139,7 @@
       "desc": "녹음이 끝났다고 알리면 전체를 다시 확인해 최종 글을 돌려준다. 테스트 녹음은 말소리가 없어 422(\"전체 녹음으로 다시 확인합니다\")로 답하고 연결을 닫는다. 화면은 이때 전체 녹음을 \"듣기\"로 다시 보낸다. 말소리가 있는 성공 응답은 마이크가 있는 화면에서 확인한다.",
       "method": "POST",
       "path": "/api/shop-listen",
+      "uses": ["speech-in"],
       "body": {"account": "{{account}}", "revision": "{{revision}}", "stream": "00000000-0000-4000-8000-000000{{uniq}}", "seq": 1, "chunk": "", "end": true},
       "expect": {"status": [422], "has": ["detail"]}
     },

@@ -194,36 +194,65 @@ class Runner:
         return dict(result, state='pass')
 
 
+def standing(service, groups, states):
+    """How a service stands from its items' results, by the page's rule (api_test.js standing)."""
+    items = [i for g in groups for i in g['items'] if service['id'] in i.get('uses', [])]
+    auto = [i for i in items if i.get('mode') != 'manual' and i['method'] != 'WS']
+    got = [states.get(i['id']) for i in items]
+    count = f'자동 {len(auto)}개 중 통과 {sum(states.get(i["id"]) == "pass" for i in auto)}' + (f' · 수동 {len(items) - len(auto)}' if len(items) > len(auto) else '')
+    if not items:
+        return '바로 닿는 API 없음'
+    if 'fail' in got or 'skip' in got:
+        return f'실패     ({count} · 실패 {got.count("fail") + got.count("skip")})'
+    if any(states.get(ident) == 'pass' for ident in service.get('unset', [])):
+        return f'키 없음  ({count})'
+    if not auto:
+        return f'수동만   ({count})'
+    return f'정상     ({count})' if all(states.get(i['id']) == 'pass' for i in auto) else f'일부     ({count})'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('files', nargs='*', help='start of catalog file names; all when empty')
     parser.add_argument('--base', default='https://admin-dev.callharu.kr')
     parser.add_argument('--report', help='write every result to this JSON file')
     parser.add_argument('--quiet', action='store_true', help='print only what did not pass')
+    parser.add_argument('--uses', help='only the groups holding an item that reaches this service (model, speech-in, ...; '
+                                       '"any" for every outside service). Whole groups run: their items need the steps around them')
     args = parser.parse_args()
     groups = []
-    for path in sorted(api_test.FOLDER.glob('*.json')):
+    services = api_test.services()
+    if args.uses and args.uses != 'any' and args.uses not in {s['id'] for s in services}:
+        sys.exit('No such service. One of: any, ' + ', '.join(s['id'] for s in services))
+    reaches = lambda item: bool(item.get('uses')) if args.uses == 'any' else args.uses in item.get('uses', [])
+    for path in api_test.files():
         if not args.files or any(path.name.startswith(start) for start in args.files):
-            groups.append(json.loads(path.read_text('utf-8')))
-    wrong = api_test.problems(groups)
+            group = json.loads(path.read_text('utf-8'))
+            if not args.uses or any(map(reaches, group['items'])):
+                groups.append(group)
+    wrong = api_test.problems(api_test.catalog())
     if wrong:
         sys.exit('The catalog is not sound:\n' + '\n'.join(wrong))
     runner = Runner(args.base)
     runner.sign_in()
     marks = {'pass': 'PASS', 'fail': 'FAIL', 'skip': 'SKIP', 'manual': 'HAND'}
-    report, totals = [], dict.fromkeys(marks, 0)
+    report, totals, states = [], dict.fromkeys(marks, 0), {}
     for group in groups:
         print(f'\n== {group["group"]}')
         rows = []
         for item in group['items']:
             row = runner.run(group, item)
-            rows.append(row)
+            rows.append(dict(row, uses=item.get('uses', [])))
+            states[item['id']] = row['state']
             totals[row['state']] += 1
             if not args.quiet or row['state'] in ('fail', 'skip'):
                 tail = f'{row.get("status", "")} {row.get("ms", "")}ms' if 'status' in row else ''
                 print(f'{marks[row["state"]]} {row["id"]:<34} {row["method"]:<5}{row["path"]} {row["label"]} {tail} {row.get("reason", "")}'.rstrip())
         report.append(dict(group=group['group'], rows=rows))
     print('\n' + ' · '.join(f'{marks[k]} {v}' for k, v in totals.items()))
+    print('\n== 외부 서비스 상태')
+    for service in services:
+        print(f'{service["name"]}: {standing(service, groups, states)}')
     if args.report:
         Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=1, default=str), 'utf-8')
     sys.exit(1 if totals['fail'] or totals['skip'] else 0)

@@ -52,6 +52,7 @@
       "desc": "담당자가 진행 중인 통화에 들어가 마이크로 직접 응대한다. 들어가는 순간 AI 답변이 멈추고 담당자 음성이 고객에게 전달된다.",
       "method": "WS",
       "path": "/phone/admin/operator/{{monitorPid}}/api-test-call-key",
+      "uses": ["model", "speech-in", "phone"],
       "route": "/phone/admin/operator/{pid}/{key}",
       "mode": "manual",
       "why": "실시간 연결이고 진행 중인 실제 통화가 있어야 한다. 실시간 관제 화면에서 통화를 골라 참여해 확인한다."
@@ -62,6 +63,7 @@
       "desc": "위와 같은 통화 참여 연결의 서버 안쪽 주소다. 서버 자신(localhost)에서 온 연결만 받고, 밖에서 오면 바로 끊는다. 화면은 /phone/admin 쪽 주소를 쓴다.",
       "method": "WS",
       "path": "/operator/{{monitorPid}}/api-test-call-key",
+      "uses": ["model", "speech-in", "phone"],
       "route": "/operator/{pid}/{key}",
       "mode": "manual",
       "why": "실시간 연결이고 서버 안에서만 열린다."

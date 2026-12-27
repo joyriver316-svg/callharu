@@ -32,6 +32,7 @@
       "desc": "매일 점검과 주간 리포트 설정을 저장한다. 테스트는 조회한 값을 그대로 보내고, 매일 점검(daily)은 끈 값으로 보낸다.",
       "method": "POST",
       "path": "/api/automation",
+      "later": ["email", "alimtalk"],
       "label": "주간",
       "body": {
         "daily": false,
@@ -102,6 +103,7 @@
       "desc": "월간 리포트 수신처를 저장한다. 테스트는 조회한 값을 그대로 보낸다.",
       "method": "POST",
       "path": "/api/automation",
+      "later": ["email", "alimtalk"],
       "label": "monthly: true",
       "body": {
         "email": "{{monthlyEmail}}",
@@ -144,6 +146,7 @@
       "desc": "며칠 동안 접속이 없으면 안내를 받을지와 수신처를 저장한다. 테스트는 조회한 값을 그대로 보낸다. 수신처가 비어 있으면 안내를 받지 않는 상태로 남는다.",
       "method": "POST",
       "path": "/api/automation",
+      "later": ["email", "alimtalk"],
       "label": "activation: true",
       "body": {
         "email": "{{trialEmail}}",
@@ -211,6 +214,7 @@
       "desc": "수신 이메일로 6자리 인증번호를 보낸다. 개발 서버에는 발송 서버 설정이 없어 보내기 전에 409로 거절한다. 테스트는 이 거절을 확인한다. 발송 설정이 생기면 200이 되어 실패로 표시되니 그때는 수동으로 바꿔야 한다.",
       "method": "POST",
       "path": "/api/automation/code",
+      "uses": ["email"],
       "label": "channel: email",
       "body": {
         "channel": "email",
@@ -231,6 +235,7 @@
       "desc": "휴대폰 번호로 알림톡 인증번호를 보낸다. 개발 서버에는 인증용 알림톡 템플릿과 발송 설정이 없어 보내기 전에 409로 거절한다. 테스트는 이 거절을 확인한다.",
       "method": "POST",
       "path": "/api/automation/code",
+      "uses": ["alimtalk"],
       "label": "channel: kakao",
       "body": {
         "channel": "kakao",
@@ -251,6 +256,7 @@
       "desc": "발송 설정이 된 서버에서 내 이메일로 인증번호를 실제로 받는다. 받은 번호를 설정 저장의 emailCode에 넣는다. 체험 안내 화면은 activation:true를 함께 보낸다.",
       "method": "POST",
       "path": "/api/automation/code",
+      "uses": ["email"],
       "label": "channel: email",
       "body": {
         "channel": "email",

@@ -32,6 +32,21 @@ class Catalog(unittest.TestCase):
     def test_every_file_follows_the_format(self):
         self.assertEqual(api_test.problems(self.groups), [])
 
+    def test_outside_services_are_named_and_marks_are_checked(self):
+        # docs/callharu-api-test/external.md
+        services = api_test.services()
+        ids = [s['id'] for s in services]
+        self.assertEqual(len(ids), len(set(ids)))
+        for s in services:
+            self.assertTrue(any(s['id'] in item.get('uses', []) + item.get('later', []) for item in self.items), s['id'] + ' has no item')
+        item = dict(id='x', name='n', desc='d', path='/x', method='GET')
+        services = [{k: v for k, v in s.items() if k != 'unset'} for s in services]
+        group = lambda **more: [dict(group='g', auth='store', items=[dict(item, **more)])]
+        self.assertEqual(api_test.problems(group(uses=['model']), services), [])
+        self.assertTrue(api_test.problems(group(uses=['telepathy']), services))
+        self.assertTrue(api_test.problems(group(later='sms'), services))
+        self.assertTrue(api_test.problems(group(), [dict(services[0], unset=['missing.item'])]))
+
     def test_groups_have_distinct_names(self):
         names = [group['group'] for group in self.groups]
         self.assertEqual(len(names), len(set(names)))

@@ -9,6 +9,7 @@
       "desc": "홈페이지 신청서를 낸다. 영업 관리 화면에 '신규 신청' 문의가 하나 생기고, 신청자가 상담 일정을 볼 수 있는 링크 값(appointment)을 받는다. 본사 접수 알림(이메일·카카오톡)이 대기열에 한 건씩 쌓이지만, 개발 서버는 알림 수신이 꺼져 있고 발송 업체 설정도 없어 '수신 꺼짐'으로 끝나고 아무것도 나가지 않는다. 접수 안내를 고르지 않았으므로 신청자에게 가는 것도 없다.",
       "method": "POST",
       "path": "/api/apply",
+      "later": ["email", "alimtalk"],
       "body": {"shop": "[테스트] 도입 신청 {{uniq}}", "sector": "미용실", "contact": "테스트 담당", "phone": "010-0000-0000", "volume": "10통 미만", "needs": ["예약 문의"], "channel": "API 테스트", "receipt": "", "updates": false, "both": false, "consent": true},
       "expect": {"has": ["ok", "appointment"]},
       "save": {"applyToken": "appointment"}
@@ -83,6 +84,7 @@
       "desc": "이메일 접수 안내를 켜서 저장해 본다. 개발 서버에는 수신처·발송 업체 설정이 없어 저장 전에 422로 거절하고 이유를 알려 준다. 아무것도 바뀌지 않고, 보내는 것도 없다.",
       "method": "POST",
       "path": "/api/receipts",
+      "uses": ["email"],
       "label": "email: true",
       "auth": "admin",
       "headers": {"X-Callharu": "1"},

@@ -92,6 +92,7 @@
       "desc": "발송 설정이 없는 채널로 시험 발송을 누르면 보내지 않고 422로 알려 주는지 본다. 개발 서버에는 발송 설정이 없다. 설정이 있더라도 주소가 내 수신 설정과 다르므로 나가지 않는다.",
       "method": "POST",
       "path": "/policy-auth/providers/send",
+      "uses": ["email"],
       "body": {"channel": "email", "address": "api-test@example.invalid"},
       "expect": {"status": [422], "has": ["detail"]}
     },
@@ -101,6 +102,7 @@
       "desc": "저장한 발송 설정으로 내 수신 주소에 6자리 확인 번호를 보낸다. 채널마다 60초에 한 번만 된다. 답은 접수 결과(접수 완료 또는 실패 이유)다.",
       "method": "POST",
       "path": "/policy-auth/providers/send",
+      "uses": ["email"],
       "body": {"channel": "email", "address": "내 수신 설정의 주소를 직접 넣으세요"},
       "mode": "manual",
       "why": "실제로 이메일이나 알림톡이 나간다."
