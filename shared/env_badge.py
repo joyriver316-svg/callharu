@@ -85,3 +85,9 @@ def install(app, default=None):
     if words:
         app.add_middleware(Badge, words=words)
     return bool(words)
+
+
+def wrap(app, default=None):
+    """The same for an app that is a plain ASGI function: gives back the app to serve."""
+    words = label(default)
+    return Badge(app, words) if words else app

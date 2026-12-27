@@ -76,6 +76,15 @@ class BadgeTests(unittest.TestCase):
     def test_a_developers_machine_says_localhost(self):
         self.assertIn('"localhost"', site('', 'local').get(env_badge.ADDRESS).text)
 
+    def test_a_plain_asgi_function_can_be_wrapped(self):
+        async def plain(scope, receive, send):
+            await send({'type': 'http.response.start', 'status': 200, 'headers': [(b'content-type', b'text/html')]})
+            await send({'type': 'http.response.body', 'body': b'<body></body>'})
+
+        os.environ.pop('CALLHARU_ENV', None)
+        self.assertIn('env-badge.js', Client(env_badge.wrap(plain, 'local')).get('/').text)
+        self.assertIs(env_badge.wrap(plain), plain)
+
     def test_the_server_setting_wins_over_the_launchers_default(self):
         self.assertIn('"개발 서버"', site('dev', 'local').get(env_badge.ADDRESS).text)
 

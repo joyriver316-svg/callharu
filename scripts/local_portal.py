@@ -242,8 +242,7 @@ async def development(request, call_next):
     return await call_next(request)
 
 
-app = unified(local_service(p, root))
-env_badge.install(app, 'local')   # this is a developer's own machine
+app = env_badge.wrap(unified(local_service(p, root)), 'local')   # this is a developer's own machine
 
 
 def run():
