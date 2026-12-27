@@ -266,6 +266,36 @@ function counts(){
   :pick('외부 API 전체','',reaching(''))+services.map(s=>pick(s.name,s.id,reaching(s.id))).join(''))
  board()
 }
+// Speech inside a reply is base64 WAV text. It is looked for everywhere in the reply, so every
+// API that answers with sound can be heard here, without a mark in the catalog.
+const isWav=v=>typeof v==='string'&&v.length>200&&v.startsWith('UklGR')
+function wavSeconds(wav){
+ try{
+  const head=atob(wav.slice(0,60)),rate=head.charCodeAt(28)|head.charCodeAt(29)<<8|head.charCodeAt(30)<<16|head.charCodeAt(31)<<24
+  return rate>0?(wav.length*3/4-44)/rate:0
+ }catch{return 0}
+}
+const wavNote=wav=>`(음성 ${wavSeconds(wav).toFixed(1)}초 · 위에서 들어 보기)`
+function sounds(data,path=[],found=[]){
+ if(!data||typeof data!=='object')return found
+ for(const [key,v] of Object.entries(data)){
+  if(isWav(v)){
+   // What the sound says: the text beside it. In a practice turn "voice" reads the question,
+   // "audio" reads the answer given to what was heard.
+   const text=name=>typeof data[name]==='string'&&data[name]&&!isWav(data[name])?data[name].slice(0,200):''
+   const about=key==='voice'&&text('question')?['질문',text('question')]
+    :text('answer')?['답',text('answer')]:text('text')?['글',text('text')]:text('question')?['질문',text('question')]:['','']
+   found.push({path:[...path,key].join('.'),wav:v,kind:about[0],text:about[1],heard:key==='audio'?text('heard'):''})
+  }else sounds(v,[...path,key],found)
+ }
+ return found
+}
+function listen(received){
+ const list=sounds(received)
+ if(!list.length)return ''
+ return `<div class="atSounds"><b>들어 보기 ${list.length}개</b>${list.map(s=>`<div><audio controls preload="none" src="data:audio/wav;base64,${s.wav}"></audio>
+  <span>${s.kind?`<i>${s.kind}</i> ${esc(s.text)}`:''}${s.heard?` <small>알아들은 말: ${esc(s.heard)}</small>`:''} <code>${esc(s.path)} · ${wavSeconds(s.wav).toFixed(1)}초</code></span></div>`).join('')}</div>`
+}
 function card(group,item){
  const r=results[item.id]||{},open=r.state==='fail'||r.state==='skip'
  const show=v=>esc(typeof v==='string'?v:JSON.stringify(v,null,1))
@@ -284,9 +314,10 @@ function card(group,item){
   ${r.reason?`<p class="atReason" data-state="${r.state}">${words[r.state]||''}: ${esc(r.reason)}</p>`:''}
   ${r.before?.length?`<p class="atNote">${esc(r.again||'')}먼저 실행한 앞 단계 ${r.before.length}개: ${r.before.map(esc).join(' → ')}</p>`:''}
   ${r.after?.length?`<p class="atNote">이어서 실행한 정리 단계 ${r.after.length}개: ${r.after.map(esc).join(' → ')}</p>`:''}
+  ${listen(r.received)}
   <div class="atCols"><label>보낼 내용 (고쳐서 다시 보낼 수 있습니다)<textarea data-edit="${esc(item.id)}" spellcheck="false" rows="6">${esc(edits[item.id]??JSON.stringify(request(item),null,1))}</textarea></label>
   <label>${r.sent?'실제로 보낸 내용 (값이 채워짐)':'값을 채운 내용 (지금 알고 있는 값)'}<pre>${show(r.sent||filled)}</pre>${lacking.length&&!r.sent?`<small>아직 없는 값: ${lacking.map(([name,from])=>esc(name)+(from?` ← ${esc(from[1].name)}`:'')).join(', ')}. 실행하면 앞 단계가 먼저 돌아 채워집니다.</small>`:''}</label>
-  <label>받은 내용<pre>${r.received!==undefined?show(r.received):'아직 실행하지 않았습니다.'}</pre></label></div>
+  <label>받은 내용<pre>${r.received!==undefined?esc(typeof r.received==='string'?r.received:JSON.stringify(r.received,(k,v)=>isWav(v)?wavNote(v):v,1)):'아직 실행하지 않았습니다.'}</pre></label></div>
   <p class="atMeta">기대: 상태 코드 ${(item.expect?.status||[200]).join(', ')}${item.expect?.has?' · 응답에 '+item.expect.has.map(esc).join(', '):''}${item.expect?.type?' · 종류 '+esc(item.expect.type):''}
    · 로그인: ${({store:'매장 계정',admin:'관리센터',none:'없음'})[item.auth||group.auth]} · <span>${esc(item.id)}</span></p>
   <button data-run="${esc(item.id)}">${item.method==='WS'?'연결 확인':'이 API만 실행'}</button>${group.items.indexOf(item)>0&&item.method!=='WS'?` <button data-run="${esc(item.id)}" data-whole="1" title="값만으로는 안 되고 앞 단계가 해 둔 일이 필요할 때">처음부터 여기까지 실행</button>`:''}</div></details>`
