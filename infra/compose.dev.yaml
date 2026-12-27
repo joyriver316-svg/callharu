@@ -22,6 +22,8 @@ services:
       CG_DB_USER: callharu_dev
       # The API test page (/api-test). Never set on a production server: its "test all" button
       # changes the signed-in shop's data. Only this account sees the menu.
+      # Every page says "개발 서버" beside its logo (shared/env_badge.py). Production leaves this unset.
+      CALLHARU_ENV: dev
       CALLHARU_API_TEST: "1"
       CALLHARU_API_TEST_LOGIN: admin
       # How long a booking keeps the customer's name and number. Without it no booking with a

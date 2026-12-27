@@ -3,6 +3,7 @@ import logging
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, RedirectResponse
+from shared import env_badge
 from admin import policy_center
 
 HERE = Path(__file__).parent
@@ -87,3 +88,4 @@ def customer_portal():
 
 
 customer_portal()   # last: routes are tried in order
+env_badge.install(app)   # development server only: names the environment on every page

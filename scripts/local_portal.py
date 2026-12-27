@@ -15,7 +15,7 @@ for name in list(os.environ):
 os.environ['CALLHARU_DEV_VOICE']='1'
 from fastapi import HTTPException
 from fastapi.responses import HTMLResponse, PlainTextResponse, JSONResponse, Response
-from shared import sqlstore
+from shared import env_badge, sqlstore
 import dev_maria
 # Fail closed even for modules imported before the app starts.
 dev_maria.enable()
@@ -243,6 +243,7 @@ async def development(request, call_next):
 
 
 app = unified(local_service(p, root))
+env_badge.install(app, 'local')   # this is a developer's own machine
 
 
 def run():
