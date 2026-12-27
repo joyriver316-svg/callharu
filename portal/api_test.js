@@ -26,6 +26,34 @@ function fill(value){
  const get=name=>{if(!(name in known))throw new Missing(name);return known[name]}
  return whole?get(whole[1]):value.replace(/\{\{(\w+)\}\}/g,(_,name)=>String(get(name)))
 }
+// The same, but a value nobody has made yet stays as {{name}}: what would be sent, as far as it is known.
+function preview(value){
+ if(Array.isArray(value))return value.map(preview)
+ if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,preview(v)]))
+ if(typeof value!=='string')return value
+ const whole=value.match(/^\{\{(\w+)\}\}$/)
+ return whole&&whole[1] in known?known[whole[1]]:value.replace(/\{\{(\w+)\}\}/g,(all,name)=>name in known?String(known[name]):all)
+}
+const asked=item=>[...new Set([...(item.path+(edits[item.id]??JSON.stringify(request(item)))).matchAll(/\{\{(\w+)\}\}/g)].map(m=>m[1]))]
+// The nearest earlier step that saves this value: in the same group first, then anywhere before.
+function maker(group,item,name){
+ const before=groups.slice(0,groups.indexOf(group)).flatMap(g=>g.items.map(it=>[g,it]))
+ const mine=group.items.slice(0,group.items.indexOf(item)).map(it=>[group,it])
+ return [...before,...mine].reverse().find(([,it])=>it.save&&name in it.save)
+}
+// The earlier steps this one cannot run without, in the catalog's order, as far as their values are missing.
+function leading(group,item,seen=new Set()){
+ const steps=[]
+ for(const name of asked(item)){
+  if(name in known)continue
+  const found=maker(group,item,name)
+  if(!found||seen.has(found[1].id))continue
+  seen.add(found[1].id)
+  steps.push(...leading(...found,seen),found)
+ }
+ const order=all().map(([,it])=>it.id)
+ return [...new Map(steps.map(pair=>[pair[1].id,pair])).values()].sort((a,b)=>order.indexOf(a[1].id)-order.indexOf(b[1].id))
+}
 function dig(data,path){
  for(const part of path.split('.')){
   if(data===null||typeof data!=='object'||!(part in data))throw Error(path)
@@ -91,7 +119,9 @@ async function run(group,item,byHand){
   parts=fill(JSON.parse(edits[item.id]??JSON.stringify(request(item))))
   parts.path=fill(item.path)
  }catch(e){
-  return finish(e instanceof Missing?{state:'skip',reason:`앞 단계의 값이 없음: ${e.message}`}:{state:'fail',reason:'보낼 내용이 JSON이 아닙니다.'})
+  if(!(e instanceof Missing))return finish({state:'fail',reason:'보낼 내용이 JSON이 아닙니다.'})
+  const from=maker(group,item,e.message)
+  return finish({state:'skip',reason:`앞 단계의 값이 없음: ${e.message}`+(from?` (만드는 단계: ${from[1].name}${byHandOnly(from[1])?', 수동이라 자동으로 돌리지 않음':''})`:'')})
  }
  result.sent=parts
  if(item.wait)await new Promise(r=>setTimeout(r,item.wait*1000))
@@ -138,6 +168,28 @@ async function runMany(list){
  running=false
  $('stop').hidden=true
  keep()
+}
+
+// One API asked for by hand: the steps that make its missing values run first, or (whole) every
+// step of its group before it, for an API that needs the earlier steps' effects, not only their values.
+async function runOne(group,item,whole){
+ if(running)return
+ running=true;halt=false
+ $('stop').hidden=false
+ const first=whole?group.items.slice(0,group.items.indexOf(item)).map(it=>[group,it]):leading(group,item)
+ for(const [g,it] of first){
+  if(halt)break
+  await run(g,it,false)
+ }
+ if(!halt){
+  const result=await run(group,item,true)
+  result.before=first.map(([,it])=>it.name)
+  paint(item.id)
+ }
+ running=false
+ $('stop').hidden=true
+ keep()
+ if(first.length)draw()
 }
 
 const state=id=>results[id]?.state
@@ -189,6 +241,9 @@ function counts(){
 function card(group,item){
  const r=results[item.id]||{},open=r.state==='fail'||r.state==='skip'
  const show=v=>esc(typeof v==='string'?v:JSON.stringify(v,null,1))
+ let filled
+ try{filled={path:preview(item.path),...preview(JSON.parse(edits[item.id]??JSON.stringify(request(item))))}}catch{filled='보낼 내용이 JSON이 아닙니다.'}
+ const lacking=asked(item).filter(name=>!(name in known)).map(name=>[name,maker(group,item,name)])
  return `<details class="atItem" id="item-${esc(item.id)}" data-state="${r.state||''}" ${open?'open':''}>
  <summary><b class="atMark" title="${words[r.state]||'아직 실행 전'}">${marks[r.state]||'·'}</b><span class="atName">${esc(item.name)}${uses(item).length?` <small class="atOut" title="외부: ${esc(uses(item).map(label).join(', '))}">외부</small>`:''}</span>
   <code><em data-m="${item.method}">${item.method}</em> ${esc(item.path)}${item.label?` <u>${esc(item.label)}</u>`:''}</code>
@@ -199,11 +254,13 @@ function card(group,item){
   ${item.note?`<p class="atNote">알아 둘 점: ${esc(item.note)}</p>`:''}
   ${item.mode==='manual'?`<p class="atNote">자동 실행에서 뺀 이유: ${esc(item.why)}</p>`:''}
   ${r.reason?`<p class="atReason" data-state="${r.state}">${words[r.state]||''}: ${esc(r.reason)}</p>`:''}
+  ${r.before?.length?`<p class="atNote">먼저 실행한 앞 단계: ${r.before.map(esc).join(' → ')}</p>`:''}
   <div class="atCols"><label>보낼 내용 (고쳐서 다시 보낼 수 있습니다)<textarea data-edit="${esc(item.id)}" spellcheck="false" rows="6">${esc(edits[item.id]??JSON.stringify(request(item),null,1))}</textarea></label>
+  <label>${r.sent?'실제로 보낸 내용 (값이 채워짐)':'값을 채운 내용 (지금 알고 있는 값)'}<pre>${show(r.sent||filled)}</pre>${lacking.length&&!r.sent?`<small>아직 없는 값: ${lacking.map(([name,from])=>esc(name)+(from?` ← ${esc(from[1].name)}`:'')).join(', ')}. 실행하면 앞 단계가 먼저 돌아 채워집니다.</small>`:''}</label>
   <label>받은 내용<pre>${r.received!==undefined?show(r.received):'아직 실행하지 않았습니다.'}</pre></label></div>
   <p class="atMeta">기대: 상태 코드 ${(item.expect?.status||[200]).join(', ')}${item.expect?.has?' · 응답에 '+item.expect.has.map(esc).join(', '):''}${item.expect?.type?' · 종류 '+esc(item.expect.type):''}
    · 로그인: ${({store:'매장 계정',admin:'관리센터',none:'없음'})[item.auth||group.auth]} · <span>${esc(item.id)}</span></p>
-  <button data-run="${esc(item.id)}">${item.method==='WS'?'연결 확인':'이 API만 실행'}</button></div></details>`
+  <button data-run="${esc(item.id)}">${item.method==='WS'?'연결 확인':'이 API만 실행'}</button>${group.items.indexOf(item)>0&&item.method!=='WS'?` <button data-run="${esc(item.id)}" data-whole="1" title="값만으로는 안 되고 앞 단계가 해 둔 일이 필요할 때">처음부터 여기까지 실행</button>`:''}</div></details>`
 }
 // What a closed section still has to say: how many, and how they went.
 function brief(items){
@@ -240,7 +297,7 @@ function paint(id){
  if(fold)fold.querySelector('summary span').innerHTML=brief([...fold.querySelectorAll('details[id]')].map(n=>({id:n.id.slice(5)})))
 }
 function keep(){
- try{sessionStorage.setItem('apiTestResults',JSON.stringify(results))}catch{}
+ try{sessionStorage.setItem('apiTestResults',JSON.stringify(results));sessionStorage.setItem('apiTestKnown',JSON.stringify(known))}catch{}
 }
 function table(){
  return ['| 그룹 | 결과 | 이름 | 주소 | 상태 코드 | 시간(초) | 이유 |','|---|---|---|---|---|---|---|',
@@ -274,7 +331,8 @@ async function start(){
  const loaded=await res.json()
  groups=loaded.groups
  services=loaded.services||[]
- known=builtins()
+ // Values earlier steps made stay for this tab, so a single API can run again without them.
+ try{known={...JSON.parse(sessionStorage.getItem('apiTestKnown')||'{}'),...builtins()}}catch{known=builtins()}
  try{results=JSON.parse(sessionStorage.getItem('apiTestResults'))||{}}catch{results={}}
  await admin()
  draw()
@@ -303,8 +361,7 @@ $('items').onclick=async e=>{
  if(!id||running)return
  const [group,item]=all().find(([,it])=>it.id===id)
  if(item.mode==='manual'&&!confirm(`자동 실행에서 뺀 API입니다.\n\n${item.why}\n\n그래도 실행할까요?`))return
- await run(group,item,true)
- keep()
+ await runOne(group,item,!!e.target.dataset.whole)
 }
 $('items').oninput=e=>{if(e.target.dataset.edit)edits[e.target.dataset.edit]=e.target.value}
 $('failed').onchange=draw
