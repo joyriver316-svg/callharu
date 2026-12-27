@@ -136,10 +136,23 @@ class ModelLink:
         self.set_state('offline')
         atexit.register(self.close)
         next_check=0
+        next_key=0
         while True:
             if api.PRIVATE or api.KEY.is_file():
                 if REQUEST.exists() or time.monotonic()>=next_check:
                     REQUEST.unlink(missing_ok=True)
+                    if api.PRIVATE and not api.SERVER_SOCKET:
+                        # A developer's PC: borrow the development server's models over SSH.
+                        # The key is copied when missing and, at most once a minute, after a failure
+                        # (the server makes a new one when its folder is new).
+                        try:
+                            import dev_maria
+                            dev_maria.voice_tunnel()
+                            if not api.KEY.is_file() or (self.state=='failed' and time.monotonic()>=next_key):
+                                next_key=time.monotonic()+60
+                                dev_maria.voice_key(api.KEY)
+                        except (OSError,subprocess.SubprocessError):
+                            pass
                     with self.lock:
                         if self.proc is not None:
                             self.close()

@@ -85,6 +85,11 @@ def customer_portal():
     app.router.add_event_handler("startup", start)
     app.router.add_event_handler("shutdown", stop)
     app.mount("", portal.app)
+    try:
+        from admin import dev_engine
+        dev_engine.install(portal)   # development server only: lends the models to a local portal
+    except Exception:
+        log.exception("The development engine socket could not be opened")
 
 
 customer_portal()   # last: routes are tried in order

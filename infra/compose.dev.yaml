@@ -26,6 +26,9 @@ services:
       CALLHARU_ENV: dev
       CALLHARU_API_TEST: "1"
       CALLHARU_API_TEST_LOGIN: admin
+      # A developer's local portal borrows this server's models through a Unix socket in this
+      # folder, reached over SSH only (admin/dev_engine.py). No port. Never set on production.
+      CALLHARU_DEV_ENGINE: /srv/callharu/data/dev-engine
       # How long a booking keeps the customer's name and number. Without it no booking with a
       # contact can be made.
       CALLHARU_BOOKING_RETENTION_DAYS: "30"

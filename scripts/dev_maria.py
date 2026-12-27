@@ -3,6 +3,7 @@ from contextlib import closing
 import json
 import os
 from pathlib import Path
+import socket
 import subprocess
 import time
 
@@ -34,7 +35,39 @@ SSH = ['ssh','-T','-o','BatchMode=yes','-o','ConnectTimeout=8',
 SERVER = 'knowlearn@175.126.146.186'
 tunnel = None
 LAB_PORT = 33311
-VOICE_PORT = 33312
+# The development server's models (admin/dev_engine.py). 33312 led to the retired private-voice
+# container; a tunnel started before this change may still hold that port, so it is not reused.
+VOICE_PORT = 33313
+ENGINE = '/home/knowlearn/callharu-dev/data/dev-engine'
+voice = None
+
+
+def voice_tunnel():
+    """This PC's 127.0.0.1 only -> the development server's engine socket. No server port."""
+    global voice
+    with closing(socket.socket()) as probe:
+        probe.settimeout(1)
+        if probe.connect_ex(('127.0.0.1',VOICE_PORT))==0:
+            return
+    if voice is None or voice.poll() is not None:
+        voice=subprocess.Popen(SSH+['-o','ExitOnForwardFailure=yes','-N','-L',
+            f'127.0.0.1:{VOICE_PORT}:{ENGINE}/api.sock',SERVER],stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+
+
+def voice_key(path):
+    """Copy the engine's request key over SSH. It is never printed. True when the file changed."""
+    done=subprocess.run(SSH+[SERVER,'cat '+ENGINE+'/access.key'],stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=25,
+        creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    if done.returncode or len(done.stdout)!=32:
+        return False
+    if path.is_file() and path.read_bytes()==done.stdout:
+        return False
+    path.parent.mkdir(parents=True,exist_ok=True)
+    path.write_bytes(done.stdout)
+    return True
 
 
 
@@ -57,8 +90,7 @@ def ensure_server():
             if not PRIVATE and attempt==0 and (not tunnel or tunnel.poll() is not None):
                 tunnel=subprocess.Popen(SSH+['-o','ExitOnForwardFailure=yes','-N','-L',
                     '127.0.0.1:33309:127.0.0.1:33317',
-                    '-L',f'127.0.0.1:{LAB_PORT}:/home/knowlearn/callharu-dev-db/manager/ipc/admin.sock',
-                    '-L',f'127.0.0.1:{VOICE_PORT}:/home/knowlearn/callharu-dev-db/app/.home/private-voice/api.sock',SERVER],stdin=subprocess.DEVNULL,
+                    '-L',f'127.0.0.1:{LAB_PORT}:/home/knowlearn/callharu-dev-db/manager/ipc/admin.sock',SERVER],stdin=subprocess.DEVNULL,
                     creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
             time.sleep(.45)
 
