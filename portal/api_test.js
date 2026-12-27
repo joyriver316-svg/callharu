@@ -35,11 +35,14 @@ function preview(value){
  return whole&&whole[1] in known?known[whole[1]]:value.replace(/\{\{(\w+)\}\}/g,(all,name)=>name in known?String(known[name]):all)
 }
 const asked=item=>[...new Set([...(item.path+(edits[item.id]??JSON.stringify(request(item)))).matchAll(/\{\{(\w+)\}\}/g)].map(m=>m[1]))]
-// The nearest earlier step that saves this value: in the same group first, then anywhere before.
+// The earlier step to get this value from. Several steps may save it (every write gives a new
+// revision); the one that itself needs the fewest values is taken, so that reading the shop is
+// preferred to deleting a document, and among equals the nearest.
 function maker(group,item,name){
  const before=groups.slice(0,groups.indexOf(group)).flatMap(g=>g.items.map(it=>[g,it]))
  const mine=group.items.slice(0,group.items.indexOf(item)).map(it=>[group,it])
- return [...before,...mine].reverse().find(([,it])=>it.save&&name in it.save)
+ const cost=it=>(byHandOnly(it)?100:0)+asked(it).filter(n=>!(n in known)).length
+ return [...before,...mine].reverse().filter(([,it])=>it.save&&name in it.save).sort((x,y)=>cost(x[1])-cost(y[1]))[0]
 }
 // The earlier steps this one cannot run without, in the catalog's order, as far as their values are missing.
 function leading(group,item,seen=new Set()){
