@@ -157,6 +157,7 @@ class Runner:
         except Missing as missing:
             return dict(result, state='skip', reason=f'앞 단계의 값이 없음: {missing}')
         time.sleep(item.get('wait', 0))
+        result['at'] = round(time.time(), 2)   # when it was sent, to set beside the server's own records
         try:
             for wait in (21, 21, 21, 0):
                 status, kind, raw, took = self.send(item['method'], path, item.get('auth', group['auth']), query, body, form,
