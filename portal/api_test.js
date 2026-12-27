@@ -192,7 +192,8 @@ async function runOne(group,item,whole){
  running=false
  $('stop').hidden=true
  keep()
- if(first.length)draw()
+ // Open cards show what would be sent with the values known now.
+ document.querySelectorAll('#items .atItem[open]').forEach(node=>paint(node.id.slice(5)))
 }
 
 const state=id=>results[id]?.state
