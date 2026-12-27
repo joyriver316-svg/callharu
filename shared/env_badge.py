@@ -12,7 +12,8 @@ LABELS = {'dev': '개발 서버', 'local': 'localhost'}
 ADDRESS = '/env-badge.js'
 TAG = f'<script src="{ADDRESS}" defer></script>'.encode()
 
-# Beside the logo where the page has one, otherwise in the top-left corner. A page that already
+# Beside the logo where the page has one, else beside its title, else in the bottom-left corner
+# (the top corners hold the pages' own links). A page that already
 # carries its own badge (class atEnv) only gets its words set. Styled from the script because the
 # pages' security header allows scripts from this server but not inline ones.
 SCRIPT = '''(()=>{
@@ -24,9 +25,10 @@ badge.textContent=label
 badge.dataset.env=''
 Object.assign(badge.style,{font:'700 12px/1.6 sans-serif',color:'#8a5a00',background:'#fff3d6',borderRadius:'99px',
  padding:'2px 10px',marginLeft:'8px',whiteSpace:'nowrap',verticalAlign:'middle',letterSpacing:'0',textTransform:'none'})
-const brand=document.querySelector('.brand')
-if(brand)brand.append(badge)
-else{Object.assign(badge.style,{position:'fixed',top:'6px',left:'6px',zIndex:'99999',marginLeft:'0'});document.body.append(badge)}
+const seen=node=>node&&node.getClientRects().length
+const home=[document.querySelector('.brand'),...document.querySelectorAll('h1')].find(seen)
+if(home)home.append(badge)
+else{Object.assign(badge.style,{position:'fixed',bottom:'8px',left:'8px',zIndex:'99999',marginLeft:'0'});document.body.append(badge)}
 })()
 '''
 
