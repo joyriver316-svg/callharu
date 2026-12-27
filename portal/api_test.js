@@ -8,6 +8,8 @@ const words={pass:'통과',fail:'실패',skip:'건너뜀',manual:'수동',run:'�
 let groups=[],shown=-1,results={},known={},edits={},running=false,halt=false,adminUser=null
 // The second view: the same items, by the engine or outside company they reach. docs/callharu-api-test/external.md
 let services=[],view='group',service=''
+let folded=new Set()   // titles of the sections the user closed
+try{folded=new Set(JSON.parse(sessionStorage.getItem('apiTestFolded')||'[]'))}catch{}
 const stateWords={fail:'실패',unset:'키 없음',manual:'수동만',ok:'정상',part:'일부 실행',idle:'아직 안 돌림',none:'바로 닿는 API 없음'}
 
 function builtins(){
@@ -159,7 +161,7 @@ function board(){
   return `<tr data-now="${s.now}"><th><button data-service="${esc(svc.id)}">${esc(svc.name)}</button></th><td>${svc.kind==='engine'?'서버 안의 엔진':'다른 회사 서비스'}</td><td><b>${stateWords[s.now]}</b></td><td>자동 ${s.auto}개 중 통과 ${s.pass}${s.fail+s.skip?` · 실패 ${s.fail+s.skip}`:''}${s.byHand?` · 수동 ${s.byHand}`:''}${s.later?` · 응답 뒤에 이어서 쓰는 API ${s.later}`:''}</td></tr>`
  }
  $('status').hidden=view!=='service'
- $('status').innerHTML=view!=='service'?'':`<table class="atBoard"><caption>외부 서비스 상태</caption><tbody>${services.map(row).join('')}</tbody></table>`
+ $('status').innerHTML=view!=='service'?'':`<details class="atFold" data-fold="외부 서비스 상태"${folded.has('외부 서비스 상태')?'':' open'}><summary><b>외부 서비스 상태</b></summary><table class="atBoard"><tbody>${services.map(row).join('')}</tbody></table></details>`
 }
 function tally(items){
  const t={pass:0,fail:0,skip:0,manual:0,total:items.length}
@@ -203,6 +205,11 @@ function card(group,item){
    · 로그인: ${({store:'매장 계정',admin:'관리센터',none:'없음'})[item.auth||group.auth]} · <span>${esc(item.id)}</span></p>
   <button data-run="${esc(item.id)}">${item.method==='WS'?'연결 확인':'이 API만 실행'}</button></div></details>`
 }
+// What a closed section still has to say: how many, and how they went.
+function brief(items){
+ const t=tally(items)
+ return `${t.total}개`+(t.pass?` · 통과 ${t.pass}`:'')+(t.fail+t.skip?` · <i>실패 ${t.fail+t.skip}</i>`:'')+(t.manual?` · 수동 ${t.manual}`:'')
+}
 function draw(){
  counts()
  const byService=view==='service'
@@ -215,8 +222,12 @@ function draw(){
  $('runGroup').disabled=!byService&&shown<0
  $('runGroup').textContent=byService?(chosen?'이 서비스 테스트':'외부 API 전체 테스트'):'이 그룹 테스트'
  const rows=list.filter(([,item])=>!only||['fail','skip'].includes(state(item.id)))
- let last=null
- $('items').innerHTML=rows.map(([g,item])=>((byService||shown<0)&&g!==last?(last=g,`<h3>${esc(g.group)}</h3>`):'')+card(g,item)).join('')||'<p class="atEmpty">보여 줄 항목이 없습니다.</p>'
+ if(!rows.length){$('items').innerHTML='<p class="atEmpty">보여 줄 항목이 없습니다.</p>';return}
+ if(!byService&&shown>=0){$('items').innerHTML=rows.map(pair=>card(...pair)).join('');return}
+ const parts=new Map()
+ for(const [g,item] of rows)parts.set(g,[...(parts.get(g)||[]),item])
+ $('items').innerHTML='<p class="atFoldAll"><button data-fold-all="1">모두 접기</button><button data-fold-all="">모두 펴기</button></p>'+[...parts].map(([g,items])=>
+  `<details class="atFold" data-fold="${esc(g.group)}"${folded.has(g.group)?'':' open'}><summary><h3>${esc(g.group)}</h3><span>${brief(items)}</span></summary>${items.map(item=>card(g,item)).join('')}</details>`).join('')
 }
 function paint(id){
  const node=document.getElementById('item-'+id),pair=all().find(([,item])=>item.id===id)
@@ -224,7 +235,9 @@ function paint(id){
  const wasOpen=node.open,holder=document.createElement('div')
  holder.innerHTML=card(...pair)
  if(wasOpen)holder.firstElementChild.open=true
+ const fold=node.closest('.atFold')
  node.replaceWith(holder.firstElementChild)
+ if(fold)fold.querySelector('summary span').innerHTML=brief([...fold.querySelectorAll('details[id]')].map(n=>({id:n.id.slice(5)})))
 }
 function keep(){
  try{sessionStorage.setItem('apiTestResults',JSON.stringify(results))}catch{}
@@ -276,7 +289,16 @@ const choose=e=>{
 }
 $('groups').onclick=choose
 $('status').onclick=choose
+// A section stays closed or open across redraws and reloads of this tab.
+document.addEventListener('toggle',e=>{
+ const title=e.target.dataset?.fold
+ if(!title)return
+ e.target.open?folded.delete(title):folded.add(title)
+ try{sessionStorage.setItem('apiTestFolded',JSON.stringify([...folded]))}catch{}
+},true)
 $('items').onclick=async e=>{
+ const every=e.target.dataset.foldAll
+ if(every!==undefined){document.querySelectorAll('#items .atFold').forEach(n=>{n.open=!every});return}
  const id=e.target.dataset.run
  if(!id||running)return
  const [group,item]=all().find(([,it])=>it.id===id)

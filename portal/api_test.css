@@ -77,3 +77,13 @@ main h3{margin:26px 0 8px;font-size:17px}
 .atUses{font-size:13px;color:var(--soft)}
 .atUses b{font-weight:650;color:#5b3fa6;background:#ece7fa;border-radius:5px;padding:1px 7px;margin-right:4px}
 @media(max-width:900px){.atBody{grid-template-columns:1fr}.atSide{position:static;max-height:none;flex-direction:row;flex-wrap:wrap}.atCols{grid-template-columns:1fr}.atItem summary{grid-template-columns:26px 1fr}.atItem code,.atStat{grid-column:2}.atInner{padding-left:16px}}
+.atFold>summary{cursor:pointer;display:flex;align-items:baseline;gap:10px;margin:22px 0 8px;list-style:none}
+.atFold>summary::-webkit-details-marker{display:none}
+.atFold>summary::before{content:"▾";color:var(--soft);width:14px;flex:none}
+.atFold:not([open])>summary::before{content:"▸"}
+.atFold>summary h3{margin:0}
+.atFold>summary span{font-size:13px;color:var(--soft)}
+.atFold>summary span i{font-style:normal;color:var(--bad);font-weight:700}
+#status .atFold>summary{margin:0 0 6px;font-size:14px}
+.atFoldAll{display:flex;gap:6px;justify-content:flex-end;margin:0 0 -14px}
+.atFoldAll button{font-size:12px;padding:3px 10px}
