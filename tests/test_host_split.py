@@ -53,6 +53,24 @@ class Routes(unittest.TestCase):
         self.assertGreater(len(paths), 200)
         self.assertEqual(sorted(p for p in paths if hosts.rule(p) is None), [])
 
+    def test_pages_load_what_their_address_serves(self):
+        # The files of each role name only paths that its own address serves (pages are sent on).
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        known = {(hosts.HOME, '/api/logout'),    # only once signed in, which never happens on this address
+                 (hosts.ADMIN, '/phone/stream')}  # shown as text: the address KAT Cloud calls
+        literal = re.compile(r'''["'`(]((?:/[A-Za-z0-9_.-]+)+)''')
+        blocked = set()
+        for role in (hosts.HOME, hosts.APP, hosts.ADMIN):
+            for file in (root / role).iterdir():
+                if file.suffix not in ('.js', '.html', '.css') or file.name == 'api_test.js':   # the API test page: the tunnel only
+                    continue
+                for path in literal.findall(file.read_text(encoding='utf8')):
+                    found = hosts.rule(path)
+                    if found and role not in found[0] and not found[1] and (role, path) not in known:
+                        blocked.add((file.name, path))
+        self.assertEqual(sorted(blocked), [])
+
     def test_the_program_has_the_gate(self):
         from service import main
         self.assertIn(hosts.Gate, [m.cls for m in main.app.user_middleware])
@@ -70,7 +88,8 @@ class Split(unittest.TestCase):
                            ('home.test', '/api/appointment'), ('home.test', '/portal/appointment.js'),
                            ('app.test', '/app'), ('app.test', '/login'), ('app.test', '/leads'),
                            ('app.test', '/api/store-booking/list'), ('app.test', '/api/desk'),
-                           ('app.test', '/store-feedback'), ('app.test', '/portal/site.css'),
+                           ('app.test', '/store-feedback'), ('app.test', '/portal/site.css'), ('app.test', '/haru.css'),
+                           ('app.test', '/haru-logo.png'),
                            ('admin.test', '/admin'), ('admin.test', '/admin/console.js'),
                            ('admin.test', '/policy-auth/login'), ('admin.test', '/project-options/3/members'),
                            ('admin.test', '/calls'), ('admin.test', '/sidebar.js'),
@@ -100,7 +119,7 @@ class Split(unittest.TestCase):
         for host, path, method in [('home.test', '/api/login', 'POST'), ('home.test', '/api/store-booking/list', 'GET'),
                                    ('home.test', '/policy-auth/status', 'GET'), ('home.test', '/admin/console.js', 'GET'),
                                    ('home.test', '/app', 'POST'), ('app.test', '/policy-auth/login', 'POST'),
-                                   ('app.test', '/project-options', 'GET'), ('app.test', '/site.js', 'GET'),
+                                   ('app.test', '/project-options', 'GET'), ('app.test', '/site.js', 'GET'), ('admin.test', '/haru.css', 'GET'),
                                    ('admin.test', '/api/me', 'GET'), ('admin.test', '/api/leads', 'GET'),
                                    ('admin.test', '/phone/stream', 'GET'), ('app.test', '/phone/stream', 'GET'),
                                    ('home.test', '/no-such-page', 'GET'), ('app.test', '/no-such-page', 'GET'),

@@ -25,7 +25,9 @@ RULES = [(re.compile(pattern), frozenset(roles), page) for pattern, roles, page 
     (r'/portal/[^/]+|/PretendardVariable\.woff2', PAGES, False),
     # The public page and its earlier addresses.
     (r'/|/features|/demo|/faq|/portal|/registration', (HOME,), True),
-    (r'/site\.js|/haru\.css|/haru\.png|/haru-logo\.png|/haru-audio/[^/]+', (HOME,), False),
+    (r'/site\.js|/haru-audio/[^/]+', (HOME,), False),
+    # Its styles and pictures, which the sign-in page (app/login.html) wears too.
+    (r'/haru\.css|/haru\.png|/haru-logo\.png', (HOME, APP), False),
     # What the public page asks for: its texts, the application form, an applicant's meeting link
     # and whether a shop is signed in (never, on this address).
     (r'/api/(options|haru-options|apply|appointment|me)', (HOME, APP), False),
