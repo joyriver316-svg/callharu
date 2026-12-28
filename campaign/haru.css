@@ -42,7 +42,7 @@ h1{font-size:clamp(42px,4.9vw,68px);font-weight:850;margin:21px 0;line-height:1.
 em{font-style:normal;color:#0083cf}
 .pitch p{font-size:clamp(16px,1.48vw,20px);color:#325975;line-height:1.65}
 .buttons{margin:32px 0 12px;gap:12px}
-.buttons a,.buttons button,.last button{font-size:18px;font-weight:700;padding:16px 24px;border-radius:16px}
+.buttons a,.buttons button,
 .buttons a{background:white;border:1px solid #c2e1f1}
 .buttons a svg{color:var(--blue);fill:currentColor;width:17px}
 .scene{position:relative;aspect-ratio:1.07}
@@ -79,7 +79,7 @@ h3{font-size:21px}
 .questions h2{margin-bottom:8px}
 details{padding:15px 0;border-bottom:1px solid var(--line);text-align:left}
 summary{cursor:pointer;font-size:17px;font-weight:650}
-.last{background:#dff4ff;padding:26px 0}.last .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px}.last h2{font-size:clamp(20px,2.2vw,27px)}.last button{flex:none}
+
 footer{padding:18px 0;font-size:14px;color:var(--muted);flex-wrap:wrap}
 dialog{max-height:90dvh;width:min(560px,94vw);padding:28px;border:none;border-radius:24px;color:inherit}
 dialog::backdrop{background:#06264470;backdrop-filter:blur(5px)}
@@ -108,7 +108,7 @@ dialog .primary{justify-content:center;width:100%}
  .buttons{order:2;gap:8px;margin:0 0 9px}.pitch small{order:3;font-size:12px}
  .buttons button,.buttons a{padding:14px 12px;font-size:15px;gap:5px}
  .hello{padding:8px 12px;right:-4%;font-size:13px}.spark{font-size:28px}
- .listen,.why{padding:32px 0}.last .wrap{flex-direction:column;text-align:center}.duo{grid-template-columns:1fr;gap:28px}
+ .listen,.why{padding:32px 0}.duo{grid-template-columns:1fr;gap:28px}
  .sample{padding:14px}.exchange{grid-template-columns:1fr;padding:14px 0;gap:14px}.kinds{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}.kinds button{flex:none}
  .kinds button{font-size:14px;padding:7px 10px}.kinds button svg{display:none}
  .answer{padding:14px}
@@ -215,10 +215,21 @@ nav{height:62px}html{scroll-padding-top:62px}
 @media(min-width:741px){.reasons{grid-template-columns:repeat(3,1fr);gap:26px}}
 @media(min-width:986px){.stage{padding-block:28px 32px}.listen{padding:30px 0 40px}}
 @media(max-width:740px){nav{gap:7px}#actions{gap:6px}#burger{width:36px;height:36px}#actions .shop{max-width:96px}}
-#root{min-height:calc(100dvh - 63px);display:flex;flex-direction:column}#root>.last{margin-top:auto}#root>*{flex-shrink:0}
+#root{min-height:calc(100dvh - 63px);display:flex;flex-direction:column}#root>footer{margin-block:auto 0}#root>.wrap[data-page]{margin-block:0}#root>*{flex-shrink:0}
 [data-page=about]:not([hidden]),[data-page=features]{flex:1 0 auto}[data-page=about]:not([hidden]){display:flex}
 .intro{flex:1;width:100%;display:flex;align-items:center}
 [data-page=features]:not([hidden]){display:flex;align-items:center}
 .why h2{text-align:center;margin-bottom:26px}
 .why .reasons article{background:white;border:1px solid var(--line);border-radius:20px;padding:28px 24px;box-shadow:0 10px 30px #0b305610}
 @media(min-width:741px){.why .reasons article{display:block}.why .reasons article>svg{width:38px;height:38px;margin-bottom:14px}}
+
+/* Phones: the header always fits. The environment label hangs below it instead of pushing the
+   buttons out, and a long shop name is the one thing that gives way. */
+@media(max-width:740px){
+.brand{position:relative;flex:none}.brand [data-env]{position:absolute;top:calc(100% + 16px);left:0;margin:0!important;font-size:11px!important;padding:1px 8px!important}
+#actions{flex:0 1 auto;min-width:0}#actions>*{flex:none}#actions .shop{flex:0 1 auto;min-width:0}#links{flex:none}
+}
+@media(max-width:380px){
+nav.wrap{width:calc(100% - 28px);gap:6px}.brand{gap:5px}.brand img{width:36px}.brand svg{width:60px}
+#actions{gap:5px}#actions :is(.login,button){padding:0 10px;font-size:13px}
+}

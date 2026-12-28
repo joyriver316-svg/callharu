@@ -417,7 +417,6 @@ function landing(){
  </div></section>
  <section data-page="faq" class="wrap questions" hidden><h2>자주 묻는 질문</h2>
  ${[['사전예약을 하면 어떻게 되나요?','신청하신 연락처로 도입 상담을 진행합니다. 자주 받는 문의와 예상 통화량을 바탕으로 적용 방법을 함께 정해요.'],['지금 쓰는 전화번호로 받을 수 있나요?','기존 번호 착신과 직원 연결은 현재 사용 중인 회선에 따라 달라요. 도입 상담에서 확인해 드립니다.'],['사전예약에 비용이 드나요?','사전예약과 상담 체험은 무료입니다. 사전예약만으로 유료 서비스가 시작되지 않아요. 실제 회선 연결과 이용 요금은 별도로 안내합니다.']].map(([t,d])=>'<details name="faq"><summary>'+t+'</summary><p>'+d+'</p></details>').join('')}</section>
- <section class="last"><div class="wrap"><h2>우리 회사 전화도 하루에게 맡겨보세요.</h2><button class="primary" data-apply>무료 사전예약 ${svg('arrow')}</button></div></section>
  <footer class="wrap between">© CallHaru <span>${esc(config.site.company)} ${config.site.contact?' · 개인정보 문의 '+esc(config.site.contact):''}</span></footer>`
  document.querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{stopAudio();applyForm()})
  document.querySelectorAll('[data-join]').forEach(b=>{b.onclick=joinForm})

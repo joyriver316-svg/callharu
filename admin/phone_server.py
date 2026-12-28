@@ -88,4 +88,4 @@ def customer_portal():
 
 
 customer_portal()   # last: routes are tried in order
-env_badge.install(app)   # development server only: names the environment on every page
+env_badge.install(app)   # a developer's own machine only: says localhost on every page

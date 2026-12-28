@@ -1,14 +1,13 @@
-"""Says on every page which environment it is: "개발 서버" on the development server, "localhost"
-on a developer's own machine, nothing in production.
+"""Says "localhost" on every page of a developer's own machine, and nothing on a server.
 
-The environment is the server's own setting, CALLHARU_ENV (dev or local). Production leaves it
-unset, and then nothing here is installed at all: no page is touched and the script address
-does not exist.
+The environment is the server's own setting, CALLHARU_ENV (dev or local). On the development
+server and in production nothing here is installed at all: no page is touched and the script
+address does not exist.
 """
 import json
 import os
 
-LABELS = {'dev': '개발 서버', 'local': 'localhost'}
+LABELS = {'local': 'localhost'}
 ADDRESS = '/env-badge.js'
 TAG = f'<script src="{ADDRESS}" defer></script>'.encode()
 
