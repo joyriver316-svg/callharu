@@ -5,6 +5,7 @@ const opts=(list,value)=>list.map(s=>'<option '+(value===s?'selected':'')+'>'+es
 const icons={
  phone:'M6 3H3v3c0 8 7 15 15 15h3v-5l-5-2-2 2a16 16 0 0 1-6-6l2-2-2-5Z',
  mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10v2a7 7 0 0 0 14 0v-2M12 19v3',
+ speaker:'M4 9v6h4l5 4V5L8 9ZM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11',
  send:'m4 12 8-8 8 8M12 4v16',play:'M6 4v16l13-8Z',arrow:'M4 12h16m-7-7 7 7-7 7',
  미용실:'M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 8l13 12M8 16 21 4',
  병원:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
@@ -266,44 +267,132 @@ function applyForm(){
 
 function callCard(){
  return `<form id="callback" class="callcard" autocomplete="off">
- <strong class="callTitle">우리 업종 상담을 전화로 들어보기</strong>
+ <strong class="callTitle">우리 업종 상담을 직접 들어보기</strong>
+ <div class="ways"><div class="way" role="group" aria-label="대화 방법">
+  <button type="button" data-way="phone" aria-pressed="true" title="전화 받기">${svg('phone')}<span>전화 받기</span></button>
+  <button type="button" data-way="mic" aria-pressed="false" title="스피커와 마이크 사용">${svg('mic')}${svg('speaker')}<span>스피커·마이크</span></button></div>
+  <select id="callEngine" aria-label="음성 인식과 음성 변환"><option value="api">음성: API 사용</option><option value="own">음성: 자체 엔진</option></select></div>
  <div class="dial"><select id="callKind" required aria-label="업종"><option value="">업종 선택</option>${opts(sectors)}</select><div class="mobile"><span>+82</span><input id="mobile" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="18" required aria-label="휴대폰 번호" placeholder="010-1234-5678"></div>
- <button type="submit" class="primary">${svg('phone')}전화 받기</button></div>
+ <button type="submit" class="primary" id="callGo">${svg('phone')}전화 받기</button></div>
  <input name="website" hidden tabindex="-1" autocomplete="off">
- <label class="check"><input type="checkbox" required name="consent">[필수] 내 번호로 체험 전화를 받고, 통화가 녹음되는 것에 동의합니다.</label>
- <details><summary>개인정보 수집·이용 안내</summary><p>입력한 번호는 체험 전화를 거는 데 씁니다. 통화는 녹음되고, 통화에서 하신 말은 답변을 만들기 위해 글자로 바뀌어 외부 AI 서비스(SiliconFlow)로 전달됩니다. 주민등록번호, 카드번호 같은 정보는 말하지 마세요.</p></details>
- <small>입력한 번호로 실제 전화가 걸려 옵니다. 최대 3분.</small>
+ <label class="check"><input type="checkbox" required name="consent"><span id="callAgree"></span></label>
+ <details><summary>개인정보 수집·이용 안내</summary><p>입력한 번호는 체험 전화를 거는 데 씁니다. 대화는 녹음되고, 하신 말은 글자로 바꾸고 답변을 만들기 위해 외부 AI 서비스(네이버 클라우드, SiliconFlow)로 전달될 수 있습니다. 주민등록번호, 카드번호 같은 정보는 말하지 마세요.</p></details>
+ <small id="callHint"></small>
  <div class="error" role="alert"></div></form>`
 }
 function wireCall(choose){
- const phone=$('mobile'),kind=$('callKind')
+ const phone=$('mobile'),kind=$('callKind'),engine=$('callEngine'),ways=[...document.querySelectorAll('.way button')]
+ let way='phone'
+ // Two choices, four cases: the phone or this device's microphone, Naver's API or the server's own speech.
+ function pick(next){
+  way=next
+  for(const b of ways)b.setAttribute('aria-pressed',b.dataset.way===way)
+  const mic=way==='mic'
+  phone.closest('.mobile').hidden=mic;phone.required=!mic
+  $('callGo').innerHTML=svg(mic?'mic':'phone')+(mic?'대화 시작':'전화 받기')
+  $('callAgree').textContent=mic?'[필수] 이 기기의 마이크로 체험 대화를 하고, 대화가 녹음되는 것에 동의합니다.':'[필수] 내 번호로 체험 전화를 받고, 통화가 녹음되는 것에 동의합니다.'
+  $('callHint').textContent=mic?'이 기기의 마이크와 스피커로 바로 대화합니다. 최대 3분.':'입력한 번호로 실제 전화가 걸려 옵니다. 최대 3분.'
+ }
+ for(const b of ways)b.onclick=()=>{if(!b.disabled)pick(b.dataset.way)}
+ pick(way)
+ // What this server can do (app/callback.py): a way or a speech it lacks is shown but cannot be picked.
+ fetch('/api/callback').then(r=>r.ok?r.json():null).then(can=>{
+  if(!can)return
+  for(const o of engine.options){o.disabled=!can.engines[o.value];if(o.disabled)o.textContent+=' (준비 중)'}
+  if(engine.selectedOptions[0].disabled)engine.value=can.engines.api?'api':'own'
+  for(const b of ways)if(!can[b.dataset.way]){b.disabled=true;b.title+=' (이 서버에서는 준비 중)'}
+  if(!can.phone&&can.mic)pick('mic')
+ }).catch(()=>{})
  // The examples further down follow the industry picked here.
  kind.onchange=()=>{if(kind.value)choose(kind.value)}
  phone.oninput=()=>dashPhone(phone)
  form('callback',async()=>{
+  const consent=$('callback').elements.consent
+  if(way==='mic'){
+   if(!navigator.mediaDevices||!window.WebSocket)throw Error('이 브라우저에서는 마이크로 대화할 수 없습니다.')
+   let stream
+   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+   catch{throw Error('마이크를 쓸 수 없습니다. 브라우저에서 마이크를 허용해 주세요.')}
+   let id
+   try{({id}=await api('callback',{sector:kind.value,via:'mic',engine:engine.value,consent:true}))}
+   catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
+   consent.checked=false
+   choose(kind.value)
+   return calling(kind.value,'',id,stream)
+  }
   const n=phone.value.replaceAll('-','')
   if(!/^010[0-9]{8}$/.test(n))throw Error('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
   // A real call, to a number the server lists (app/callback.py). Any other number is told so and nothing is placed.
-  const {id}=await api('callback',{sector:kind.value,phone:n,consent:true})
-  phone.value='';$('callback').elements.consent.checked=false
+  const {id}=await api('callback',{sector:kind.value,phone:n,engine:engine.value,consent:true})
+  phone.value='';consent.checked=false
   choose(kind.value)
   calling(kind.value,n.slice(-4),id)
  })
 }
-// The phone rings for real. This window shows what is said on the call, as it is said.
-function calling(kind,last,id){
- const [shop]=config.examples[kind]
- show(kind+' 체험 전화',`<div class="result oncall">
-  <div class="who">${haru()}<div><h3>AI 상담사 하루</h3><small>${esc(shop)} · <span id="callState">전화를 걸고 있어요</span></small></div></div>
-  <div class="lines" id="lines" aria-live="polite" tabindex="0" aria-label="통화 내용"></div>
-  <small>010-****-${last} 번호로 전화가 갑니다. 받으면 손님처럼 물어보세요. 통화는 녹음되고 최대 3분입니다.</small></div>`)
+// This device's microphone and speaker as the line (phone/callback_call.py, mic): the line's own
+// sound, 8 kHz 16-bit, in the messages KAT uses. Returns what ends it.
+function voiceLine(id,stream,ended){
+ const ctx=new (window.AudioContext||window.webkitAudioContext)()
+ const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/phone/talk/'+encodeURIComponent(id))
+ const src=ctx.createMediaStreamSource(stream),tap=ctx.createScriptProcessor(2048,1,1),mute=ctx.createGain()
+ mute.gain.value=0;src.connect(tap);tap.connect(mute);mute.connect(ctx.destination)
+ const step=ctx.sampleRate/8000
+ let pos=0,sum=0,count=0,next=0,open=true
+ tap.onaudioprocess=e=>{
+  if(ws.readyState!==1)return
+  const x=e.inputBuffer.getChannelData(0),out=[]
+  for(let i=0;i<x.length;i++){
+   sum+=x[i];count++;pos++
+   if(pos>=step){pos-=step;const v=Math.max(-1,Math.min(1,sum/count));out.push(v<0?v*32768:v*32767);sum=count=0}
+  }
+  const bytes=new Uint8Array(new Int16Array(out).buffer)
+  let text=''
+  for(const b of bytes)text+=String.fromCharCode(b)
+  ws.send(JSON.stringify({event:'media',media:{payload:btoa(text)}}))
+ }
+ ws.onmessage=e=>{
+  let m
+  try{m=JSON.parse(e.data)}catch{return}
+  if(m.event!=='media'||!open)return
+  const raw=atob(m.media.payload),n=raw.length>>1
+  if(!n)return
+  const buf=ctx.createBuffer(1,n,8000),ch=buf.getChannelData(0)
+  for(let i=0;i<n;i++){let v=raw.charCodeAt(2*i)|raw.charCodeAt(2*i+1)<<8;if(v>32767)v-=65536;ch[i]=v/32768}
+  const node=ctx.createBufferSource()
+  node.buffer=buf;node.connect(ctx.destination)
+  const at=Math.max(ctx.currentTime+.08,next)
+  node.start(at);next=at+n/8000
+ }
+ function close(){
+  if(!open)return
+  open=false
+  try{ws.close()}catch{}
+  tap.onaudioprocess=null;tap.disconnect();src.disconnect()
+  stream.getTracks().forEach(t=>t.stop())
+  ctx.close().catch(()=>{})
+ }
+ ws.onclose=()=>{close();ended()}
+ return close
+}
+// The phone rings for real, or this device's microphone is the line. This window shows what is said, as it is said.
+function calling(kind,last,id,stream){
+ const [shop]=config.examples[kind],mic=!!stream
+ const words=mic?{calling:'연결하고 있어요',talking:'대화 중',ended:'대화를 마쳤습니다',missed:'연결하지 못했어요',failed:'연결하지 못했어요'}
+  :{calling:'전화를 걸고 있어요',talking:'통화 중',ended:'통화를 마쳤습니다',missed:'전화를 받지 않았어요',failed:'전화를 연결하지 못했어요'}
+ show(kind+(mic?' 체험 대화':' 체험 전화'),`<div class="result oncall">
+  <div class="who">${haru()}<div><h3>AI 상담사 하루</h3><small>${esc(shop)} · <span id="callState">${words.calling}</span></small></div></div>
+  <div class="lines" id="lines" aria-live="polite" tabindex="0" aria-label="대화 내용"></div>
+  ${mic?'<button type="button" class="primary" id="hangUp">대화 끝내기</button>':''}
+  <small>${mic?'이 기기의 마이크와 스피커로 대화합니다. 손님처럼 물어보세요. 대화는 녹음되고 최대 3분입니다.':'010-****-'+last+' 번호로 전화가 갑니다. 받으면 손님처럼 물어보세요. 통화는 녹음되고 최대 3분입니다.'}</small></div>`)
  const face=wake(document.querySelector('.oncall .haru')),lines=$('lines')
  let shown=0,timer,alive=true,misses=0
  function say(who,text){
   const p=document.createElement('p')
   p.className=who;p.textContent=text;lines.append(p);lines.scrollTop=lines.scrollHeight
  }
- say('note','전화가 오면 받아 주세요.')
+ say('note',mic?'하루가 인사하면 말씀해 주세요.':'전화가 오면 받아 주세요.')
+ const hang=mic?voiceLine(id,stream,()=>{if($('hangUp'))$('hangUp').hidden=true}):()=>{}
+ if(mic)$('hangUp').onclick=hang
  async function look(){
   if(!alive)return
   try{
@@ -317,17 +406,17 @@ function calling(kind,last,id){
     say(turns[shown].role==='guest'?'guest':'haruSays',turns[shown].text)
     if(turns[shown].role!=='guest')face.talk(1500)
    }
-   $('callState').textContent={calling:'전화를 걸고 있어요',talking:'통화 중',ended:'통화를 마쳤습니다',missed:'전화를 받지 않았어요',failed:'전화를 연결하지 못했어요'}[state]||''
+   $('callState').textContent=words[state]||''
    if(state==='ended'||state==='missed'||state==='failed'){
-    say('note',state==='ended'?'통화를 마쳤습니다. 우리 가게 전화도 하루가 이렇게 받아요.':state==='missed'?'전화를 받지 않아 끝났습니다. 다시 시도해 주세요.':'전화를 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.')
+    say('note',state==='ended'?(mic?'대화를 마쳤습니다.':'통화를 마쳤습니다.')+' 우리 가게 전화도 하루가 이렇게 받아요.':state==='missed'?'전화를 받지 않아 끝났습니다. 다시 시도해 주세요.':'연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.')
     return
    }
   }catch{
-   if(++misses>=5){say('note','통화 내용을 불러오지 못했습니다.');return}
+   if(++misses>=5){say('note','대화 내용을 불러오지 못했습니다.');return}
   }
-  timer=setTimeout(look,1000)
+  timer=setTimeout(look,mic?600:1000)
  }
- hush=()=>{hush=()=>{};alive=false;clearTimeout(timer);face.talk(0)}
+ hush=()=>{hush=()=>{};alive=false;clearTimeout(timer);face.talk(0);hang()}
  look()
 }
 // One subject a page. The address keeps it, so back and bookmarks work.

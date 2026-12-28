@@ -83,6 +83,7 @@ def local_service(portal, root):
     from local_admin import install
     policy_center.install(service, True, page_path="/admin/policies")  # includes /phone/stream
     service.state.portal_speech = PortalSpeech(portal)
+    portal.app.state.portal_speech = service.state.portal_speech   # the trial conversation by microphone runs on the portal
     service.add_api_websocket_route(DEV_PHONE, kat_phone.stream)
 
     @service.get(DEV_PHONE)
@@ -113,7 +114,7 @@ def local_service(portal, root):
             invalid = headers.get('host') != HOST or headers.get('origin', 'http://' + HOST) != 'http://' + HOST
             path = scope['path']
             if scope['type'] == 'websocket':
-                if invalid or path not in (kat_phone.PATH, DEV_PHONE):
+                if invalid or (path not in (kat_phone.PATH, DEV_PHONE) and not path.startswith('/phone/talk/')):
                     return await send({'type': 'websocket.close', 'code': 1008})
             elif invalid:
                 return await PlainTextResponse('Invalid origin', 403)(scope, receive, send)

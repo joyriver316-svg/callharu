@@ -23,10 +23,11 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Request, WebSocket
 from fastapi.responses import FileResponse
 
 from app import api_test, kat_test, store_sms
+from shared import naver_voice
 
 log = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[1]
@@ -50,6 +51,8 @@ CALL_SECONDS = 180     # KAT hangs up this long after the answer
 KEEP = 3600            # seconds a conversation stays in memory for the page that started it
 TURNS = 40             # exchanges one conversation may have
 CALLS = True           # False on a developer's PC (scripts/local_portal.py): the call would reach another server
+MIC = 'mic'            # a conversation through the page's microphone and speaker: no number is called
+OWN = True             # whether this server's own speech models can be asked (a developer's PC asks the server's)
 REFUSED = '지금은 등록된 번호만 체험 전화를 받을 수 있습니다.'
 ENDED = ('busy', 'no-answer', 'rejected', 'canceled', 'failed', 'completed')
 lock = threading.Lock()
@@ -157,6 +160,7 @@ class Talk:
         self.token = secrets.token_urlsafe(24)
         self.created = time.time()
         self.state, self.phone, self.call, self.checked, self.claimed = 'talking', '', None, 0, False
+        self.engine = engine()
 
     def heard(self, text, timeout=5):
         """The customer said this. Returns Haru's answer. On Unavailable the language model is not
@@ -177,6 +181,19 @@ class Talk:
     def note(self, role, text):
         """Words that were spoken without the language model: a request to repeat, the closing."""
         self.turns.append(dict(role=role, text=text))
+
+
+def engines():
+    """Which speech a conversation may choose: Naver's API, or this server's own models."""
+    return dict(api=naver_voice.configured(), own=bool(OWN))
+
+
+def engine(wanted=None):
+    """The asked engine when this server has it, else the one it has."""
+    have = engines()
+    if wanted in have and have[wanted]:
+        return wanted
+    return 'api' if have['api'] else 'own'
 
 
 def keep(talk):
@@ -273,9 +290,22 @@ def install(portal):
     def call(data: dict):
         """The public page's "전화 받기": a real call to a listed number."""
         sector = portal.field(data, 'sector', 20)
-        number = store_sms.digits(portal.field(data, 'phone', 18))
         if data.get('consent') is not True:
             raise HTTPException(422, '체험 전화 받기에 동의해 주세요.')
+        wanted = data.get('engine')
+        if wanted is not None and not engines().get(wanted):
+            raise HTTPException(422, '이 서버에서 쓸 수 없는 음성 방식입니다.')
+        if data.get('via') == MIC:
+            # The page's own microphone and speaker (phone/callback_call.py, mic): nothing is called.
+            if sector not in SECTORS:
+                raise HTTPException(422, '체험할 수 있는 업종이 아닙니다.')
+            if not key():
+                raise HTTPException(503, '체험 대화를 준비하고 있습니다. 잠시 뒤 다시 시도해 주세요.')
+            talk = Talk(sector, '0000')
+            talk.state, talk.phone, talk.engine = 'calling', MIC, engine(wanted)
+            keep(talk)
+            return dict(id=talk.token, seconds=CALL_SECONDS)
+        number = store_sms.digits(portal.field(data, 'phone', 18))
         if not re.fullmatch(r'010\d{8}', number):
             raise HTTPException(422, '010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
         if sector not in SECTORS:
@@ -287,7 +317,7 @@ def install(portal):
         if busy(number):
             raise HTTPException(409, '이 번호로 체험 전화가 이미 진행 중입니다.')
         talk = Talk(sector, number[-4:])
-        talk.state, talk.phone = 'calling', number
+        talk.state, talk.phone, talk.engine = 'calling', number, engine(wanted)
         keep(talk)
         try:
             talk.call = place(talk, number)
@@ -295,6 +325,17 @@ def install(portal):
             talk.state = 'failed'
             raise
         return dict(id=talk.token, seconds=CALL_SECONDS)
+
+    @app.get('/api/callback')
+    def ways():
+        """What the public page may offer: a call, the microphone, and which speech."""
+        return dict(phone=ready(), mic=bool(key()), engines=engines())
+
+    async def mic(ws: WebSocket):
+        from phone import callback_call
+        await callback_call.mic(ws)
+
+    app.add_api_websocket_route('/phone/talk/{token}', mic)
 
     @app.get('/api/callback/{token}')
     def follow(token: str):

@@ -164,6 +164,28 @@ class Web(Base):
     def ring(self, **change):
         return self.web('POST', '/api/callback', dict(dict(sector='미용실', phone='010-5555-0001', consent=True), **change))
 
+    def test_the_page_is_told_what_this_server_offers(self):
+        with patch.dict(os.environ, dict(NAVER_CLOVA_CLIENT_ID='id', NAVER_CLOVA_CLIENT_SECRET='secret')):
+            self.assertEqual(self.web('GET', '/api/callback'), (200, dict(phone=True, mic=True, engines=dict(api=True, own=True))))
+        with patch.dict(os.environ, dict(NAVER_CLOVA_CLIENT_ID='', NAVER_CLOVA_CLIENT_SECRET='')), patch.object(cb, 'CALLS', False):
+            self.assertEqual(self.web('GET', '/api/callback'), (200, dict(phone=False, mic=True, engines=dict(api=False, own=True))))
+
+    def test_the_microphone_way_calls_nobody(self):
+        status, made = self.web('POST', '/api/callback', dict(sector='미용실', via='mic', engine='own', consent=True))
+        self.assertEqual((status, self.placed), (200, []))
+        talk = cb.find(made['id'])
+        self.assertEqual((talk.phone, talk.state, talk.engine), (cb.MIC, 'calling', 'own'))
+        self.assertEqual(self.web('GET', '/api/callback/' + made['id'])[1]['state'], 'calling')
+        self.assertEqual(self.web('POST', '/api/callback', dict(sector='미용실', via='mic'))[0], 422)   # consent: it is recorded
+        with patch.dict(os.environ, dict(NAVER_CLOVA_CLIENT_ID='', NAVER_CLOVA_CLIENT_SECRET='')):
+            self.assertEqual(self.web('POST', '/api/callback', dict(sector='미용실', via='mic', engine='api', consent=True))[0], 422)
+
+    def test_a_call_carries_the_speech_that_was_chosen(self):
+        with patch.dict(os.environ, dict(NAVER_CLOVA_CLIENT_ID='id', NAVER_CLOVA_CLIENT_SECRET='secret')):
+            self.assertEqual(cb.find(self.ring()[1]['id']).engine, 'api')
+            cb.talks.clear()
+            self.assertEqual(cb.find(self.ring(engine='own')[1]['id']).engine, 'own')
+
     def test_a_listed_number_is_called(self):
         status, made = self.ring()
         self.assertEqual((status, made['seconds']), (200, 180))
@@ -417,15 +439,83 @@ class Phone(Base):
         self.assertEqual(len(sent), 3)
         self.assertEqual((call.speaking, call.thinking, call.turns[-1]['cut']), (False, False, True))
 
-    def test_naver_hears_and_speaks_when_the_server_is_set_to_it(self):
+    def test_the_conversation_chooses_naver_or_the_servers_own_speech(self):
         from phone import callback_call as line, kat_phone
-        talk = cb.Talk('미용실', '0001', MONDAY)
-        app = type('App', (), {'state': type('State', (), {})()})()
-        with patch.object(kat_phone, 'cloud', lambda: True), patch.object(kat_phone, 'speak', lambda text: b'naver' + text.encode()), \
+
+        class Own:
+            def recognize(self, pcm, sector):
+                return 'own heard ' + sector
+
+            def synthesize(self, text, profile=None):
+                return b'own' + text.encode()
+        app = type('App', (), {'state': type('State', (), {'portal_speech': Own()})()})()
+        keys = dict(NAVER_CLOVA_CLIENT_ID='id', NAVER_CLOVA_CLIENT_SECRET='secret')
+        with patch.dict(os.environ, keys), patch.object(kat_phone, 'speak', lambda text: b'naver' + text.encode()), \
                 patch.object(kat_phone, 'naver', lambda path, body, kind: json.dumps({'text': '여자 커트 얼마예요?'}).encode()):
+            self.assertEqual(cb.engines(), dict(api=True, own=True))
+            talk = cb.Talk('미용실', '0001', MONDAY)
+            self.assertEqual(talk.engine, 'api')      # Naver when the server has its keys
             call = line.Call(app, None, None, talk, 'key')
             self.assertEqual(call.hear(bytes(4800)), '여자 커트 얼마예요?')      # the spaces stay
             self.assertEqual(call.voice('네'), b'naver' + '네'.encode())
+            talk.engine = 'own'
+            self.assertEqual(call.hear(bytes(4800)), 'own heard 미용실')
+            self.assertEqual(call.voice('네'), b'own' + '네'.encode())
+        with patch.dict(os.environ, dict(NAVER_CLOVA_CLIENT_ID='', NAVER_CLOVA_CLIENT_SECRET='')):
+            self.assertEqual((cb.engine('api'), cb.Talk('미용실', '0001', MONDAY).engine), ('own', 'own'))   # no keys: the server's own
+
+    def microphone(self, talk, origin='http://dev.test', frames=()):
+        """Open the page's socket for this conversation. Returns (how it was closed or None, what was sent)."""
+        from phone import callback_call as line
+        import base64
+        sent, inbox, closed = [], [json.dumps(dict(event='media', media=dict(payload=base64.b64encode(f).decode()))) for f in frames], []
+
+        class Socket:
+            path_params = dict(token=talk.token)
+            headers = {'host': 'dev.test', 'origin': origin}
+            app = type('App', (), {'state': type('State', (), {})()})()
+
+            async def accept(self):
+                closed.append('accepted')
+
+            async def close(self, code=1000):
+                closed.append(code)
+
+            async def receive_text(self):
+                if inbox:
+                    return inbox.pop(0)
+                return json.dumps(dict(event='stop'))
+
+            async def send_text(self, text):
+                sent.append(json.loads(text))
+        with patch.object(line.Call, 'voice', lambda self, text, profile=None: bytes(640)), \
+                patch.object(line.Call, 'hear', lambda self, pcm: ''):
+            asyncio.run(line.mic(Socket()))
+        return closed, sent
+
+    def test_the_pages_microphone_is_a_call_like_any_other(self):
+        from phone import callback_call as line
+        talk = cb.Talk('미용실', '0000', MONDAY)
+        talk.state, talk.phone = 'calling', cb.MIC
+        cb.keep(talk)
+        closed, sent = self.microphone(talk, frames=[bytes(321)])      # an odd frame is trimmed, not an error
+        self.assertEqual(closed[0], 'accepted')
+        self.assertEqual((talk.state, line.live), ('ended', set()))
+        self.assertTrue(sent and all(m['event'] == 'media' and m['streamSid'] == 'mic' for m in sent))   # the greeting, as sound
+        with p.database() as db:
+            self.assertEqual([tuple(r) for r in db.execute('SELECT sector,phone FROM callback_calls')], [('미용실', '0000')])
+        self.assertEqual(self.microphone(talk)[0], [1013])      # a conversation is opened once
+
+    def test_the_microphone_socket_is_refused_to_another_site_and_to_a_phone_call(self):
+        talk = cb.Talk('미용실', '0000', MONDAY)
+        talk.state, talk.phone = 'calling', cb.MIC
+        cb.keep(talk)
+        self.assertEqual(self.microphone(talk, origin='https://elsewhere.test'), ([1008], []))
+        self.assertEqual(talk.state, 'calling')
+        phone = cb.Talk('미용실', '0001', MONDAY)
+        phone.state, phone.phone = 'calling', '01055550001'
+        cb.keep(phone)
+        self.assertEqual(self.microphone(phone), ([1008], []))
 
     def test_the_stream_start_message_leads_to_this_call(self):
         import inspect

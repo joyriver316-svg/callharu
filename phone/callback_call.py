@@ -20,6 +20,7 @@ from phone import call_timing as timing
 from phone import inbound_phone as phone
 from phone import kat_phone as kat
 from phone import phone_handoff as handoff
+from shared import naver_voice
 
 log = logging.getLogger(__name__)
 RECORDED = '이 체험 통화는 녹음됩니다.'
@@ -30,6 +31,8 @@ QUIET = '필요하시면 언제든 다시 체험해 주세요. 감사합니다.'
 WAIT = 12      # seconds of silence before Haru speaks into it
 UNCLEAR = 24000   # bytes of 8 kHz sound (1.5 s): something shorter that is not understood is let pass
 BARGE = 15     # frames of speech (20 ms each) that stop Haru while she speaks; 0: she is never interrupted
+MIC_LINES = 3  # conversations through a page's microphone at once
+live = set()
 CLOSING = ('좋은 하루 보내세요', '다시 체험해 주세요')   # how the prompt has Haru end a call
 
 
@@ -69,17 +72,30 @@ class Call(kat.Call):
         # not kept: answered later, it would be answered out of turn. While she speaks, the caller
         # speaking over her stops her (interrupted) and is what she answers next.
         self.thinking = self.interrupted = False
+        self.limit = cb.CALL_SECONDS + 30   # KAT ends a call itself; a page's microphone is ended here
         self.room = SimpleNamespace(peer=None, buffers={1: b''})   # nobody listens in
 
     def hear(self, pcm):
         """The caller's words as text, by whichever recognizer this server answers the phone with."""
-        speech = getattr(self.app.state, 'portal_speech', None)
-        if speech:
-            return speech.recognize(pcm, self.chat.sector)
-        if kat.cloud():
+        if self.naver():
             return kat.transcribe(pcm)   # with its spaces: the language model reads it, not the policy rules
+        speech = getattr(self.app.state, 'portal_speech', None)
+        if speech:      # a developer's PC: the server's own models, asked over the link
+            return speech.recognize(pcm, self.chat.sector)
         from admin.adaptive_stream import decode
         return decode(bytes(4800) + pcm + bytes(4800))
+
+    def naver(self):
+        """The conversation chose Naver's API (app/callback.py, engine), and this server has its keys."""
+        return self.chat.engine == 'api' and naver_voice.configured()
+
+    def voice(self, text, profile=None):
+        if self.naver():
+            return kat.speak(text)
+        speech = getattr(self.app.state, 'portal_speech', None)
+        if speech:
+            return speech.synthesize(text, profile or self.project.p['profile'])
+        return phone.Call.voice(self, text, profile)
 
     async def say(self, text):
         self.interrupted = False
@@ -195,7 +211,7 @@ class Call(kat.Call):
         started = time.time()
         jobs = [asyncio.create_task(self.listen()), asyncio.create_task(self.talk())]
         try:
-            done, _ = await asyncio.wait(jobs, timeout=cb.CALL_SECONDS + 30, return_when=asyncio.FIRST_COMPLETED)
+            done, _ = await asyncio.wait(jobs, timeout=self.limit, return_when=asyncio.FIRST_COMPLETED)
             for job in done:
                 job.result()
         finally:
@@ -236,3 +252,45 @@ async def answer(ws, start, sid, token):
         chat.state = 'ended'
         hub.active.pop(task, None)
         feeder.cancel()
+
+
+def same(data, width):
+    """The page sends and takes the line's own sound (8 kHz, 16-bit): nothing to convert."""
+    return data[:len(data) // 2 * 2]
+
+
+async def mic(ws):
+    """A trial conversation through the page's microphone and speaker, in KAT's own messages.
+
+    The page that asked (POST /api/callback, via mic) holds the token; only a page of this same
+    address may open the socket. From there on it is a call like any other: same turns, same record.
+    """
+    token = ws.path_params.get('token')
+    host, origin = ws.headers.get('host'), ws.headers.get('origin') or ''
+    chat = cb.find(token)
+    if not host or origin.partition('://')[2] != host or not chat or chat.phone != cb.MIC:
+        return await ws.close(1008)
+    if len(live) >= MIC_LINES or not cb.claim(token):
+        chat.state = 'failed' if chat.state == 'calling' else chat.state
+        return await ws.close(1013)
+    await ws.accept()
+    live.add(token)
+    reader = asyncio.StreamReader()
+    feeder = asyncio.create_task(kat.pump(ws, reader, same))
+    try:
+        call = Call(ws.app, reader, kat.Line(ws, 'mic', same), chat, uuid.uuid4().hex)
+        call.limit = cb.CALL_SECONDS
+        if call.timing.on:
+            call.timing.call.update(line='mic', code='callback', run_start=timing.now())
+        await call.run()
+        await asyncio.sleep(.4)      # the last words are still on their way to the speaker
+    except Exception as error:       # the page was closed mid-sentence
+        log.info('Trial conversation by microphone ended early (%s)', type(error).__name__)
+    finally:
+        chat.state = 'ended'
+        live.discard(token)
+        feeder.cancel()
+        try:
+            await ws.close()
+        except Exception:
+            pass

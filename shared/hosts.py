@@ -23,6 +23,8 @@ PAGES = frozenset((HOME, APP, ADMIN))
 RULES = [(re.compile(pattern), frozenset(roles), page) for pattern, roles, page in [
     # Phone calls from KAT Cloud.
     (r'/phone/stream', (TEL,), False),
+    # The trial conversation through a page's microphone (phone/callback_call.py, mic).
+    (r'/phone/talk/[^/]+', (HOME, APP), False),
     # Files every page loads: the font, the logo and the shared styles and scripts.
     (r'/portal/[^/]+|/PretendardVariable\.woff2', PAGES, False),
     # The public page and its earlier addresses.
