@@ -16,7 +16,7 @@ async function list(){
  const body=$('list').tBodies[0]
  body.textContent='';$('empty').textContent='불러오고 있습니다.'
  try{
-  const {calls}=await get('/admin/trials/list')
+  const {calls}=await get('/project-trials/list')
   $('empty').textContent=calls.length?'':'아직 체험 대화가 없습니다.'
   for(const c of calls){
    const tr=el('tr')
@@ -39,7 +39,7 @@ function about(e){
 }
 async function open(id){
  let c
- try{c=await get('/admin/trials/'+id)}catch(e){alert(e.message);return}
+ try{c=await get('/project-trials/'+id)}catch(e){alert(e.message);return}
  const r=c.record||{}
  $('detail').hidden=false
  $('title').textContent='#'+c.id+' · '+c.sector+' · '+when(c.started)
@@ -48,7 +48,7 @@ async function open(id){
   const s=el('span');s.append(el('b',k+' '),v);$('facts').append(s)
  }
  $('audio').hidden=!c.audio
- if(c.audio)$('audio').src='/admin/trials/'+id+'/audio'
+ if(c.audio)$('audio').src='/project-trials/'+id+'/audio'
  $('vars').textContent=r.variables?Object.entries(r.variables).map(([k,v])=>'{'+k+'} = '+v).join('\n'):'(이 대화는 로그를 남기기 전의 것입니다)'
  $('prompt').textContent=r.prompt||''
  const body=$('steps').tBodies[0]

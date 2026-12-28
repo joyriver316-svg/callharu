@@ -34,6 +34,7 @@ def install(app):
         from app import callharu_portal
         return callharu_portal
 
+    # Under /project-: the sign-in is read for those addresses only (policy_access.install).
     def staff():
         with c.connection() as db:
             if not c.access.identity(db)["admin"]:
@@ -47,7 +48,7 @@ def install(app):
     def script():
         return FileResponse(HERE / "trial_calls.js", headers=FRESH, media_type="text/javascript")
 
-    @app.get("/admin/trials/list")
+    @app.get("/project-trials/list")
     def listing():
         staff()
         with portal().database() as db:
@@ -55,7 +56,7 @@ def install(app):
                 LEFT JOIN callback_logs l ON l.call_id=k.id ORDER BY k.id DESC LIMIT 200""").fetchall()
         return dict(calls=[summary(r, json.loads(r[6]) if r[6] else {}) for r in rows])
 
-    @app.get("/admin/trials/{cid}")
+    @app.get("/project-trials/{cid}")
     def one(cid: int):
         staff()
         with portal().database() as db:
@@ -66,7 +67,7 @@ def install(app):
         record = json.loads(row[6]) if row[6] else {}
         return dict(summary(row, record), turns=json.loads(row[7]), record=record)
 
-    @app.get("/admin/trials/{cid}/audio")
+    @app.get("/project-trials/{cid}/audio")
     def audio(cid: int):
         staff()
         from app import callback
