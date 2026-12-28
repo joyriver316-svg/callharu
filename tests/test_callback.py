@@ -200,6 +200,10 @@ class Web(Base):
         token = self.ring()[1]['id']
         self.status = 'no-answer'
         self.assertEqual(self.web('GET', '/api/callback/' + token)[1]['state'], 'missed')
+        token = self.ring()[1]['id']
+        self.status = 'completed'      # answered, but the stream never reached this server
+        cb.find(token).checked = 0
+        self.assertEqual(self.web('GET', '/api/callback/' + token)[1]['state'], 'failed')
         self.assertEqual(self.ring()[0], 200)
 
     def test_the_stream_takes_a_conversation_once(self):

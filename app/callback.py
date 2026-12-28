@@ -234,7 +234,8 @@ def progress(talk):
     except HTTPException:
         return
     if status in ENDED and talk.state == 'calling':
-        talk.state = 'missed'
+        # Answered and over, yet the stream never reached this server: the call could not be connected.
+        talk.state = 'failed' if status in ('completed', 'failed') else 'missed'
 
 
 def store(portal, talk, started, pcm, rate=24000):

@@ -317,9 +317,9 @@ function calling(kind,last,id){
     say(turns[shown].role==='guest'?'guest':'haruSays',turns[shown].text)
     if(turns[shown].role!=='guest')face.talk(1500)
    }
-   $('callState').textContent={calling:'전화를 걸고 있어요',talking:'통화 중',ended:'통화를 마쳤습니다',missed:'전화를 받지 않았어요',failed:'전화를 걸지 못했어요'}[state]||''
+   $('callState').textContent={calling:'전화를 걸고 있어요',talking:'통화 중',ended:'통화를 마쳤습니다',missed:'전화를 받지 않았어요',failed:'전화를 연결하지 못했어요'}[state]||''
    if(state==='ended'||state==='missed'||state==='failed'){
-    say('note',state==='ended'?'통화를 마쳤습니다. 우리 가게 전화도 하루가 이렇게 받아요.':state==='missed'?'전화를 받지 않아 끝났습니다. 다시 시도해 주세요.':'전화를 걸지 못했습니다. 잠시 뒤 다시 시도해 주세요.')
+    say('note',state==='ended'?'통화를 마쳤습니다. 우리 가게 전화도 하루가 이렇게 받아요.':state==='missed'?'전화를 받지 않아 끝났습니다. 다시 시도해 주세요.':'전화를 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.')
     return
    }
   }catch{
