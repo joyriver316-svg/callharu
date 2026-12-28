@@ -13,7 +13,7 @@
 
 ## KAT Cloud 연결 (교환기 없이 받기)
 
-KAT Cloud의 미디어 스트림을 쓰면 Asterisk 없이 전화번호로 걸려 온 통화를 받습니다. 통화마다 KAT가 `wss://<도메인>/phone/stream`으로 접속해 음성(G.711 8kHz)을 주고받고, 상담 처리와 통화 이력·녹음은 위 Asterisk 수신과 같은 경로를 탑니다. 운영 주소는 `wss://answerly.dplab.co.kr/phone/stream`입니다.
+KAT Cloud의 미디어 스트림을 쓰면 Asterisk 없이 전화번호로 걸려 온 통화를 받습니다. 통화마다 KAT가 `wss://<도메인>/phone/stream`으로 접속해 음성(G.711 8kHz)을 주고받고, 상담 처리와 통화 이력·녹음은 위 Asterisk 수신과 같은 경로를 탑니다. 운영 주소는 `wss://옛이름.dplab.co.kr/phone/stream`입니다.
 
 서버 환경 변수로 설정합니다. 값은 Git, 문서, 채팅에 적지 마세요.
 
@@ -51,17 +51,17 @@ KAT Cloud의 미디어 스트림을 쓰면 Asterisk 없이 전화번호로 걸�
 
 로컬 시험은 `python -m labs.fake_kat --sandbox`로 임시 서버를 띄우고 다른 터미널에서 `python -m labs.fake_kat`로 전화를 겁니다(파일 머리말 참고).
 
-### 공용 서버(answerly.dplab.co.kr)에 올리기
+### 공용 서버(옛이름.dplab.co.kr)에 올리기
 
-서버에는 전화 수신, 정책 관리, 통화 이력만 올립니다(`phone_server.py`, `requirements-server.txt`). 비교 실험실은 올리지 않습니다. 로컬 음성·언어 모델은 첫 배포 때 서버의 `~/callharu/models`에 한 번 내려받아 CPU로 실행합니다(메모리 8 GB, CPU 8코어 상한). 판단 모델은 Qwen3 4B이며, `infra/compose.yaml`에서 `CALLBOT_REASONER_MODEL`을 빼면 1.7B로 돌아갑니다. 전화 음성은 관리 화면의 **환경설정 > 음성 및 대화 > 전화 음성**에서 네이버 클로바와 서버 설치 모델 중 고릅니다. 한 번도 저장하지 않았을 때의 기본값은 네이버이고, 서버의 `~/callharu/secrets/env`에 `CG_KAT_SPEECH=local`이 있으면 서버 설치 모델입니다. 관리 화면(정책, 통화 이력)은 `https://answerly.dplab.co.kr/`에서 로그인해 사용합니다(`CG_PUBLIC_HOST`). 첫 관리자 계정은 인터넷에서 만들 수 없고 SSH 터널로만 등록합니다.
+서버에는 전화 수신, 정책 관리, 통화 이력만 올립니다(`phone_server.py`, `requirements-server.txt`). 비교 실험실은 올리지 않습니다. 로컬 음성·언어 모델은 첫 배포 때 서버의 `~/callharu/models`에 한 번 내려받아 CPU로 실행합니다(메모리 8 GB, CPU 8코어 상한). 판단 모델은 Qwen3 4B이며, `infra/compose.yaml`에서 `CALLBOT_REASONER_MODEL`을 빼면 1.7B로 돌아갑니다. 전화 음성은 관리 화면의 **환경설정 > 음성 및 대화 > 전화 음성**에서 네이버 클로바와 서버 설치 모델 중 고릅니다. 한 번도 저장하지 않았을 때의 기본값은 네이버이고, 서버의 `~/callharu/secrets/env`에 `CG_KAT_SPEECH=local`이 있으면 서버 설치 모델입니다. 관리 화면(정책, 통화 이력)은 `https://옛이름.dplab.co.kr/`에서 로그인해 사용합니다(`CG_PUBLIC_HOST`). 첫 관리자 계정은 인터넷에서 만들 수 없고 SSH 터널로만 등록합니다.
 
 | 순서 | 실행 | 하는 일 |
 |---|---|---|
 | 1 | `scripts\Setup-Callharu-Server.cmd` | 마지막 커밋을 서버로 보내 `callharu-phone` 컨테이너를 빌드하고 시작합니다. 처음 실행할 때 서버 터미널에서 KAT 서명 비밀값, 네이버 키, 프로젝트 번호를 묻습니다. 코드가 바뀌면 다시 실행합니다. |
 | 2 | `scripts\Setup-Callharu-HTTPS.cmd` | 한 번만 실행합니다. 서버의 `~/callharu-cert`에 올려 둔 `dplab.co.kr` 인증서를 설치하고 nginx에 `conf.d/callharu.conf`를 추가합니다. |
-| 3 | `scripts\Open-Callharu-Admin.cmd` | 처음 한 번, SSH 터널로 `http://127.0.0.1:8017/`을 열어 관리자 계정(비밀번호 12자 이상)을 등록합니다. 이후에는 `https://answerly.dplab.co.kr/`에서 로그인해 프로젝트와 정책을 관리합니다. |
+| 3 | `scripts\Open-Callharu-Admin.cmd` | 처음 한 번, SSH 터널로 `http://127.0.0.1:8017/`을 열어 관리자 계정(비밀번호 12자 이상)을 등록합니다. 이후에는 `https://옛이름.dplab.co.kr/`에서 로그인해 프로젝트와 정책을 관리합니다. |
 
-서버 대신 개발 PC에서 전화를 받아 시험하려면 KAT 콘솔의 주소를 `wss://answerly.dplab.co.kr/phone-dev/stream`으로 두고, PC에서 Callharu(8017 포트, `CG_KAT_SECRET`에 같은 서명 비밀값)를 띄운 뒤 `scripts\Open-Callharu-DevPhone.cmd`를 실행합니다. PC가 SSH로 서버의 중계 컨테이너(`callharu-dev`)에 먼저 접속해 두고 통화를 그 연결로 받으므로, 사무실 공유기나 방화벽은 열지 않습니다. 창을 닫으면 이 주소는 통화를 거절하며, `/phone/stream`으로 오는 운영 통화는 영향받지 않습니다. 다른 포트는 `scripts\Open-Callharu-DevPhone.cmd 8020`처럼 지정합니다.
+서버 대신 개발 PC에서 전화를 받아 시험하려면 KAT 콘솔의 주소를 `wss://옛이름.dplab.co.kr/phone-dev/stream`으로 두고, PC에서 Callharu(8017 포트, `CG_KAT_SECRET`에 같은 서명 비밀값)를 띄운 뒤 `scripts\Open-Callharu-DevPhone.cmd`를 실행합니다. PC가 SSH로 서버의 중계 컨테이너(`callharu-dev`)에 먼저 접속해 두고 통화를 그 연결로 받으므로, 사무실 공유기나 방화벽은 열지 않습니다. 창을 닫으면 이 주소는 통화를 거절하며, `/phone/stream`으로 오는 운영 통화는 영향받지 않습니다. 다른 포트는 `scripts\Open-Callharu-DevPhone.cmd 8020`처럼 지정합니다.
 
 서버는 `knowlearn@175.126.146.186`이고 sudo 없이 설치합니다(인증서를 nginx 폴더에 넣을 때만 필요). 자료는 `~/callharu/data`(정책 DB, 통화 이력, 녹음)와 `~/callharu/secrets`(비밀값)에 있습니다.
 

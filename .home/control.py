@@ -10,7 +10,6 @@ import webbrowser
 home = Path(__file__).resolve().parent
 url = 'http://127.0.0.1:8030'
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-shared = b'Callharu home - Shared HTTPS | answerly.dplab.co.kr'
 
 
 def status():
@@ -21,8 +20,6 @@ def status():
         raise SystemExit('Port 8030 is occupied.') from exc
     except OSError:
         return None
-    if message == shared + b' | server-only':
-        return 'shared'
     if message == b'Callharu local development | SQLite | remote speech':
         return 'legacy'
     if message == b'Callharu local development | MariaDB 175.126.146.186 | remote speech':
@@ -47,7 +44,7 @@ def main(action):
                     return
             raise SystemExit('Shutdown pending. Check .home/server.log.')
         return
-    if current in ('shared','legacy'):
+    if current == 'legacy':
         main('stop')
         current = None
     if not current:

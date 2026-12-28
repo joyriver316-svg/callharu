@@ -164,7 +164,7 @@ HTTP 401이면 글로벌 계정에서 발급한 키인지 확인하세요. HTTP 
 ```powershell
 Set-Location D:\projects\callharu
 $privateMode = $false
-$base = 'https://answerly.dplab.co.kr'
+$base = 'https://<모델 API 주소>'
 $keyPath = '.home/model-api.key'
 if ($privateMode) {
     $base = 'http://127.0.0.1:33312'

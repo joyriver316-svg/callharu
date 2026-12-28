@@ -29,7 +29,9 @@ class PrivateConnection(http.client.HTTPConnection):
 class InvalidSpeech(RuntimeError):
     pass
 
-HOST='answerly.dplab.co.kr'
+# The HTTPS model API has no Callharu address yet: name one here to use it. Development goes
+# through the private socket above.
+HOST=os.getenv('CALLHARU_MODEL_HOST','')
 
 
 def request(op, data):
@@ -41,6 +43,8 @@ def request(op, data):
         raise RuntimeError('Input too long')
     stamp=str(int(time.time()))
     nonce=secrets.token_hex(16)
+    if not PRIVATE and not HOST:
+        raise RuntimeError('Model API unavailable')
     conn=(PrivateConnection('localhost',timeout=130) if PRIVATE else
           http.client.HTTPSConnection(HOST,timeout=8 if op=='health' else 125))
     try:

@@ -1,5 +1,5 @@
 """Runs on a developer's PC (scripts\Open-Callharu-DevPhone.cmd): receives the phone calls KAT sends to
-wss://answerly.dplab.co.kr/phone-dev/stream and hands them to the Callharu running here.
+the server's /phone-dev/stream and hands them to the Callharu running here.
 
 It opens one SSH connection to the server and, through it, keeps a few connections waiting at
 the relay (infra/dev_relay.py). No port is opened on this PC, the office router or the server.

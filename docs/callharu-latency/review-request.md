@@ -13,7 +13,7 @@
 | 검수 대상 | `docs/callharu-latency/architecture.md` | 이 문서를 검수한다 |
 | 구상의 출발점 | `docs/callharu-latency/gemini-strategy.md` | 배경 참고. 개발 명세가 아니다 |
 | 주 저장소 | `D:\Projects\callharu` | 문서가 기준으로 삼은 코드(`main` 3816659) |
-| 자매 저장소 | `D:\Projects\answerly` | 같은 구조. PC 전화 기능과 GPU 추천 문서(`docs/*GPU*.md`)가 더 있다 |
+| 자매 저장소 | `D:\Projects\옛이름` | 같은 구조. PC 전화 기능과 GPU 추천 문서(`docs/*GPU*.md`)가 더 있다 |
 
 ## 지켜야 할 것
 

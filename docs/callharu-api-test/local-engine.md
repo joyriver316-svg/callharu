@@ -17,7 +17,7 @@
    `~/callharu-dev-db/app/.home/private-voice/api.sock`에 붙으려 한다.
    이 소켓을 여는 프로그램은 `callharu-private-voice` 컨테이너인데, 서버에 이 컨테이너가 없다.
    서버의 `~/callharu-dev-db/app` 폴더도 비어 있고, 이미지(`callharu-private-voice:dev`)도 없다.
-   (이름을 Answerly에서 콜하루로 바꾼 뒤 이 부분은 새로 설치하지 않았다. 옛 이름의 이미지만 남아 있다.)
+   (이름을 옛이름에서 콜하루로 바꾼 뒤 이 부분은 새로 설치하지 않았다. 옛 이름의 이미지만 남아 있다.)
 2. **내 PC에 접속 키가 없다.**
    엔진에 요청을 보낼 때 쓰는 `.home/private-voice/access.key`가 없어서, 엔진이 있어도 요청을 보낼 수 없다.
 3. **예비 경로도 막혀 있다.**
@@ -84,7 +84,7 @@
 5. 로컬 서버 `/__models`가 `private`(연결됨)으로 바뀌는지 확인한다.
 6. `/api-test`에서 `knowledge.practice` 하나만 실행해 200인지 확인한다.
 
-건드리지 않는 것: `callharu-dev-phone`, `callharu-dev-mariadb`, 옛 환경(`~/answerly`, `answerly-*` 컨테이너·이미지), 운영.
+건드리지 않는 것: `callharu-dev-phone`, `callharu-dev-mariadb`, 옛 환경(`~/옛이름`, `옛이름-*` 컨테이너·이미지), 운영.
 
 ## 6. 정한 것과 정할 것
 

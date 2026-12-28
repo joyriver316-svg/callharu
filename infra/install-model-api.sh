@@ -41,7 +41,7 @@ from pathlib import Path
 text=Path('original.conf').read_text()
 anchor='    location /phone/ {'
 include='    include /etc/nginx/conf.d/callharu-models/*.inc;'
-if text.count(anchor)!=1 or '/ai-dev/' in text or 'server_name answerly.dplab.co.kr;' not in text or 'listen 443 ssl' not in text:
+if text.count(anchor)!=1 or '/ai-dev/' in text or 'server_name ' not in text or 'listen 443 ssl' not in text:
     raise SystemExit('Unexpected proxy configuration')
 if include not in text:
     text=text.replace(anchor,include+'\n'+anchor)

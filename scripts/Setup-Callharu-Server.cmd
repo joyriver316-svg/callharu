@@ -1,7 +1,7 @@
 @echo off
 rem Builds and starts the Callharu DEVELOPMENT phone service (callharu-dev-phone) on 175.126.146.186.
 rem Sends the last commit: commit your changes first. Run again after the code changes. No sudo.
-rem The old service (answerly) is not touched. Production under the new name is set up later.
+rem Nothing else on the server is touched. Production is set up later.
 cd /d "%~dp0.."
 set HOST=knowlearn@175.126.146.186
 set OPT=-o StrictHostKeyChecking=yes

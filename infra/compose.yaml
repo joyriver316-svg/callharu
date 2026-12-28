@@ -14,7 +14,7 @@ services:
       # The one address nginx serves the management pages and the customer portal (/portal, /app,
       # /leads) on. Sign-in is required there, and the first administrator can only be registered
       # through the local port below.
-      CG_PUBLIC_HOST: answerly.dplab.co.kr
+      CG_PUBLIC_HOST: app.callharu.kr,admin.callharu.kr,callharu.kr
       # The reasoner behind policy checks and live monitoring: Qwen3 4B. Remove for Qwen3 1.7B.
       CALLBOT_REASONER_MODEL: large
       # Policies, accounts and call history live in the shared MariaDB container on this network.

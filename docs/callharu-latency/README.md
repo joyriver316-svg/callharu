@@ -22,7 +22,7 @@
 
 ## 관련 자료
 
-- 자매 저장소 `D:\Projects\answerly\docs`의 GPU·API 추천 문서 세 개. 요지는 `architecture.md` 9.3절에 반영했다.
+- 자매 저장소 `D:\Projects\옛이름\docs`의 GPU·API 추천 문서 세 개. 요지는 `architecture.md` 9.3절에 반영했다.
 - 이 폴더 밖의 `docs/` 문서는 이 작업 이전의 것이며 옮기지 않았다.
 
 ## 주의

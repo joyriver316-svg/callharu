@@ -4,15 +4,15 @@ created_at: "2026-12-11T08:50:07.6060438Z"
 title: "DP Call 월요일 재개 메모"
 summary: "이전 로컬 데모의 검증 기록과 현재 서버 전용 포털 실행 안내"
 keywords: ["DP Call", "외장하드", "미용실 예약", "NOL 약관", "Zipformer"]
-cwd: "F:/60_ServiceDev/02_Codex/Answerly"
-resume_focus: "현재 실행 방법은 Answerly-사용방법.txt 참고"
+cwd: "F:/60_ServiceDev/02_Codex/옛이름"
+resume_focus: "현재 실행 방법은 옛이름-사용방법.txt 참고"
 ---
 
 # DP Call 월요일 재개 메모
 
 ## 현재 실행 방법
 
-[Answerly-start.cmd](../Answerly-start.cmd)를 실행하고 [운영 포털](http://127.0.0.1:8030/app)을 엽니다. [사용 안내](../Answerly-사용방법.txt)에 서버 연결과 종료 방법이 있습니다.
+[옛이름-start.cmd](../옛이름-start.cmd)를 실행하고 [운영 포털](http://127.0.0.1:8030/app)을 엽니다. [사용 안내](../옛이름-사용방법.txt)에 서버 연결과 종료 방법이 있습니다.
 
 아래 내용은 2026년 12월 11일 로컬 데모의 검증 기록입니다.
 

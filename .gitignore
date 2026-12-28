@@ -34,7 +34,6 @@ parking_noise_samples/
 # TLS certificate and private key: never commit
 인증서/
 /tmp/pdfs/
-/output/pdf/Answerly-plan.pdf
 
 # Office lock files
 ~$*
@@ -45,8 +44,6 @@ parking_noise_samples/
 # Keep local portal state and SSH material out of source control.
 /.home/*
 !/.home/control.py
-!/.home/shared_portal.py
-!/.home/test_switch.py
 /Callharu-SSH-register.cmd
 !/Callharu-Models.cmd
 /docs/local-reports/

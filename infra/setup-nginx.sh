@@ -2,8 +2,7 @@
 # Run as knowlearn on 175.126.146.186 (scripts\Setup-Callharu-HTTPS.cmd). Installs the callharu.kr
 # certificate from ~/callharu-cert into conf.d/callharu-ssl (this account's own folder: the nginx
 # ssl folder belongs to root, so no sudo is needed this way) and adds one file of its own to
-# conf.d. No other site's file is touched, and nothing of the old service (answerly.conf, the
-# dplab.co.kr certificate).
+# conf.d. No other site's file is touched.
 #   setup-nginx.sh dev    the four development addresses -> container callharu-dev-phone
 set -Eeuo pipefail
 mode=${1:-}
@@ -108,5 +107,4 @@ fi
 nginx -s reload
 code() { curl -s -o /dev/null -w '%{http_code}' --max-time 10 --retry 4 --retry-delay 2 --resolve "$1:443:127.0.0.1" "https://$1$2" || true; }
 for host in $hosts; do echo "https://$host/ answers $(code $host /) (307 expected; 502 until $upstream runs)"; done
-echo "The old address still answers: https://answerly.dplab.co.kr/ $(code answerly.dplab.co.kr /)"
 echo "Another site still answers: https://map.knowlearn.kr/ $(code map.knowlearn.kr /)"

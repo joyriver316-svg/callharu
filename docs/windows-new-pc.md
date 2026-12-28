@@ -25,7 +25,7 @@ winget install --id astral-sh.uv -e
 Get-Command git,ssh.exe,scp.exe,ssh-keygen.exe
 New-Item -ItemType Directory -Force "$HOME\source" | Out-Null
 Set-Location "$HOME\source"
-git clone https://github.com/joyriver316-svg/Answerly.git
+git clone https://github.com/joyriver316-svg/callharu.git
 Set-Location .\Callharu
 git status -sb
 git log -1 --oneline

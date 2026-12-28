@@ -2,7 +2,7 @@
 
 ## 1. 사실 확인 결과
 
-기준은 callharu `3816659`와 answerly `5505e3b` 작업 트리다. 아래 경로는 기본적으로 callharu 기준이며 ‘전화’는 수신 AI 상담을 뜻한다. ‘설계’는 `docs/callharu-latency/architecture.md`다. 실행 환경과 코드의 기본 동작을 구분했다.
+기준은 callharu `3816659`와 옛이름 `5505e3b` 작업 트리다. 아래 경로는 기본적으로 callharu 기준이며 ‘전화’는 수신 AI 상담을 뜻한다. ‘설계’는 `docs/callharu-latency/architecture.md`다. 실행 환경과 코드의 기본 동작을 구분했다.
 
 | 문서 위치 | 주장 | 결과 | 근거(`파일:줄`) |
 |---|---|---|---|
@@ -13,7 +13,7 @@
 | 3 | 답변 전체 합성 후 20ms 단위 송출 | 맞음 | `admin/inbound_phone.py:120-142`, `admin/kat_phone.py:79-87,125-129,148-157` |
 | 3 | 반이중이며 말 끊기 없음 | 맞음 | AI 재생 중 음성 폐기. 합성 대기 중에는 수신하며 키패드와 상담원 분기는 별도다. `admin/inbound_phone.py:125-126,174-206` |
 | 3 | 전화·관리·포털·모델 모두 한 프로세스, 8 CPU·8GB·GPU 없음 | 일부만 맞음 | 웹 앱은 함께 탑재하나 llama-server는 자식 프로세스다. Compose 값은 한도다. `admin/phone_server.py:10-30,70-89`, `shared/setup_policy.py:93-95`, `infra/compose.yaml:38-39` |
-| 3 | Supertonic 전역 잠금으로 4건 직렬화 | 일부만 맞음 | 수신 로컬 `voice`끼리는 직렬이다. 포털은 별도 잠금이다. 전체 한도 4, 프로젝트 기본 3이다. `admin/stream_calls.py:21,74-99`, `portal/answerly_portal.py:562-575,655-662`, `admin/phone_handoff.py:16-23`, `admin/kat_phone.py:228-229` |
+| 3 | Supertonic 전역 잠금으로 4건 직렬화 | 일부만 맞음 | 수신 로컬 `voice`끼리는 직렬이다. 포털은 별도 잠금이다. 전체 한도 4, 프로젝트 기본 3이다. `admin/stream_calls.py:21,74-99`, `portal/옛이름_portal.py:562-575,655-662`, `admin/phone_handoff.py:16-23`, `admin/kat_phone.py:228-229` |
 | 3 | Qwen3 1.7B/4B, CPU, 동시 1건 | 맞음 | 로컬 실행기 인스턴스별 설정이다. `shared/setup_policy.py:20-21,75-95` |
 | 3 | DB 쓰기 접두어별 한 건 | 일부만 맞음 | MariaDB 변환기의 `BEGIN IMMEDIATE`가 DB명·접두어별 잠금을 잡는다. 모든 SQL에 자동 적용되지는 않는다. `shared/sqlstore.py:305-308,347-350,441-456`, `admin/policy_center.py:112` |
 | 3 | 운영·개발 답변 코드가 다름 | 맞음 | KAT는 `portal_speech` 유무로 분기한다. 개발은 승인본의 `resolve`를 쓰고 승인본이나 인식문이 없으면 운영 함수로 돌아간다. `admin/kat_phone.py:131-138`, `scripts/local_service.py:45-68,84-85` |
@@ -45,7 +45,7 @@
 | 9.2 | projection 사전만 그대로 넣으면 계산 가능 | 일부만 맞음 | 계산 함수에는 적합하다. 기존 읽기는 세대와 `view.read(group)`를 요구하고 일부 표현은 `shop.responses`도 호출한다. `scripts/local_graph.py:22-56,146-154,223-237` |
 | 9.3 | 7개 중앙값 9.8초 + 약 2.5초 = 12.3초 | 맞음 | `admin/parking-four.json:1`의 local만 재계산했다. 아래 산출표 참조. 양쪽 JSON 해시가 같다. |
 | 1·9.3 | 9.8초는 현 전화에서 제거할 생성 시간, 2.5초는 남는 전화 병목 | 틀림 | 모의 양쪽 역할의 생성·합성·재인식이다. 운영 수신은 이미 생성 모델을 호출하지 않는다. `admin/parking_live.py:97-105,162-193,303-315`, `admin/inbound_phone.py:81-86` |
-| 9.3 | 등록 답변 조회 중앙값 3ms, 생성 약 100토큰 | 확인 못 함 | `../answerly/docs/Answerly_API_GPU_모델_추천_v2.md:89-96`에 조회 수치는 있으나 `admin/parking-four.json:1` local에 조회 표본·출력 토큰 수가 없다. |
+| 9.3 | 등록 답변 조회 중앙값 3ms, 생성 약 100토큰 | 확인 못 함 | `../옛이름/docs/옛이름_API_GPU_모델_추천_v2.md:89-96`에 조회 수치는 있으나 `admin/parking-four.json:1` local에 조회 표본·출력 토큰 수가 없다. |
 | 9.3 | 외부 키·월 예산 관리 있음 | 맞음 | `admin/ai_gateway.py:38,141-150`에서 확인된다. 후보 제공사 전체 지원을 뜻하지 않는다. |
 | 9.5 | 주소·모델·키만 바꾸면 라벨 모델 교체 가능 | 틀림 | 현 호출 계약에는 문법, 단일 토큰 제한, 거절 코드와 응답 검증도 포함된다. `scripts/local_semantic.py:115-121,154-179`, `portal/shop_service.py:43-55` |
 
@@ -130,7 +130,7 @@
 ### 12 · 중간 · 5.4·5.7, 8장 — 통화 종료 저장과 포털 부하도 다른 통화를 막는다
 
 - **문제** 현재도 통화 종료 후 저장하지만 비동기 루프에서 동기 `ops.save`가 쓰기 잠금을 기다리면 다른 통화의 송수신도 멎을 수 있다. 전화와 포털의 합성 잠금은 별개여서 전화 잠금에만 우선순위를 주어도 포털 CPU 사용은 계속된다. 입력 큐는 5개로 제한되며 즉시 삽입 실패 시 수신 작업이 종료될 수 있다.
-- **근거** `admin/inbound_phone.py:104,217,288-308`, `admin/customer_calls.py:71-77`, `shared/sqlstore.py:347-350`, `portal/shop_service.py:49-59`, `portal/answerly_portal.py:655-662`, `admin/stream_calls.py:74-84`.
+- **근거** `admin/inbound_phone.py:104,217,288-308`, `admin/customer_calls.py:71-77`, `shared/sqlstore.py:347-350`, `portal/shop_service.py:49-59`, `portal/옛이름_portal.py:655-662`, `admin/stream_calls.py:74-84`.
 - **제안** 0단계부터 한 통화 종료와 나머지 세 통화 송출을 겹쳐 본다. 저장은 독립 연결을 쓰는 제한된 작업으로 분리하고 입력 과부하 처리와 포털·재합성 동시 실행 제한을 1단계에 포함한다.
 
 ### 13 · 중간 · 5.2, 8장, 9.2~9.3 — 경로 분류와 완료 기준이 섞인다
@@ -161,6 +161,6 @@
 ## 5. 확인하지 못한 것
 
 - 서버·DB·전화·외부 API에 연결하지 않았다. 실제 배포 구성, GPU·모델 설치, 엔진 선택, 승인 데이터 분포, 실통화 품질과 지연은 확인하지 못했다. 단위 테스트와 벤치마크는 실행하지 않았다. JSON 수치는 저장된 결과의 재계산이다.
-- 요청된 파일 중 접근하지 못한 파일은 없다. 자매 저장소의 PC 발신은 별도 경로다(`../answerly/admin/pc_phone.py:1-6,158-179`). 자매 저장소의 세 추천 문서에서 공통으로 인용한 수치는 대조했으나 조회 3ms의 원표본, 측정 PC 사양, 외부 가격·제공사 성능은 독립 검증하지 않았다(`../answerly/docs/RunPod_GPU_모델_추천.md:13-20`, `../answerly/docs/Answerly_API_GPU_모델_추천.md:18-26`, `../answerly/docs/Answerly_API_GPU_모델_추천_v2.md:89-96`).
+- 요청된 파일 중 접근하지 못한 파일은 없다. 자매 저장소의 PC 발신은 별도 경로다(`../옛이름/admin/pc_phone.py:1-6,158-179`). 자매 저장소의 세 추천 문서에서 공통으로 인용한 수치는 대조했으나 조회 3ms의 원표본, 측정 PC 사양, 외부 가격·제공사 성능은 독립 검증하지 않았다(`../옛이름/docs/RunPod_GPU_모델_추천.md:13-20`, `../옛이름/docs/옛이름_API_GPU_모델_추천.md:18-26`, `../옛이름/docs/옛이름_API_GPU_모델_추천_v2.md:89-96`).
 - 실제 전화 지연 기록의 부재는 검토한 저장소의 수신 경로와 기록 파일 범위에 한정한다. 운영 로그의 존재 여부는 미확인이다.
 - 9장 확정 결정 자체에 대한 재검토 제안은 없음.

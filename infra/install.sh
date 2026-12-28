@@ -2,7 +2,7 @@
 # Run as knowlearn on 175.126.146.186 whenever the code or its keys change (scripts\Setup-Callharu-Server.cmd).
 # Builds and starts the phone container. Touches only its own folder; no sudo.
 #   install.sh dev    development: ~/callharu-dev, container callharu-dev-phone, local port 8027
-# The production service under the new name is set up later; the old one (~/answerly) is never touched.
+# The production service is set up later. Nothing outside its own folder is touched.
 set -Eeuo pipefail
 mode=${1:-}
 case $mode in
@@ -122,11 +122,6 @@ compose "$rel" build $svc
 # not need them, so a failed download does not stop the release: run this script again later.
 # Raise the number when the list of models changes; files already there are not fetched again.
 ready=$base/models/.ready-2
-if [ $mode = dev ] && [ ! -f "$ready" ] && [ -f "$HOME/answerly/models/.ready-2" ]; then
-  # A copy, not a shared folder: the old service's folder goes away in a month. It is only read.
-  echo "Copying the model files (about 5 GB) from the old service's folder."
-  cp -a "$HOME/answerly/models/." "$base/models/"
-fi
 if [ ! -f "$ready" ]; then
   echo "Downloading the local speech and language models. This takes a few minutes."
   if compose "$rel" run --rm --no-deps -T $svc python -c \

@@ -1,4 +1,4 @@
-# Answerly 매장 예약 시스템 개발계획
+# 옛이름 매장 예약 시스템 개발계획
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack** Python 3.11, FastAPI, shared/sqlstore.py, MariaDB, 테스트용 SQLite, 기존 HTML·JS·CSS, unittest.
 
-**Spec** [SALON12 개발지시서 제5~7조](../../Answerly_SALON12_Codex_개발지시서_v1.0.md)와 아래 운영 시나리오. 기준은 2026-12-22 작업본(e6cef58 및 로컬 변경)이다. 일정과 초기 설정값은 제안이다.
+**Spec** [SALON12 개발지시서 제5~7조](../../Callharu_SALON12_Codex_개발지시서_v1.0.md)와 아래 운영 시나리오. 기준은 2026-12-22 작업본(e6cef58 및 로컬 변경)이다. 일정과 초기 설정값은 제안이다.
 
 ## 공통 제약
 
@@ -35,20 +35,20 @@
 | 비활성(off, 기본) | 기존 상담·예약 방법 안내 | 기존 운영 유지 |
 | 네이버 사용(naver_manual) | 네이버 링크 또는 희망 시간 접수. 잔여석·확정 약속 금지 | 사장님이 네이버에 등록하고 결과를 기록 |
 | 자체 승인제(owner) | 빈 시간 제안 후 요청 접수 | 사장님 승인 시 재검사 |
-| 자체 자동 확정(auto) | 고객이 시간·담당자·시술을 재확인하면 즉시 처리 | Answerly가 단독으로 관리하는 일정만 허용 |
+| 자체 자동 확정(auto) | 고객이 시간·담당자·시술을 재확인하면 즉시 처리 | 옛이름가 단독으로 관리하는 일정만 허용 |
 
 **첫 시범 매장의 하루**  
 고객이 “내일 3시에 지은 선생님께 커트 가능할까요?”라고 묻는다. AI가 오후 여부와 정확한 날짜, 연락처를 재확인한다. 네이버 매장에서는 “내일 오후 3시 커트 요청을 접수했습니다. 매장에서 확인한 뒤 알려드립니다”라고 안내한다. 사장님은 대기 카드에서 네이버를 열고 실제 등록 후 ‘네이버 등록 완료’를 누른다. 자리가 없으면 대체 시간을 제안하고 고객 동의 후 처리한다. 고객이 연락되지 않으면 대기로 유지한다.
 
 **사장님 화면**  
-포털 ‘예약·업무’ 아래 ‘매장 예약’을 추가한다. 첫 화면 상단에 대기 건수·가장 오래 기다린 시간·오늘 확정·방문 완료를 표시한다. 대기함은 방문일과 무관하게 오래된 요청부터, 오늘 일정은 시간순으로 표시한다. 담당자 필터, 날짜 이동, 수동 등록, 휴무·시간 차단, 변경·취소, 방문 완료·노쇼, 발송 상태를 제공한다. 네이버 매장은 ‘Answerly에서 접수한 건만 표시’와 마지막 수동 확인 시각을 상시 노출한다. 화면이 열려 있을 때 30초 간격 갱신과 즉시 새로고침을 제공하고, 화면이 닫혔을 때 신규 요청은 사장님 문자로 알린다.
+포털 ‘예약·업무’ 아래 ‘매장 예약’을 추가한다. 첫 화면 상단에 대기 건수·가장 오래 기다린 시간·오늘 확정·방문 완료를 표시한다. 대기함은 방문일과 무관하게 오래된 요청부터, 오늘 일정은 시간순으로 표시한다. 담당자 필터, 날짜 이동, 수동 등록, 휴무·시간 차단, 변경·취소, 방문 완료·노쇼, 발송 상태를 제공한다. 네이버 매장은 ‘옛이름에서 접수한 건만 표시’와 마지막 수동 확인 시각을 상시 노출한다. 화면이 열려 있을 때 30초 간격 갱신과 즉시 새로고침을 제공하고, 화면이 닫혔을 때 신규 요청은 사장님 문자로 알린다.
 
 **설정 순서**  
 운영 방식 → 영업일·휴무 → 담당자와 근무시간 → 서비스·가격·소요시간·정리시간 → 담당자별 가능 시술 → 승인·알림 정책 → 모의 예약 → 활성화. 기존 SALON12 자료에서 후보만 채우고 사장님 검토를 거친다. 로컬 PC 전용 데이터는 자동 업로드하지 않는다. 결제·예약금, 여러 자원 동시 배정, 자정 넘는 근무, 다지점 통합은 첫 버전에서 제외한다.
 
 ## 2. 저장 구조와 API 계약
 
-신규 portal/store_booking.py가 install(portal)과 SCHEMA를 제공한다. portal/answerly_portal.py에서 기존 studio_service와 같은 방식으로 등록한다. shared/sqlstore.py의 스키마 변환을 거친 실제 키·인덱스까지 테스트한다.
+신규 portal/store_booking.py가 install(portal)과 SCHEMA를 제공한다. portal/옛이름_portal.py에서 기존 studio_service와 같은 방식으로 등록한다. shared/sqlstore.py의 스키마 변환을 거친 실제 키·인덱스까지 테스트한다.
 
 | 신규 테이블 | 핵심 필드와 제약 |
 |---|---|
@@ -77,7 +77,7 @@
 
 ### 1. 격리 환경과 매장 권한
 
-파일 `portal/store_booking.py`, `portal/answerly_portal.py`, `tests/store_booking_case.py`
+파일 `portal/store_booking.py`, `portal/옛이름_portal.py`, `tests/store_booking_case.py`
 
 - [ ] tests/test_store_scope.py에 실패 테스트를 작성한다. 기대 결과는 다음과 같다.
   - test_cross_shop에서 A 세션으로 B 예약 조회·수정 시 404, 비로그인 401, 설정 없는 매장 off, 테스트 중 외부 DB 연결 0회
@@ -117,7 +117,7 @@
 
 ### 5. 사장님 모바일 화면
 
-파일 `portal/store_booking.js`, `portal/store_booking.css`, `portal/index.html`, `portal/work.js`, `portal/answerly_portal.py`, `scripts/local_portal.py`
+파일 `portal/store_booking.js`, `portal/store_booking.css`, `portal/index.html`, `portal/work.js`, `portal/옛이름_portal.py`, `scripts/local_portal.py`
 
 - [ ] tests/test_store_ui.py에 실패 테스트를 작성한다. 기대 결과는 다음과 같다.
   - test_owner_flow에서 360px·390px·데스크톱의 가로 넘침 0, 대기→등록→완료 후 재접속 상태 유지, 두 탭 중 오래된 탭은 새로고침 안내, 기존 문의함 접근 가능
@@ -199,7 +199,7 @@
 1. 시범 매장의 실제 예약 유형, 관리자 등록 가능 여부, 기존 고객관리 프로그램, 네이버 기본 알림, 결제 필수 여부를 확인한다. 등록이 불가능하면 링크 안내만 제공한다.
 2. [네이버 개발자센터](https://help.naver.com/service/30015/contents/17309)에 제휴 경로를 확인한다. 잔여시간 조회, 생성·변경·취소, 웹훅·재조회, 외부 ID와 중복 방지, 매장별 권한 철회, 개인정보 사용 범위, 테스트 환경을 문의한다. 승인 여부를 개발 일정의 전제로 삼지 않는다.
 3. 승인되면 별도 단계에서 읽기 대조 → 누락·역순 이벤트 복구 → 시험 매장 쓰기 순으로 검증한다. 조회만 가능하면 자동 확정은 계속 차단한다. 외부 저장 결과가 불명확하면 재조회하고 확정 문자를 보류한다. 화면 자동 수집이나 사장님 계정 공유는 사용하지 않는다.
-4. [관리자 등록 조건](https://help.naver.com/service/30026/contents/20632?lang=ko&osType=COMMONOS)과 [예약자 정보 사용 범위](https://help.naver.com/service/30026/contents/20636)를 출시 직전에 재확인한다. 네이버 명단을 CRM이나 설문에 가져오지 않는다. Answerly 직접 접수도 목적별 고지, 보관 기간, 발송 위탁, 철회 경로를 확정하기 전 실발송을 차단한다.
+4. [관리자 등록 조건](https://help.naver.com/service/30026/contents/20632?lang=ko&osType=COMMONOS)과 [예약자 정보 사용 범위](https://help.naver.com/service/30026/contents/20636)를 출시 직전에 재확인한다. 네이버 명단을 CRM이나 설문에 가져오지 않는다. 옛이름 직접 접수도 목적별 고지, 보관 기간, 발송 위탁, 철회 경로를 확정하기 전 실발송을 차단한다.
 5. 문자 공급자 후보는 [SENS](https://api.ncloud-docs.com/docs/sens-sms-send)다. 발신번호 등록, 실패 결과 조회, 비용 한도, 시험 번호 허용 목록을 확인한다. 실제 발송 직후 취소처럼 회수할 수 없는 경우를 이력에 표시한다.
 
 ## 6. 후속 개발 우선순위

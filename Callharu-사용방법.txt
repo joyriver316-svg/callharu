@@ -32,7 +32,6 @@ http://127.0.0.1:8030/__models 에서 connected 값이 true이고 transport 값�
 실행 로그    .home/server.log
 종료         Callharu-stop.cmd
 
-https://answerly.dplab.co.kr/app 은 운영 포털입니다.
 Callharu-DEV.cmd는 향후 별도 서버 개발 환경을 연결하는 SSH 도구입니다.
 개발 포털은 Callharu-start.cmd로 시작하세요.
 
