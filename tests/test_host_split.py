@@ -58,6 +58,7 @@ class Routes(unittest.TestCase):
         from pathlib import Path
         root = Path(__file__).resolve().parents[1]
         known = {(hosts.HOME, '/api/logout'),    # only once signed in, which never happens on this address
+                 (hosts.HOME, '/api/member'),    # the same: a member's own details for the forms (learn in site.js)
                  (hosts.ADMIN, '/phone/stream')}  # shown as text: the address KAT Cloud calls
         literal = re.compile(r'''["'`(]((?:/[A-Za-z0-9_.-]+)+)''')
         blocked = set()
