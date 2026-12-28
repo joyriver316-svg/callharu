@@ -3,7 +3,7 @@ import sqlite3
 import unittest
 
 from fastapi import HTTPException
-from portal import studio_goal_coach as coach
+from app import studio_goal_coach as coach
 
 
 class GoalCoach(unittest.TestCase):

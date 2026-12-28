@@ -2,7 +2,7 @@ import sqlite3
 import unittest
 from datetime import date
 from fastapi import HTTPException
-from portal import studio_risk_forecast as fc
+from app import studio_risk_forecast as fc
 
 
 def task(day,sales,churn,prior=None,n=7):

@@ -1,5 +1,18 @@
 # Callharu
 
+## 주소와 폴더
+
+저장소는 하나이고, 운영과 개발은 같은 소스를 씁니다. 주소마다 맡는 폴더가 정해져 있습니다.
+
+| 역할 | 개발 주소 | 운영 주소 | 폴더 |
+|---|---|---|---|
+| 홈페이지 | `dev.callharu.kr` | `callharu.kr` | `home/` |
+| 고객(매장) 화면 | `app-dev.callharu.kr` | `app.callharu.kr` | `app/` |
+| 관리자 화면 | `admin-dev.callharu.kr` | `admin.callharu.kr` | `admin/` |
+| 전화 연결 | `tel-dev.callharu.kr` | `tel.callharu.kr` | `phone/` |
+
+네 역할은 프로그램 하나(`service/main.py`, 포트 8017)가 함께 띄웁니다. 지금은 어느 주소로 들어와도 같은 화면이 열립니다. 주소마다 맞는 화면만 열리게 하는 일은 아직 하지 않았습니다([주소 계획](docs/callharu-domain/plan.md) 3단계).
+
 새 컴퓨터에서는 [Windows 설치·실행 및 7개 주소 점검 안내](docs/windows-new-pc.md)를 먼저 확인하세요.
 
 Windows에서 `Callharu-start.cmd`를 실행합니다. [고객 앱](http://127.0.0.1:8030/app), [통합 관리자](http://127.0.0.1:8030/admin), [사전 신청 관리](http://127.0.0.1:8030/leads)는 로컬과 개발망 모두 독립 MariaDB `callharu_dev`를 사용합니다. 개발 계정으로 다시 로그인하세요.
@@ -21,14 +34,27 @@ Windows에서 `Callharu-start.cmd`를 실행합니다. [고객 앱](http://127.0
 
 | 폴더 | 내용 |
 |---|---|
-| `admin/` | 관리 화면, 정책, 통화 이력, 전화 수신 (8017, `admin.phone_server`). 포털도 이 프로그램이 함께 서비스 |
-| `portal/` | 고객 포털의 서버 코드와 화면: `/`, `/app`, `/leads`, `/api` |
-| `shared/` | 둘이 함께 쓰는 것: DB 연결(`sqlstore`), 음성, 모델 준비 |
+| `home/` | 홈페이지 화면(`/`, `/features`, `/demo`, `/faq`)과 그것을 여는 코드(`home/pages.py`) |
+| `app/` | 고객(매장) 화면과 서버 코드: `/app`, `/login`, `/leads`, `/api` |
+| `admin/` | 관리자 화면과 그 화면이 다루는 정책·통화 이력·통화 중 판단·음성 코드 |
+| `phone/` | 전화 연결: KAT 전화 받기(`/phone/stream`), 서비스 코드, 상담원 연결, 통화 시각 기록 |
+| `service/` | 위 넷을 한 프로그램으로 묶어 시작하는 파일 (`service.main`, 8017) |
+| `shared/` | 함께 쓰는 것: DB 연결(`sqlstore`), 음성, 모델 준비 |
 | `labs/` | 예약 데모, 주차 모의 통화, 캠페인, 벤치마크 등 실험용 |
 | `tests/` | 서버 테스트 (`python -B -m unittest`, 한 모듈은 `-m unittest tests.test_meter`) |
 | `scripts/` | Windows 실행 파일(`.cmd`, `.ps1`)과 실행 보조 스크립트 |
 | `infra/` | 서버 배포: 컨테이너 구성, 설치, nginx |
 | `docs/` | 문서와 설계 자료 |
+
+아래는 서비스 화면이 아닌 보조 폴더입니다.
+
+| 폴더 | 내용 |
+|---|---|
+| `web/` | 화면들이 함께 쓰는 글꼴(`web/fonts`)과 실험실(`labs`)의 브라우저 통화 화면. 홈페이지가 아닙니다 |
+| `mockup/` | 서버 없이 예시 자료로 화면을 보여 주는 목업 (`mockup/server.py`) |
+| `measure/` | 통화 응답 속도 측정 도구 |
+| `outputs/` | 예전에 만든 산출물(엑셀, 문서). 코드가 쓰지 않습니다 |
+| `.home/` | 개발 PC 전용 실행 보조 파일 |
 
 [이전 실험 환경 기록](docs/legacy-lab.md)
 

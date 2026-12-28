@@ -6,7 +6,7 @@ from pathlib import Path
 if __name__ == '__main__':
     import uvicorn
     from fastapi.responses import PlainTextResponse, HTMLResponse
-    from portal import callharu_portal as portal
+    from app import callharu_portal as portal
     from shared import sqlstore
 
     root = Path('/srv/callharu')

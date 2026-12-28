@@ -36,7 +36,7 @@ def with_voice(examples, offline=False):
 
 def build(target=None, registration=False):
     # Read only the public data literals, without initializing the portal or database.
-    source = (ROOT / 'portal' / 'callharu_portal.py').read_text(encoding='utf8')
+    source = (ROOT / 'app' / 'callharu_portal.py').read_text(encoding='utf8')
     data = {n.targets[0].id: ast.literal_eval(n.value) for n in ast.parse(source).body
             if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', None) in ('EXAMPLES', 'NEEDS', 'VOLUME')}
     config = dict(examples=with_voice(data['EXAMPLES'], offline=True), needs=data['NEEDS'],
@@ -61,7 +61,7 @@ def build(target=None, registration=False):
 registrationOptions().then'''.replace('SETTINGS', settings)
         js = js.replace("api('options').then", loader)
         js = js.replace("data.channel=(", "data.channel=('콜하루 · '+(").replace("||'직접 방문').slice", "||'직접 방문')).slice")
-        appointment = (ROOT/'portal/appointment.js').read_text(encoding='utf8')
+        appointment = (ROOT/'app/appointment.js').read_text(encoding='utf8')
         js += '\n;\n' + appointment.replace("['/','/features','/demo','/faq']", "['/','/features','/demo','/faq','/portal','/registration']")
     else:
         js = js.replace("api('options').then", "Promise.resolve(" + settings + ").then")

@@ -1,6 +1,6 @@
 import unittest
 from fastapi import HTTPException
-from portal.salon_photo import combine, recognize
+from app.salon_photo import combine, recognize
 
 
 def line(name, amount):

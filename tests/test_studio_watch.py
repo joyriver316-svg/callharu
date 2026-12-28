@@ -3,7 +3,7 @@ import sqlite3
 import unittest
 from datetime import date
 from fastapi import HTTPException
-from portal import studio_watch as watch
+from app import studio_watch as watch
 
 
 class WatchTests(unittest.TestCase):

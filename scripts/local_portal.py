@@ -20,7 +20,7 @@ import dev_maria
 # Fail closed even for modules imported before the app starts.
 dev_maria.enable()
 os.environ.setdefault('CALLHARU_API_TEST','1')   # a developer's machine: the API test page is on
-from portal import callharu_portal as p
+from app import callharu_portal as p
 from admin import policy_center
 from model_link import link, api as model_api
 from cryptography.fernet import Fernet
@@ -66,7 +66,7 @@ def prepare():
     Fernet(key)
     os.environ['CALLHARU_BOOKING_KEY'] = key.decode('ascii')
     os.environ['CALLHARU_BOOKING_RETENTION_DAYS'] = '30'
-    # KAT Cloud and Resend for the API test page only (portal/kat_test.py, portal/resend_test.py). The file is this PC's own and is not committed.
+    # KAT Cloud and Resend for the API test page only (app/kat_test.py, app/resend_test.py). The file is this PC's own and is not committed.
     kat = root/'.home/kat-test.env'
     if kat.exists():
         for line in kat.read_text('utf-8').splitlines():
@@ -216,8 +216,8 @@ p.LOCAL_BOOKING_TEST = True
 p.COOKIE = 'callharu_dev_8030'
 p.MONTHLY_OFFLINE = True
 # Match the shop API bundled with each portal without relaying customer data.
-if (root/'portal/shop_service.py').is_file():
-    from portal import shop_service
+if (root/'app/shop_service.py').is_file():
+    from app import shop_service
     shop_service.install(p)
 else:
     dev_desk.install(p,link)

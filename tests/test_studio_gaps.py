@@ -1,9 +1,9 @@
 import unittest
 from unittest.mock import Mock
 from fastapi import HTTPException
-from portal import callharu_portal as portal
-from portal import studio_gaps as gaps
-from portal import studio_knowledge as knowledge
+from app import callharu_portal as portal
+from app import studio_gaps as gaps
+from app import studio_knowledge as knowledge
 
 
 class GuideTests(unittest.TestCase):

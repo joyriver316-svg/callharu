@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-const source=readFileSync(new URL('../portal/forecast.js',import.meta.url))
+const source=readFileSync(new URL('../app/forecast.js',import.meta.url))
 const {project,churnLimit}=await import('data:text/javascript;base64,'+source.toString('base64'))
 const base={prices:[30000,60000,90000],mix:[3,1,0],paid:4,month:'2026-12'}
 const data={prices:[40000,60000,90000],saving:20,afterChurn:25,churn:25,

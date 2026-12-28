@@ -19,7 +19,7 @@ def main():
     os.environ['CG_PUBLIC_HOST'] = host
     from service import main as phone_server
     from admin import policy_center, policy_access
-    from portal import callharu_portal as portal
+    from app import callharu_portal as portal
 
     with tempfile.TemporaryDirectory() as folder, socket.socket() as sock:
         portal.ADMIN = policy_center.DB = Path(folder) / 'policy_center.sqlite'

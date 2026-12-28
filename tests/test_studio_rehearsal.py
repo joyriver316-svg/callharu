@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 from contextlib import nullcontext
-from portal import callharu_portal as portal, studio_rehearsal as rh
+from app import callharu_portal as portal, studio_rehearsal as rh
 
 
 class RehearsalTests(unittest.TestCase):

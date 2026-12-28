@@ -1,7 +1,7 @@
 import sqlite3
 import unittest
-from portal import studio_learning as learn
-from portal import studio_questions as sq
+from app import studio_learning as learn
+from app import studio_questions as sq
 
 
 class Learning(unittest.TestCase):

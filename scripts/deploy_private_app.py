@@ -33,7 +33,7 @@ docker run -d --name callharu-dev-8030 --network host --read-only --tmpfs /tmp:r
 def package():
     stream=io.BytesIO()
     with tarfile.open(fileobj=stream,mode='w:gz') as tar:
-        for folder in ('portal','shared','admin','phone','service','labs','home','web/fonts','scripts'):
+        for folder in ('app','shared','admin','phone','service','labs','home','web/fonts','scripts'):
             for f in (ROOT/folder).iterdir():
                 if f.is_file() and not f.is_symlink() and f.suffix in ('.py','.js','.css','.html','.woff2','.txt'):
                     tar.add(f,arcname=f.relative_to(ROOT).as_posix())

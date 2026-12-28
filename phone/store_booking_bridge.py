@@ -7,7 +7,7 @@ import time
 
 from fastapi import HTTPException, Request
 
-from portal import store_templates, store_booking, store_commands, store_intake, store_schedule
+from app import store_templates, store_booking, store_commands, store_intake, store_schedule
 
 
 def local_owner(project, revision):

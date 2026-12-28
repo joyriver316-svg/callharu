@@ -5,8 +5,8 @@ from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
-from portal import callharu_portal as portal
-from portal import lead_alerts
+from app import callharu_portal as portal
+from app import lead_alerts
 from labs.haru_preview import with_voice, CLIPS
 
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None,redirect_slashes=False)
@@ -92,5 +92,5 @@ def static(request:Request,asset:str):
     name,mime=ASSETS[request.url.path]
     f=ROOT/'home'/name
     if name=='font.woff2':f=ROOT/'web/fonts/PretendardVariable.woff2'
-    if name in ('site.css','appointment.js'):f=ROOT/'portal'/name
+    if name in ('site.css','appointment.js'):f=ROOT/'app'/name
     return FileResponse(f,media_type=mime)

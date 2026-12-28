@@ -4,7 +4,7 @@ import sys
 import unittest
 from unittest.mock import Mock,patch
 
-from portal import callharu_portal as portal
+from app import callharu_portal as portal
 
 
 class Model:
@@ -33,7 +33,7 @@ class ModelRestartTests(unittest.TestCase):
         self.speech._complete({})
         self.speech.model.process.poll.return_value=-9
         self.speech.model.process.returncode=-9
-        with self.assertLogs('portal.callharu_portal','WARNING'):
+        with self.assertLogs('app.callharu_portal','WARNING'):
             self.assertIn(':2/',self.speech._complete({}))
         self.assertEqual(Model.made,2)
 

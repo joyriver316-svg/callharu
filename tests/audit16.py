@@ -29,7 +29,7 @@ files+=sorted(scratch.glob('input-*.pcm'))
 assert len(list(scratch.glob('input-*.pcm')))==32
 for f in (root/'.home/base16').glob('local_*.py'):
     files+=[f,root/'scripts'/f.name]
-files+=[root/'.home/base16/local_shop.js',root/'portal/local_shop.js']
+files+=[root/'.home/base16/local_shop.js',root/'app/local_shop.js']
 files.append(root/'scripts/local_asr.py')
 with (out/'manifest.csv').open('w',newline='',encoding='utf-8-sig') as stream:
     writer=csv.writer(stream)

@@ -6,7 +6,7 @@ from unittest import mock
 
 from fastapi import HTTPException
 
-from portal import api_test
+from app import api_test
 
 
 def registered(routes, prefix=''):
@@ -61,8 +61,8 @@ class Catalog(unittest.TestCase):
         from service import main as phone_server   # the whole server: management pages with the portal mounted
         server = set(registered(phone_server.app.routes))
         listed = {api_test.route(item) for item in self.items}
-        self.assertEqual(sorted(server - listed), [], 'on the server but not in portal/api_catalog')
-        self.assertEqual(sorted(listed - server), [], 'in portal/api_catalog but not on the server')
+        self.assertEqual(sorted(server - listed), [], 'on the server but not in app/api_catalog')
+        self.assertEqual(sorted(listed - server), [], 'in app/api_catalog but not on the server')
 
 
 class Gate(unittest.TestCase):
@@ -117,7 +117,7 @@ class Gate(unittest.TestCase):
 
     def test_the_test_message_goes_only_to_an_allowed_number_and_only_a_few_times(self):
         # docs/callharu-api-test/external.md, section 18.
-        from portal import store_sms
+        from app import store_sms
         routes = {}
 
         class App:

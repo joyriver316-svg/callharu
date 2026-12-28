@@ -3,8 +3,8 @@ import unittest
 from contextlib import closing
 from unittest.mock import patch
 from tests import test_lead_alerts
-from portal import callharu_portal as portal
-from portal import lead_routing as routing
+from app import callharu_portal as portal
+from app import lead_routing as routing
 import sqlite3
 
 
@@ -44,7 +44,7 @@ class RoutingTests(unittest.TestCase):
     def test_late_transfer(self):
         self.add('1')
         routing.scan(portal,self.now)
-        with patch('portal.lead_receipts.connection',side_effect=lambda p,db,cfg,ch,address:('준비 완료',address,{})),patch.object(routing.delivery,'mail') as email,patch.object(routing.delivery,'kakao') as kakao:
+        with patch('app.lead_receipts.connection',side_effect=lambda p,db,cfg,ch,address:('준비 완료',address,{})),patch.object(routing.delivery,'mail') as email,patch.object(routing.delivery,'kakao') as kakao:
             def flush(t):
                 while routing.dispatch(portal,t):pass
             flush(self.now)
@@ -80,7 +80,7 @@ class RoutingTests(unittest.TestCase):
         routing.scan(portal,self.now)
         with portal.database(True) as db:
             routing.assign(portal,db,db.execute('SELECT * FROM leads').fetchone(),'b','staff',self.now)
-        with patch('portal.lead_receipts.connection',side_effect=lambda p,db,cfg,ch,address:('준비 완료',address,{})),patch.object(routing.delivery,'mail') as email,patch.object(routing.delivery,'kakao') as kakao:
+        with patch('app.lead_receipts.connection',side_effect=lambda p,db,cfg,ch,address:('준비 완료',address,{})),patch.object(routing.delivery,'mail') as email,patch.object(routing.delivery,'kakao') as kakao:
             while routing.dispatch(portal,self.now):pass
             self.assertEqual(email.call_count,1)
             self.assertEqual(email.call_args.args[0],'b@example.org')
@@ -112,7 +112,7 @@ class RoutingTests(unittest.TestCase):
         self.configure(reassign=True)
         self.add('1')
         routing.scan(portal,self.now)
-        with patch('portal.lead_receipts.connection',side_effect=lambda p,db,cfg,ch,address:('준비 완료',address,{})),patch.object(routing.delivery,'mail') as email,patch.object(routing.delivery,'kakao') as kakao:
+        with patch('app.lead_receipts.connection',side_effect=lambda p,db,cfg,ch,address:('준비 완료',address,{})),patch.object(routing.delivery,'mail') as email,patch.object(routing.delivery,'kakao') as kakao:
             routing.scan(portal,self.now+7199)
             with portal.database() as db:self.assertEqual(db.execute('SELECT owner FROM leads').fetchone()[0],'a')
             routing.scan(portal,self.now+7200)
@@ -151,7 +151,7 @@ class RoutingTests(unittest.TestCase):
         book(2,'11:00')
 
     def test_scheduled_messages(self):
-        from portal import lead_appointments as ap
+        from app import lead_appointments as ap
         with portal.database(True) as db:
             db.execute("INSERT INTO receipt_settings VALUES(1,1,1,'접수','신청','','tpl','staff')")
         s=portal.apply(dict(self.data,receipt='email',receiptEmail='guest@example.org',updates=True,both=True))
@@ -164,7 +164,7 @@ class RoutingTests(unittest.TestCase):
         book(1,'2027-01-03')
         book(2,'2027-01-04')
         due=ap.when('2027-01-04','09:00')
-        with patch('portal.lead_receipts.connection',side_effect=lambda p,db,cfg,ch,address:('준비 완료',address,{})),patch.object(routing.delivery,'mail') as email,patch.object(routing.delivery,'kakao') as kakao:
+        with patch('app.lead_receipts.connection',side_effect=lambda p,db,cfg,ch,address:('준비 완료',address,{})),patch.object(routing.delivery,'mail') as email,patch.object(routing.delivery,'kakao') as kakao:
             while ap.run_one(portal,due-1):pass
             self.assertEqual(email.call_count,2)
             self.assertEqual(kakao.call_count,2)
@@ -180,7 +180,7 @@ class RoutingTests(unittest.TestCase):
 
     def test_private_link_and_decline(self):
         from datetime import datetime,timedelta
-        from portal import lead_appointments as ap
+        from app import lead_appointments as ap
         d=lambda n:(datetime.now(ap.KST)+timedelta(days=n)).date().isoformat()
         s=portal.apply(self.data)
         self.assertNotIn('appointment',portal.apply(self.data))

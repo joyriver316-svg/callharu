@@ -212,7 +212,7 @@ def booking(path, method, query, body):
         return reports.booking(sector(), days if days in (7, 14, 30) else 14, bookings)
     if path == '/guidance':
         # The rules of the real service, so its wording follows the industry here too.
-        from portal.store_guidance import guidance
+        from app.store_guidance import guidance
         rules = [r[:2] for r in saved['POST /api/shop #load']['rules']]
         return dict(rows=guidance(saved['GET /api/store-booking/config'], dict(sector=sector(), rules=rules)))
     if path == '/slots':
@@ -436,7 +436,7 @@ def style(body):
 
 
 def messages(body=None):
-    """Settings and sample texts, worded like portal/store_notifications.render."""
+    """Settings and sample texts, worded like app/store_notifications.render."""
     current = saved['GET /api/store-booking/messages']
     if body is not None:
         prefs = current['prefs']
@@ -467,7 +467,7 @@ def messages(body=None):
 
 
 def usage(period):
-    """This month's example calls priced with the recorded example plans (portal/studio_billing.py)."""
+    """This month's example calls priced with the recorded example plans (app/studio_billing.py)."""
     plan = saved['GET /api/usage']
     month = period if period in plan['months'] else plan['months'][0]
     calls = reports.month_calls(sector(), month)
@@ -1086,9 +1086,9 @@ def respond(method, path, query, body):
 
 records()
 PAGES = {'/': 'home/index.html', '/features': 'home/index.html', '/demo': 'home/index.html', '/faq': 'home/index.html',
-         '/app': 'portal/index.html', '/leads': 'portal/index.html',
+         '/app': 'app/index.html', '/leads': 'app/index.html',
          '/admin': 'admin/console.html',
-         '/store-registration': 'mockup/registration.html', '/login': 'portal/login.html'}
+         '/store-registration': 'mockup/registration.html', '/login': 'app/login.html'}
 FILES = {'/portal/font.woff2': 'web/fonts/PretendardVariable.woff2',
          '/PretendardVariable.woff2': 'web/fonts/PretendardVariable.woff2',
          '/site.js': 'home/site.js', '/haru.css': 'home/haru.css', '/haru.png': 'home/haru.png',

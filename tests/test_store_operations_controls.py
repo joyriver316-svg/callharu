@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
-from portal import store_booking, store_commands, store_operations as ops
+from app import store_booking, store_commands, store_operations as ops
 
 
 class BookingControls(unittest.TestCase):
@@ -44,7 +44,7 @@ class BookingControls(unittest.TestCase):
         states = self.db.execute('SELECT state FROM store_booking_outbox ORDER BY id')
         self.assertEqual([r[0] for r in states], ['skipped', 'skipped', 'unknown', 'sending', 'pending'])
 
-    @patch('portal.callharu_portal.now', return_value=2000)
+    @patch('app.callharu_portal.now', return_value=2000)
     def test_wait_threshold(self, clock):
         for created in (200, 201):
             self.db.execute('''INSERT INTO store_bookings

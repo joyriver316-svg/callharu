@@ -67,8 +67,8 @@ def font():
 def customer_portal():
     """The customer portal on the same address: /, /app, /leads and /api. Whatever the
     management pages above do not answer goes to it, with its own request checks."""
-    from portal import callharu_portal as portal
-    from portal import shop_service
+    from app import callharu_portal as portal
+    from app import shop_service
     from admin import server_console
     server_console.install(app, portal, shop_service.install(portal))
     running = portal.lifespan(portal.app)   # a mounted application is not started for us

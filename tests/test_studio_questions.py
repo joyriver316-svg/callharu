@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock
-from portal import studio_questions as sq
+from app import studio_questions as sq
 
 
 class ExpectedQuestions(unittest.TestCase):

@@ -5,7 +5,7 @@ from unittest import mock
 
 from fastapi import HTTPException
 
-from portal import kat_test
+from app import kat_test
 
 
 class Kat(unittest.TestCase):

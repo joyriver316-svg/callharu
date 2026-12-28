@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def run():
     from verify_dev_maria import database,dev
     import uvicorn,dev_maria
-    from portal import shop_service
+    from app import shop_service
     from unittest.mock import patch
     p=dev.p
     def block(*args): raise AssertionError('External service called')

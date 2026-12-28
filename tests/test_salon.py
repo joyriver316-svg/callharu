@@ -3,7 +3,7 @@ import json
 import sqlite3
 import unittest
 
-from portal import salon
+from app import salon
 
 
 class SalonTests(unittest.TestCase):

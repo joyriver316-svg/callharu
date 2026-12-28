@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from portal import callharu_portal as portal
+from app import callharu_portal as portal
 
 
 def get(path):

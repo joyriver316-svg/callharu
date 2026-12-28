@@ -2,7 +2,7 @@ import unittest
 import sqlite3
 from datetime import date,timedelta
 from fastapi import HTTPException
-from portal import studio_risk_jobs as jobs
+from app import studio_risk_jobs as jobs
 
 
 class RiskJobTests(unittest.TestCase):

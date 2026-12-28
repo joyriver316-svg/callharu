@@ -14,7 +14,7 @@ services:
       # The addresses nginx serves the pages on (infra/setup-nginx.sh). The first one goes into
       # links sent to customers. tel-dev is for calls only, so the pages refuse it.
       CG_PUBLIC_HOST: app-dev.callharu.kr,admin-dev.callharu.kr,dev.callharu.kr
-      # Where KAT connects a call the API test page places (portal/kat_test.py). Not a secret.
+      # Where KAT connects a call the API test page places (app/kat_test.py). Not a secret.
       CG_KAT_STREAM_URL: wss://tel-dev.callharu.kr/phone/stream
       # No CALLBOT_REASONER_MODEL: the lighter Qwen3 1.7B, to leave the server's memory alone.
       # The development database server, reached by name on its own network. Never the shared one.
@@ -28,7 +28,7 @@ services:
       CALLHARU_ENV: dev
       CALLHARU_API_TEST: "1"
       # Sign-up with a number starting 010-0000 shows its code on the screen instead of texting it
-      # (portal/members.py). Never set on a production server.
+      # (app/members.py). Never set on a production server.
       CALLHARU_CODE_TEST: "1"
       CALLHARU_API_TEST_LOGIN: admin
       # A developer's local portal borrows this server's models through a Unix socket in this

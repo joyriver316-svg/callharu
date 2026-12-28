@@ -13,7 +13,7 @@ from unittest.mock import patch
 import uvicorn
 from fastapi import FastAPI
 from admin import policy_center as center
-from portal import callharu_portal as portal
+from app import callharu_portal as portal
 
 
 def run():
@@ -68,8 +68,8 @@ def run():
                 assert kakao.call_args.args[3]['SOLAPI_TEMPLATE_ID']=='stage01'
                 assert kakao.call_args.kwargs['receipt'] is True
                 assert mail.call_args.args[0]=='guest@example.org'
-                from portal.studio_automation import tick
-                from portal.studio_growth import local_day
+                from app.studio_automation import tick
+                from app.studio_growth import local_day
                 now=portal.now()
                 stop=threading.Event()
                 with portal.database(True) as db:

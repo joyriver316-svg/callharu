@@ -1,7 +1,7 @@
 import unittest
 import threading
 from types import SimpleNamespace
-from portal.studio_practice import judge, variants, same_intent
+from app.studio_practice import judge, variants, same_intent
 
 
 class VoiceChecks(unittest.TestCase):
@@ -30,7 +30,7 @@ class VoiceChecks(unittest.TestCase):
             self.assertFalse(r['correct'])
 
     def test_no_evidence(self):
-        from portal.callharu_portal import consult
+        from app.callharu_portal import consult
         result=consult(dict(sector='여행사',rules=[]),[],None,'정보가 없어요')
         self.assertTrue(result['review'])
         self.assertEqual(result['source'],'')

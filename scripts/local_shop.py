@@ -89,7 +89,7 @@ def install_routes(p, get_shop, router, synthesize, home=None, bank=None):
             uid, profile = p.current(db, request)
             linked_reply = None
             if server and data.get('action')=='ask':
-                from portal.store_guidance import bind, shop_reply
+                from app.store_guidance import bind, shop_reply
                 linked_profile = bind(db,uid,profile)
                 linked_reply = lambda question: shop_reply(p,linked_profile,question)
         action = p.field(data, 'action', 12, choices=('materials','publish','remove','sample','preview','load', 'warm', 'wait', 'graph', 'save', 'ask', 'voice', 'report', 'learn', 'review', 'ignore', 'undo'))

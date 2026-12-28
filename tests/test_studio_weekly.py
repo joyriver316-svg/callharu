@@ -4,11 +4,11 @@ from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import patch
 from fastapi import HTTPException
-from portal import studio_growth as growth
-from portal import studio_knowledge as knowledge
-from portal import studio_questions as sq
-from portal import studio_weekly as weekly
-from portal import callharu_portal as portal
+from app import studio_growth as growth
+from app import studio_knowledge as knowledge
+from app import studio_questions as sq
+from app import studio_weekly as weekly
+from app import callharu_portal as portal
 
 
 class WeeklyTest(unittest.TestCase):
@@ -47,7 +47,7 @@ class WeeklyTest(unittest.TestCase):
         with self.assertRaises(HTTPException):weekly.prepare(self.portal,self.db,1,self.profile,self.item,args)
 
     def test_homophone_scope(self):
-        from portal import studio_learning as learn
+        from app import studio_learning as learn
         item=dict(self.item,aspect='신청 방법',question='조식은 미리 예약해야 하나요?')
         heard='조식 이야기 필수인가요?'
         original='조식 예약이 필수인가요?'

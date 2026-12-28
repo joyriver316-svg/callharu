@@ -1,6 +1,6 @@
 """The public Callharu page (dev.callharu.kr, callharu.kr): /, /features, /demo, /faq and its files.
 
-The customer portal's application serves it (portal/callharu_portal.py calls install), so its
+The customer portal's application serves it (app/callharu_portal.py calls install), so its
 request checks and response headers apply here too."""
 import re
 from pathlib import Path

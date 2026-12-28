@@ -3,9 +3,9 @@ from datetime import datetime,timedelta
 import json
 import unittest
 from unittest.mock import patch
-from portal import callharu_portal as portal
-from portal import lead_booking
-from portal import lead_routing
+from app import callharu_portal as portal
+from app import lead_booking
+from app import lead_routing
 from tests import test_lead_routing
 
 

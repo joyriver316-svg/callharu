@@ -1,0 +1,232 @@
+"""Sign-in by mobile number: sign-up with a texted code, password reset, several shops per number.
+
+A shop stays an ordinary row in businesses; member_shops says whose it is. Such a row carries a
+login no form accepts (it has a colon), so the older sign-in by ID keeps working beside this one.
+Without the text message settings no code is made, so nobody can claim a number unverified.
+"""
+import hmac
+import json
+import logging
+import os
+import re
+import secrets
+import sqlite3
+
+from fastapi import HTTPException, Request, Response
+from fastapi.responses import HTMLResponse
+
+from app import store_sms, studio_conversion
+from app.store_notifications import Rejected, Temporary
+
+log = logging.getLogger(__name__)
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS members(phone TEXT PRIMARY KEY,name TEXT,salt BLOB,pw BLOB,agreed INTEGER,
+ fails INTEGER DEFAULT 0,locked INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS member_shops(uid INTEGER PRIMARY KEY CHECK(uid>0),phone TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS member_shops_phone ON member_shops(phone);
+CREATE TABLE IF NOT EXISTS member_codes(phone TEXT PRIMARY KEY,code TEXT,expires INTEGER,tries INTEGER);
+CREATE TABLE IF NOT EXISTS member_texts(id TEXT PRIMARY KEY,phone TEXT,at INTEGER);
+"""
+VALID, WAIT, TRIES = 180, 60, 5      # seconds, seconds, wrong answers
+LOCK, MONTH, DAY = 900, 30 * 86400, 86400
+PER_PHONE, TRIALS = 5, 50            # texts to one number, and trial shops, a day
+
+
+def settings():
+    """Names of their own: the booking and notice messages of this server must not start by them."""
+    key, secret, sender = (os.getenv('CALLHARU_CODE_SOLAPI_' + n, '').strip() for n in ('KEY', 'SECRET', 'SENDER'))
+    sender = re.sub(r'\D', '', sender)
+    return (key, secret, sender) if key and secret and re.fullmatch(r'\d{8,12}', sender) else None
+
+
+def testing():
+    """Development only (infra/compose.dev.yaml): numbers starting 010-0000 get their code on the screen.
+    Nobody owns those numbers. A real number still needs a real text, so nobody can take one over."""
+    return os.getenv('CALLHARU_CODE_TEST') == '1'
+
+
+def limit():
+    value = os.getenv('CALLHARU_CODE_DAILY_LIMIT', '').strip()
+    return int(value) if value.isdigit() else 30
+
+
+def install(p):
+    app = p.app
+
+    def seal(phone, code):
+        return p.digest(f'member-code:{phone}:{code}')
+
+    def shops(db, phone):
+        rows = db.execute("""SELECT b.id,b.profile FROM member_shops m JOIN businesses b ON b.id=m.uid
+                             WHERE m.phone=? ORDER BY b.id""", (phone,)).fetchall()
+        return [dict(id=r[0], **{k: json.loads(r[1])[k] for k in ('shop', 'sector')}) for r in rows]
+
+    def owner(db, uid):
+        row = db.execute('SELECT phone FROM member_shops WHERE uid=?', (uid,)).fetchone()
+        return row[0] if row else None
+
+    def state(db, uid):
+        phone = owner(db, uid)
+        if phone:
+            return dict(current=uid, shops=shops(db, phone))
+        profile = json.loads(db.execute('SELECT profile FROM businesses WHERE id=?', (uid,)).fetchone()[0])
+        return dict(current=uid, shops=[dict(id=uid, shop=profile['shop'], sector=profile['sector'])])
+
+    def enter(db, request, response, uid, seconds):
+        """A new session for this shop. The browser's earlier one ends."""
+        db.execute('DELETE FROM sessions WHERE `key`=?', (p.digest(request.cookies.get(p.COOKIE, '')),))
+        token = secrets.token_urlsafe(32)
+        studio_conversion.mark(db, uid, 'visit', p.now())
+        db.execute('INSERT INTO sessions VALUES(?,?,?)', (p.digest(token), uid, p.now() + seconds))
+        response.set_cookie(p.COOKIE, token, max_age=seconds, httponly=True, samesite='strict',
+                            secure=p.online(request) or request.url.scheme == 'https')
+        return state(db, uid)
+
+    def open_shop(db, shop, sector, kind):
+        profile = dict(shop=shop, sector=sector, rules=[], voice='F1', speed=1.0)
+        uid = db.execute('INSERT INTO businesses(login,salt,pw,profile) VALUES(?,?,?,?)',
+                         (f'{kind}:{secrets.token_hex(12)}', secrets.token_bytes(16), secrets.token_bytes(32),
+                          json.dumps(profile))).lastrowid
+        studio_conversion.mark(db, uid, 'join', p.now())
+        return uid
+
+    def send_code(phone):
+        if testing() and phone.startswith('0100000'):
+            code = f'{secrets.randbelow(1_000_000):06d}'
+            with p.database(True) as db:
+                db.execute('DELETE FROM member_codes WHERE phone=? OR expires<=?', (phone, p.now()))
+                db.execute('INSERT INTO member_codes VALUES(?,?,?,0)', (phone, seal(phone, code), p.now() + VALID))
+            return dict(code=code, valid=VALID, wait=0)
+        keys = settings()
+        if not keys and testing():
+            raise HTTPException(503, '지금은 테스트 번호만 사용할 수 있습니다. 010-0000-0001처럼 010-0000으로 시작하는 번호를 입력해 주세요.')
+        if not keys:
+            raise HTTPException(503, '문자 인증을 준비하고 있습니다. 지금은 가입 없이 둘러보기나 아이디 로그인을 이용해 주세요.')
+        ident, code, now = secrets.token_hex(12), f'{secrets.randbelow(1_000_000):06d}', p.now()
+        with p.database(True) as db:
+            db.execute('DELETE FROM member_texts WHERE at<=?', (now - DAY,))
+            db.execute('DELETE FROM member_codes WHERE expires<=?', (now,))
+            mine = [r[0] for r in db.execute('SELECT at FROM member_texts WHERE phone=? ORDER BY at', (phone,))]
+            if mine and now - mine[-1] < WAIT:
+                raise HTTPException(429, f'{WAIT - now + mine[-1]}초 뒤에 다시 받을 수 있습니다.')
+            if len(mine) >= PER_PHONE:
+                raise HTTPException(429, '이 번호로는 오늘 더 보낼 수 없습니다. 내일 다시 시도해 주세요.')
+            if db.execute('SELECT COUNT(*) FROM member_texts').fetchone()[0] >= limit():
+                raise HTTPException(429, '오늘 보낼 수 있는 문자를 모두 사용했습니다.')
+            db.execute('INSERT INTO member_texts VALUES(?,?,?)', (ident, phone, now))
+            db.execute('DELETE FROM member_codes WHERE phone=?', (phone,))
+            db.execute('INSERT INTO member_codes VALUES(?,?,?,0)', (phone, seal(phone, code), now + VALID))
+        try:
+            store_sms.solapi_send(*keys, phone, f'[콜하루] 인증번호 {code}\n3분 안에 입력해 주세요.')
+        except (Rejected, Temporary):
+            # Nothing was sent, so it does not count.
+            with p.database(True) as db:
+                db.execute('DELETE FROM member_texts WHERE id=?', (ident,))
+                db.execute('DELETE FROM member_codes WHERE phone=? AND code=?', (phone, seal(phone, code)))
+            raise HTTPException(502, '문자를 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.') from None
+        except Exception as error:
+            log.warning('Verification text: result unknown (%s)', type(error).__name__)
+            raise HTTPException(502, '문자 발송 결과를 확인하지 못했습니다. 문자가 오면 그 번호를 입력해 주세요.') from None
+        return dict(sent=True, valid=VALID, wait=WAIT)
+
+    def check_code(db, phone, code):
+        """None when right, otherwise the answer to give. The count must be saved, so nothing is raised."""
+        row = db.execute('SELECT code,expires,tries FROM member_codes WHERE phone=?', (phone,)).fetchone()
+        if not row or row[1] < p.now():
+            return HTTPException(422, '인증번호가 없거나 시간이 지났습니다. 다시 받아 주세요.')
+        if row[2] >= TRIES:
+            return HTTPException(429, '인증번호를 5회 잘못 입력했습니다. 새 번호를 받아 주세요.')
+        if not hmac.compare_digest(row[0], seal(phone, code)):
+            db.execute('UPDATE member_codes SET tries=tries+1 WHERE phone=?', (phone,))
+            return HTTPException(422, f'인증번호가 맞지 않습니다. ({row[2] + 1}/{TRIES}회)')
+
+    def sign_in(db, request, response, phone, pw):
+        row = db.execute('SELECT salt,pw,fails,locked FROM members WHERE phone=?', (phone,)).fetchone()
+        if row and row[3] > p.now():
+            return HTTPException(429, f'로그인에 5회 실패해 계정이 잠겼습니다. {(row[3] - p.now()) // 60 + 1}분 뒤에 다시 시도해 주세요.')
+        key = p.password(pw, row[0] if row else bytes(16))
+        if not row or not hmac.compare_digest(key, row[1]):
+            if row:
+                fails = row[2] % 5 + 1
+                db.execute('UPDATE members SET fails=?,locked=? WHERE phone=?', (fails, p.now() + LOCK if fails == 5 else 0, phone))
+                if fails == 5:
+                    return HTTPException(429, '로그인에 5회 실패해 계정이 15분간 잠겼습니다.')
+            return HTTPException(401, '휴대폰 번호 또는 비밀번호가 맞지 않습니다.')
+        db.execute('UPDATE members SET fails=0,locked=0 WHERE phone=?', (phone,))
+        return enter(db, request, response, shops(db, phone)[-1]['id'], MONTH)
+
+    def verified(db, request, response, action, phone, pw, data):
+        problem = check_code(db, phone, data['code'])
+        if problem:
+            return problem
+        mine = shops(db, phone)
+        if action == 'reset' and not mine:
+            return HTTPException(404, '등록된 번호가 아닙니다. 회원가입을 해 주세요.')
+        if action == 'join' and any(s['shop'].replace(' ', '') == data['shop'].replace(' ', '') for s in mine):
+            return HTTPException(409, '이 번호로 이미 등록된 매장입니다. 로그인해 주세요.')
+        salt = secrets.token_bytes(16)
+        key = p.password(pw, salt)
+        if mine:
+            db.execute('UPDATE members SET salt=?,pw=?,fails=0,locked=0 WHERE phone=?', (salt, key, phone))
+        else:
+            db.execute('INSERT INTO members(phone,name,salt,pw,agreed) VALUES(?,?,?,?,?)', (phone, data['name'], salt, key, p.now()))
+        # A new password signs every other browser out.
+        db.execute('DELETE FROM sessions WHERE uid IN (SELECT uid FROM member_shops WHERE phone=?)', (phone,))
+        db.execute('DELETE FROM member_codes WHERE phone=?', (phone,))
+        if action == 'join':
+            uid = open_shop(db, data['shop'], data['sector'], 'm')
+            db.execute('INSERT INTO member_shops VALUES(?,?)', (uid, phone))
+        else:
+            uid = mine[-1]['id']
+        return enter(db, request, response, uid, MONTH)
+
+    @app.get('/login')
+    def login_page():
+        html = (p.WEB / 'login.html').read_text(encoding='utf8')
+        if testing():
+            html = html.replace('<html lang="ko">', '<html lang="ko" data-test="1">')
+        return HTMLResponse(html, headers={'X-Robots-Tag': 'noindex'})
+
+    @app.post('/api/member')
+    def member(request: Request, response: Response, data: dict):
+        action = p.field(data, 'action', 10, choices=['shops', 'switch', 'trial', 'code', 'login', 'join', 'reset'])
+        if action == 'shops':
+            with p.database() as db:
+                return state(db, p.current(db, request)[0])
+        if action == 'switch':
+            with p.database(True) as db:
+                uid, _ = p.current(db, request)
+                target, phone = data.get('shop'), owner(db, uid)
+                if type(target) is not int or target != uid and (not phone or owner(db, target) != phone):
+                    raise HTTPException(404, '등록된 매장이 아닙니다.')
+                return state(db, uid) if target == uid else enter(db, request, response, target, MONTH)
+        if action == 'trial':
+            with p.database(True) as db:
+                made = db.execute("""SELECT COUNT(*) FROM businesses b JOIN trial_events e ON e.uid=b.id
+                                     WHERE b.login LIKE 't:%' AND e.kind='join' AND e.first_at>?""", (p.now() - DAY,)).fetchone()[0]
+                if made >= TRIALS:
+                    raise HTTPException(429, '오늘은 체험 매장을 더 열 수 없습니다. 회원가입을 이용해 주세요.')
+                return enter(db, request, response, open_shop(db, '체험 매장', '미용실', 't'), 28800)
+        phone = re.sub('[ -]', '', p.field(data, 'phone', 18))
+        if not re.fullmatch(r'010\d{8}', phone):
+            raise HTTPException(422, '010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
+        if action == 'code':
+            return send_code(phone)
+        pw = data.get('password')
+        if not isinstance(pw, str) or not pw or len(pw) > 128:
+            raise HTTPException(422, '비밀번호를 확인해 주세요.')
+        if action != 'login':
+            if len(pw) < 8:
+                raise HTTPException(422, '비밀번호는 8자 이상이어야 합니다.')
+            fields = dict(code=p.field(data, 'code', 6))
+            if action == 'join':
+                fields.update(name=p.field(data, 'name', 25), shop=p.field(data, 'shop', 50), sector=p.sector(data))
+                if data.get('terms') is not True or data.get('privacy') is not True:
+                    raise HTTPException(422, '필수 약관에 동의해 주세요.')
+        with p.database(True) as db:
+            result = (sign_in(db, request, response, phone, pw) if action == 'login'
+                      else verified(db, request, response, action, phone, pw, fields))
+        # Raised only after the count of wrong answers is saved.
+        if isinstance(result, HTTPException):
+            raise result
+        return result
