@@ -15,7 +15,7 @@ function notifyOwnerSessionChange(){
 }
 function account(join){
  ownerTitle(join?'우리 가게 등록':'고객 로그인')
- $('actions').innerHTML=link('/portal','홈페이지')
+ $('actions').innerHTML=link('/','홈페이지')
  root.innerHTML=`<section class="card auth stack"><span><span class="tag">사업자 무료 체험</span></span><h1>${join?'우리 가게 등록':'고객 로그인'}</h1>
  <p>가게 안내 한 줄로 바로 상담을 테스트해 보세요.</p>
  <form id="account" class="stack">
@@ -300,8 +300,8 @@ function ownerLayout(tab,p,target){
  document.body.classList.add('owner')
  document.body.dataset.layout=guided?'guided':'setup'
  const brand=document.querySelector('header .brand')
- brand.href='/registration'
- brand.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&guardSettings(()=>location.assign('/registration')))e.preventDefault()}
+ brand.href='/'
+ brand.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&guardSettings(()=>location.assign('/')))e.preventDefault()}
  $('actions').innerHTML='<button id="ownerAccount">'+esc(p.shop)+'</button><button id="logout">로그아웃</button>'
  $('ownerAccount').onclick=()=>business('계정과 알림')
  const logout=async()=>{await api('logout',{});notifyOwnerSessionChange();$('body')?.disposeBooking?.();location.replace('/app')}
@@ -1255,7 +1255,7 @@ async function leads(){
  }
  function openLead(id){
   const r=data.rows.find(r=>r.id===id);if(!r)return
-  show(r.shop,`<form id="edit" class="stack tight"><p>${esc(r.sector)} · ${esc(r.contact)} · ${esc(r.phone)}<br>${esc(r.needs)}</p>
+  show(r.shop,`<form id="edit" class="stack tight"><p>${esc(r.sector)} · ${esc(r.contact)} · ${esc(r.phone)}${r.business?'<br>사업자번호 '+esc(r.business.replace(/^(\d{3})(\d{2})/,'$1-$2-')):''}<br>${esc(r.needs)}</p>
   <div class="grid2 tight"><label>진행 상태<select name="stage">${opts(config.stages,r.stage)}</select></label><label>상담 담당자<input name="owner" list="staffList" autocomplete="off" placeholder="계정 선택 또는 직접 입력" maxlength="64" value="${esc(r.owner)}"><datalist id="staffList">${data.staff.map(a=>'<option value="'+esc(a.login)+'">'+esc(a.name)+'</option>').join('')}</datalist></label></div>
   <label>다음 연락일<input type="date" name="follow" value="${esc(r.follow)}"></label>
   <small id="followHint"></small>
@@ -1300,8 +1300,8 @@ async function start(){
  document.title='우리 가게 · 콜하루'
  try{await refreshMe();openOwnerRoute()}catch(e){
   if(e.status!==401)throw e
-  const join=new URLSearchParams(location.search).has('join'),login=document.documentElement.dataset.login
-  if(login)return location.replace(login+(join?'#join':''))
+  const query=new URLSearchParams(location.search),join=query.has('join'),login=document.documentElement.dataset.login
+  if(login&&!query.has('id'))return location.replace(login+(join?'#join':''))
   account(join)
  }
 }

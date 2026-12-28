@@ -18,10 +18,11 @@ LIMIT = 32 * 1024 * 1024
 
 
 def native(path):
-    return (path in ('/', '/app', '/portal', '/leads', '/phone/stream', '/phone-dev/stream',
+    return (path in ('/', '/features', '/demo', '/faq', '/app', '/portal', '/registration', '/login', '/leads', '/phone/stream', '/phone-dev/stream',
                      '/admin', '/admin/console.css', '/admin/console.js', '/PretendardVariable.woff2',
-                     '/__home','/__models','/favicon.ico','/api-test')
-            or path.startswith(('/api/', '/portal/', '/policy-auth/console/')))
+                     '/__home','/__models','/favicon.ico','/api-test',
+                     '/site.js','/haru.css','/haru.png','/haru-logo.png')
+            or path.startswith(('/api/', '/haru-audio/', '/portal/', '/policy-auth/console/')))
 
 
 def target(scope):

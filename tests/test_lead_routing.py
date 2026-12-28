@@ -168,7 +168,7 @@ class RoutingTests(unittest.TestCase):
             while ap.run_one(portal,due-1):pass
             self.assertEqual(email.call_count,2)
             self.assertEqual(kakao.call_count,2)
-            self.assertTrue(any('https://example.org/portal#appointment=' in x.kwargs['receipt'][1] for x in email.call_args_list))
+            self.assertTrue(any('https://example.org/#appointment=' in x.kwargs['receipt'][1] for x in email.call_args_list))
             while ap.run_one(portal,due):pass
             self.assertEqual(email.call_count,4)
             self.assertEqual(kakao.call_count,4)

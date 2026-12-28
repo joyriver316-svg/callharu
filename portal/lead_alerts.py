@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS campaign_contacts(
 CREATE TABLE IF NOT EXISTS lead_outbox(
  ticket TEXT PRIMARY KEY, lead INTEGER, channel TEXT, state TEXT DEFAULT '대기',
  attempts INTEGER DEFAULT 0,due INTEGER DEFAULT 0,UNIQUE(lead,channel));
+CREATE TABLE IF NOT EXISTS lead_business(lead INTEGER PRIMARY KEY,number TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS remove_lead_business AFTER DELETE ON leads BEGIN
+ DELETE FROM lead_business WHERE lead=OLD.id;
+END;
 CREATE TRIGGER IF NOT EXISTS remove_lead_alerts AFTER DELETE ON leads BEGIN
  DELETE FROM lead_outbox WHERE lead=OLD.id;
 END;

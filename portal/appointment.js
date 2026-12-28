@@ -6,7 +6,7 @@ function offerAppointment(token){
 }
 async function myAppointment(){
  const token=location.hash.match(/^#appointment=([a-zA-Z0-9_-]{43})$/)?.[1]
- if(!token||!['/','/portal'].includes(location.pathname))return
+ if(!token||!['/','/features','/demo','/faq'].includes(location.pathname))return
  show('내 상담 일정','<p>일정을 확인하고 있습니다.</p>')
  function draw(a,message=''){
   const pending=a.latest?.status==='검토 중'

@@ -22,6 +22,7 @@ from portal import studio_weekly
 from portal import studio_history, studio_service, studio_operations, studio_performance
 from portal import store_booking, lead_alerts
 from portal import api_test
+from portal import members
 from portal import lead_follow
 from portal import lead_desk
 from portal import lead_routing
@@ -35,7 +36,7 @@ from urllib.request import Request as ModelRequest, urlopen
 import logging
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 ROOT = Path(__file__).resolve().parents[1]   # the repository: data/, web/ and this folder
@@ -94,7 +95,7 @@ CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY,uid INTEGER,expires INT
 CREATE TABLE IF NOT EXISTS trials(id INTEGER PRIMARY KEY,uid INTEGER,created INTEGER,question TEXT,answer TEXT,
  topic TEXT,review INTEGER,done INTEGER DEFAULT 0);
 """+studio_lexicon.SCHEMA+studio_watch.SCHEMA+studio_briefing.SCHEMA+studio_targets.SCHEMA+studio_activation.SCHEMA+studio_conversion.SCHEMA+studio_billing.SCHEMA+studio_profit.SCHEMA+studio_coach.SCHEMA+studio_monthly.SCHEMA+studio_weekly.SCHEMA+studio_automation.SCHEMA+studio_growth.SCHEMA+studio_learning.SCHEMA+studio_knowledge.SCHEMA+studio_history.SCHEMA+studio_service.SCHEMA+studio_operations.SCHEMA+studio_performance.SCHEMA+lead_follow.SCHEMA+lead_desk.SCHEMA+lead_routing.SCHEMA+lead_calendar.SCHEMA+lead_appointments.SCHEMA
-SCHEMA = SCHEMA_WITHOUT_STORE_BOOKING + store_booking.SCHEMA + '''
+SCHEMA = SCHEMA_WITHOUT_STORE_BOOKING + members.SCHEMA + store_booking.SCHEMA + '''
 CREATE TABLE IF NOT EXISTS shop_data(uid INTEGER PRIMARY KEY CHECK(uid>0),payload TEXT NOT NULL,version INTEGER NOT NULL);
 '''
 def now():
@@ -188,6 +189,7 @@ lead_routing.install(sys.modules[__name__])
 lead_calendar.install(sys.modules[__name__])
 lead_appointments.install(sys.modules[__name__])
 studio_knowledge.install(sys.modules[__name__])
+members.install(sys.modules[__name__])
 limits=defaultdict(deque)
 mutex=threading.Lock()
 
@@ -204,7 +206,7 @@ async def private(req:Request,call_next):
             return JSONResponse({'detail':'요청이 너무 큽니다.'},413)
         key=(caller(req),req.url.path)
         cap={'/api/shop':100,'/api/shop-listen':600,'/api/dev-outbound':90,'/api/dev-tasks':60,
-             '/api/dev-style':20,'/api/dev-improve':30,'/api/salon':90,'/api/salon/import':12,'/api/monthly/costs':20,'/api/monthly/policy':10,'/api/service/resolved':45,'/api/operations':20,'/api/service/booking':45,'/api/service/chat':45,'/api/service/receipt':120,'/api/service':60,'/api/rehearsal':12,'/api/simulation':6,'/api/weekly/answer':8,'/api/automation/code':5,'/api/automation':15,'/api/practice':12,'/api/expected':40,'/api/expected-answer':25,'/api/studio-guide':15,'/api/studio-answer':20,'/api/read-trial':45,'/api/knowledge':12,'/api/appointment':40,'/api/desk/login':12,'/api/login':12,'/api/apply':12,'/api/join':8,'/api/speak':45,'/api/listen':30}.get(key[1])
+             '/api/dev-style':20,'/api/dev-improve':30,'/api/salon':90,'/api/salon/import':12,'/api/monthly/costs':20,'/api/monthly/policy':10,'/api/service/resolved':45,'/api/operations':20,'/api/service/booking':45,'/api/service/chat':45,'/api/service/receipt':120,'/api/service':60,'/api/rehearsal':12,'/api/simulation':6,'/api/weekly/answer':8,'/api/automation/code':5,'/api/automation':15,'/api/practice':12,'/api/expected':40,'/api/expected-answer':25,'/api/studio-guide':15,'/api/studio-answer':20,'/api/read-trial':45,'/api/knowledge':12,'/api/appointment':40,'/api/desk/login':12,'/api/login':12,'/api/member':30,'/api/apply':12,'/api/join':8,'/api/speak':45,'/api/listen':30}.get(key[1])
         if cap:
             with mutex:
                 q=limits[key]
@@ -228,17 +230,54 @@ async def private(req:Request,call_next):
     return res
 
 
-@app.get('/')
-@app.get('/portal')
 @app.get('/leads')
 def home():
     return FileResponse(WEB/'index.html')
 
 
+@app.get('/')
+@app.get('/features')
+@app.get('/demo')
+@app.get('/faq')
+def landing():
+    # The public CallHaru page. Its login button shows because a login page is served.
+    html=(ROOT/'campaign/index.html').read_text(encoding='utf8')
+    test=' data-test="1"' if members.testing() else ''
+    return HTMLResponse(html.replace('<html lang="ko">',f'<html lang="ko" data-login="/login"{test}>'))
+
+
+@app.get('/portal')
+@app.get('/registration')
+def old_landing(req:Request):
+    # The page's earlier addresses. Links and bookmarks with them still arrive.
+    return RedirectResponse('/'+('?'+req.url.query if req.url.query else ''))
+
+
+@app.get('/site.js')
+def landing_script():
+    # Here the example answers come with their recordings.
+    return Response((ROOT/'campaign/site.js').read_bytes().replace(b"api('options')",b"api('haru-options')"),media_type='text/javascript')
+
+
+@app.get('/haru.css')
+@app.get('/haru.png')
+@app.get('/haru-logo.png')
+def landing_asset(req:Request):
+    return FileResponse(ROOT/'campaign'/req.url.path[1:])
+
+
+@app.get('/haru-audio/{file}')
+def landing_audio(file:str):
+    if not re.fullmatch(r'haru-\d\d\.mp3',file) or not (ROOT/'campaign/audio'/file).is_file():raise HTTPException(404)
+    return FileResponse(ROOT/'campaign/audio'/file,media_type='audio/mpeg')
+
+
 @app.get('/app')
 def business_app():
     # Keep the shared public landing document indexable.
-    return FileResponse(WEB/'index.html',headers={'X-Robots-Tag':'noindex'})
+    # Signed-out visitors go to the login page; /app?id keeps the sign-in by ID.
+    html=(WEB/'index.html').read_text(encoding='utf8').replace('<html lang="ko">','<html lang="ko" data-login="/login">')
+    return HTMLResponse(html,headers={'X-Robots-Tag':'noindex'})
 
 
 @app.get('/portal/{file}')
@@ -247,7 +286,7 @@ def asset(file:str):
     if file=='haru-logo.png':return FileResponse(ROOT/'campaign/haru-logo.png',media_type='image/png')
     if file not in ('local_materials.js','local_shop.js','local_shop.css','shop_setup.js','shop_setup.css','booking_desk.css','phone_desk.css','report_desk.css','settings_desk.js','settings_desk.css','dev_desk.js','dev_desk.css',
                     'dev_outbound.js','dev_outbound.css','readiness.js','readiness.css','store_report.js','store_report.css','store_messages.js','store_industry.js','store_intake.js','store_booking.js','store_booking_actions.js','store_booking_settings.js',
-                    'api_test.js','api_test.css','store_messages.css','store_booking.css','store_booking_settings.css','builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
+                    'api_test.js','api_test.css','login.js','login.css','store_messages.css','store_booking.css','store_booking_settings.css','builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
     return FileResponse(WEB/file,media_type='text/css' if file.endswith('css') else 'text/javascript')
 
 
@@ -269,6 +308,23 @@ def options():
         return dict(examples=EXAMPLES,stages=STAGES,volumes=VOLUME,needs=NEEDS,site=lead_alerts.public_info(db),receipts=lead_alerts.lead_receipts.channels(db))
 
 
+@app.get('/api/haru-options')
+def haru_options():
+    from labs.haru_preview import with_voice
+    return dict(options(),examples=with_voice(EXAMPLES))
+
+
+def business_number(data):
+    """Ten digits whose last one checks the others. Optional: a shop may apply before it is registered."""
+    number=re.sub('[ -]','',field(data,'business',14,True))
+    if not number:return ''
+    if re.fullmatch('[0-9]{10}',number):
+        d=[int(c) for c in number]
+        total=sum(a*b for a,b in zip(d,(1,3,7,1,3,7,1,3,5)))+d[8]*5//10
+        if (10-total%10)%10==d[9]:return number
+    raise HTTPException(422,'사업자번호 10자리를 다시 확인해 주세요.')
+
+
 @app.post('/api/apply')
 def apply(data:dict):
     phone=re.sub('[ -]','',field(data,'phone',18))
@@ -277,6 +333,7 @@ def apply(data:dict):
     if not isinstance(needs,list) or not needs or any(n not in NEEDS for n in needs):
         raise HTTPException(422,'필요한 기능을 선택해 주세요.')
     if data.get('consent') is not True:raise HTTPException(422,'개인정보 수집 동의가 필요합니다.')
+    business=business_number(data)
     with database(True) as db:
         inserted=db.execute("""INSERT INTO leads(created,shop,sector,contact,phone,volume,needs,channel,stage,consent)
             VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(shop,phone) DO NOTHING""",
@@ -285,6 +342,7 @@ def apply(data:dict):
              field(data,'channel',50,True),STAGES[0],'beta-90d-v3-updates' if data.get('updates') is True and data.get('receipt') else 'beta-90d-v3'))
         if inserted.rowcount:
             lid=inserted.lastrowid
+            if business:db.execute('INSERT INTO lead_business VALUES(?,?)',(lid,business))
             lead_alerts.lead_receipts.enqueue(db,lid,data,phone)
             if data.get('both') is True and data.get('receipt')=='email' and data.get('updates') is True:
                 if not re.fullmatch('010[0-9]{8}',phone):raise HTTPException(422,'알림톡은 010 휴대폰 번호가 필요합니다.')
@@ -330,7 +388,9 @@ def leads(request:Request):
         lengths=dict(db.execute('SELECT lead,minutes FROM consultation_lengths'))
         slots=dict(db.execute('SELECT lead,clock FROM lead_slots'))
         bound={r[0] for r in db.execute('SELECT lead FROM lead_assignment WHERE uid IS NOT NULL')}
+        business=dict(db.execute('SELECT lead,number FROM lead_business'))
         for row in rows:
+            row['business']=business.get(row['id'],'')
             row['duration']=lengths.get(row['id'],30)
             row['clock']=slots.get(row['id'],'')
             row['assigned']=row['id'] in bound

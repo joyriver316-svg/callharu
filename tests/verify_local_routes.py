@@ -13,7 +13,7 @@ host = '127.0.0.1:8030'
 
 
 def check_http():
-    for path, expected in [('/',307),('/app',200),('/portal',200),('/admin',200),('/leads',200),
+    for path, expected in [('/',200),('/app',200),('/portal',307),('/admin',200),('/leads',200),
                            ('/admin/policies',200),('/admin/console.css',200),('/admin/console.js',200),
                            ('/policy-auth/console/overview',401),('/api/desk',401),('/api/leads',401),('/project-options',401),
                            ('/phone/stream',426),('/phone-dev/stream',426)]:
@@ -24,10 +24,12 @@ def check_http():
             assert response.status == expected, (path, response.status)
             if path == '/admin':
                 assert b'/admin/console.js' in response.read()
-            if path in ('/app', '/portal'):
+            if path == '/app':
                 assert 'data-store-booking="local"'.encode() in response.read()
             if path == '/':
-                assert response.getheader('location') == '/app'
+                assert b'src="/site.js"' in response.read()
+            if path == '/portal':
+                assert response.getheader('location') == '/'
             print(path, response.status)
         finally:
             client.close()

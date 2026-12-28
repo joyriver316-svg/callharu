@@ -74,6 +74,8 @@ function wake(node){
  return {talk(ms){until=ms?performance.now()+ms:0}}
 }
 let config,sectors,selected='미용실',timer
+// Ends the call that is playing, if any. The dialog's close event can come late, so closing calls it directly too.
+let hush=()=>{}
 async function api(path,body){
  const res=await fetch('/api/'+path,body?{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:JSON.stringify(body)}:{})
  const data=await res.json()
@@ -85,16 +87,19 @@ function toast(msg){
  timer=setTimeout(()=>$('toast').hidden=true,4000)
 }
 function show(title,html){
+ hush()
  $('mt').textContent=title;$('content').innerHTML=html
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
 }
-$('close').onclick=()=>modal.close()
+$('close').onclick=()=>{hush();modal.close()}
+modal.addEventListener('cancel',()=>hush())
+modal.addEventListener('close',()=>{if(!modal.open)hush()})
 function form(id,fn){
  const el=$(id)
  el.onsubmit=async e=>{
   e.preventDefault()
-  const b=el.querySelector('[type=submit]'),err=el.querySelector('.error')
+  const b=el.querySelector('[type=submit]'),err=[...el.querySelectorAll('.error')].at(-1)
   if(b.disabled)return
   b.disabled=true;err.textContent=''
   const d=new FormData(el)
@@ -104,20 +109,110 @@ function form(id,fn){
  }
 }
 const submit=t=>'<div class="error" role="alert"></div><button class="primary" type=submit>'+t+'</button>'
+const loginPage=document.documentElement.dataset.login
+let signed=false
+// What the visitor typed, shared by the reservation and the sign-up in the same window.
+const draft={}
+const shared={shop:'shop',sector:'sector',phone:'phone',contact:'contact',name:'contact',business:'business'}
+function keep(el){for(const f of el.elements)if(shared[f.name])draft[shared[f.name]]=f.value}
+function fill(el){for(const f of el.elements)if(draft[shared[f.name]])f.value=draft[shared[f.name]]}
+const digits=el=>el.value.replace(/[^0-9]/g,'')
+function dashPhone(el){
+ const n=el.value.replace(/^\+82[ -]?0?/,'0').replace(/[^0-9]/g,'').slice(0,11)
+ el.value=n.replace(/^(\d{3})(\d{1,4})(\d{1,4})?$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'))
+}
+function validBusiness(n){
+ if(!/^\d{10}$/.test(n))return false
+ const d=[...n].map(Number),sum=[1,3,7,1,3,7,1,3,5].reduce((t,w,i)=>t+w*d[i],0)+Math.floor(d[8]*5/10)
+ return (10-sum%10)%10===d[9]
+}
+function tabs(now){
+ return loginPage?`<div class="tabs">${[['apply','사전예약'],['join','회원가입']].map(([k,t])=>`<button type="button" data-tab="${k}" aria-pressed="${k===now}">${t}</button>`).join('')}</div>`:''
+}
+function wireTabs(el){
+ for(const b of $('content').querySelectorAll('[data-tab]'))b.onclick=()=>{
+  if(b.getAttribute('aria-pressed')==='true')return
+  if(el)keep(el)
+  b.dataset.tab==='join'?joinForm():applyForm()
+ }
+}
+function joinForm(){
+ const test=document.documentElement.dataset.test
+ show('회원가입',`${tabs('join')}<p class="sub">이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.${signed?' 가입하면 지금 매장 대신 새 매장으로 로그인됩니다.':''}</p>
+ <form id="signup" class="stack tight" novalidate>
+ <div class="grid2 tight"><label>이름<input name="name" maxlength="25" autocomplete="name"></label><label>매장명<input name="shop" maxlength="50" autocomplete="organization" placeholder="예) 오후헤어"></label></div>
+ <div class="grid2 tight"><label>업종<select name="sector">${opts(sectors,selected)}</select></label><label>휴대폰 번호<input name="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="username"></label></div>
+ <div class="withButton"><label>인증번호<input name="code" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" autocomplete="one-time-code"></label><button type="button" id="sendCode">인증번호 받기</button></div>
+ <div class="preview" id="codeNote" role="status" ${test?'':'hidden'}>테스트 중에는 <b>010-0000-0001</b>처럼 010-0000으로 시작하는 번호를 쓰세요. 인증번호가 여기에 나옵니다.</div>
+ <div class="grid2 tight"><label>비밀번호<input name="password" type="password" maxlength="128" placeholder="8자 이상" autocomplete="new-password"></label><label>비밀번호 확인<input name="again" type="password" maxlength="128" autocomplete="new-password"></label></div>
+ <label class="check"><input type="checkbox" name="terms">[필수] 서비스 이용약관에 동의합니다.</label>
+ <label class="check"><input type="checkbox" name="privacy">[필수] 개인정보 수집·이용에 동의합니다.</label>
+ ${submit('가입하기')}</form><p class="sub swap">이미 가입하셨나요? <a href="${esc(loginPage)}">로그인</a></p>`)
+ const el=$('signup'),f=el.elements,error=el.querySelector('.error'),send=$('sendCode'),note=$('codeNote')
+ fill(el);wireTabs(el)
+ el.oninput=e=>{
+  if(e.target.name==='phone')dashPhone(e.target)
+  if(e.target.name==='code')e.target.value=digits(e.target)
+  error.textContent=''
+ }
+ const mobile=()=>{if(!/^010\d{8}$/.test(digits(f.phone))){f.phone.focus();throw Error('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')}}
+ function cool(left){
+  if(!send.isConnected)return
+  send.disabled=left>0;send.textContent=left>0?left+'초 뒤 다시':'다시 받기'
+  if(left>0)setTimeout(()=>cool(left-1),1000)
+ }
+ send.onclick=async()=>{
+  error.textContent=''
+  try{mobile()}catch(x){error.textContent=x.message;return}
+  send.disabled=true
+  try{
+   const {code,wait}=await api('member',{action:'code',phone:digits(f.phone)})
+   note.innerHTML=code?`문자는 가지 않는 체험 번호입니다. 인증번호 <b>${esc(code)}</b> 을 입력하세요.`:'문자로 인증번호를 보냈습니다. 3분 안에 입력해 주세요.'
+   f.code.focus();cool(wait||0)
+  }catch(x){note.textContent=x.message;send.disabled=false}
+  note.hidden=false
+ }
+ form('signup',async()=>{
+  const need=(name,ok,message)=>{if(!ok){f[name].focus();throw Error(message)}}
+  need('name',f.name.value.trim(),'이름을 입력해 주세요.')
+  need('shop',f.shop.value.trim(),'매장명을 입력해 주세요.')
+  mobile()
+  need('code',/^\d{6}$/.test(f.code.value),'인증번호 6자리를 입력해 주세요.')
+  need('password',f.password.value.length>=8,'비밀번호는 8자 이상이어야 합니다.')
+  need('again',f.again.value===f.password.value,'비밀번호가 서로 다릅니다.')
+  need('terms',f.terms.checked,'필수 약관에 동의해 주세요.');need('privacy',f.privacy.checked,'필수 약관에 동의해 주세요.')
+  await api('member',{action:'join',phone:digits(f.phone),password:f.password.value,code:f.code.value,name:f.name.value.trim(),shop:f.shop.value.trim(),sector:f.sector.value,terms:true,privacy:true})
+  keep(el);signed=true
+  // Other open tabs of the app ask again who is signed in.
+  try{localStorage.setItem('callharu-owner-change','1');localStorage.removeItem('callharu-owner-change')}catch{}
+  account()
+  show('회원가입이 끝났습니다.',`<div class="result"><p><b>${esc(draft.shop)}</b>의 AI 상담사를 바로 만들 수 있어요.</p><a class="primary goShop" href="/app">우리 가게로 가기</a><button id="toApply">사전예약도 신청하기</button></div>`)
+  $('toApply').onclick=applyForm
+ })
+}
 function applyForm(){
  const live=config.site.live
- show('무료 사전예약',`${live?'':'<div class="preview">사전예약 준비 중 · 입력 화면 미리보기입니다. 정보는 저장되거나 전송되지 않습니다.</div>'}<p class="sub">베타 도입 상담을 신청하세요. 실제 전화 회선 연결은 별도 협의합니다.</p>
- <form id="apply" class="stack" style="margin-top:15px">
+ show('무료 사전예약',`${tabs('apply')}${live?'':'<div class="preview">사전예약 준비 중 · 입력 화면 미리보기입니다. 정보는 저장되거나 전송되지 않습니다.</div>'}<p class="sub">베타 도입 상담을 신청하세요. 실제 전화 회선 연결은 별도 협의합니다.</p>
+ <form id="apply" class="stack tight">
  <div class="grid2 tight"><label>업종<select name="sector">${opts(sectors,selected)}</select></label><label>하루 전화량<select name="volume">${opts(config.volumes)}</select></label></div>
- <label>회사·매장명<input name="shop" required maxlength="50" autocomplete="organization" placeholder="예) 오후헤어"></label>
+ <div class="grid2 tight"><label>회사·매장명<input name="shop" required maxlength="50" autocomplete="organization" placeholder="예) 오후헤어"></label><label>사업자번호 <small>(선택)</small><input name="business" inputmode="numeric" maxlength="12" placeholder="000-00-00000" autocomplete="off"></label></div>
+ <div class="error" id="businessError" role="alert"></div>
  <div class="grid2 tight"><label>담당자 이름<input name="contact" required maxlength="25" autocomplete="name"></label><label>연락처<input name="phone" type="tel" maxlength="18" placeholder="010-0000-0000" required autocomplete="tel"></label></div>
  ${config.receipts?.length?`<div class="grid2 tight"><label>접수 안내 (선택)<select name="receipt"><option value="">받지 않음</option>${config.receipts.map(c=>'<option value="'+c+'">'+(c==='email'?'이메일':'카카오 알림톡 · 위 연락처')+'</option>').join('')}</select></label><label id="receiptAddr" hidden>수신 이메일<input name="receiptEmail" type="email" disabled maxlength="254" autocomplete="email"></label></div><label class="check" id="followConsent" hidden><input type="checkbox" name="updates" disabled>상담 일정·리마인드 및 도입 진행 안내 받기 (선택)</label><label class="check" hidden id="bothSchedule"><input type="checkbox" name="both" disabled>상담 일정과 리마인드를 카카오톡으로도 받기</label><small>선택한 채널로 접수 안내를 1회 보냅니다. 진행 안내에 동의하면 상태 변경 시 같은 채널로 안내합니다. 수신처와 발송 이력은 신청일부터 90일 보관합니다.</small>`:''}
- <fieldset><legend>필요한 기능 · 1개 이상 선택</legend><div class="grid2 tight">${config.needs.map(n=>'<label class="check"><input type="checkbox" name="needs" value="'+esc(n)+'">'+esc(n)+'</label>').join('')}</div></fieldset>
+ <fieldset class="needs"><legend>필요한 기능 · 1개 이상 선택</legend><div class="grid2 tight">${config.needs.map(n=>'<label class="check"><input type="checkbox" name="needs" value="'+esc(n)+'">'+esc(n)+'</label>').join('')}</div></fieldset>
  <input name="website" hidden tabindex="-1" autocomplete="off"><small>${esc(config.site.company)} · 개인정보 문의 및 신청 철회 ${esc(config.site.contact)}<br>도입 상담을 위해 위 항목과 유입 경로를 수집하고 신청일로부터 90일 보관합니다. 동의를 거부하면 신청이 제한됩니다. 동일 상호와 번호는 한 번만 접수합니다.</small>
- <label class="check"><input required type="checkbox" name="consent">개인정보 수집·이용에 동의합니다 (필수)</label>${live?submit('사전예약 신청하기'):'<button type=button class=primary id=previewClose>미리보기 닫기</button>'}</form>`)
+ <label class="check"><input required type="checkbox" name="consent">개인정보 수집·이용에 동의합니다 (필수)</label>${live?submit('사전예약 신청하기'):'<button type=button class=primary id=previewClose>미리보기 닫기</button>'}</form>${loginPage?'<p class="sub swap">회원가입이 필요하신가요? <button type="button" data-tab="join">회원가입</button></p>':''}`)
+ const el=$('apply'),business=el.elements.business
+ fill(el);wireTabs(el)
+ el.elements.phone.oninput=e=>{if(/^(01|\+82)/.test(e.target.value))dashPhone(e.target)}
+ business.oninput=()=>{
+  business.value=digits(business).slice(0,10).replace(/^(\d{3})(\d{1,2})(\d{1,5})?$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'))
+  $('businessError').textContent=''
+ }
+ const checkBusiness=()=>!business.value||validBusiness(digits(business))
+ business.onchange=()=>{$('businessError').textContent=checkBusiness()?'':'사업자번호 10자리를 다시 확인해 주세요.'}
  if(!live){
   $('apply').onsubmit=e=>e.preventDefault()
-  for(const input of $('apply').querySelectorAll('input,select'))input.disabled=true
   $('previewClose').onclick=()=>modal.close()
   return
  }
@@ -135,6 +230,8 @@ function applyForm(){
   $('receiptAddr').hidden=input.disabled=!email;input.required=email
  }
  form('apply',async (data,fd)=>{
+  if(!checkBusiness()){business.focus();throw new Error('사업자번호 10자리를 다시 확인해 주세요.')}
+  keep(el)
   data.updates=fd.has('updates');data.both=fd.has('both')
   data.needs=fd.getAll('needs');data.consent=fd.has('consent')
   if(!data.needs.length)throw new Error('필요한 기능을 하나 이상 선택해 주세요.')
@@ -142,76 +239,163 @@ function applyForm(){
   const result=await api('apply',data)
   show('사전예약이 접수됐습니다.','도입 상담은 입력하신 연락처로 진행합니다. 중복 신청은 한 번만 접수됩니다.')
   offerAppointment(result.appointment)
+  if(loginPage&&!signed){
+   const more=document.createElement('button')
+   more.type='button';more.className='joinNext';more.textContent='이 정보로 회원가입하기';more.onclick=joinForm
+   $('content').append(more)
+  }
  })
 }
 
 function callCard(){
  return `<form id="callback" class="callcard" autocomplete="off">
- <label for="mobile">내 휴대폰으로 하루와 통화하기</label>
- <div class="dial"><div class="mobile"><span>+82</span><input id="mobile" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="18" required placeholder="010-1234-5678"></div>
- <button type="submit" class="primary">${svg('phone')}하루에게 전화 받기</button></div>
+ <strong class="callTitle">우리 업종 상담을 전화로 들어보기</strong>
+ <div class="dial"><select id="callKind" required aria-label="업종"><option value="">업종 선택</option>${opts(sectors)}</select><div class="mobile"><span>+82</span><input id="mobile" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="18" required aria-label="휴대폰 번호" placeholder="010-1234-5678"></div>
+ <button type="submit" class="primary">${svg('phone')}전화 받기</button></div>
  <input name="website" hidden tabindex="-1" autocomplete="off">
  <label class="check"><input type="checkbox" required name="consent">[필수] 내 번호로 체험 전화 받기에 동의합니다.</label>
  <details><summary>개인정보 수집·이용 안내</summary><p>미리보기에서는 입력한 번호를 저장하거나 전송하지 않아요.</p></details>
  <small>화면 체험용 · 번호는 전송되지 않으며 실제 전화가 오지 않아요.</small>
  <div class="error" role="alert"></div></form>`
 }
-function wireCall(){
- const phone=$('mobile')
- phone.oninput=()=>{
-  const n=phone.value.replace(/^\+82[ -]?0?/,'0').replace(/[^0-9]/g,'').slice(0,12)
-  phone.value=n.replace(/^(\d{3})(\d{1,4})(\d{1,4})?$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'))
- }
+function wireCall(choose){
+ const phone=$('mobile'),kind=$('callKind')
+ // The examples further down follow the industry picked here.
+ kind.onchange=()=>{if(kind.value)choose(kind.value)}
+ phone.oninput=()=>dashPhone(phone)
  form('callback',async()=>{
   const n=phone.value.replaceAll('-','')
   if(!/^010[0-9]{8}$/.test(n))throw Error('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
-  $('callback').reset()
-  show('전화 체험 미리보기',`<div class="result incoming">
-   ${haru()}<h3>AI 상담사 하루</h3>
-   <p>010-****-${n.slice(-4)} 번호로 걸려오는 전화</p>
-   <small>화면에서만 진행하는 체험입니다. 실제 발신이나 녹음은 없어요.</small>
-   <div class="pick"><button id="decline">${svg('phone')} 거절</button><button id="answer">${svg('phone')} 받기</button></div>
-   <button id="goApply">무료 사전예약</button></div>`)
-  wake(document.querySelector('.incoming .haru'))
-  $('decline').onclick=()=>modal.close()
-  $('answer').onclick=()=>{
-   modal.close()
-   $('demo').scrollIntoView()
-   $('listen').click()
-  }
-  $('goApply').onclick=applyForm
+  phone.value='';$('callback').elements.consent.checked=false
+  choose(kind.value)
+  incoming(kind.value,n.slice(-4))
  })
 }
-function landing(){
- $('links').innerHTML='<a href="#about">서비스 소개</a><a href="#demo">상담 체험</a><a href="#faq">자주 묻는 질문</a>'
- // Shown only where a login page is served, so the public page has no dead link.
- const login=document.documentElement.dataset.login
- $('actions').innerHTML=(login?'<a class="login" href="'+esc(login)+'">로그인</a>':'')+'<button class="primary" data-apply>사전예약</button>'
- // Someone already signed in goes straight back to their shop.
- if(login){
-  const link=$('actions').querySelector('.login')
-  link.style.visibility='hidden'
-  fetch('/api/me').then(async r=>{
-   if(!r.ok)return
-   const {shop}=(await r.json()).profile
-   link.href='/app';link.classList.add('shop');link.textContent=link.title=shop
-   const out=document.createElement('button')
-   out.type='button';out.className='logout';out.textContent='로그아웃'
-   out.onclick=async()=>{
-    out.disabled=true
-    if((await fetch('/api/logout',{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:'{}'}).catch(()=>null))?.ok)location.reload()
-    else out.disabled=false
-   }
-   $('actions').querySelector('[data-apply]').replaceWith(out)
-  }).catch(()=>{}).finally(()=>{link.style.visibility=''})
+// The call happens on this screen only: it rings, then Haru answers the chosen industry's questions aloud.
+function incoming(kind,last){
+ const [shop]=config.examples[kind]
+ show('전화 체험',`<div class="result incoming">
+  ${haru()}<h3>AI 상담사 하루</h3>
+  <p><b>${esc(kind)}</b> 상담을 들려드릴게요.<br>010-****-${last} 번호로 걸려오는 전화</p>
+  <small>화면에서만 진행하는 체험입니다. 실제 발신이나 녹음은 없어요.</small>
+  <div class="pick"><button id="decline">${svg('phone')} 거절</button><button id="answer">${svg('phone')} 받기</button></div></div>`)
+ wake(document.querySelector('.incoming .haru'))
+ $('decline').onclick=()=>modal.close()
+ $('answer').onclick=()=>talk(kind,shop)
+}
+function talk(kind,shop){
+ const rows=config.examples[kind][1]
+ show(kind+' 상담 통화',`<div class="result oncall">
+  <div class="who">${haru()}<div><h3>AI 상담사 하루</h3><small>${esc(shop)} · <span id="callTime">00:00</span></small></div></div>
+  <div class="lines" id="lines" aria-live="polite" tabindex="0" aria-label="통화 내용"></div>
+  <div class="ask" id="ask">${rows.map(([topic],i)=>'<button data-ask="'+i+'">'+esc(topic)+'</button>').join('')}</div>
+  <button id="hangup">${svg('phone')} 전화 끊기</button>
+  <small>가상 매장의 상담 예시입니다. 실제 안내는 우리 가게 내용으로 바뀌어요.</small></div>`)
+ const face=wake(document.querySelector('.oncall .haru')),voice=new Audio(),lines=$('lines'),began=Date.now()
+ let turn=0,next
+ const clock=setInterval(()=>{const s=Math.floor((Date.now()-began)/1000);$('callTime').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000)
+ function say(who,text){
+  const p=document.createElement('p')
+  p.className=who;p.textContent=text;lines.append(p);lines.scrollTop=lines.scrollHeight
  }
+ function mark(i){for(const b of $('ask').children)b.setAttribute('aria-pressed',b.dataset.ask===String(i))}
+ function ask(i,on){
+  const mine=++turn,[,q,a,clip]=rows[i]
+  clearTimeout(next);voice.pause();face.talk(0);mark(i);say('guest',q)
+  const after=()=>{
+   if(mine!==turn)return
+   face.talk(0)
+   if(on&&i+1<rows.length)next=setTimeout(()=>ask(i+1,true),700)
+   else{mark(-1);if(on)say('note','궁금한 내용을 위 버튼으로 다시 들어 보세요.')}
+  }
+  next=setTimeout(()=>{
+   say('haruSays',a)
+   voice.onplaying=()=>{if(mine===turn)face.talk(3e5)}
+   voice.onended=after
+   voice.src=clip||'/audio/'+sectors.indexOf(kind)+'/'+i
+   voice.play().catch(e=>{
+    if(mine!==turn||e.name==='AbortError')return
+    say('note','음성을 불러오지 못해 글로 보여드려요.')
+    next=setTimeout(after,2500)
+   })
+  },900)
+ }
+ hush=()=>{hush=()=>{};turn++;clearTimeout(next);clearInterval(clock);voice.pause();face.talk(0)}
+ $('ask').onclick=e=>{const b=e.target.closest('[data-ask]');if(b)ask(Number(b.dataset.ask))}
+ $('hangup').onclick=()=>{
+  show('통화를 마쳤습니다.',`<div class="result"><p>우리 가게 전화도 하루가 이렇게 받아요.</p><button class="primary" id="goApply">무료 사전예약</button><button id="again">${esc(kind)} 상담 다시 듣기</button></div>`)
+  $('goApply').onclick=applyForm;$('again').onclick=()=>talk(kind,shop)
+ }
+ ask(0,true)
+}
+// One subject a page. The address keeps it, so back and bookmarks work.
+const views={about:'서비스 소개',features:'콜하루가 하는 일',demo:'상담 체험',faq:'자주 묻는 질문'}
+const address=view=>view==='about'?'/':'/'+view
+let page='',quiet=()=>{}
+function turnPage(view){
+ // Earlier links kept the subject after a #.
+ const earlier=location.hash.slice(1)
+ if(!view&&views[earlier])history.replaceState(null,'',address(earlier))
+ const name=view||location.pathname.slice(1),now=views[name]?name:'about'
+ if(now===page)return
+ page=now;quiet()
+ for(const el of root.querySelectorAll('[data-page]'))el.hidden=el.dataset.page!==now
+ for(const a of $('menu').children)a.dataset.view===now?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')
+ scrollTo({top:0,behavior:'instant'})
+}
+function wirePages(stop){
+ quiet=stop
+ document.addEventListener('click',e=>{
+  const a=e.target.closest('a[data-view]')
+  if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return
+  e.preventDefault()
+  // A saved copy of the page (file://) has no addresses to move between.
+  if(a.dataset.view!==page)try{history.pushState(null,'',address(a.dataset.view))}catch{}
+  turnPage(a.dataset.view)
+ })
+ onpopstate=()=>turnPage()
+ turnPage()
+}
+function wireMenu(){
+ const burger=$('burger'),menu=$('menu')
+ const open=on=>{menu.hidden=!on;burger.setAttribute('aria-expanded',on)}
+ burger.onclick=()=>{open(menu.hidden);if(!menu.hidden)menu.querySelector('a').focus()}
+ menu.onclick=e=>{if(e.target.closest('a'))open(false)}
+ document.addEventListener('click',e=>{if(!$('links').contains(e.target))open(false)})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){open(false);burger.focus()}})
+}
+// Someone already signed in sees the shop's name, which leads straight back to it.
+function account(){
+ const link=$('actions').querySelector('.login')
+ if(!link)return
+ link.style.visibility='hidden'
+ fetch('/api/me').then(async r=>{
+  if(!r.ok)return
+  const {shop}=(await r.json()).profile
+  signed=true
+  link.href='/app';link.classList.add('shop');link.textContent=link.title=shop
+  const out=document.createElement('button')
+  out.type='button';out.className='logout';out.textContent='로그아웃'
+  out.onclick=async()=>{
+   out.disabled=true
+   if((await fetch('/api/logout',{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:'{}'}).catch(()=>null))?.ok)location.reload()
+   else out.disabled=false
+  }
+  $('actions').querySelector('[data-apply],.logout').replaceWith(out)
+ }).catch(()=>{}).finally(()=>{link.style.visibility=''})
+}
+function landing(){
+ $('links').innerHTML='<button type="button" id="burger" aria-label="메뉴" aria-expanded="false" aria-controls="menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="menu" hidden>'+Object.entries(views).map(([k,t])=>'<a href="'+address(k)+'" data-view="'+k+'">'+t+'</a>').join('')+'</div>'
+ wireMenu()
+ // Shown only where a login page is served, so the public page has no dead link.
+ $('actions').innerHTML=(loginPage?'<a class="login" href="'+esc(loginPage)+'">로그인</a>':'')+'<button class="primary" data-apply>사전예약</button>'
+ account()
  root.innerHTML=`
- <section class="intro" id="about"><div class="wrap stage">
+ <div data-page="about"><section class="intro"><div class="wrap stage">
  <div class="pitch">
- <span class="early"><i></i> AI 전화 상담사 · 베타 사전예약</span>
  <h1>전화 걱정 없는 하루,<br><em>콜하루</em></h1>
  <p>바쁜 순간에도 고객 전화는 하루가 받아요.<br>반복 문의는 안내하고, 확인이 필요한 일은 알려드려요.</p>
- ${callCard()}<div class="buttons"><button data-apply>무료 사전예약 ${svg('arrow')}</button><a href="#demo">${svg('play')} 상담 체험하기</a></div>
+ ${callCard()}<div class="buttons"><button data-apply>무료 사전예약 ${svg('arrow')}</button>${loginPage?'<button data-join>회원가입 '+svg('arrow')+'</button>':''}<a href="/demo" data-view="demo">${svg('play')} 상담 체험하기</a></div>
  </div>
  <div class="scene">
  <svg class="orbit" viewBox="0 0 530 450" aria-hidden="true"><path d="M24 350C-59 214 470 26 511 132S150 488 24 350" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6 8"/></svg>
@@ -219,7 +403,9 @@ function landing(){
  ${haru('하늘색 헤드셋을 쓰고 손을 흔드는 구름 상담사 하루')}
  <div class="hello"><i></i> 제가 받을게요!</div>
  </div></div></section>
- <section id="demo" class="wrap listen">
+ </div><section data-page="features" class="why" hidden><div class="wrap"><h2>콜하루가 하는 일</h2>
+ <div class="reasons">${[['shield','우리 회사 기준으로 안내','영업시간부터 취소 규정까지, 미리 정한 기준에 따라 답해요.'],['CS 콜센터','AI가 걸어온 전화도 응대','고객을 대신한 AI가 여러 번 물어봐도 같은 기준으로 안내해요.'],['note','담당자 확인이 필요할 때','예외 요청은 기록해요. 환불이나 예약을 임의로 처리하지 않아요.']].map(([i,t,d])=>'<article>'+svg(i)+'<div><h3>'+t+'</h3><p>'+d+'</p></div></article>').join('')}</div></div></section>
+ <section data-page="demo" class="wrap listen" hidden>
  <h2>하루는 어떻게 응대할까요?</h2>
  <p>업종과 질문을 골라 하루의 답변을 확인해 보세요.</p>
  <div class="sample">
@@ -229,15 +415,12 @@ function landing(){
  <button id="listen">${svg('play')} 답변 듣기</button><audio id="player" controls hidden></audio></div></div>
  <small>가상 사업장의 상담 예시입니다. 실제 안내 내용은 우리 회사의 규정에 맞춰 설정할 수 있어요.</small>
  </div></section>
- <section class="why"><div class="wrap duo"><div><h2>콜하루가 하는 일</h2>
- <div class="reasons">${[['shield','우리 회사 기준으로 안내','영업시간부터 취소 규정까지, 미리 정한 기준에 따라 답해요.'],['CS 콜센터','AI가 걸어온 전화도 응대','고객을 대신한 AI가 여러 번 물어봐도 같은 기준으로 안내해요.'],['note','담당자 확인이 필요할 때','예외 요청은 기록해요. 환불이나 예약을 임의로 처리하지 않아요.']].map(([i,t,d])=>'<article>'+svg(i)+'<div><h3>'+t+'</h3><p>'+d+'</p></div></article>').join('')}</div></div>
- <div id="faq" class="questions"><h2>자주 묻는 질문</h2>
- ${[['사전예약을 하면 어떻게 되나요?','신청하신 연락처로 도입 상담을 진행합니다. 자주 받는 문의와 예상 통화량을 바탕으로 적용 방법을 함께 정해요.'],['지금 쓰는 전화번호로 받을 수 있나요?','기존 번호 착신과 직원 연결은 현재 사용 중인 회선에 따라 달라요. 도입 상담에서 확인해 드립니다.'],['사전예약에 비용이 드나요?','사전예약과 상담 체험은 무료입니다. 사전예약만으로 유료 서비스가 시작되지 않아요. 실제 회선 연결과 이용 요금은 별도로 안내합니다.']].map(([t,d])=>'<details name="faq"><summary>'+t+'</summary><p>'+d+'</p></details>').join('')}</div></div>
- </section>
- <section class="last"><div class="wrap"><h2>우리 회사 전화도 하루에게 맡겨보세요.</h2><button class="primary" data-apply>무료 사전예약 ${svg('arrow')}</button></div></section>
+ <section data-page="faq" class="wrap questions" hidden><h2>자주 묻는 질문</h2>
+ ${[['사전예약을 하면 어떻게 되나요?','신청하신 연락처로 도입 상담을 진행합니다. 자주 받는 문의와 예상 통화량을 바탕으로 적용 방법을 함께 정해요.'],['지금 쓰는 전화번호로 받을 수 있나요?','기존 번호 착신과 직원 연결은 현재 사용 중인 회선에 따라 달라요. 도입 상담에서 확인해 드립니다.'],['사전예약에 비용이 드나요?','사전예약과 상담 체험은 무료입니다. 사전예약만으로 유료 서비스가 시작되지 않아요. 실제 회선 연결과 이용 요금은 별도로 안내합니다.']].map(([t,d])=>'<details name="faq"><summary>'+t+'</summary><p>'+d+'</p></details>').join('')}</section>
  <footer class="wrap between">© CallHaru <span>${esc(config.site.company)} ${config.site.contact?' · 개인정보 문의 '+esc(config.site.contact):''}</span></footer>`
  document.querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{stopAudio();applyForm()})
- wireCall()
+ document.querySelectorAll('[data-join]').forEach(b=>{b.onclick=joinForm})
+ wireCall(choose)
  const audio=$('player'),scene=document.querySelector('.scene'),host=wake(scene.querySelector('.haru')),guide=wake(document.querySelector('.answer .haru'))
  // On the first screen Haru says the line in the bubble from time to time.
  function greet(){
@@ -285,8 +468,9 @@ function landing(){
    toast('하루의 음성을 불러오지 못했어요. 잠시 후 다시 눌러 주세요.')
   }
  }
- document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>choose(b.dataset.kind))
+ document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{choose(b.dataset.kind);$('callKind').value=b.dataset.kind})
  choose(selected)
+ wirePages(stopAudio)
 }
 api('options').then(data=>{
  config=data;sectors=Object.keys(data.examples);landing()

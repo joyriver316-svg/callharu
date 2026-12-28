@@ -65,12 +65,17 @@ class BadgeTests(unittest.TestCase):
     def test_an_unknown_setting_shows_nothing(self):
         self.assertNotIn('env-badge', site('prod').get('/page').text)
 
-    def test_the_development_server_names_itself_on_pages_only(self):
+    def test_the_development_server_shows_nothing(self):
         client = site('dev')
+        self.assertNotIn('env-badge', client.get('/page').text)
+        self.assertEqual(client.get(env_badge.ADDRESS).status_code, 404)
+
+    def test_the_badge_goes_on_pages_only(self):
+        client = site('local')
         page = client.get('/page')
         self.assertIn('<script src="/env-badge.js" defer></script></body>', page.text)
         self.assertEqual(int(page.headers['content-length']), len(page.content))
-        self.assertIn('"개발 서버"', client.get(env_badge.ADDRESS).text)
+        self.assertIn('"localhost"', client.get(env_badge.ADDRESS).text)
         self.assertEqual(client.get('/data').text, '{"ok":true}')
 
     def test_a_developers_machine_says_localhost(self):
@@ -86,7 +91,7 @@ class BadgeTests(unittest.TestCase):
         self.assertIs(env_badge.wrap(plain), plain)
 
     def test_the_server_setting_wins_over_the_launchers_default(self):
-        self.assertIn('"개발 서버"', site('dev', 'local').get(env_badge.ADDRESS).text)
+        self.assertNotIn('env-badge', site('dev', 'local').get('/page').text)
 
 
 if __name__ == '__main__':

@@ -1,10 +1,13 @@
 'use strict'
 const box=document.querySelector('.lg')
+// The mockup has a sample number without a password, and no sign-in by ID.
+const mock=document.documentElement.dataset.mock
+const hint=document.documentElement.dataset.test?'<div class="preview">테스트 중에는 <b>010-0000-0001</b>처럼 010-0000으로 시작하는 번호를 쓰세요. 문자 대신 인증번호가 화면에 나옵니다.</div>':''
 const phoneField='<label>휴대폰 번호<input name="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="username"></label>'
 const newPassword=`<label>새 비밀번호<input name="password" type="password" maxlength="128" placeholder="8자 이상" autocomplete="new-password"></label>
  <label>비밀번호 확인<input name="again" type="password" maxlength="128" autocomplete="new-password"></label>`
 const code=`<div class="code"><label>인증번호<input name="code" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" autocomplete="one-time-code"></label><button type="button" id="send">인증번호 받기</button></div><div class="preview" id="note" role="status" hidden></div>`
-const verify=phoneField+code+newPassword
+const verify=hint+phoneField+code+newPassword
 const kinds=['미용실','네일아트','병원','여행사','주차장','숙박업','학원','음식점','CS 콜센터']
 const back='<p class="foot">비밀번호를 알고 계신가요? <a href="#">로그인</a></p>'
 const views={
@@ -12,12 +15,12 @@ const views={
   fields:phoneField+'<label>비밀번호<input name="password" type="password" maxlength="128" autocomplete="current-password"></label>',
   after:`<nav class="links" aria-label="계정 도움말"><a href="#find">비밀번호 찾기</a><a href="#join">회원가입</a></nav>
    <section class="new"><h2>콜하루가 처음이신가요?</h2><p>가입하면 업종에 맞는 AI 상담사를 바로 만들 수 있습니다.</p>
-   <div class="ways"><a class="go" href="#join">회원가입</a><button type="button" id="trial">가입 없이 둘러보기</button></div></section>`},
+   <div class="ways"><a class="go" href="#join">회원가입</a><button type="button" id="trial">가입 없이 둘러보기</button></div></section>${mock?'':'<p class="foot">아이디로 가입하셨나요? <a href="/app?id">아이디로 로그인</a></p>'}`},
  join:{title:'회원가입',sub:'휴대폰 번호로 시작하세요. 이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.',action:'join',button:'가입하기',
   fields:'<label>이름<input name="name" maxlength="25" autocomplete="name"></label><label>매장명<input name="shop" maxlength="50" autocomplete="organization" placeholder="예) 하루헤어"></label><label>업종<select name="sector"><option value="">업종을 선택해 주세요</option>'+kinds.map(k=>`<option>${k}</option>`).join('')+'</select></label>'+verify.replace('새 비밀번호','비밀번호')+
    '<label class="check"><input type="checkbox" name="terms">[필수] 서비스 이용약관에 동의합니다.</label><label class="check"><input type="checkbox" name="privacy">[필수] 개인정보 수집·이용에 동의합니다.</label>',
   after:'<p class="foot">이미 가입하셨나요? <a href="#">로그인</a></p>'},
- find:{title:'비밀번호 찾기',sub:'가입한 휴대폰 번호를 확인하고 새 비밀번호를 정합니다.',action:'reset',button:'비밀번호 변경',fields:verify,after:back+'<p class="foot">비밀번호를 정한 적이 없으신가요? <a href="#first">처음 정하기</a></p>'},
+ find:{title:'비밀번호 찾기',sub:'가입한 휴대폰 번호를 확인하고 새 비밀번호를 정합니다.',action:'reset',button:'비밀번호 변경',fields:verify,after:back+(mock?'<p class="foot">비밀번호를 정한 적이 없으신가요? <a href="#first">처음 정하기</a></p>':'')},
  first:{title:'처음 들어오기',sub:'등록된 휴대폰 번호를 확인하고 사용할 비밀번호를 정합니다.',action:'first',button:'비밀번호 정하기',fields:verify,
   after:back+'<div class="preview">목업 체험 번호 · 010-0000-0001</div>'}
 }
@@ -47,9 +50,14 @@ const account=()=>post({action:'shops'}).catch(()=>null)
 const shopOf=state=>state.shops.find(s=>s.id===state.current)?.shop||''
 let signed=null
 // Opens the chosen shop; one number can own several.
-async function open(id){
- await post({action:'switch',shop:id})
+function enterApp(){
+ // Other open tabs of the app ask again who is signed in.
+ try{localStorage.setItem('callharu-owner-change','1');localStorage.removeItem('callharu-owner-change')}catch{}
  location.href='/app'
+}
+async function open(id){
+ await post({action:'switch',shop:signed.shops.find(s=>String(s.id)===id).id})
+ enterApp()
 }
 function welcome(){
  document.title='로그인 | 콜하루'
@@ -66,7 +74,7 @@ function welcome(){
  }
 }
 function draw(){
- const view=views[location.hash.slice(1)]||views[''],home=view===views['']
+ const name=location.hash.slice(1),view=name==='first'&&!mock?views['']:views[name]||views[''],home=view===views['']
  if(home&&signed)return welcome()
  document.title=view.title+' | 콜하루'
  box.innerHTML=`<h1>${view.title}</h1><p class="sub">${view.sub}</p>
@@ -82,7 +90,7 @@ function draw(){
  const trial=box.querySelector('#trial')
  if(trial)trial.onclick=async()=>{
   trial.disabled=true
-  try{await post({action:'login',phone:'01000000000',password:'haru1234'});location.href='/app'}
+  try{await post(mock?{action:'login',phone:'01000000000',password:'haru1234'}:{action:'trial'});enterApp()}
   catch(x){error.textContent=x.message;trial.disabled=false}
  }
  const cool=left=>{
@@ -97,7 +105,7 @@ function draw(){
   try{
    const {code,wait}=await post({action:'code',phone:digits(f.phone)})
    box.querySelector('#note').hidden=false
-   box.querySelector('#note').innerHTML=code?`체험 화면이라 문자는 가지 않습니다.<br>인증번호 <b>${code}</b> 을 입력하세요.`:'문자로 인증번호를 보냈습니다. 3분 안에 입력해 주세요.'
+   box.querySelector('#note').innerHTML=code?`${hint?'테스트 번호라':'체험 화면이라'} 문자는 가지 않습니다.<br>인증번호 <b>${code}</b> 을 입력하세요.`:'문자로 인증번호를 보냈습니다. 3분 안에 입력해 주세요.'
    f.code.focus();cool(wait||0)
   }catch(x){
    box.querySelector('#note').hidden=false
@@ -111,13 +119,13 @@ function draw(){
   if(error.textContent||button.disabled)return
   button.disabled=true
   try{
-   const state=await post({action:view.action,phone:digits(f.phone),password:f.password.value,code:f.code?.value,name:f.name?.value?.trim(),shop:f.shop?.value.trim(),sector:f.sector?.value})
+   const state=await post({action:view.action,phone:digits(f.phone),password:f.password.value,code:f.code?.value,name:f.name?.value?.trim(),shop:f.shop?.value.trim(),sector:f.sector?.value,terms:f.terms?.checked,privacy:f.privacy?.checked})
    if(view.action!=='join'&&state.shops.length>1){
     signed=state
     if(location.hash)location.hash='';else draw()
     return
    }
-   location.href='/app'
+   enterApp()
   }catch(x){error.textContent=x.message;button.disabled=false}
  }
 }

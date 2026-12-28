@@ -219,7 +219,7 @@ def run_one(portal,now):
         if applicant:
             site=portal.lead_alerts.public_info(db)
             if not site['live'] or not site['domain']:return finish('공개 도메인 미연결')
-            link='https://'+site['domain']+'/portal#appointment='+issue(db,lid)
+            link='https://'+site['domain']+'/#appointment='+issue(db,lid)
         db.execute("UPDATE appointment_jobs SET state='발송 중',attempts=attempts+1,due=?,changed=? WHERE id=?",
                    (now+180,now,jid))
     code=f'A-{lid:06d}'

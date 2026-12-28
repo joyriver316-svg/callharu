@@ -234,7 +234,7 @@ async def development(request, call_next):
         return JSONResponse(dict(connected=link.ready(),state=link.state,transport=link.state if link.state in ('private','https') else 'ssh' if link.ready() else None),headers=headers)
     if path == '/__home':
         return PlainTextResponse(marker,headers=headers)
-    if path in ('/portal', '/app') and request.method == 'GET':
+    if path == '/app' and request.method == 'GET':
         html = (p.WEB/'index.html').read_text('utf8')
         voice = 'on' if link.ready() else 'off'
         html = html.replace('<html lang="ko">',f'<html lang="ko" data-store-booking="local" data-voice="{voice}">')
