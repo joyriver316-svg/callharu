@@ -487,7 +487,7 @@ function landing(){
  <div class="pitch">
  <h1>전화 걱정 없는 하루,<br><em>콜하루</em></h1>
  <p>바쁜 순간에도 고객 전화는 하루가 받아요.<br>반복 문의는 안내하고, 확인이 필요한 일은 알려드려요.</p>
- ${callCard()}<div class="buttons"><button data-apply>무료 사전예약 ${svg('arrow')}</button>${loginPage?'<button data-join>회원가입 '+svg('arrow')+'</button>':''}<a href="/demo" data-view="demo">${svg('play')} 상담 체험하기</a></div>
+ ${callCard()}<div class="buttons">${loginPage?'<button data-join>회원가입 '+svg('arrow')+'</button>':''}<button data-apply>무료 사전예약 ${svg('arrow')}</button><a href="/demo" data-view="demo">${svg('play')} 상담 체험하기</a></div>
  </div>
  <div class="scene">
  <svg class="orbit" viewBox="0 0 530 450" aria-hidden="true"><path d="M24 350C-59 214 470 26 511 132S150 488 24 350" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6 8"/></svg>
