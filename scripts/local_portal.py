@@ -66,6 +66,14 @@ def prepare():
     Fernet(key)
     os.environ['CALLHARU_BOOKING_KEY'] = key.decode('ascii')
     os.environ['CALLHARU_BOOKING_RETENTION_DAYS'] = '30'
+    # KAT Cloud and Resend for the API test page only (portal/kat_test.py, portal/resend_test.py). The file is this PC's own and is not committed.
+    kat = root/'.home/kat-test.env'
+    if kat.exists():
+        for line in kat.read_text('utf-8').splitlines():
+            name, _, value = line.strip().partition('=')
+            if name in ('CG_KAT_API_KEY', 'CG_KAT_SENDER', 'CG_KAT_GROUP', 'CG_KAT_STREAM_URL', 'CG_CALL_ALLOW', 'CG_SMS_ALLOW',
+                        'CG_RESEND_API_KEY', 'CG_RESEND_FROM', 'CG_MAIL_ALLOW') and value.strip():
+                os.environ[name] = value.strip()
 
 
 def remote(path, payload):

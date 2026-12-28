@@ -28,13 +28,13 @@
    "id": "phone",
    "name": "전화 (KAT Cloud)",
    "kind": "company",
-   "about": "070 번호와 전화 걸기·받기를 맡는 KAT Cloud."
+   "about": "070 번호와 전화 걸기·받기를 맡는 KAT Cloud. 번호·통화 기록 확인은 서버에 KAT 키가 있어야 닿는다."
   },
   {
    "id": "sms",
    "name": "문자 (KAT Cloud · 솔라피)",
    "kind": "company",
-   "about": "예약 안내 문자를 보내는 서비스. 개발 서버에는 키를 넣지 않았다."
+   "about": "예약 안내 문자를 보내는 서비스. 서버에 KAT 키가 있어야 닿는다."
   },
   {
    "id": "clova",
@@ -56,7 +56,7 @@
    "id": "email",
    "name": "이메일",
    "kind": "company",
-   "about": "접수 알림과 리포트를 메일로 보낸다. 개발 서버에는 키를 넣지 않았다.",
+   "about": "접수 알림과 리포트를 메일로 보낸다(SMTP). 개발 서버에는 SMTP 설정을 넣지 않았다. 발송 테스트는 Resend로 보내며 서버에 Resend 키가 있어야 닿는다.",
    "unset": [
     "adminnotify.providers.send.unset"
    ]

@@ -1,17 +1,32 @@
 """API reference and test page for development. docs/callharu-api-test/design.md
 
-Nothing here calls an API on someone's behalf: the page sends the same requests the screens
-send, to the same addresses. This module only hands out the page and the catalog, and only when
-the server is a development one (CALLHARU_API_TEST=1) and the test account is signed in.
+The page sends the same requests the screens send, to the same addresses. This module hands out
+the page and the catalog, and only when the server is a development one (CALLHARU_API_TEST=1)
+and the test account is signed in.
+
+One address does more: /api/api-test/sms sends a single text through the booking message
+provider, because no other address reaches it within a request (docs/callharu-api-test/external.md,
+section 18).
+The addresses under /api/api-test/kat reach KAT Cloud with the server's key: portal/kat_test.py.
+/api/api-test/email sends one e-mail through Resend: portal/resend_test.py.
 """
 import json
+import logging
 import os
+import re
+import threading
 from pathlib import Path
 
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse
 
+log = logging.getLogger(__name__)
 FOLDER = Path(__file__).with_name('api_catalog')
+SMS_TEXT = '[콜하루 테스트] 문자 연결 확인입니다.'   # sent when the request names no text
+SMS_LENGTH = 1000     # characters; KAT sends more than 90 bytes as a long message
+SMS_RUNS = 5          # test messages one run of the server may send
+sms_lock = threading.Lock()
+sms_sent = 0
 METHODS = ('GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'WS')
 
 
@@ -108,3 +123,49 @@ def install(portal):
             if not allowed(db, uid):
                 raise HTTPException(404)
         return dict(groups=catalog(), services=services(), login=os.getenv('CALLHARU_API_TEST_LOGIN') or 'admin')
+
+    @portal.app.post('/api/api-test/sms')
+    def sms(request: Request, data: dict):
+        """One text to a number the server's CG_SMS_ALLOW names. Neither is written to the log."""
+        global sms_sent
+        from portal import store_sms
+        with portal.database() as db:
+            uid, _ = portal.current(db, request)
+            if not allowed(db, uid):
+                raise HTTPException(404)
+        to = data.get('to')
+        if not isinstance(to, str) or not re.fullmatch(r'01\d{8,9}', store_sms.digits(to)):
+            raise HTTPException(422, '받는 휴대전화 번호를 숫자로 넣어 주세요.')
+        to = store_sms.digits(to)
+        text = data.get('text', SMS_TEXT)
+        if not isinstance(text, str) or not text.strip() or len(text) > SMS_LENGTH:
+            raise HTTPException(422, f'보낼 내용(text)을 1자에서 {SMS_LENGTH}자 사이로 넣어 주세요.')
+        text = text.strip()
+        permitted = [store_sms.digits(n) for n in store_sms.env('SMS_ALLOW').split(',') if store_sms.digits(n)]
+        if not permitted:
+            raise HTTPException(503, '서버에 받는 번호 허용 목록(CG_SMS_ALLOW)이 없어 보내지 않았습니다.')
+        if to not in permitted:
+            raise HTTPException(422, '허용 목록(CG_SMS_ALLOW)에 없는 번호라 보내지 않았습니다.')
+        with sms_lock:
+            if sms_sent >= SMS_RUNS:
+                raise HTTPException(503, f'테스트 문자는 서버를 다시 켤 때까지 {SMS_RUNS}건만 보냅니다.')
+            sms_sent += 1          # counted before sending: a message of unknown fate may have gone out
+        provider = store_sms.env('SMS_PROVIDER').lower() or 'kat'
+        try:
+            ident = store_sms.send(to, text)
+        except store_sms.Rejected as refused:
+            with sms_lock:
+                sms_sent -= 1
+            raise HTTPException(503, f'보내지 않았습니다: {refused}') from None
+        except store_sms.Temporary:
+            with sms_lock:
+                sms_sent -= 1
+            raise HTTPException(503, '문자 서비스에 연결하지 못해 보내지 않았습니다. 잠시 후 다시 해 보세요.') from None
+        except Exception as error:
+            log.warning('Test message of unknown fate: %s', type(error).__name__)
+            raise HTTPException(502, '보냈는지 알 수 없습니다. 다시 누르기 전에 문자가 왔는지 확인하세요.') from None
+        return dict(provider=provider, id=ident, text=text)
+
+    from portal import kat_test, resend_test
+    kat_test.install(portal, allowed)
+    resend_test.install(portal, allowed)

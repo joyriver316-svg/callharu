@@ -97,6 +97,7 @@ class Gate(unittest.TestCase):
         class App:
             def get(self, path):
                 return lambda handler: routes.setdefault(path, handler)
+            post = get
 
         class Portal:
             app, WEB = App(), api_test.FOLDER.parent
@@ -113,6 +114,65 @@ class Gate(unittest.TestCase):
             self.assertEqual(listing.exception.status_code, 404)
         with mock.patch.object(api_test, 'allowed', return_value=True):
             self.assertIn('groups', routes['/api/api-test/catalog'](None))
+
+    def test_the_test_message_goes_only_to_an_allowed_number_and_only_a_few_times(self):
+        # docs/callharu-api-test/external.md, section 18.
+        from portal import store_sms
+        routes = {}
+
+        class App:
+            def get(self, path):
+                return lambda handler: routes.setdefault(path, handler)
+            post = get
+
+        class Portal:
+            app, WEB = App(), api_test.FOLDER.parent
+            database = staticmethod(lambda: mock.MagicMock())
+            current = staticmethod(lambda db, request: (2, {}))
+        api_test.install(Portal)
+        send = routes['/api/api-test/sms']
+
+        def refused(data):
+            with self.assertRaises(HTTPException) as error:
+                send(None, data)
+            return error.exception.status_code
+
+        sent = []
+        allow = mock.patch.dict(os.environ, {'CG_SMS_ALLOW': '010-1234-5678', 'CG_SMS_PROVIDER': ''})
+        with mock.patch.object(api_test, 'sms_sent', 0), mock.patch.object(store_sms, 'send', lambda to, text: sent.append((to, text)) or 'm1'):
+            with mock.patch.object(api_test, 'allowed', return_value=False):
+                self.assertEqual(refused({'to': '01012345678'}), 404)
+            with mock.patch.object(api_test, 'allowed', return_value=True):
+                with mock.patch.dict(os.environ, {'CG_SMS_ALLOW': ''}):
+                    self.assertEqual(refused({'to': '01012345678'}), 503)       # no list: nobody
+                with allow:
+                    self.assertEqual(refused({'to': '0212345678'}), 422)
+                    self.assertEqual(refused({'to': '01000000000'}), 422)       # not on the list
+                    self.assertEqual(refused({}), 422)
+                    self.assertEqual(sent, [])
+                    self.assertEqual(refused({'to': '01012345678', 'text': ' '}), 422)
+                    self.assertEqual(refused({'to': '01012345678', 'text': 'x' * (api_test.SMS_LENGTH + 1)}), 422)
+                    self.assertEqual(sent, [])
+                    answer = send(None, {'to': '010 1234 5678'})
+                    self.assertEqual((answer['provider'], answer['id']), ('kat', 'm1'))
+                    self.assertEqual(sent, [('01012345678', api_test.SMS_TEXT)])    # no text named: the usual one
+                    send(None, {'to': '01012345678', 'text': ' 예약 확인 '})
+                    self.assertEqual(sent[-1], ('01012345678', '예약 확인'))
+                    for _ in range(api_test.SMS_RUNS - 2):
+                        send(None, {'to': '01012345678'})
+                    self.assertEqual(refused({'to': '01012345678'}), 503)       # the run's share is used up
+                    self.assertEqual(len(sent), api_test.SMS_RUNS)
+
+        def failing(error):
+            def send_(to, text):
+                raise error
+            return mock.patch.object(store_sms, 'send', send_)
+        with mock.patch.object(api_test, 'allowed', return_value=True), allow:
+            for error, status, counted in ((store_sms.Rejected('CG_KAT_API_KEY or CG_KAT_SENDER is missing'), 503, 0),
+                                           (store_sms.Temporary(), 503, 0), (OSError('api.katcloud.kr 500'), 502, 1)):
+                with mock.patch.object(api_test, 'sms_sent', 0), failing(error):
+                    self.assertEqual(refused({'to': '01012345678'}), status)
+                    self.assertEqual(api_test.sms_sent, counted)    # only a message that may have gone out counts
 
 
 if __name__ == '__main__':
