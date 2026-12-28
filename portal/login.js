@@ -2,11 +2,12 @@
 const box=document.querySelector('.lg')
 // The mockup has a sample number without a password, and no sign-in by ID.
 const mock=document.documentElement.dataset.mock
+const hint=document.documentElement.dataset.test?'<div class="preview">테스트 중에는 <b>010-0000-0001</b>처럼 010-0000으로 시작하는 번호를 쓰세요. 문자 대신 인증번호가 화면에 나옵니다.</div>':''
 const phoneField='<label>휴대폰 번호<input name="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="username"></label>'
 const newPassword=`<label>새 비밀번호<input name="password" type="password" maxlength="128" placeholder="8자 이상" autocomplete="new-password"></label>
  <label>비밀번호 확인<input name="again" type="password" maxlength="128" autocomplete="new-password"></label>`
 const code=`<div class="code"><label>인증번호<input name="code" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" autocomplete="one-time-code"></label><button type="button" id="send">인증번호 받기</button></div><div class="preview" id="note" role="status" hidden></div>`
-const verify=phoneField+code+newPassword
+const verify=hint+phoneField+code+newPassword
 const kinds=['미용실','네일아트','병원','여행사','주차장','숙박업','학원','음식점','CS 콜센터']
 const back='<p class="foot">비밀번호를 알고 계신가요? <a href="#">로그인</a></p>'
 const views={
@@ -104,7 +105,7 @@ function draw(){
   try{
    const {code,wait}=await post({action:'code',phone:digits(f.phone)})
    box.querySelector('#note').hidden=false
-   box.querySelector('#note').innerHTML=code?`체험 화면이라 문자는 가지 않습니다.<br>인증번호 <b>${code}</b> 을 입력하세요.`:'문자로 인증번호를 보냈습니다. 3분 안에 입력해 주세요.'
+   box.querySelector('#note').innerHTML=code?`${hint?'테스트 번호라':'체험 화면이라'} 문자는 가지 않습니다.<br>인증번호 <b>${code}</b> 을 입력하세요.`:'문자로 인증번호를 보냈습니다. 3분 안에 입력해 주세요.'
    f.code.focus();cool(wait||0)
   }catch(x){
    box.querySelector('#note').hidden=false

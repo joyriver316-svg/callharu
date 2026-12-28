@@ -154,6 +154,23 @@ class Members(unittest.TestCase):
         self.assertEqual(self.web.member('join', phone=PHONE, password='first-pass', code='123456', name='a',
                          shop='b', sector='학원', terms=True, privacy=True)[0], 422)
 
+    def test_test_numbers(self):
+        test = '01000000001'
+        with patch.dict(os.environ, {'CALLHARU_CODE_SOLAPI_KEY': ''}):
+            self.assertEqual(self.web.member('code', phone=test)[0], 503)
+            self.assertNotIn('data-test', self.web('GET', '/login')[1].decode())
+            with patch.dict(os.environ, {'CALLHARU_CODE_TEST': '1'}):
+                self.assertIn('data-test', self.web('GET', '/login')[1].decode())
+                status, answer = self.web.member('code', phone=PHONE)
+                self.assertEqual((status, list(answer)), (503, ['detail']))
+                code = self.web.member('code', phone=test)[1]['code']
+                body = dict(phone=test, password='first-pass', name='시험', shop='가', sector='학원', terms=True, privacy=True)
+                self.assertEqual(self.web.member('join', code=code, **dict(body, phone=PHONE))[0], 422)
+                self.assertEqual(self.web.member('join', code=code, **body)[0], 200)
+        with patch.dict(os.environ, {'CALLHARU_CODE_TEST': '1'}):
+            self.assertNotIn('code', self.web.member('code', phone=PHONE)[1])
+        self.assertEqual(len(self.texts), 1)
+
     def test_trial_and_id_sign_in(self):
         self.assertEqual(self.web.member('trial')[0], 200)
         self.assertEqual(self.web('GET', '/api/me')[1]['profile']['shop'], '체험 매장')

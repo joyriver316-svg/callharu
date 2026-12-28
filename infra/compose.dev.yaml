@@ -25,6 +25,9 @@ services:
       # Every page says "개발 서버" beside its logo (shared/env_badge.py). Production leaves this unset.
       CALLHARU_ENV: dev
       CALLHARU_API_TEST: "1"
+      # Sign-up with a number starting 010-0000 shows its code on the screen instead of texting it
+      # (portal/members.py). Never set on a production server.
+      CALLHARU_CODE_TEST: "1"
       CALLHARU_API_TEST_LOGIN: admin
       # A developer's local portal borrows this server's models through a Unix socket in this
       # folder, reached over SSH only (admin/dev_engine.py). No port. Never set on production.

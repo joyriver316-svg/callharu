@@ -13,7 +13,7 @@ import secrets
 import sqlite3
 
 from fastapi import HTTPException, Request, Response
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 
 from portal import store_sms, studio_conversion
 from portal.store_notifications import Rejected, Temporary
@@ -37,6 +37,12 @@ def settings():
     key, secret, sender = (os.getenv('CALLHARU_CODE_SOLAPI_' + n, '').strip() for n in ('KEY', 'SECRET', 'SENDER'))
     sender = re.sub(r'\D', '', sender)
     return (key, secret, sender) if key and secret and re.fullmatch(r'\d{8,12}', sender) else None
+
+
+def testing():
+    """Development only (infra/compose.dev.yaml): numbers starting 010-0000 get their code on the screen.
+    Nobody owns those numbers. A real number still needs a real text, so nobody can take one over."""
+    return os.getenv('CALLHARU_CODE_TEST') == '1'
 
 
 def limit():
@@ -85,7 +91,15 @@ def install(p):
         return uid
 
     def send_code(phone):
+        if testing() and phone.startswith('0100000'):
+            code = f'{secrets.randbelow(1_000_000):06d}'
+            with p.database(True) as db:
+                db.execute('DELETE FROM member_codes WHERE phone=? OR expires<=?', (phone, p.now()))
+                db.execute('INSERT INTO member_codes VALUES(?,?,?,0)', (phone, seal(phone, code), p.now() + VALID))
+            return dict(code=code, valid=VALID, wait=0)
         keys = settings()
+        if not keys and testing():
+            raise HTTPException(503, '지금은 테스트 번호만 사용할 수 있습니다. 010-0000-0001처럼 010-0000으로 시작하는 번호를 입력해 주세요.')
         if not keys:
             raise HTTPException(503, '문자 인증을 준비하고 있습니다. 지금은 가입 없이 둘러보기나 아이디 로그인을 이용해 주세요.')
         ident, code, now = secrets.token_hex(12), f'{secrets.randbelow(1_000_000):06d}', p.now()
@@ -168,7 +182,10 @@ def install(p):
 
     @app.get('/login')
     def login_page():
-        return FileResponse(p.WEB / 'login.html', headers={'X-Robots-Tag': 'noindex'})
+        html = (p.WEB / 'login.html').read_text(encoding='utf8')
+        if testing():
+            html = html.replace('<html lang="ko">', '<html lang="ko" data-test="1">')
+        return HTMLResponse(html, headers={'X-Robots-Tag': 'noindex'})
 
     @app.post('/api/member')
     def member(request: Request, response: Response, data: dict):
