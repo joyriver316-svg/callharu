@@ -115,7 +115,18 @@ let signed=false
 const draft={}
 const shared={shop:'shop',sector:'sector',phone:'phone',contact:'contact',name:'contact',business:'business'}
 function keep(el){for(const f of el.elements)if(shared[f.name])draft[shared[f.name]]=f.value}
-function fill(el){for(const f of el.elements)if(draft[shared[f.name]])f.value=draft[shared[f.name]]}
+// What a signed-in member gave at sign-up. It fills whatever the visitor has not typed.
+const own={}
+let known=Promise.resolve()
+function fill(el){for(const f of el.elements){const k=shared[f.name],v=k&&(draft[k]||own[k]);if(v)f.value=v}}
+async function learn(){
+ const r=await fetch('/api/member',{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:'{"action":"shops"}'})
+ if(!r.ok)return
+ const {current,shops,phone,name}=await r.json(),shop=shops.find(s=>s.id===current)
+ if(!phone||!shop)return
+ const number={value:phone};dashPhone(number)
+ Object.assign(own,{shop:shop.shop,sector:shop.sector,contact:name,phone:number.value})
+}
 const digits=el=>el.value.replace(/[^0-9]/g,'')
 function dashPhone(el){
  const n=el.value.replace(/^\+82[ -]?0?/,'0').replace(/[^0-9]/g,'').slice(0,11)
@@ -127,7 +138,7 @@ function validBusiness(n){
  return (10-sum%10)%10===d[9]
 }
 function tabs(now){
- return loginPage?`<div class="tabs">${[['apply','사전예약'],['join','회원가입']].map(([k,t])=>`<button type="button" data-tab="${k}" aria-pressed="${k===now}">${t}</button>`).join('')}</div>`:''
+ return loginPage?`<div class="tabs">${[['join','회원가입'],['apply','사전예약']].map(([k,t])=>`<button type="button" data-tab="${k}" aria-pressed="${k===now}">${t}</button>`).join('')}</div>`:''
 }
 function wireTabs(el){
  for(const b of $('content').querySelectorAll('[data-tab]'))b.onclick=()=>{
@@ -152,6 +163,7 @@ function joinForm(){
  ${submit('가입하기')}</form><p class="sub swap">이미 가입하셨나요? <a href="${esc(loginPage)}">로그인</a></p>`)
  const el=$('signup'),f=el.elements,error=el.querySelector('.error'),send=$('sendCode'),note=$('codeNote')
  fill(el);wireTabs(el)
+ if(f.shop.value===own.shop)f.shop.value=''   // signing up again is for another shop
  el.oninput=e=>{
   if(e.target.name==='phone')dashPhone(e.target)
   if(e.target.name==='code')e.target.value=digits(e.target)
@@ -194,7 +206,7 @@ function joinForm(){
 }
 function applyForm(){
  const live=config.site.live
- show('무료 사전예약',`${tabs('apply')}${live?'':'<div class="preview">사전예약 준비 중 · 입력 화면 미리보기입니다. 정보는 저장되거나 전송되지 않습니다.</div>'}<p class="sub">베타 도입 상담을 신청하세요. 실제 전화 회선 연결은 별도 협의합니다.</p>
+ show('무료 사전예약',`${tabs('apply')}${live?'':'<div class="preview">사전예약 준비 중 · 입력 화면 미리보기입니다. 정보는 저장되거나 전송되지 않습니다.</div>'}<p class="sub">베타 도입 상담을 신청하세요. 실제 전화 회선 연결은 별도 협의합니다.<span id="filled" hidden><br>가입하신 정보를 채워 두었습니다. 다르면 고쳐 주세요.</span></p>
  <form id="apply" class="stack tight">
  <div class="grid2 tight"><label>업종<select name="sector">${opts(sectors,selected)}</select></label><label>하루 전화량<select name="volume">${opts(config.volumes)}</select></label></div>
  <div class="grid2 tight"><label>회사·매장명<input name="shop" required maxlength="50" autocomplete="organization" placeholder="예) 오후헤어"></label><label>사업자번호 <small>(선택)</small><input name="business" inputmode="numeric" maxlength="12" placeholder="000-00-00000" autocomplete="off"></label></div>
@@ -205,7 +217,10 @@ function applyForm(){
  <input name="website" hidden tabindex="-1" autocomplete="off"><small>${esc(config.site.company)} · 개인정보 문의 및 신청 철회 ${esc(config.site.contact)}<br>도입 상담을 위해 위 항목과 유입 경로를 수집하고 신청일로부터 90일 보관합니다. 동의를 거부하면 신청이 제한됩니다. 동일 상호와 번호는 한 번만 접수합니다.</small>
  <label class="check"><input required type="checkbox" name="consent">개인정보 수집·이용에 동의합니다 (필수)</label>${live?submit('사전예약 신청하기'):'<button type=button class=primary id=previewClose>미리보기 닫기</button>'}</form>${loginPage?'<p class="sub swap">회원가입이 필요하신가요? <button type="button" data-tab="join">회원가입</button></p>':''}`)
  const el=$('apply'),business=el.elements.business
- fill(el);wireTabs(el)
+ const prefill=()=>{fill(el);$('filled').hidden=!own.phone}
+ prefill();wireTabs(el)
+ // Opened before the member's details arrived: fill in then, unless typing has begun.
+ if(!own.phone)known.then(()=>{if(el.isConnected&&own.phone&&!['shop','contact','phone'].some(k=>el.elements[k].value))prefill()})
  el.elements.phone.oninput=e=>{if(/^(01|\+82)/.test(e.target.value))dashPhone(e.target)}
  business.oninput=()=>{
   business.value=digits(business).slice(0,10).replace(/^(\d{3})(\d{1,2})(\d{1,5})?$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'))
@@ -375,6 +390,7 @@ function account(){
   if(!r.ok)return
   const {shop}=(await r.json()).profile
   signed=true
+  known=learn().catch(()=>{})
   link.href='/app';link.classList.add('shop');link.textContent=link.title=shop
   const out=document.createElement('button')
   out.type='button';out.className='logout';out.textContent='로그아웃'

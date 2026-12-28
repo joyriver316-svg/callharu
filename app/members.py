@@ -68,7 +68,9 @@ def install(p):
     def state(db, uid):
         phone = owner(db, uid)
         if phone:
-            return dict(current=uid, shops=shops(db, phone))
+            # Their own name and number, so forms on the same site need not ask again.
+            name = db.execute('SELECT name FROM members WHERE phone=?', (phone,)).fetchone()
+            return dict(current=uid, shops=shops(db, phone), phone=phone, name=name[0] if name else '')
         profile = json.loads(db.execute('SELECT profile FROM businesses WHERE id=?', (uid,)).fetchone()[0])
         return dict(current=uid, shops=[dict(id=uid, shop=profile['shop'], sector=profile['sector'])])
 
@@ -168,6 +170,8 @@ def install(p):
         key = p.password(pw, salt)
         if mine:
             db.execute('UPDATE members SET salt=?,pw=?,fails=0,locked=0 WHERE phone=?', (salt, key, phone))
+            if action == 'join':
+                db.execute('UPDATE members SET name=? WHERE phone=?', (data['name'], phone))
         else:
             db.execute('INSERT INTO members(phone,name,salt,pw,agreed) VALUES(?,?,?,?,?)', (phone, data['name'], salt, key, p.now()))
         # A new password signs every other browser out.
