@@ -271,17 +271,18 @@ function callCard(){
  <div class="ways"><div class="way" role="group" aria-label="대화 방법">
   <button type="button" data-way="phone" aria-pressed="true" title="전화 받기">${svg('phone')}<span>전화 받기</span></button>
   <button type="button" data-way="mic" aria-pressed="false" title="스피커와 마이크 사용">${svg('mic')}${svg('speaker')}<span>스피커·마이크</span></button></div>
-  <select id="callEngine" aria-label="음성 인식과 음성 변환"><option value="api">음성: API 사용</option><option value="own">음성: 자체 엔진</option></select></div>
+  <select id="callModel" aria-label="답변 모델"><option value="sllm">모델: sLLM</option><option value="llm">모델: LLM</option></select>
+  <select id="callEngine" aria-label="음성 인식과 음성 변환"><option value="api">음성: API</option><option value="own">음성: 자체 엔진</option><option value="llm">음성: LLM</option></select></div>
  <div class="dial"><select id="callKind" required aria-label="업종"><option value="">업종 선택</option>${opts(sectors)}</select><div class="mobile"><span>+82</span><input id="mobile" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="18" required aria-label="휴대폰 번호" placeholder="010-1234-5678"></div>
  <button type="submit" class="primary" id="callGo">${svg('phone')}전화 받기</button></div>
  <input name="website" hidden tabindex="-1" autocomplete="off">
  <label class="check"><input type="checkbox" required name="consent"><span id="callAgree"></span></label>
- <details><summary>개인정보 수집·이용 안내</summary><p>입력한 번호는 체험 전화를 거는 데 씁니다. 대화는 녹음되고, 하신 말은 글자로 바꾸고 답변을 만들기 위해 외부 AI 서비스(네이버 클라우드, SiliconFlow)로 전달될 수 있습니다. 주민등록번호, 카드번호 같은 정보는 말하지 마세요.</p></details>
+ <details><summary>개인정보 수집·이용 안내</summary><p>입력한 번호는 체험 전화를 거는 데 씁니다. 대화는 녹음되고, 하신 말은 글자로 바꾸고 답변을 만들기 위해 외부 AI 서비스(네이버 클라우드, SiliconFlow, OpenAI)로 전달될 수 있습니다. 주민등록번호, 카드번호 같은 정보는 말하지 마세요.</p></details>
  <small id="callHint"></small>
  <div class="error" role="alert"></div></form>`
 }
 function wireCall(choose){
- const phone=$('mobile'),kind=$('callKind'),engine=$('callEngine'),ways=[...document.querySelectorAll('.way button')]
+ const phone=$('mobile'),kind=$('callKind'),engine=$('callEngine'),model=$('callModel'),ways=[...document.querySelectorAll('.way button')]
  let way='phone'
  // Two choices, four cases: the phone or this device's microphone, Naver's API or the server's own speech.
  function pick(next){
@@ -298,8 +299,10 @@ function wireCall(choose){
  // What this server can do (app/callback.py): a way or a speech it lacks is shown but cannot be picked.
  fetch('/api/callback').then(r=>r.ok?r.json():null).then(can=>{
   if(!can)return
-  for(const o of engine.options){o.disabled=!can.engines[o.value];if(o.disabled)o.textContent+=' (준비 중)'}
-  if(engine.selectedOptions[0].disabled)engine.value=can.engines.api?'api':'own'
+  for(const [box,have] of [[engine,can.engines],[model,can.models]]){
+   for(const o of box.options){o.disabled=!have[o.value];if(o.disabled)o.textContent+=' (준비 중)'}
+   if(box.selectedOptions[0].disabled)box.value=([...box.options].find(o=>!o.disabled)||box.options[0]).value
+  }
   for(const b of ways)if(!can[b.dataset.way]){b.disabled=true;b.title+=' (이 서버에서는 준비 중)'}
   if(!can.phone&&can.mic)pick('mic')
  }).catch(()=>{})
@@ -314,7 +317,7 @@ function wireCall(choose){
    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
    catch{throw Error('마이크를 쓸 수 없습니다. 브라우저에서 마이크를 허용해 주세요.')}
    let id
-   try{({id}=await api('callback',{sector:kind.value,via:'mic',engine:engine.value,consent:true}))}
+   try{({id}=await api('callback',{sector:kind.value,via:'mic',engine:engine.value,model:model.value,consent:true}))}
    catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
    consent.checked=false
    choose(kind.value)
@@ -323,7 +326,7 @@ function wireCall(choose){
   const n=phone.value.replaceAll('-','')
   if(!/^010[0-9]{8}$/.test(n))throw Error('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
   // A real call, to a number the server lists (app/callback.py). Any other number is told so and nothing is placed.
-  const {id}=await api('callback',{sector:kind.value,phone:n,engine:engine.value,consent:true})
+  const {id}=await api('callback',{sector:kind.value,phone:n,engine:engine.value,model:model.value,consent:true})
   phone.value='';consent.checked=false
   choose(kind.value)
   calling(kind.value,n.slice(-4),id)

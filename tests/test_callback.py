@@ -166,9 +166,24 @@ class Web(Base):
 
     def test_the_page_is_told_what_this_server_offers(self):
         with patch.dict(os.environ, dict(NAVER_CLOVA_CLIENT_ID='id', NAVER_CLOVA_CLIENT_SECRET='secret')):
-            self.assertEqual(self.web('GET', '/api/callback'), (200, dict(phone=True, mic=True, engines=dict(api=True, own=True))))
+            self.assertEqual(self.web('GET', '/api/callback'), (200, dict(phone=True, mic=True, engines=dict(api=True, own=True, llm=False), models=dict(sllm=True, llm=False))))
         with patch.dict(os.environ, dict(NAVER_CLOVA_CLIENT_ID='', NAVER_CLOVA_CLIENT_SECRET='')), patch.object(cb, 'CALLS', False):
-            self.assertEqual(self.web('GET', '/api/callback'), (200, dict(phone=False, mic=True, engines=dict(api=False, own=True))))
+            self.assertEqual(self.web('GET', '/api/callback'), (200, dict(phone=False, mic=True, engines=dict(api=False, own=True, llm=False), models=dict(sllm=True, llm=False))))
+
+    def test_the_answering_model_is_chosen_per_conversation(self):
+        with patch.dict(os.environ, OPENAI_API_KEY='sk-openai'):
+            made = self.web('POST', '/api/callback', dict(sector='미용실', via='mic', model='llm', engine='llm', consent=True))[1]
+            talk = cb.find(made['id'])
+            self.assertEqual((talk.model, talk.engine), ('llm', 'llm'))
+            self.assertEqual(talk.heard('내일 돼요?'), '네, 가능합니다.')
+            host, path, body, headers, _ = Answered.asked[-1]
+            self.assertEqual((host, path, body['model'], headers['Authorization']), ('api.openai.com', '/v1/chat/completions', 'gpt-4o-mini', 'Bearer sk-openai'))
+            self.assertNotIn('enable_thinking', body)      # SiliconFlow's own settings stay with it
+            self.assertEqual(body['messages'][0]['content'], talk.prompt)
+            self.assertEqual(cb.find(self.web('POST', '/api/callback', dict(sector='미용실', via='mic', consent=True))[1]['id']).model, 'sllm')
+        self.assertEqual(self.web('POST', '/api/callback', dict(sector='미용실', via='mic', model='llm', consent=True))[0], 422)   # no key for it
+        with patch.dict(os.environ, SILICONFLOW_API_KEY='', OPENAI_API_KEY='sk-openai'):
+            self.assertEqual((cb.model(), cb.ready()), ('llm', True))      # the one this server has
 
     def test_the_microphone_way_calls_nobody(self):
         status, made = self.web('POST', '/api/callback', dict(sector='미용실', via='mic', engine='own', consent=True))
@@ -452,7 +467,7 @@ class Phone(Base):
         keys = dict(NAVER_CLOVA_CLIENT_ID='id', NAVER_CLOVA_CLIENT_SECRET='secret')
         with patch.dict(os.environ, keys), patch.object(kat_phone, 'speak', lambda text: b'naver' + text.encode()), \
                 patch.object(kat_phone, 'naver', lambda path, body, kind: json.dumps({'text': '여자 커트 얼마예요?'}).encode()):
-            self.assertEqual(cb.engines(), dict(api=True, own=True))
+            self.assertEqual(cb.engines(), dict(api=True, own=True, llm=False))
             talk = cb.Talk('미용실', '0001', MONDAY)
             self.assertEqual(talk.engine, 'api')      # Naver when the server has its keys
             call = line.Call(app, None, None, talk, 'key')
@@ -463,6 +478,28 @@ class Phone(Base):
             self.assertEqual(call.voice('네'), b'own' + '네'.encode())
         with patch.dict(os.environ, dict(NAVER_CLOVA_CLIENT_ID='', NAVER_CLOVA_CLIENT_SECRET='')):
             self.assertEqual((cb.engine('api'), cb.Talk('미용실', '0001', MONDAY).engine), ('own', 'own'))   # no keys: the server's own
+
+    def test_openai_hears_and_speaks_when_the_conversation_chose_it(self):
+        from phone import callback_call as line
+        from shared import openai_voice
+        asked = []
+
+        def ask(path, body, kind, timeout=15):
+            asked.append((path, body, kind))
+            return bytes(4800) if path.endswith('speech') else json.dumps({'text': '여자 커트 얼마예요?'}).encode()
+        app = type('App', (), {'state': type('State', (), {})()})()
+        with patch.dict(os.environ, OPENAI_API_KEY='sk-openai'), patch.object(openai_voice, 'ask', ask):
+            talk = cb.Talk('미용실', '0001', MONDAY)
+            talk.engine = 'llm'
+            call = line.Call(app, None, None, talk, 'key')
+            self.assertEqual(call.hear(bytes(4800)), '여자 커트 얼마예요?')
+            self.assertEqual(len(call.voice('네')), 1600)      # 24 kHz comes back as the line's 8 kHz
+        (heard, form, kind), (spoken, body, _) = asked
+        self.assertEqual((heard, spoken), ('/v1/audio/transcriptions', '/v1/audio/speech'))
+        self.assertIn(b'name="language"\r\n\r\nko', form)
+        self.assertIn(b'RIFF', form)
+        self.assertTrue(kind.startswith('multipart/form-data; boundary='))
+        self.assertEqual(json.loads(body)['response_format'], 'pcm')
 
     def microphone(self, talk, origin='http://dev.test', frames=()):
         """Open the page's socket for this conversation. Returns (how it was closed or None, what was sent)."""

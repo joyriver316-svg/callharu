@@ -116,18 +116,40 @@ def compose(sector, last4, at=None, path=SOURCE):
     return prompt, line(own, '첫 인사말'), line(own, '무응답 안내')
 
 
-def key():
-    return os.getenv('SILICONFLOW_API_KEY', '').strip()
+# Who answers: the small model (sLLM, SiliconFlow's Qwen3-8B) or the large one (LLM, OpenAI's
+# gpt-4o-mini). The same prompt and the same conversation go to either.
+OPENAI = 'api.openai.com'
+MODELS = dict(
+    sllm=dict(host=HOST, name=MODEL, env='SILICONFLOW_API_KEY', settings=SETTINGS),
+    llm=dict(host=OPENAI, name='gpt-4o-mini', env='OPENAI_API_KEY', settings=dict(temperature=0.6, max_tokens=160)))
 
 
-def reply(messages, timeout=5):
+def key(model='sllm'):
+    return os.getenv(MODELS[model]['env'], '').strip()
+
+
+def models():
+    """Which models this server holds a key for."""
+    return {name: bool(key(name)) for name in MODELS}
+
+
+def model(wanted=None):
+    """The asked model when this server has its key, else the one it has (the small one first)."""
+    have = models()
+    if wanted in have and have[wanted]:
+        return wanted
+    return 'llm' if have['llm'] and not have['sllm'] else 'sllm'
+
+
+def reply(messages, timeout=5, by='sllm'):
     """Haru's next words for the conversation so far. Raises Unavailable."""
-    if not key():
-        raise Unavailable('SILICONFLOW_API_KEY is not set')
-    conn = http.client.HTTPSConnection(HOST, timeout=timeout)
+    chosen = MODELS[by]
+    if not key(by):
+        raise Unavailable(chosen['env'] + ' is not set')
+    conn = http.client.HTTPSConnection(chosen['host'], timeout=timeout)
     try:
-        conn.request('POST', '/v1/chat/completions', json.dumps(dict(SETTINGS, model=MODEL, messages=messages)).encode(),
-                     {'Authorization': 'Bearer ' + key(), 'Content-Type': 'application/json'})
+        conn.request('POST', '/v1/chat/completions', json.dumps(dict(chosen['settings'], model=chosen['name'], messages=messages)).encode(),
+                     {'Authorization': 'Bearer ' + key(by), 'Content-Type': 'application/json'})
         response = conn.getresponse()
         status, raw = response.status, response.read()
     except OSError as error:      # no connection, or slower than the caller can wait
@@ -135,7 +157,7 @@ def reply(messages, timeout=5):
     finally:
         conn.close()
     if status != 200:
-        log.warning('SiliconFlow answered HTTP %s', status)   # never the body: it may repeat the conversation
+        log.warning('%s answered HTTP %s', 'SiliconFlow' if by == 'sllm' else 'OpenAI', status)   # never the body: it may repeat the conversation
         raise Unavailable(f'HTTP {status}')
     try:
         text = json.loads(raw)['choices'][0]['message']['content'] or ''
@@ -160,7 +182,7 @@ class Talk:
         self.token = secrets.token_urlsafe(24)
         self.created = time.time()
         self.state, self.phone, self.call, self.checked, self.claimed = 'talking', '', None, 0, False
-        self.engine = engine()
+        self.engine, self.model = engine(), model()
 
     def heard(self, text, timeout=5):
         """The customer said this. Returns Haru's answer. On Unavailable the language model is not
@@ -170,7 +192,7 @@ class Talk:
         self.messages.append(dict(role='user', content=text))
         self.turns.append(dict(role='guest', text=text))   # shown at once, before the answer comes
         try:
-            answer = reply(self.messages, timeout)
+            answer = reply(self.messages, timeout, self.model)
         except Unavailable:
             self.messages.pop()
             raise
@@ -185,7 +207,7 @@ class Talk:
 
 def engines():
     """Which speech a conversation may choose: Naver's API, or this server's own models."""
-    return dict(api=naver_voice.configured(), own=bool(OWN))
+    return dict(api=naver_voice.configured(), own=bool(OWN), llm=bool(key('llm')))   # llm: OpenAI's speech (openai_voice)
 
 
 def engine(wanted=None):
@@ -229,7 +251,7 @@ def busy(number):
 def ready():
     """Whether this server can place a trial call at all."""
     caller, stream = store_sms.digits(store_sms.env('KAT_SENDER')), store_sms.env('KAT_STREAM_URL')
-    return bool(CALLS and key() and store_sms.env('KAT_API_KEY') and re.fullmatch(r'\d{8,12}', caller) and stream.startswith('wss://'))
+    return bool(CALLS and any(models().values()) and store_sms.env('KAT_API_KEY') and re.fullmatch(r'\d{8,12}', caller) and stream.startswith('wss://'))
 
 
 def place(talk, number):
@@ -295,14 +317,17 @@ def install(portal):
         wanted = data.get('engine')
         if wanted is not None and not engines().get(wanted):
             raise HTTPException(422, '이 서버에서 쓸 수 없는 음성 방식입니다.')
+        by = data.get('model')
+        if by is not None and not models().get(by):
+            raise HTTPException(422, '이 서버에서 쓸 수 없는 답변 모델입니다.')
         if data.get('via') == MIC:
             # The page's own microphone and speaker (phone/callback_call.py, mic): nothing is called.
             if sector not in SECTORS:
                 raise HTTPException(422, '체험할 수 있는 업종이 아닙니다.')
-            if not key():
+            if not any(models().values()):
                 raise HTTPException(503, '체험 대화를 준비하고 있습니다. 잠시 뒤 다시 시도해 주세요.')
             talk = Talk(sector, '0000')
-            talk.state, talk.phone, talk.engine = 'calling', MIC, engine(wanted)
+            talk.state, talk.phone, talk.engine, talk.model = 'calling', MIC, engine(wanted), model(by)
             keep(talk)
             return dict(id=talk.token, seconds=CALL_SECONDS)
         number = store_sms.digits(portal.field(data, 'phone', 18))
@@ -317,7 +342,7 @@ def install(portal):
         if busy(number):
             raise HTTPException(409, '이 번호로 체험 전화가 이미 진행 중입니다.')
         talk = Talk(sector, number[-4:])
-        talk.state, talk.phone, talk.engine = 'calling', number, engine(wanted)
+        talk.state, talk.phone, talk.engine, talk.model = 'calling', number, engine(wanted), model(by)
         keep(talk)
         try:
             talk.call = place(talk, number)
@@ -329,7 +354,7 @@ def install(portal):
     @app.get('/api/callback')
     def ways():
         """What the public page may offer: a call, the microphone, and which speech."""
-        return dict(phone=ready(), mic=bool(key()), engines=engines())
+        return dict(phone=ready(), mic=any(models().values()), engines=engines(), models=models())
 
     async def mic(ws: WebSocket):
         from phone import callback_call
@@ -355,12 +380,14 @@ def install(portal):
     @app.get('/api/callback-test/sectors')
     def sectors(request: Request):
         tester(request)
-        return dict(sectors=list(SECTORS), model=MODEL, key=bool(key()), calls=ready())
+        return dict(sectors=list(SECTORS), model=MODEL, key=any(models().values()), calls=ready(), models=models(),
+                    names={name: m['name'] for name, m in MODELS.items()})
 
     @app.post('/api/callback-test/start')
     def start(request: Request, data: dict):
         tester(request)
         talk = keep(Talk(portal.field(data, 'sector', 20), '0001'))
+        talk.model = model(data.get('model'))
         return dict(id=talk.token, greeting=talk.greeting, prompt=talk.prompt, characters=len(talk.prompt))
 
     @app.post('/api/callback-test/say')

@@ -20,7 +20,7 @@ from phone import call_timing as timing
 from phone import inbound_phone as phone
 from phone import kat_phone as kat
 from phone import phone_handoff as handoff
-from shared import naver_voice
+from shared import naver_voice, openai_voice
 
 log = logging.getLogger(__name__)
 RECORDED = '이 체험 통화는 녹음됩니다.'
@@ -79,6 +79,8 @@ class Call(kat.Call):
         """The caller's words as text, by whichever recognizer this server answers the phone with."""
         if self.naver():
             return kat.transcribe(pcm)   # with its spaces: the language model reads it, not the policy rules
+        if self.openai():
+            return openai_voice.transcribe(pcm)
         speech = getattr(self.app.state, 'portal_speech', None)
         if speech:      # a developer's PC: the server's own models, asked over the link
             return speech.recognize(pcm, self.chat.sector)
@@ -89,9 +91,14 @@ class Call(kat.Call):
         """The conversation chose Naver's API (app/callback.py, engine), and this server has its keys."""
         return self.chat.engine == 'api' and naver_voice.configured()
 
+    def openai(self):
+        return self.chat.engine == 'llm' and openai_voice.configured()
+
     def voice(self, text, profile=None):
         if self.naver():
             return kat.speak(text)
+        if self.openai():
+            return openai_voice.speak(text)
         speech = getattr(self.app.state, 'portal_speech', None)
         if speech:
             return speech.synthesize(text, profile or self.project.p['profile'])

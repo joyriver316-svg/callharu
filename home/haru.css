@@ -129,7 +129,8 @@ dialog .primary{justify-content:center;width:100%}
 .way button svg{width:20px;height:20px}
 .way button[aria-pressed=true]{border-color:var(--blue);background:#e8f5fe;color:var(--blue)}
 .way button:disabled{opacity:.45;cursor:not-allowed}
-#callEngine{margin:0 0 0 auto;width:auto;flex:none;padding:0 8px;min-height:38px;border-color:#bbd9eb;border-radius:12px;font-size:13px;font-weight:600}
+#callModel{margin-left:auto}
+#callEngine,#callModel{margin-top:0;margin-bottom:0;width:auto;flex:none;padding:0 8px;min-height:38px;border-color:#bbd9eb;border-radius:12px;font-size:13px;font-weight:600}
 .mobile[hidden]{display:none}
 #hangUp{align-self:center;padding:10px 18px}
 .dial{gap:10px;margin:10px 0 12px}
