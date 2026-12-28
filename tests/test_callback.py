@@ -297,7 +297,7 @@ class Phone(Base):
             call = Call(None, None, Writer(), talk, 'key')
             for words in heard:
                 if words is not None:
-                    call.queue.put_nowait(bytes(1600))
+                    call.queue.put_nowait(bytes(32000))
             await call.talk()
             return call
         with patch.object(line, 'WAIT', wait):
@@ -330,12 +330,92 @@ class Phone(Base):
         self.assertEqual(said[1], line.AGAIN)
         self.assertEqual(len(Answered.asked), 1)
 
+    def test_a_short_noise_that_is_not_words_is_let_pass(self):
+        from phone import callback_call as line
+        with patch.object(line, 'UNCLEAR', 64000):
+            said, talk, call = self.call(['', '커트 얼마예요'])
+        self.assertNotIn(line.AGAIN, said)
+        self.assertEqual((len(Answered.asked), call.thinking), (1, False))
+
     def test_a_model_that_does_not_answer_twice_ends_the_call(self):
         from phone import callback_call as line
         Answered.status = 500
         said, talk, _ = self.call(['커트 얼마예요', '여보세요', '아직 있어요'])
         self.assertEqual(said[1:], [line.RETRY, line.SORRY])
         self.assertEqual([t['text'] for t in talk.turns if t['role'] == 'guest'], ['커트 얼마예요', '여보세요'])
+
+    def line(self, frames, state):
+        """Run listen() over these 20 ms frames (True: speech). Returns the call."""
+        import struct
+        import sys
+        import types
+        from phone import callback_call as line
+
+        class Vad:
+            def __init__(self, mode):
+                pass
+
+            def is_speech(self, chunk, rate):
+                return chunk[0] == 1
+        talk = cb.Talk('미용실', '0001', MONDAY)
+
+        async def run():
+            reader = asyncio.StreamReader()
+            for speech in frames:
+                reader.feed_data(struct.pack('!BH', 16, 320) + bytes([1 if speech else 0]) * 320)
+            reader.feed_data(bytes(3))
+            call = line.Call(None, reader, None, talk, 'key')
+            for name, value in state.items():
+                setattr(call, name, value)
+            await call.listen()
+            return call
+        with patch.dict(sys.modules, webrtcvad=types.SimpleNamespace(Vad=Vad)):
+            return asyncio.run(run())
+
+    def test_words_are_heard_when_it_is_the_callers_turn(self):
+        call = self.line([True] * 50 + [False] * 30, {})
+        self.assertEqual(call.queue.qsize(), 1)
+
+    def test_words_said_while_haru_works_on_an_answer_are_not_kept(self):
+        call = self.line([True] * 50 + [False] * 30, dict(thinking=True))
+        self.assertEqual((call.queue.qsize(), call.pending, call.interrupted), (0, b'', False))
+
+    def test_speaking_over_haru_stops_her_and_is_heard_next(self):
+        call = self.line([True] * 50 + [False] * 30, dict(thinking=True, speaking=True))
+        self.assertTrue(call.interrupted)
+        self.assertEqual(call.queue.qsize(), 1)
+        self.assertGreater(len(call.queue.get_nowait()), 50 * 320 - 1)     # from its first word
+
+    def test_a_short_noise_does_not_stop_haru(self):
+        call = self.line(([True] * 5 + [False] * 10) * 6, dict(speaking=True))
+        self.assertEqual((call.interrupted, call.queue.qsize()), (False, 0))
+
+    def test_an_interrupted_answer_stops_at_once(self):
+        from phone import callback_call as line
+        talk = cb.Talk('미용실', '0001', MONDAY)
+        sent = []
+
+        class Writer:
+            def write(self, data):
+                sent.append(data)
+
+            async def drain(self):
+                if len(sent) == 3:
+                    call.interrupted = True
+
+        class Call(line.Call):
+            def voice(self, text, profile=None):
+                return bytes(320 * 50)
+
+        async def run():
+            nonlocal call
+            call = Call(None, None, Writer(), talk, 'key')
+            call.thinking = True
+            await call.say('여성 컷은 이만 오천 원입니다.')
+        call = None
+        asyncio.run(run())
+        self.assertEqual(len(sent), 3)
+        self.assertEqual((call.speaking, call.thinking, call.turns[-1]['cut']), (False, False, True))
 
     def test_the_stream_start_message_leads_to_this_call(self):
         import inspect

@@ -28,6 +28,8 @@ RETRY = '죄송합니다. 다시 한 번 말씀해 주시겠어요?'
 SORRY = '죄송합니다. 지금은 답변을 드리기 어렵습니다. 잠시 뒤 다시 체험해 주세요. 감사합니다.'
 QUIET = '필요하시면 언제든 다시 체험해 주세요. 감사합니다.'
 WAIT = 12      # seconds of silence before Haru speaks into it
+UNCLEAR = 24000   # bytes of 8 kHz sound (1.5 s): something shorter that is not understood is let pass
+BARGE = 15     # frames of speech (20 ms each) that stop Haru while she speaks; 0: she is never interrupted
 CLOSING = ('좋은 하루 보내세요', '다시 체험해 주세요')   # how the prompt has Haru end a call
 
 
@@ -39,10 +41,34 @@ class Shop:
         self.p = dict(id=0, revision=0, category=sector, profile=c.DEFAULT_PROFILE)
 
 
+class Interrupted(Exception):
+    """The caller spoke while Haru was speaking."""
+
+
+class Stoppable:
+    """The line's writer, which stops carrying Haru's voice once the caller speaks over it."""
+
+    def __init__(self, writer, call):
+        self.writer, self.call = writer, call
+
+    def write(self, data):
+        self.writer.write(data)
+
+    async def drain(self):
+        await self.writer.drain()
+        if self.call.interrupted:
+            raise Interrupted
+
+
 class Call(kat.Call):
     def __init__(self, app, reader, writer, chat, key):
         super().__init__(SimpleNamespace(), reader, writer, Shop(chat.sector), key)   # no booking desk for it
         self.app, self.chat = app, chat
+        self.writer = Stoppable(writer, self)
+        # One speaks at a time. While Haru works on an answer (thinking) what the caller says is
+        # not kept: answered later, it would be answered out of turn. While she speaks, the caller
+        # speaking over her stops her (interrupted) and is what she answers next.
+        self.thinking = self.interrupted = False
         self.room = SimpleNamespace(peer=None, buffers={1: b''})   # nobody listens in
 
     def hear(self, pcm):
@@ -54,6 +80,68 @@ class Call(kat.Call):
             return kat.recognize(pcm)
         from admin.adaptive_stream import decode
         return decode(bytes(4800) + pcm + bytes(4800))
+
+    async def say(self, text):
+        self.interrupted = False
+        try:
+            await super().say(text)
+        except Interrupted:
+            pass
+        finally:
+            self.thinking = False
+
+    async def listen(self):
+        """inbound_phone.Call.listen with turns: see __init__."""
+        import webrtcvad
+        vad, loud = webrtcvad.Vad(2), webrtcvad.Vad(3)   # the stricter one decides an interruption
+        buf, lead = bytearray(), bytearray()
+        quiet = voiced = 0
+        while True:
+            kind, data = await asyncio.wait_for(phone.frame(self.reader), 60)
+            at = self.timing.arrived(self.arrivals)
+            if kind in (0, 255):
+                return
+            if kind == 3:      # a key: nothing here uses the keypad
+                continue
+            if kind != 16 or len(data) % 2:
+                raise ValueError('expected slin8')
+            self.timing.bytes += len(data)
+            buf.extend(data)
+            while len(buf) >= 320:
+                chunk = bytes(buf[:320])
+                del buf[:320]
+                if self.speaking and not self.pending:
+                    lead.extend(chunk)
+                    del lead[:-9600]      # the start of what interrupts her is kept
+                    voiced = voiced + 1 if loud.is_speech(chunk, 8000) else max(0, voiced - 2)
+                    if BARGE and voiced >= BARGE:
+                        self.interrupted = True
+                        self.pending, quiet, voiced = bytes(lead), 0, 0
+                        lead.clear()
+                    continue
+                voiced = 0
+                if self.thinking and not self.speaking:
+                    self.pending = b''
+                    lead.clear()
+                    quiet = 0
+                    continue
+                speech = vad.is_speech(chunk, 8000)
+                self.timing.chunk(at, speech, len(buf))
+                if speech or self.pending:
+                    self.pending += bytes(lead) + chunk
+                    lead.clear()
+                    quiet = 0 if speech else quiet + 1
+                    if quiet >= 28 or len(self.pending) >= 224000:
+                        note = self.timing.ended(at, quiet, len(buf))
+                        if len(self.pending) > 12000:
+                            self.put(self.pending, note)
+                        else:
+                            self.timing.drop(note)
+                        self.pending = b''
+                        quiet = 0
+                else:
+                    lead.extend(chunk)
+                    del lead[:-2560]
 
     async def tell(self, text):
         """Words that are not the language model's."""
@@ -77,11 +165,15 @@ class Call(kat.Call):
             if raw is None or isinstance(raw, str):   # a key press: nothing here uses the keypad
                 continue
             quiet = 0
+            self.thinking = True      # until the answer has been spoken (say)
             pcm = phone.upsample(raw)
             row = self.append(1, '[미인식]', pcm)
             self.pcm.extend(bytes(9600))
             heard = (await asyncio.to_thread(self.hear, pcm) or '').strip()[:300]
             if not heard:
+                if len(raw) < UNCLEAR:      # a cough, a noise: nothing to ask about
+                    self.thinking = False
+                    continue
                 await self.tell(AGAIN)
                 continue
             row['text'] = heard
