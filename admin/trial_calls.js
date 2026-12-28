@@ -8,6 +8,7 @@ const kinds={start:'시작',stt:'음성 인식',llm:'답변 모델',tts:'음성 
 async function get(path){
  const res=await fetch(path,{headers:{'X-CG-Policy':'1'}})
  const data=await res.json().catch(()=>({}))
+ $('signin').hidden=res.status!==401
  if(!res.ok)throw Error(data.detail||'불러오지 못했습니다.')
  return data
 }

@@ -28,12 +28,12 @@ details{margin-top:4px}summary{cursor:pointer;color:var(--blue);font-weight:650;
 audio{width:100%;max-width:520px;margin-top:8px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 </style>
-<script src="/sidebar.js"></script>
 </head>
 <body>
 <main>
+<script src="/sidebar.js"></script>
 <header class="row"><div><h1>체험 대화 로그</h1><p class="sub">홈페이지 체험 전화와 마이크 대화. 단계마다 어떤 모델을 무엇으로 불렀고 얼마나 걸렸는지 봅니다.</p></div><button id="reload">새로 고침</button></header>
-<section><table id="list"><thead><tr><th>번호</th><th>시각</th><th>업종</th><th>방법</th><th>모델</th><th>음성</th><th class="n">길이</th><th class="n">턴</th><th class="n">응답(평균)</th><th class="n">인식</th><th class="n">답변</th><th class="n">변환</th><th class="n">실패</th><th>끝난 이유</th></tr></thead><tbody></tbody></table><p id="empty" class="sub"></p></section>
+<section><table id="list"><thead><tr><th>번호</th><th>시각</th><th>업종</th><th>방법</th><th>모델</th><th>음성</th><th class="n">길이</th><th class="n">턴</th><th class="n">응답(평균)</th><th class="n">인식</th><th class="n">답변</th><th class="n">변환</th><th class="n">실패</th><th>끝난 이유</th></tr></thead><tbody></tbody></table><p id="empty" class="sub"></p><p id="signin" hidden><a href="/admin">관리자 화면에서 로그인</a>한 뒤 이 화면을 다시 열어 주세요.</p></section>
 <section id="detail" hidden><h2 id="title"></h2><div class="facts" id="facts"></div><audio id="audio" controls preload="none" hidden></audio>
 <details><summary>기본 프롬프트와 변수</summary><pre id="vars"></pre><pre id="prompt"></pre></details>
 <table id="steps" style="margin-top:10px"><thead><tr><th class="n">시각</th><th>단계</th><th>쓴 것</th><th>내용</th><th class="n">걸린 시간</th></tr></thead><tbody></tbody></table></section>
