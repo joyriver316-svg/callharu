@@ -14,6 +14,12 @@ services:
       # The addresses nginx serves the pages on (infra/setup-nginx.sh). The first one goes into
       # links sent to customers. tel-dev is for calls only, so the pages refuse it.
       CG_PUBLIC_HOST: app-dev.callharu.kr,admin-dev.callharu.kr,dev.callharu.kr
+      # Each address serves its own pages only (shared/hosts.py): the public page, the shop's
+      # pages, the management pages, phone calls. Remove these four to serve everything on all.
+      CG_HOST_HOME: dev.callharu.kr
+      CG_HOST_APP: app-dev.callharu.kr
+      CG_HOST_ADMIN: admin-dev.callharu.kr
+      CG_HOST_TEL: tel-dev.callharu.kr
       # Where KAT connects a call the API test page places (app/kat_test.py). Not a secret.
       CG_KAT_STREAM_URL: wss://tel-dev.callharu.kr/phone/stream
       # No CALLBOT_REASONER_MODEL: the lighter Qwen3 1.7B, to leave the server's memory alone.

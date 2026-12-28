@@ -6,6 +6,10 @@
 
 Sends the same requests the screens send. Accounts come from .home/dev-accounts.txt (never shown).
 Refuses any address that is not a development one.
+
+The development server keeps each of its public addresses to its own pages (shared/hosts.py), so
+no one of them answers every group. Open the tunnel first (scripts\Open-Callharu-Admin.cmd): its
+address, the default here, is not held to a role.
 """
 import argparse
 import datetime
@@ -215,7 +219,7 @@ def standing(service, groups, states):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('files', nargs='*', help='start of catalog file names; all when empty')
-    parser.add_argument('--base', default='https://admin-dev.callharu.kr')
+    parser.add_argument('--base', default='http://127.0.0.1:8017')
     parser.add_argument('--report', help='write every result to this JSON file')
     parser.add_argument('--quiet', action='store_true', help='print only what did not pass')
     parser.add_argument('--uses', help='only the groups holding an item that reaches this service (model, speech-in, ...; '
