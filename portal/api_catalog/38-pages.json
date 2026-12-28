@@ -12,6 +12,30 @@
       "expect": {"type": "text/html"}
     },
     {
+      "id": "pages.features",
+      "name": "콜하루가 하는 일",
+      "desc": "첫 화면과 같은 HTML이다. 열리면 이 내용부터 보여준다.",
+      "method": "GET",
+      "path": "/features",
+      "expect": {"type": "text/html"}
+    },
+    {
+      "id": "pages.demo",
+      "name": "상담 체험",
+      "desc": "첫 화면과 같은 HTML이다. 열리면 이 내용부터 보여준다.",
+      "method": "GET",
+      "path": "/demo",
+      "expect": {"type": "text/html"}
+    },
+    {
+      "id": "pages.faq",
+      "name": "자주 묻는 질문",
+      "desc": "첫 화면과 같은 HTML이다. 열리면 이 내용부터 보여준다.",
+      "method": "GET",
+      "path": "/faq",
+      "expect": {"type": "text/html"}
+    },
+    {
       "id": "pages.portal",
       "name": "예전 주소 (/portal)",
       "desc": "첫 화면의 예전 주소다. /로 넘긴다.",

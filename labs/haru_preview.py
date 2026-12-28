@@ -62,7 +62,7 @@ registrationOptions().then'''.replace('SETTINGS', settings)
         js = js.replace("api('options').then", loader)
         js = js.replace("data.channel=(", "data.channel=('콜하루 · '+(").replace("||'직접 방문').slice", "||'직접 방문')).slice")
         appointment = (ROOT/'portal/appointment.js').read_text(encoding='utf8')
-        js += '\n;\n' + appointment.replace("['/','/portal']", "['/','/portal','/registration']")
+        js += '\n;\n' + appointment.replace("['/','/features','/demo','/faq']", "['/','/features','/demo','/faq','/portal','/registration']")
     else:
         js = js.replace("api('options').then", "Promise.resolve(" + settings + ").then")
     js = js.replace('/haru.png', uri(SITE / 'haru.png', 'image/png'))

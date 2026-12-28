@@ -236,6 +236,9 @@ def home():
 
 
 @app.get('/')
+@app.get('/features')
+@app.get('/demo')
+@app.get('/faq')
 def landing():
     # The public CallHaru page. Its login button shows because a login page is served.
     html=(ROOT/'campaign/index.html').read_text(encoding='utf8')

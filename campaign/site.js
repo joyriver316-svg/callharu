@@ -127,7 +127,7 @@ function validBusiness(n){
  return (10-sum%10)%10===d[9]
 }
 function tabs(now){
- return loginPage&&!signed?`<div class="tabs">${[['apply','사전예약'],['join','회원가입']].map(([k,t])=>`<button type="button" data-tab="${k}" aria-pressed="${k===now}">${t}</button>`).join('')}</div>`:''
+ return loginPage?`<div class="tabs">${[['apply','사전예약'],['join','회원가입']].map(([k,t])=>`<button type="button" data-tab="${k}" aria-pressed="${k===now}">${t}</button>`).join('')}</div>`:''
 }
 function wireTabs(el){
  for(const b of $('content').querySelectorAll('[data-tab]'))b.onclick=()=>{
@@ -138,7 +138,7 @@ function wireTabs(el){
 }
 function joinForm(){
  const test=document.documentElement.dataset.test
- show('회원가입',`${tabs('join')}<p class="sub">이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.</p>
+ show('회원가입',`${tabs('join')}<p class="sub">이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.${signed?' 가입하면 지금 매장 대신 새 매장으로 로그인됩니다.':''}</p>
  <form id="signup" class="stack tight" novalidate>
  <div class="grid2 tight"><label>이름<input name="name" maxlength="25" autocomplete="name"></label><label>매장명<input name="shop" maxlength="50" autocomplete="organization" placeholder="예) 오후헤어"></label></div>
  <div class="grid2 tight"><label>업종<select name="sector">${opts(sectors,selected)}</select></label><label>휴대폰 번호<input name="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="username"></label></div>
@@ -201,7 +201,7 @@ function applyForm(){
  ${config.receipts?.length?`<div class="grid2 tight"><label>접수 안내 (선택)<select name="receipt"><option value="">받지 않음</option>${config.receipts.map(c=>'<option value="'+c+'">'+(c==='email'?'이메일':'카카오 알림톡 · 위 연락처')+'</option>').join('')}</select></label><label id="receiptAddr" hidden>수신 이메일<input name="receiptEmail" type="email" disabled maxlength="254" autocomplete="email"></label></div><label class="check" id="followConsent" hidden><input type="checkbox" name="updates" disabled>상담 일정·리마인드 및 도입 진행 안내 받기 (선택)</label><label class="check" hidden id="bothSchedule"><input type="checkbox" name="both" disabled>상담 일정과 리마인드를 카카오톡으로도 받기</label><small>선택한 채널로 접수 안내를 1회 보냅니다. 진행 안내에 동의하면 상태 변경 시 같은 채널로 안내합니다. 수신처와 발송 이력은 신청일부터 90일 보관합니다.</small>`:''}
  <fieldset class="needs"><legend>필요한 기능 · 1개 이상 선택</legend><div class="grid2 tight">${config.needs.map(n=>'<label class="check"><input type="checkbox" name="needs" value="'+esc(n)+'">'+esc(n)+'</label>').join('')}</div></fieldset>
  <input name="website" hidden tabindex="-1" autocomplete="off"><small>${esc(config.site.company)} · 개인정보 문의 및 신청 철회 ${esc(config.site.contact)}<br>도입 상담을 위해 위 항목과 유입 경로를 수집하고 신청일로부터 90일 보관합니다. 동의를 거부하면 신청이 제한됩니다. 동일 상호와 번호는 한 번만 접수합니다.</small>
- <label class="check"><input required type="checkbox" name="consent">개인정보 수집·이용에 동의합니다 (필수)</label>${live?submit('사전예약 신청하기'):'<button type=button class=primary id=previewClose>미리보기 닫기</button>'}</form>${loginPage&&!signed?'<p class="sub swap">회원가입이 필요하신가요? <button type="button" data-tab="join">회원가입</button></p>':''}`)
+ <label class="check"><input required type="checkbox" name="consent">개인정보 수집·이용에 동의합니다 (필수)</label>${live?submit('사전예약 신청하기'):'<button type=button class=primary id=previewClose>미리보기 닫기</button>'}</form>${loginPage?'<p class="sub swap">회원가입이 필요하신가요? <button type="button" data-tab="join">회원가입</button></p>':''}`)
  const el=$('apply'),business=el.elements.business
  fill(el);wireTabs(el)
  el.elements.phone.oninput=e=>{if(/^(01|\+82)/.test(e.target.value))dashPhone(e.target)}
@@ -329,12 +329,32 @@ function talk(kind,shop){
  ask(0,true)
 }
 // One subject a page. The address keeps it, so back and bookmarks work.
-const views={about:'서비스 소개',demo:'상담 체험',faq:'자주 묻는 질문'}
-function turnPage(){
- const name=location.hash.slice(1),now=views[name]?name:'about'
+const views={about:'서비스 소개',features:'콜하루가 하는 일',demo:'상담 체험',faq:'자주 묻는 질문'}
+const address=view=>view==='about'?'/':'/'+view
+let page='',quiet=()=>{}
+function turnPage(view){
+ // Earlier links kept the subject after a #.
+ const earlier=location.hash.slice(1)
+ if(!view&&views[earlier])history.replaceState(null,'',address(earlier))
+ const name=view||location.pathname.slice(1),now=views[name]?name:'about'
+ if(now===page)return
+ page=now;quiet()
  for(const el of root.querySelectorAll('[data-page]'))el.hidden=el.dataset.page!==now
  for(const a of $('menu').children)a.dataset.view===now?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')
  scrollTo({top:0,behavior:'instant'})
+}
+function wirePages(stop){
+ quiet=stop
+ document.addEventListener('click',e=>{
+  const a=e.target.closest('a[data-view]')
+  if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return
+  e.preventDefault()
+  // A saved copy of the page (file://) has no addresses to move between.
+  if(a.dataset.view!==page)try{history.pushState(null,'',address(a.dataset.view))}catch{}
+  turnPage(a.dataset.view)
+ })
+ onpopstate=()=>turnPage()
+ turnPage()
 }
 function wireMenu(){
  const burger=$('burger'),menu=$('menu')
@@ -353,7 +373,6 @@ function account(){
   if(!r.ok)return
   const {shop}=(await r.json()).profile
   signed=true
-  document.querySelectorAll('[data-join]').forEach(b=>b.hidden=true)
   link.href='/app';link.classList.add('shop');link.textContent=link.title=shop
   const out=document.createElement('button')
   out.type='button';out.className='logout';out.textContent='로그아웃'
@@ -366,7 +385,7 @@ function account(){
  }).catch(()=>{}).finally(()=>{link.style.visibility=''})
 }
 function landing(){
- $('links').innerHTML='<button type="button" id="burger" aria-label="메뉴" aria-expanded="false" aria-controls="menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="menu" hidden>'+Object.entries(views).map(([k,t])=>'<a href="#'+k+'" data-view="'+k+'">'+t+'</a>').join('')+'</div>'
+ $('links').innerHTML='<button type="button" id="burger" aria-label="메뉴" aria-expanded="false" aria-controls="menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="menu" hidden>'+Object.entries(views).map(([k,t])=>'<a href="'+address(k)+'" data-view="'+k+'">'+t+'</a>').join('')+'</div>'
  wireMenu()
  // Shown only where a login page is served, so the public page has no dead link.
  $('actions').innerHTML=(loginPage?'<a class="login" href="'+esc(loginPage)+'">로그인</a>':'')+'<button class="primary" data-apply>사전예약</button>'
@@ -376,7 +395,7 @@ function landing(){
  <div class="pitch">
  <h1>전화 걱정 없는 하루,<br><em>콜하루</em></h1>
  <p>바쁜 순간에도 고객 전화는 하루가 받아요.<br>반복 문의는 안내하고, 확인이 필요한 일은 알려드려요.</p>
- ${callCard()}<div class="buttons"><button data-apply>무료 사전예약 ${svg('arrow')}</button>${loginPage?'<button data-join>회원가입 '+svg('arrow')+'</button>':''}<a href="#demo">${svg('play')} 상담 체험하기</a></div>
+ ${callCard()}<div class="buttons"><button data-apply>무료 사전예약 ${svg('arrow')}</button>${loginPage?'<button data-join>회원가입 '+svg('arrow')+'</button>':''}<a href="/demo" data-view="demo">${svg('play')} 상담 체험하기</a></div>
  </div>
  <div class="scene">
  <svg class="orbit" viewBox="0 0 530 450" aria-hidden="true"><path d="M24 350C-59 214 470 26 511 132S150 488 24 350" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6 8"/></svg>
@@ -384,8 +403,8 @@ function landing(){
  ${haru('하늘색 헤드셋을 쓰고 손을 흔드는 구름 상담사 하루')}
  <div class="hello"><i></i> 제가 받을게요!</div>
  </div></div></section>
- <section class="why"><div class="wrap"><h2>콜하루가 하는 일</h2>
- <div class="reasons">${[['shield','우리 회사 기준으로 안내','영업시간부터 취소 규정까지, 미리 정한 기준에 따라 답해요.'],['CS 콜센터','AI가 걸어온 전화도 응대','고객을 대신한 AI가 여러 번 물어봐도 같은 기준으로 안내해요.'],['note','담당자 확인이 필요할 때','예외 요청은 기록해요. 환불이나 예약을 임의로 처리하지 않아요.']].map(([i,t,d])=>'<article>'+svg(i)+'<div><h3>'+t+'</h3><p>'+d+'</p></div></article>').join('')}</div></div></section></div>
+ </div><section data-page="features" class="why" hidden><div class="wrap"><h2>콜하루가 하는 일</h2>
+ <div class="reasons">${[['shield','우리 회사 기준으로 안내','영업시간부터 취소 규정까지, 미리 정한 기준에 따라 답해요.'],['CS 콜센터','AI가 걸어온 전화도 응대','고객을 대신한 AI가 여러 번 물어봐도 같은 기준으로 안내해요.'],['note','담당자 확인이 필요할 때','예외 요청은 기록해요. 환불이나 예약을 임의로 처리하지 않아요.']].map(([i,t,d])=>'<article>'+svg(i)+'<div><h3>'+t+'</h3><p>'+d+'</p></div></article>').join('')}</div></div></section>
  <section data-page="demo" class="wrap listen" hidden>
  <h2>하루는 어떻게 응대할까요?</h2>
  <p>업종과 질문을 골라 하루의 답변을 확인해 보세요.</p>
@@ -401,7 +420,7 @@ function landing(){
  <section class="last"><div class="wrap"><h2>우리 회사 전화도 하루에게 맡겨보세요.</h2><button class="primary" data-apply>무료 사전예약 ${svg('arrow')}</button></div></section>
  <footer class="wrap between">© CallHaru <span>${esc(config.site.company)} ${config.site.contact?' · 개인정보 문의 '+esc(config.site.contact):''}</span></footer>`
  document.querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{stopAudio();applyForm()})
- document.querySelectorAll('[data-join]').forEach(b=>{b.hidden=signed;b.onclick=joinForm})
+ document.querySelectorAll('[data-join]').forEach(b=>{b.onclick=joinForm})
  wireCall(choose)
  const audio=$('player'),scene=document.querySelector('.scene'),host=wake(scene.querySelector('.haru')),guide=wake(document.querySelector('.answer .haru'))
  // On the first screen Haru says the line in the bubble from time to time.
@@ -452,8 +471,7 @@ function landing(){
  }
  document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{choose(b.dataset.kind);$('callKind').value=b.dataset.kind})
  choose(selected)
- onhashchange=()=>{stopAudio();turnPage()}
- turnPage()
+ wirePages(stopAudio)
 }
 api('options').then(data=>{
  config=data;sectors=Object.keys(data.examples);landing()

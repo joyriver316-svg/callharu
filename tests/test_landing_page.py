@@ -34,6 +34,10 @@ class LandingPage(unittest.TestCase):
             self.assertEqual(get(path)[0], 200, path)
         self.assertIn(b"api('haru-options')", get('/site.js')[1])
 
+    def test_each_subject_has_its_own_address(self):
+        for path in ('/features', '/demo', '/faq'):
+            self.assertEqual(get(path), get('/'))
+
     def test_earlier_addresses_lead_here(self):
         for path in ('/portal', '/registration'):
             self.assertEqual(get(path)[0], 307)

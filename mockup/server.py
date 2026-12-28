@@ -1085,7 +1085,8 @@ def respond(method, path, query, body):
 
 
 records()
-PAGES = {'/': 'campaign/index.html', '/app': 'portal/index.html', '/leads': 'portal/index.html',
+PAGES = {'/': 'campaign/index.html', '/features': 'campaign/index.html', '/demo': 'campaign/index.html', '/faq': 'campaign/index.html',
+         '/app': 'portal/index.html', '/leads': 'portal/index.html',
          '/admin': 'admin/console.html',
          '/store-registration': 'mockup/registration.html', '/login': 'portal/login.html'}
 FILES = {'/portal/font.woff2': 'web/fonts/PretendardVariable.woff2',

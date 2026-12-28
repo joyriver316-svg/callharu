@@ -216,3 +216,9 @@ nav{height:62px}html{scroll-padding-top:62px}
 @media(min-width:986px){.stage{padding-block:28px 32px}.listen{padding:30px 0 40px}}
 @media(max-width:740px){nav{gap:7px}#actions{gap:6px}#burger{width:36px;height:36px}#actions .shop{max-width:96px}}
 #root{min-height:calc(100dvh - 63px);display:flex;flex-direction:column}#root>.last{margin-top:auto}#root>*{flex-shrink:0}
+[data-page=about]:not([hidden]),[data-page=features]{flex:1 0 auto}[data-page=about]:not([hidden]){display:flex}
+.intro{flex:1;width:100%;display:flex;align-items:center}
+[data-page=features]:not([hidden]){display:flex;align-items:center}
+.why h2{text-align:center;margin-bottom:26px}
+.why .reasons article{background:white;border:1px solid var(--line);border-radius:20px;padding:28px 24px;box-shadow:0 10px 30px #0b305610}
+@media(min-width:741px){.why .reasons article{display:block}.why .reasons article>svg{width:38px;height:38px;margin-bottom:14px}}
