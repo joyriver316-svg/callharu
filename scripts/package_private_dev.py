@@ -13,7 +13,7 @@ def package():
             item.size = len(data)
             item.mode = 0o600
             tar.addfile(item, io.BytesIO(data))
-        for folder in ('portal', 'shared', 'admin', 'labs', 'web/fonts'):
+        for folder in ('portal', 'shared', 'admin', 'labs', 'home', 'web/fonts'):
             for f in (ROOT / folder).iterdir():
                 if f.is_file() and f.suffix in ('.py', '.js', '.css', '.html', '.woff2', '.txt') and not f.is_symlink():
                     add(f.relative_to(ROOT).as_posix(), f.read_bytes())

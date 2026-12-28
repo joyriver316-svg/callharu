@@ -28,6 +28,7 @@ from portal import lead_desk
 from portal import lead_routing
 from portal import lead_calendar
 from portal import lead_appointments
+from home import pages as home_pages
 from datetime import date
 import sys
 from contextlib import contextmanager, asynccontextmanager, closing
@@ -235,41 +236,8 @@ def home():
     return FileResponse(WEB/'index.html')
 
 
-@app.get('/')
-@app.get('/features')
-@app.get('/demo')
-@app.get('/faq')
-def landing():
-    # The public CallHaru page. Its login button shows because a login page is served.
-    html=(ROOT/'campaign/index.html').read_text(encoding='utf8')
-    test=' data-test="1"' if members.testing() else ''
-    return HTMLResponse(html.replace('<html lang="ko">',f'<html lang="ko" data-login="/login"{test}>'))
-
-
-@app.get('/portal')
-@app.get('/registration')
-def old_landing(req:Request):
-    # The page's earlier addresses. Links and bookmarks with them still arrive.
-    return RedirectResponse('/'+('?'+req.url.query if req.url.query else ''))
-
-
-@app.get('/site.js')
-def landing_script():
-    # Here the example answers come with their recordings.
-    return Response((ROOT/'campaign/site.js').read_bytes().replace(b"api('options')",b"api('haru-options')"),media_type='text/javascript')
-
-
-@app.get('/haru.css')
-@app.get('/haru.png')
-@app.get('/haru-logo.png')
-def landing_asset(req:Request):
-    return FileResponse(ROOT/'campaign'/req.url.path[1:])
-
-
-@app.get('/haru-audio/{file}')
-def landing_audio(file:str):
-    if not re.fullmatch(r'haru-\d\d\.mp3',file) or not (ROOT/'campaign/audio'/file).is_file():raise HTTPException(404)
-    return FileResponse(ROOT/'campaign/audio'/file,media_type='audio/mpeg')
+# The public page (/, /features, /demo, /faq) and its files: home/pages.py.
+home_pages.install(sys.modules[__name__])
 
 
 @app.get('/app')
@@ -283,7 +251,7 @@ def business_app():
 @app.get('/portal/{file}')
 def asset(file:str):
     if file=='font.woff2':return FileResponse(ROOT/'web/fonts/PretendardVariable.woff2',media_type='font/woff2')
-    if file=='haru-logo.png':return FileResponse(ROOT/'campaign/haru-logo.png',media_type='image/png')
+    if file=='haru-logo.png':return FileResponse(ROOT/'home/haru-logo.png',media_type='image/png')
     if file not in ('local_materials.js','local_shop.js','local_shop.css','shop_setup.js','shop_setup.css','booking_desk.css','phone_desk.css','report_desk.css','settings_desk.js','settings_desk.css','dev_desk.js','dev_desk.css',
                     'dev_outbound.js','dev_outbound.css','readiness.js','readiness.css','store_report.js','store_report.css','store_messages.js','store_industry.js','store_intake.js','store_booking.js','store_booking_actions.js','store_booking_settings.js',
                     'api_test.js','api_test.css','login.js','login.css','store_messages.css','store_booking.css','store_booking_settings.css','builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
@@ -306,12 +274,6 @@ def sector(d):
 def options():
     with database() as db:
         return dict(examples=EXAMPLES,stages=STAGES,volumes=VOLUME,needs=NEEDS,site=lead_alerts.public_info(db),receipts=lead_alerts.lead_receipts.channels(db))
-
-
-@app.get('/api/haru-options')
-def haru_options():
-    from labs.haru_preview import with_voice
-    return dict(options(),examples=with_voice(EXAMPLES))
 
 
 def business_number(data):

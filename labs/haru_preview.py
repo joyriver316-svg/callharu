@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SITE = ROOT / 'campaign'
+SITE = ROOT / 'home'
 VOICES = json.loads((SITE / 'voices.json').read_text(encoding='utf8'))
 CLIPS = {item['file'] for item in VOICES}
 

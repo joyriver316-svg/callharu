@@ -75,7 +75,7 @@ def apply(data:dict):
 def haru_audio(filename:str):
     if filename not in CLIPS:
         raise HTTPException(404)
-    return FileResponse(ROOT/'campaign'/'audio'/filename,media_type='audio/mpeg')
+    return FileResponse(ROOT/'home'/'audio'/filename,media_type='audio/mpeg')
 
 
 @app.get('/audio/{group}/{position}')
@@ -90,7 +90,7 @@ def audio(group:int,position:int):
 def static(request:Request,asset:str):
     if request.url.path not in ASSETS:raise HTTPException(404)
     name,mime=ASSETS[request.url.path]
-    f=ROOT/'campaign'/name
+    f=ROOT/'home'/name
     if name=='font.woff2':f=ROOT/'web/fonts/PretendardVariable.woff2'
     if name in ('site.css','appointment.js'):f=ROOT/'portal'/name
     return FileResponse(f,media_type=mime)
