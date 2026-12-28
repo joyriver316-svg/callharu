@@ -43,11 +43,11 @@
     {
       "id": "adminacct.setup",
       "name": "첫 관리자 등록",
-      "desc": "관리자가 한 명도 없을 때 첫 시스템 관리자를 만드는 주소다. 인터넷 주소로 들어오면 누구든 403으로 막고, 서버에 직접 연결했을 때만 열린다. 테스트는 막히는지만 본다. 아무것도 만들어지지 않는다.",
+      "desc": "관리자가 한 명도 없을 때 첫 시스템 관리자를 만드는 주소다. 인터넷 주소로 들어오면 누구든 403으로 막고, 서버에 직접 연결했을 때만 열린다. 터널로 테스트하면 직접 연결이라 403 대신 \"이미 관리자가 등록되어 있습니다\"(409)로 거절한다. 테스트는 막히는지만 본다. 아무것도 만들어지지 않는다.",
       "method": "POST",
       "path": "/policy-auth/setup",
       "body": {"login": "api-test-{{uniq}}", "name": "[테스트] 첫 관리자", "password": "wrong-password-{{uniq}}"},
-      "expect": {"status": [403], "has": ["detail"]}
+      "expect": {"status": [403, 409], "has": ["detail"]}
     },
     {
       "id": "adminacct.accounts",
