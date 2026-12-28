@@ -300,8 +300,8 @@ function ownerLayout(tab,p,target){
  document.body.classList.add('owner')
  document.body.dataset.layout=guided?'guided':'setup'
  const brand=document.querySelector('header .brand')
- brand.href='/registration'
- brand.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&guardSettings(()=>location.assign('/registration')))e.preventDefault()}
+ brand.href='/portal'
+ brand.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&guardSettings(()=>location.assign('/portal')))e.preventDefault()}
  $('actions').innerHTML='<button id="ownerAccount">'+esc(p.shop)+'</button><button id="logout">로그아웃</button>'
  $('ownerAccount').onclick=()=>business('계정과 알림')
  const logout=async()=>{await api('logout',{});notifyOwnerSessionChange();$('body')?.disposeBooking?.();location.replace('/app')}

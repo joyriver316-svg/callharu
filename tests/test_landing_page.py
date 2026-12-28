@@ -34,6 +34,10 @@ class LandingPage(unittest.TestCase):
             self.assertEqual(get(path)[0], 200, path)
         self.assertIn(b"api('haru-options')", get('/site.js')[1])
 
+    def test_mockup_address_leads_here(self):
+        self.assertEqual(get('/registration')[0], 307)
+        self.assertNotIn(b'/registration', get('/portal/work.js')[1])
+
     def test_examples_have_recordings(self):
         with patch.object(portal, 'options', return_value=dict(examples={}, site={})):
             status, body = get('/api/haru-options')

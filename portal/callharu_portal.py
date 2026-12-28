@@ -36,7 +36,7 @@ from urllib.request import Request as ModelRequest, urlopen
 import logging
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 ROOT = Path(__file__).resolve().parents[1]   # the repository: data/, web/ and this folder
@@ -241,6 +241,12 @@ def landing():
     # The public CallHaru page. Its login button shows because a login page is served.
     html=(ROOT/'campaign/index.html').read_text(encoding='utf8')
     return HTMLResponse(html.replace('<html lang="ko">','<html lang="ko" data-login="/login">'))
+
+
+@app.get('/registration')
+def old_landing():
+    # The page's address in the mockup. Links and bookmarks with it still arrive.
+    return RedirectResponse('/portal')
 
 
 @app.get('/site.js')
