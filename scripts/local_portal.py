@@ -72,7 +72,8 @@ def prepare():
         for line in kat.read_text('utf-8').splitlines():
             name, _, value = line.strip().partition('=')
             if name in ('CG_KAT_API_KEY', 'CG_KAT_SENDER', 'CG_KAT_GROUP', 'CG_KAT_STREAM_URL', 'CG_CALL_ALLOW', 'CG_SMS_ALLOW',
-                        'CG_RESEND_API_KEY', 'CG_RESEND_FROM', 'CG_MAIL_ALLOW') and value.strip():
+                        'CG_RESEND_API_KEY', 'CG_RESEND_FROM', 'CG_MAIL_ALLOW',
+                        'SILICONFLOW_API_KEY') and value.strip():   # the last one: the trial call's answers (app/callback.py)
                 os.environ[name] = value.strip()
 
 
@@ -213,6 +214,9 @@ p.speech = ServerSpeech()
 p.recognize = recognize
 p.semantic_search.encoder = lambda: None
 p.LOCAL_BOOKING_TEST = True
+# The text test of the trial call works here. A call does not: KAT would connect it to the
+# development server, which does not hold the conversation this process started.
+p.callback.CALLS = False
 p.COOKIE = 'callharu_dev_8030'
 p.MONTHLY_OFFLINE = True
 # Match the shop API bundled with each portal without relaying customer data.
@@ -237,7 +241,7 @@ async def development(request, call_next):
     if path == '/app' and request.method == 'GET':
         html = (p.WEB/'index.html').read_text('utf8')
         voice = 'on' if link.ready() else 'off'
-        html = html.replace('<html lang="ko">',f'<html lang="ko" data-store-booking="local" data-voice="{voice}">')
+        html = html.replace('<html lang="ko">',f'<html lang="ko" data-login="/login" data-store-booking="local" data-voice="{voice}">')   # data-login: as the portal's own /app
         return HTMLResponse(html,headers=headers)
     if path == '/portal/studio.js' and not link.ready():
         js = (p.WEB/'studio.js').read_text('utf8')

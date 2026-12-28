@@ -22,6 +22,7 @@ from app import studio_weekly
 from app import studio_history, studio_service, studio_operations, studio_performance
 from app import store_booking, lead_alerts
 from app import api_test
+from app import callback
 from app import members
 from app import lead_follow
 from app import lead_desk
@@ -96,7 +97,7 @@ CREATE TABLE IF NOT EXISTS sessions(key TEXT PRIMARY KEY,uid INTEGER,expires INT
 CREATE TABLE IF NOT EXISTS trials(id INTEGER PRIMARY KEY,uid INTEGER,created INTEGER,question TEXT,answer TEXT,
  topic TEXT,review INTEGER,done INTEGER DEFAULT 0);
 """+studio_lexicon.SCHEMA+studio_watch.SCHEMA+studio_briefing.SCHEMA+studio_targets.SCHEMA+studio_activation.SCHEMA+studio_conversion.SCHEMA+studio_billing.SCHEMA+studio_profit.SCHEMA+studio_coach.SCHEMA+studio_monthly.SCHEMA+studio_weekly.SCHEMA+studio_automation.SCHEMA+studio_growth.SCHEMA+studio_learning.SCHEMA+studio_knowledge.SCHEMA+studio_history.SCHEMA+studio_service.SCHEMA+studio_operations.SCHEMA+studio_performance.SCHEMA+lead_follow.SCHEMA+lead_desk.SCHEMA+lead_routing.SCHEMA+lead_calendar.SCHEMA+lead_appointments.SCHEMA
-SCHEMA = SCHEMA_WITHOUT_STORE_BOOKING + members.SCHEMA + store_booking.SCHEMA + '''
+SCHEMA = SCHEMA_WITHOUT_STORE_BOOKING + members.SCHEMA + store_booking.SCHEMA + callback.SCHEMA + '''
 CREATE TABLE IF NOT EXISTS shop_data(uid INTEGER PRIMARY KEY CHECK(uid>0),payload TEXT NOT NULL,version INTEGER NOT NULL);
 '''
 def now():
@@ -207,7 +208,7 @@ async def private(req:Request,call_next):
             return JSONResponse({'detail':'요청이 너무 큽니다.'},413)
         key=(caller(req),req.url.path)
         cap={'/api/shop':100,'/api/shop-listen':600,'/api/dev-outbound':90,'/api/dev-tasks':60,
-             '/api/dev-style':20,'/api/dev-improve':30,'/api/salon':90,'/api/salon/import':12,'/api/monthly/costs':20,'/api/monthly/policy':10,'/api/service/resolved':45,'/api/operations':20,'/api/service/booking':45,'/api/service/chat':45,'/api/service/receipt':120,'/api/service':60,'/api/rehearsal':12,'/api/simulation':6,'/api/weekly/answer':8,'/api/automation/code':5,'/api/automation':15,'/api/practice':12,'/api/expected':40,'/api/expected-answer':25,'/api/studio-guide':15,'/api/studio-answer':20,'/api/read-trial':45,'/api/knowledge':12,'/api/appointment':40,'/api/desk/login':12,'/api/login':12,'/api/member':30,'/api/apply':12,'/api/join':8,'/api/speak':45,'/api/listen':30}.get(key[1])
+             '/api/dev-style':20,'/api/dev-improve':30,'/api/salon':90,'/api/salon/import':12,'/api/monthly/costs':20,'/api/monthly/policy':10,'/api/service/resolved':45,'/api/operations':20,'/api/service/booking':45,'/api/service/chat':45,'/api/service/receipt':120,'/api/service':60,'/api/rehearsal':12,'/api/simulation':6,'/api/weekly/answer':8,'/api/automation/code':5,'/api/automation':15,'/api/practice':12,'/api/expected':40,'/api/expected-answer':25,'/api/studio-guide':15,'/api/studio-answer':20,'/api/read-trial':45,'/api/knowledge':12,'/api/appointment':40,'/api/desk/login':12,'/api/login':12,'/api/member':30,'/api/apply':12,'/api/callback':6,'/api/join':8,'/api/speak':45,'/api/listen':30}.get(key[1])
         if cap:
             with mutex:
                 q=limits[key]
@@ -254,7 +255,7 @@ def asset(file:str):
     if file=='haru-logo.png':return FileResponse(ROOT/'home/haru-logo.png',media_type='image/png')
     if file not in ('local_materials.js','local_shop.js','local_shop.css','shop_setup.js','shop_setup.css','booking_desk.css','phone_desk.css','report_desk.css','settings_desk.js','settings_desk.css','dev_desk.js','dev_desk.css',
                     'dev_outbound.js','dev_outbound.css','readiness.js','readiness.css','store_report.js','store_report.css','store_messages.js','store_industry.js','store_intake.js','store_booking.js','store_booking_actions.js','store_booking_settings.js',
-                    'api_test.js','api_test.css','login.js','login.css','store_messages.css','store_booking.css','store_booking_settings.css','builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
+                    'api_test.js','api_test.css','callback_test.js','callback_test.css','login.js','login.css','store_messages.css','store_booking.css','store_booking_settings.css','builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
     return FileResponse(WEB/file,media_type='text/css' if file.endswith('css') else 'text/javascript')
 
 
@@ -901,6 +902,7 @@ studio_rehearsal.install(sys.modules[__name__])
 studio_service.install(sys.modules[__name__])
 store_booking.install(sys.modules[__name__])
 api_test.install(sys.modules[__name__])
+callback.install(sys.modules[__name__])   # the trial call by industry and its text test page
 from phone import store_booking_bridge
 store_booking_bridge.install_test(sys.modules[__name__])
 salon.install(sys.modules[__name__])

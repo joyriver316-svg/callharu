@@ -89,16 +89,20 @@ def speak(text):
         return w.readframes(w.getnframes())
 
 
-def recognize(pcm, rate=24000):
+def transcribe(pcm, rate=24000):
+    """Naver's words for this sound, as it writes them."""
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(rate)
         w.writeframes(pcm)
-    text = json.loads(naver("recog/v1/stt?lang=Kor", buf.getvalue(), "application/octet-stream")).get("text", "")
+    return json.loads(naver("recog/v1/stt?lang=Kor", buf.getvalue(), "application/octet-stream")).get("text", "")
+
+
+def recognize(pcm, rate=24000):
     # Same shape as the local recognizer's output, which the policy rules are written against.
-    return re.sub(r"[^가-힣0-9%]", "", text)
+    return re.sub(r"[^가-힣0-9%]", "", transcribe(pcm, rate))
 
 
 CHOICE = dict(at=0.0, naver=True)
@@ -283,6 +287,12 @@ async def stream(ws: WebSocket):
                 while json.loads(await ws.receive_text()).get("event") != "stop":
                     pass
             return
+        trial = (start.get("customParameters") or {}).get("cb")
+        if trial:
+            # A call this server placed for the public page's trial (app/callback.py): the
+            # industry is known, so no service code is asked.
+            from phone import callback_call
+            return await callback_call.answer(ws, start, sid, trial)
         alaw = "alaw" in (start.get("mediaFormat") or {}).get("encoding", "")
         voice = "naver:" + os.getenv("CG_KAT_SPEAKER", "nara") if cloud() else "local"
         speech = getattr(ws.app.state, 'portal_speech', None)

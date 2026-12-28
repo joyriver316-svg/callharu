@@ -1,0 +1,354 @@
+"""The trial call by industry: docs/callback/design.md.
+
+A visitor of the public page picks an industry and gives a number. A number the server lists
+(CG_CALL_ALLOW) is called through KAT Cloud, and Haru answers as that industry's shop
+(phone/callback_call.py). The answers come from SiliconFlow's Qwen3-8B with one prompt per
+conversation: the common part, the industry's part and its bookings of the day, all read from
+docs/callback/콜하루_업종별_프롬프트.md so that the document stays the only copy.
+
+The same conversation runs as text on /callback-test for the development account.
+The recording and the words of a call are kept (data/callback, table callback_calls).
+"""
+import http.client
+import json
+import logging
+import os
+import re
+import secrets
+import threading
+import time
+import uuid
+import wave
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+from fastapi import HTTPException, Request
+from fastapi.responses import FileResponse
+
+from app import api_test, kat_test, store_sms
+
+log = logging.getLogger(__name__)
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / 'docs' / 'callback' / '콜하루_업종별_프롬프트.md'
+AUDIO = ROOT / 'data' / 'callback'
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS callback_calls(id INTEGER PRIMARY KEY,sector TEXT NOT NULL,phone TEXT NOT NULL,
+ started INTEGER NOT NULL,seconds REAL NOT NULL,transcript TEXT NOT NULL,audio TEXT);
+"""
+# The industries of the public page and their codes in the document. The four further ones
+# (fitness, realty, garage, pet) have their prompts there already: add a line here to open one.
+SECTORS = {'미용실': 'hair', '네일아트': 'nail', '병원': 'clinic', '여행사': 'travel', '주차장': 'parking',
+           '숙박업': 'stay', '학원': 'academy', '음식점': 'food', 'CS 콜센터': 'cs'}
+HOST, MODEL = 'api.siliconflow.com', 'Qwen/Qwen3-8B'
+# The values of SiliconFlow's own chat page, thinking off. max_tokens keeps an answer to the
+# three sentences the prompt asks for.
+SETTINGS = dict(temperature=0.6, top_p=0.95, top_k=20, min_p=0, frequency_penalty=0, enable_thinking=False,
+                max_tokens=160, stream=False)
+SEOUL = ZoneInfo('Asia/Seoul')
+CALL_SECONDS = 180     # KAT hangs up this long after the answer
+KEEP = 3600            # seconds a conversation stays in memory for the page that started it
+TURNS = 40             # exchanges one conversation may have
+CALLS = True           # False on a developer's PC (scripts/local_portal.py): the call would reach another server
+REFUSED = '지금은 등록된 번호만 체험 전화를 받을 수 있습니다.'
+ENDED = ('busy', 'no-answer', 'rejected', 'canceled', 'failed', 'completed')
+lock = threading.Lock()
+talks = {}
+
+
+class Unavailable(Exception):
+    """No answer came from the language model: no key, no connection, too slow, or an empty answer."""
+
+
+def block(text, start):
+    """The first ```text block at or after start."""
+    found = re.compile(r'```text\n(.*?)\n```', re.S).search(text, start)
+    if not found:
+        raise ValueError('The prompt document has no text block where one is expected')
+    return found[1].strip()
+
+
+def read(path=SOURCE):
+    """The document as its parts: the common prompt, each industry's, the rules of the day's bookings
+    and each industry's bookings."""
+    text = path.read_text('utf-8')
+    common = block(text, text.index('\n## 2. 공통 프롬프트'))
+    sectors = {found[1]: block(text, found.end()) for found in re.finditer(r'^### [34]\.\d+ .+\(`([a-z]+)`\)$', text, re.M)}
+    frame = block(text, text.index('\n### 5.1 '))
+    rules = frame[frame.index('# 변동 정보 사용 규칙'):]
+    today = {name: lines.strip() for name, lines in
+             re.findall(r'^\[([^\]\n]+)\]\n((?:- .+\n?)+)', block(text, text.index('\n### 5.2 ')), re.M)}
+    return dict(common=common, sectors=sectors, rules=rules, today=today)
+
+
+def line(prompt, title):
+    """The one line an industry's prompt keeps under [title]: what Haru says first, or into a silence."""
+    found = re.search(r'^\[' + re.escape(title) + r'\]\n(.+)$', prompt, re.M)
+    if not found:
+        raise ValueError(f'The industry prompt has no [{title}]')
+    return found[1].strip()
+
+
+def clock(at):
+    """2026년 12월 28일 월요일 오후 5시 50분"""
+    hour = at.hour % 12 or 12
+    minute = f' {at.minute}분' if at.minute else ''
+    return f"{at.year}년 {at.month}월 {at.day}일 {'월화수목금토일'[at.weekday()]}요일 {'오전' if at.hour < 12 else '오후'} {hour}시{minute}"
+
+
+def compose(sector, last4, at=None, path=SOURCE):
+    """(the prompt of one conversation, Haru's first words, her words into a silence)."""
+    code = SECTORS.get(sector)
+    if not code:
+        raise HTTPException(422, '체험할 수 있는 업종이 아닙니다.')
+    parts = read(path)
+    if code not in parts['sectors'] or sector not in parts['today']:
+        raise HTTPException(503, '이 업종의 상담 프롬프트를 읽지 못했습니다.')
+    when = clock(at or datetime.now(SEOUL))
+    own = parts['sectors'][code]
+    today = f"# 변동 정보 (기준 시각: {when})\n{parts['today'][sector]}\n\n{parts['rules']}"
+    prompt = '\n\n'.join((parts['common'], own, today))
+    for name, value in (('{업종명}', sector), ('{현재일시}', when), ('{고객번호_뒤4자리}', last4)):
+        prompt = prompt.replace(name, value)
+    return prompt, line(own, '첫 인사말'), line(own, '무응답 안내')
+
+
+def key():
+    return os.getenv('SILICONFLOW_API_KEY', '').strip()
+
+
+def reply(messages, timeout=5):
+    """Haru's next words for the conversation so far. Raises Unavailable."""
+    if not key():
+        raise Unavailable('SILICONFLOW_API_KEY is not set')
+    conn = http.client.HTTPSConnection(HOST, timeout=timeout)
+    try:
+        conn.request('POST', '/v1/chat/completions', json.dumps(dict(SETTINGS, model=MODEL, messages=messages)).encode(),
+                     {'Authorization': 'Bearer ' + key(), 'Content-Type': 'application/json'})
+        response = conn.getresponse()
+        status, raw = response.status, response.read()
+    except OSError as error:      # no connection, or slower than the caller can wait
+        raise Unavailable(type(error).__name__) from None
+    finally:
+        conn.close()
+    if status != 200:
+        log.warning('SiliconFlow answered HTTP %s', status)   # never the body: it may repeat the conversation
+        raise Unavailable(f'HTTP {status}')
+    try:
+        text = json.loads(raw)['choices'][0]['message']['content'] or ''
+    except (ValueError, LookupError, TypeError):
+        raise Unavailable('unreadable answer') from None
+    # It is read aloud: no thinking left over, no marks, one line.
+    text = re.sub(r'<think>.*?(</think>|$)', '', text, flags=re.S)
+    text = ' '.join(re.sub(r'[*#`]', '', text).split())
+    if not text:
+        raise Unavailable('empty answer')
+    return text
+
+
+class Talk:
+    """One conversation: on the test page, or on the phone."""
+
+    def __init__(self, sector, last4, at=None):
+        self.sector, self.last4 = sector, last4
+        self.prompt, self.greeting, self.silence = compose(sector, last4, at)
+        self.messages = [dict(role='system', content=self.prompt), dict(role='assistant', content=self.greeting)]
+        self.turns = [dict(role='haru', text=self.greeting)]
+        self.token = secrets.token_urlsafe(24)
+        self.created = time.time()
+        self.state, self.phone, self.call, self.checked, self.claimed = 'talking', '', None, 0, False
+
+    def heard(self, text, timeout=5):
+        """The customer said this. Returns Haru's answer. On Unavailable the language model is not
+        told these words again, but they stay in what was said."""
+        if len(self.messages) > 2 * TURNS:
+            raise HTTPException(409, '대화가 길어졌습니다. 새 대화를 시작해 주세요.')
+        self.messages.append(dict(role='user', content=text))
+        self.turns.append(dict(role='guest', text=text))   # shown at once, before the answer comes
+        try:
+            answer = reply(self.messages, timeout)
+        except Unavailable:
+            self.messages.pop()
+            raise
+        self.messages.append(dict(role='assistant', content=answer))
+        self.turns.append(dict(role='haru', text=answer))
+        return answer
+
+    def note(self, role, text):
+        """Words that were spoken without the language model: a request to repeat, the closing."""
+        self.turns.append(dict(role=role, text=text))
+
+
+def keep(talk):
+    with lock:
+        for token in [t for t, old in talks.items() if old.created < time.time() - KEEP]:
+            del talks[token]
+        talks[talk.token] = talk
+    return talk
+
+
+def find(token):
+    with lock:
+        return talks.get(token) if isinstance(token, str) else None
+
+
+def claim(token):
+    """The conversation a call KAT has just connected belongs to, once. None for any other call."""
+    with lock:
+        talk = talks.get(token) if isinstance(token, str) else None
+        if not talk or talk.claimed or talk.state != 'calling':
+            return None
+        talk.claimed, talk.state = True, 'talking'
+        return talk
+
+
+def busy(number):
+    """True while a trial call to this number is being placed or held."""
+    with lock:
+        return any(t.phone == number and t.state in ('calling', 'talking') and t.created > time.time() - CALL_SECONDS - 90
+                   for t in talks.values())
+
+
+def ready():
+    """Whether this server can place a trial call at all."""
+    caller, stream = store_sms.digits(store_sms.env('KAT_SENDER')), store_sms.env('KAT_STREAM_URL')
+    return bool(CALLS and key() and store_sms.env('KAT_API_KEY') and re.fullmatch(r'\d{8,12}', caller) and stream.startswith('wss://'))
+
+
+def place(talk, number):
+    """Ask KAT to ring the number. What was asked travels to the stream's start message (customParameters)."""
+    caller, stream = store_sms.digits(store_sms.env('KAT_SENDER')), store_sms.env('KAT_STREAM_URL')
+    answer = kat_test.ask('POST', f'/group/{kat_test.group()}/media-stream/calls',
+                          {'from': caller, 'to': number, 'streamUrl': stream, 'timeLimit': CALL_SECONDS,
+                           'metadata': {'purpose': 'callback', 'cb': talk.token}}, {'Idempotency-Key': uuid.uuid4().hex}) or {}
+    return answer.get('callId')
+
+
+def progress(talk):
+    """Before the call is answered, ask KAT now and then whether it ended unanswered."""
+    if talk.state != 'calling' or not talk.call or time.time() - talk.checked < 3:
+        return
+    talk.checked = time.time()
+    try:
+        status = (kat_test.ask('GET', f'/group/{kat_test.group()}/media-stream/calls/{talk.call}') or {}).get('status')
+    except HTTPException:
+        return
+    if status in ENDED and talk.state == 'calling':
+        # Answered and over, yet the stream never reached this server: the call could not be connected.
+        talk.state = 'failed' if status in ('completed', 'failed') else 'missed'
+
+
+def store(portal, talk, started, pcm, rate=24000):
+    """Keep a finished call: its words in the database, its recording as a WAV file under data/callback."""
+    seconds = len(pcm) / (2 * rate)
+    with portal.database(True) as db:
+        cid = db.execute('INSERT INTO callback_calls(sector,phone,started,seconds,transcript) VALUES(?,?,?,?,?)',
+                         (talk.sector, talk.last4, int(started), seconds, json.dumps(talk.turns, ensure_ascii=False))).lastrowid
+    if pcm:
+        AUDIO.mkdir(parents=True, exist_ok=True)
+        name = f'{cid}.wav'
+        with wave.open(str(AUDIO / name), 'wb') as out:
+            out.setnchannels(1)
+            out.setsampwidth(2)
+            out.setframerate(rate)
+            out.writeframes(bytes(pcm))
+        with portal.database(True) as db:
+            db.execute('UPDATE callback_calls SET audio=? WHERE id=?', (name, cid))
+    return cid
+
+
+def install(portal):
+    app = portal.app
+
+    def tester(request):
+        with portal.database() as db:
+            uid, _ = portal.current(db, request)
+            if not api_test.allowed(db, uid):
+                raise HTTPException(404)
+
+    def view(talk):
+        return dict(state=talk.state, sector=talk.sector, turns=talk.turns)
+
+    @app.post('/api/callback')
+    def call(data: dict):
+        """The public page's "전화 받기": a real call to a listed number."""
+        sector = portal.field(data, 'sector', 20)
+        number = store_sms.digits(portal.field(data, 'phone', 18))
+        if data.get('consent') is not True:
+            raise HTTPException(422, '체험 전화 받기에 동의해 주세요.')
+        if not re.fullmatch(r'010\d{8}', number):
+            raise HTTPException(422, '010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
+        if sector not in SECTORS:
+            raise HTTPException(422, '체험할 수 있는 업종이 아닙니다.')
+        if number not in kat_test.allow_list():
+            raise HTTPException(403, REFUSED)
+        if not ready():
+            raise HTTPException(503, '체험 전화를 준비하고 있습니다. 잠시 뒤 다시 시도해 주세요.')
+        if busy(number):
+            raise HTTPException(409, '이 번호로 체험 전화가 이미 진행 중입니다.')
+        talk = Talk(sector, number[-4:])
+        talk.state, talk.phone = 'calling', number
+        keep(talk)
+        try:
+            talk.call = place(talk, number)
+        except HTTPException:
+            talk.state = 'failed'
+            raise
+        return dict(id=talk.token, seconds=CALL_SECONDS)
+
+    @app.get('/api/callback/{token}')
+    def follow(token: str):
+        """What has been said so far, for the page that asked for the call. The token is its only key."""
+        talk = find(token)
+        if not talk or not talk.phone:
+            raise HTTPException(404, '통화를 찾지 못했습니다.')
+        progress(talk)
+        return view(talk)
+
+    @app.get('/callback-test')
+    def page():
+        if not api_test.enabled():
+            raise HTTPException(404)
+        return FileResponse(portal.WEB / 'callback_test.html', headers={'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store'})
+
+    @app.get('/api/callback-test/sectors')
+    def sectors(request: Request):
+        tester(request)
+        return dict(sectors=list(SECTORS), model=MODEL, key=bool(key()), calls=ready())
+
+    @app.post('/api/callback-test/start')
+    def start(request: Request, data: dict):
+        tester(request)
+        talk = keep(Talk(portal.field(data, 'sector', 20), '0001'))
+        return dict(id=talk.token, greeting=talk.greeting, prompt=talk.prompt, characters=len(talk.prompt))
+
+    @app.post('/api/callback-test/say')
+    def say(request: Request, data: dict):
+        tester(request)
+        talk = find(data.get('id'))
+        if not talk or talk.phone:
+            raise HTTPException(404, '대화를 찾지 못했습니다. 새 대화를 시작해 주세요.')
+        text = portal.field(data, 'text', 300)
+        began = time.monotonic()
+        try:
+            answer = talk.heard(text, timeout=20)
+        except Unavailable as error:
+            raise HTTPException(503, f'답변을 받지 못했습니다. ({error})') from None
+        return dict(answer=answer, seconds=round(time.monotonic() - began, 2))
+
+    @app.get('/api/callback-test/calls')
+    def calls(request: Request):
+        tester(request)
+        with portal.database() as db:
+            rows = db.execute('SELECT id,sector,phone,started,seconds,transcript,audio FROM callback_calls ORDER BY id DESC LIMIT 20').fetchall()
+        return dict(calls=[dict(id=r[0], sector=r[1], phone=r[2], started=r[3], seconds=round(r[4]), turns=json.loads(r[5]),
+                                audio=bool(r[6])) for r in rows])
+
+    @app.get('/api/callback-test/calls/{cid}/audio')
+    def audio(cid: int, request: Request):
+        tester(request)
+        with portal.database() as db:
+            row = db.execute('SELECT audio FROM callback_calls WHERE id=?', (cid,)).fetchone()
+        if not row or not row[0] or not re.fullmatch(r'\d+\.wav', row[0]) or not (AUDIO / row[0]).is_file():
+            raise HTTPException(404)
+        return FileResponse(AUDIO / row[0], media_type='audio/wav')

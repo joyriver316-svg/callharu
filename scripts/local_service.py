@@ -89,9 +89,7 @@ def local_service(portal, root):
     def websocket_only():
         return PlainTextResponse('WebSocket only', 426)
 
-    @service.get('/')
-    def home():
-        return RedirectResponse('/app')
+    # '/' is the public page, as on the servers (home/pages.py, mounted below with the portal).
 
     @service.get('/sidebar.js')
     def sidebar():

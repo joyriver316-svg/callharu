@@ -1,0 +1,438 @@
+"""The trial call by industry: its prompt, the language model, the call and what is kept (docs/callback/design.md)."""
+import asyncio
+import json
+import os
+import struct
+import tempfile
+import unittest
+import wave
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+
+from fastapi import HTTPException
+
+from app import callback as cb, callharu_portal as p, kat_test, lead_alerts
+from tests.test_members import Browser
+
+KAT = {'CG_KAT_API_KEY': 'k', 'CG_KAT_SENDER': '07052776402', 'CG_KAT_STREAM_URL': 'wss://tel.test/phone/stream',
+       'CG_KAT_GROUP': '7', 'CG_CALL_ALLOW': '010-5555-0001, 01055550002', 'SILICONFLOW_API_KEY': 'sk-test'}
+MONDAY = datetime(2026, 12, 28, 17, 50, tzinfo=cb.SEOUL)
+
+
+class Answered:
+    """Stands in for http.client.HTTPSConnection: remembers what was asked and answers as told."""
+    asked, status, content, error = [], 200, '네, 가능합니다.', None
+
+    def __init__(self, host, timeout=None):
+        self.host, self.timeout = host, timeout
+
+    def request(self, method, path, body, headers):
+        if Answered.error:
+            raise Answered.error
+        Answered.asked.append((self.host, path, json.loads(body), headers, self.timeout))
+
+    def getresponse(self):
+        outer = self
+
+        class Response:
+            status = Answered.status
+
+            def read(self):
+                return json.dumps({'choices': [{'message': {'content': Answered.content}}]}).encode()
+        return Response()
+
+    def close(self):
+        pass
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        Answered.asked, Answered.status, Answered.content, Answered.error = [], 200, '네, 가능합니다.', None
+        for patcher in (patch.dict(os.environ, KAT), patch.object(cb.http.client, 'HTTPSConnection', Answered),
+                        patch.dict(cb.talks, clear=True)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+
+class Prompt(Base):
+    def test_every_industry_of_the_page_has_its_prompt(self):
+        parts = cb.read()
+        for name, code in cb.SECTORS.items():
+            with self.subTest(name=name):
+                self.assertIn(code, parts['sectors'])
+                self.assertIn(name, parts['today'])
+                prompt, greeting, silence = cb.compose(name, '0001', MONDAY)
+                self.assertNotRegex(prompt, r'\{[^}]*\}')        # every variable was filled in
+                self.assertTrue(greeting.startswith('안녕하세요'))
+                self.assertTrue(silence)
+
+    def test_three_parts_in_order_with_the_time_of_the_call(self):
+        prompt, greeting, _ = cb.compose('미용실', '1234', MONDAY)
+        places = [prompt.index(mark) for mark in ('# 역할', '# 업종 정보: 미용실', '# 변동 정보 (기준 시각:', '# 변동 정보 사용 규칙')]
+        self.assertEqual(places, sorted(places))
+        self.assertIn('현재 일시: 2026년 12월 28일 월요일 오후 5시 50분', prompt)
+        self.assertIn('고객 전화번호 뒤 4자리: 1234', prompt)
+        self.assertIn('미용실 업종을 선택하고', prompt)
+        self.assertIn('예약 가능: 내일 오전 11시 지민', prompt)
+        self.assertNotIn('# 업종 정보: 네일아트', prompt)
+        self.assertIn('하루헤어', greeting)
+
+    def test_the_clock_reads_like_speech(self):
+        self.assertEqual(cb.clock(datetime(2026, 1, 3, 0, 0)), '2026년 1월 3일 토요일 오전 12시')
+        self.assertEqual(cb.clock(datetime(2026, 1, 4, 12, 5)), '2026년 1월 4일 일요일 오후 12시 5분')
+
+    def test_an_industry_that_is_not_open_is_refused(self):
+        for name in ('필라테스·헬스', 'fitness', '', '미용실 '):
+            with self.assertRaises(HTTPException) as refused:
+                cb.compose(name, '0001')
+            self.assertEqual(refused.exception.status_code, 422)
+
+
+class Model(Base):
+    def test_asks_siliconflow_with_the_agreed_settings(self):
+        self.assertEqual(cb.reply([dict(role='user', content='내일 돼요?')]), '네, 가능합니다.')
+        host, path, body, headers, timeout = Answered.asked[0]
+        self.assertEqual((host, path, timeout), ('api.siliconflow.com', '/v1/chat/completions', 5))
+        self.assertEqual(headers['Authorization'], 'Bearer sk-test')
+        self.assertEqual({k: body[k] for k in ('model', 'enable_thinking', 'temperature', 'top_p', 'top_k', 'min_p',
+                                              'frequency_penalty', 'max_tokens', 'stream')},
+                         dict(model='Qwen/Qwen3-8B', enable_thinking=False, temperature=0.6, top_p=0.95, top_k=20, min_p=0,
+                              frequency_penalty=0, max_tokens=160, stream=False))
+
+    def test_the_answer_is_made_fit_to_read_aloud(self):
+        Answered.content = '<think>가격을 묻는다</think>\n**여성 컷**은 이만 오천 원입니다.\n\n예약 도와드릴까요?'
+        self.assertEqual(cb.reply([]), '여성 컷은 이만 오천 원입니다. 예약 도와드릴까요?')
+
+    def test_no_answer_is_unavailable(self):
+        for change in (dict(status=500), dict(content=''), dict(content='<think>끝나지 않은 생각'), dict(error=TimeoutError())):
+            with self.subTest(change=change):
+                for name, value in change.items():
+                    setattr(Answered, name, value)
+                with self.assertRaises(cb.Unavailable):
+                    cb.reply([])
+                Answered.status, Answered.content, Answered.error = 200, '네.', None
+        with patch.dict(os.environ, SILICONFLOW_API_KEY=''), self.assertRaises(cb.Unavailable):
+            cb.reply([])
+
+    def test_a_conversation_remembers_its_turns(self):
+        talk = cb.Talk('음식점', '0001', MONDAY)
+        talk.heard('오늘 저녁 일곱 시에 네 명 돼요?')
+        Answered.content = '성함을 알려 주시겠어요?'
+        talk.heard('네 예약할게요')
+        sent = Answered.asked[-1][2]['messages']
+        self.assertEqual([m['role'] for m in sent], ['system', 'assistant', 'user', 'assistant', 'user'])
+        self.assertEqual(sent[0]['content'], talk.prompt)
+        self.assertEqual(sent[1]['content'], talk.greeting)
+        self.assertEqual(sent[2]['content'], '오늘 저녁 일곱 시에 네 명 돼요?')
+        self.assertEqual([t['role'] for t in talk.turns], ['haru', 'guest', 'haru', 'guest', 'haru'])
+
+    def test_words_the_model_did_not_answer_are_not_sent_again(self):
+        talk = cb.Talk('병원', '0001', MONDAY)
+        Answered.status = 503
+        with self.assertRaises(cb.Unavailable):
+            talk.heard('토요일에 진료해요?')
+        self.assertEqual(len(talk.messages), 2)
+        self.assertEqual(talk.turns[-1], dict(role='guest', text='토요일에 진료해요?'))   # the page still shows them
+
+    def test_conversations_are_apart(self):
+        one, two = cb.Talk('미용실', '0001', MONDAY), cb.Talk('주차장', '0002', MONDAY)
+        one.heard('커트 얼마예요?')
+        self.assertEqual(len(two.messages), 2)
+        self.assertNotEqual(one.token, two.token)
+
+
+class Web(Base):
+    def setUp(self):
+        super().setUp()
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.folder, self.placed = Path(folder.name), []
+
+        def kat(method, path, body=None, headers=None):
+            self.placed.append((method, path, body))
+            return dict(callId='3f0c6c9e-6a1e-4b8e-9d0a-2b1f7c6e1a10', status=self.status)
+        self.status = 'queued'
+        for patcher in (patch.object(p, 'DB', self.folder / 'callback.sqlite'), patch.object(cb, 'AUDIO', self.folder / 'audio'),
+                        patch.object(kat_test, 'ask', kat), patch.dict(os.environ, CALLHARU_API_TEST='1')):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        with p.database() as db:
+            db.executescript(p.SCHEMA + lead_alerts.SCHEMA)
+        self.web = Browser()
+
+    def ring(self, **change):
+        return self.web('POST', '/api/callback', dict(dict(sector='미용실', phone='010-5555-0001', consent=True), **change))
+
+    def test_a_listed_number_is_called(self):
+        status, made = self.ring()
+        self.assertEqual((status, made['seconds']), (200, 180))
+        method, path, body = self.placed[0]
+        self.assertEqual((method, path), ('POST', '/group/7/media-stream/calls'))
+        self.assertEqual({k: body[k] for k in ('from', 'to', 'streamUrl', 'timeLimit')},
+                         {'from': '07052776402', 'to': '01055550001', 'streamUrl': 'wss://tel.test/phone/stream', 'timeLimit': 180})
+        self.assertEqual(body['metadata'], dict(purpose='callback', cb=made['id']))
+        status, seen = self.web('GET', '/api/callback/' + made['id'])
+        self.assertEqual((status, seen['state'], seen['sector']), (200, 'calling', '미용실'))
+
+    def test_any_other_number_is_told_and_not_called(self):
+        status, answer = self.ring(phone='01099990000')
+        self.assertEqual((status, answer['detail']), (403, '지금은 등록된 번호만 체험 전화를 받을 수 있습니다.'))
+        self.assertEqual(self.placed, [])
+
+    def test_what_is_wrong_is_not_called(self):
+        for change, code in ((dict(consent=False), 422), (dict(phone='0212345678'), 422), (dict(sector='부동산'), 422)):
+            with self.subTest(change=change):
+                self.assertEqual(self.ring(**change)[0], code)
+        with patch.dict(os.environ, SILICONFLOW_API_KEY=''):
+            self.assertEqual(self.ring()[0], 503)
+        with patch.dict(os.environ, CG_CALL_ALLOW=''):
+            self.assertEqual(self.ring()[0], 403)
+        self.assertEqual(self.placed, [])
+
+    def test_no_second_call_while_one_is_on(self):
+        self.assertEqual(self.ring()[0], 200)
+        self.assertEqual(self.ring(sector='병원')[0], 409)
+        self.assertEqual(self.ring(phone='01055550002')[0], 200)      # another number is not held up
+        self.assertEqual(len([1 for call in self.placed if call[0] == 'POST']), 2)
+
+    def test_a_call_nobody_answered_frees_the_number(self):
+        token = self.ring()[1]['id']
+        self.status = 'no-answer'
+        self.assertEqual(self.web('GET', '/api/callback/' + token)[1]['state'], 'missed')
+        token = self.ring()[1]['id']
+        self.status = 'completed'      # answered, but the stream never reached this server
+        cb.find(token).checked = 0
+        self.assertEqual(self.web('GET', '/api/callback/' + token)[1]['state'], 'failed')
+        self.assertEqual(self.ring()[0], 200)
+
+    def test_the_stream_takes_a_conversation_once(self):
+        token = self.ring()[1]['id']
+        talk = cb.claim(token)
+        self.assertEqual((talk.sector, talk.state, talk.last4), ('미용실', 'talking', '0001'))
+        self.assertIsNone(cb.claim(token))
+        self.assertIsNone(cb.claim('no-such-token'))
+        self.assertIsNone(cb.claim(None))
+
+    def test_another_page_cannot_read_a_call(self):
+        self.ring()
+        self.assertEqual(self.web('GET', '/api/callback/guess')[0], 404)
+
+    def test_a_finished_call_is_kept(self):
+        talk = cb.Talk('학원', '0001', MONDAY)
+        talk.heard('중학생 수학 수강료가 얼마예요?')
+        cid = cb.store(p, talk, 1_800_000_000, bytes(48000))
+        with p.database() as db:
+            row = db.execute('SELECT sector,phone,seconds,transcript,audio FROM callback_calls WHERE id=?', (cid,)).fetchone()
+        self.assertEqual(tuple(row)[:3], ('학원', '0001', 1.0))
+        self.assertEqual([t['role'] for t in json.loads(row[3])], ['haru', 'guest', 'haru'])
+        with wave.open(str(self.folder / 'audio' / row[4])) as kept:
+            self.assertEqual((kept.getframerate(), kept.getnframes()), (24000, 24000))
+
+    def test_the_test_page_is_for_the_test_account(self):
+        self.assertEqual(self.web('GET', '/api/callback-test/sectors')[0], 401)
+        self.assertEqual(self.web('POST', '/api/callback-test/start', dict(sector='미용실'))[0], 401)
+        self.assertEqual(self.web('GET', '/api/callback-test/calls')[0], 401)
+        self.assertEqual(self.web('POST', '/api/join', dict(login='visitor1', password='visitor-pass', shop='가게', sector='미용실'))[0], 200)
+        self.assertEqual(self.web('GET', '/api/callback-test/sectors')[0], 404)
+        self.assertEqual(self.web('POST', '/api/logout')[0], 200)
+        self.assertEqual(self.web('POST', '/api/join', dict(login='admin', password='admin-pass', shop='가게', sector='미용실'))[0], 200)
+        status, info = self.web('GET', '/api/callback-test/sectors')
+        self.assertEqual((status, info['sectors'], info['key'], info['calls']), (200, list(cb.SECTORS), True, True))
+
+    def test_the_test_page_talks_in_turns(self):
+        self.web('POST', '/api/join', dict(login='admin', password='admin-pass', shop='가게', sector='미용실'))
+        status, made = self.web('POST', '/api/callback-test/start', dict(sector='주차장'))
+        self.assertEqual(status, 200)
+        self.assertIn('하루주차장', made['greeting'])
+        self.assertEqual(made['characters'], len(made['prompt']))
+        status, got = self.web('POST', '/api/callback-test/say', dict(id=made['id'], text='두 시간 주차하면 얼마예요?'))
+        self.assertEqual((status, got['answer']), (200, '네, 가능합니다.'))
+        self.web('POST', '/api/callback-test/say', dict(id=made['id'], text='할인돼요?'))
+        self.assertEqual(len(Answered.asked[-1][2]['messages']), 5)
+        self.assertEqual(Answered.asked[-1][4], 20)          # the page waits longer than a caller would
+        Answered.status = 500
+        self.assertEqual(self.web('POST', '/api/callback-test/say', dict(id=made['id'], text='네?'))[0], 503)
+        self.assertEqual(self.web('POST', '/api/callback-test/say', dict(id='none', text='네?'))[0], 404)
+        # A call's conversation is not one the test page may speak into.
+        token = self.web('POST', '/api/callback', dict(sector='미용실', phone='01055550001', consent=True))[1]['id']
+        self.assertEqual(self.web('POST', '/api/callback-test/say', dict(id=token, text='네?'))[0], 404)
+
+
+class Phone(Base):
+    """The call itself, with the hearing and the voice replaced: no model runs here."""
+
+    def setUp(self):
+        super().setUp()
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        for patcher in (patch.object(p, 'DB', Path(folder.name) / 'phone.sqlite'), patch.object(cb, 'AUDIO', Path(folder.name) / 'audio')):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        with p.database() as db:
+            db.executescript(p.SCHEMA + lead_alerts.SCHEMA)
+
+    def call(self, heard, wait=0.05):
+        """Run talk() for a caller who says these things (None: stays silent). Returns (what Haru said, the conversation)."""
+        from phone import callback_call as line
+        talk = cb.Talk('미용실', '0001', MONDAY)
+        said, script = [], list(heard)
+
+        class Writer:
+            def write(self, data):
+                pass
+
+            async def drain(self):
+                pass
+
+        class Call(line.Call):
+            def voice(self, text, profile=None):
+                said.append(text)
+                return bytes(320)
+
+            def hear(self, pcm):
+                return script.pop(0)
+
+        async def run():
+            call = Call(None, None, Writer(), talk, 'key')
+            for words in heard:
+                if words is not None:
+                    call.queue.put_nowait(bytes(32000))
+            await call.talk()
+            return call
+        with patch.object(line, 'WAIT', wait):
+            call = asyncio.run(run())
+        return said, talk, call
+
+    def test_greets_then_answers_each_turn(self):
+        Answered.content = '여성 컷은 이만 오천 원입니다.'
+        said, talk, call = self.call(['여자 커트 얼마예요', '네 감사합니다'])
+        self.assertEqual(said[0], '이 체험 통화는 녹음됩니다. ' + talk.greeting)
+        self.assertEqual(said[1:3], ['여성 컷은 이만 오천 원입니다.'] * 2)
+        self.assertEqual([t['role'] for t in talk.turns][:5], ['haru', 'guest', 'haru', 'guest', 'haru'])
+        self.assertEqual([t['text'] for t in call.turns if t['role']], ['여자 커트 얼마예요', '네 감사합니다'])
+
+    def test_ends_when_haru_says_goodbye(self):
+        Answered.content = '체험해 주셔서 감사합니다. 좋은 하루 보내세요.'
+        said, talk, _ = self.call(['이제 끊을게요', '더 있어요'])
+        self.assertEqual(len(said), 2)
+        self.assertEqual(len(Answered.asked), 1)
+
+    def test_silence_is_spoken_into_once_then_the_call_ends(self):
+        from phone import callback_call as line
+        said, talk, _ = self.call([])
+        self.assertEqual(said[1:], [talk.silence, line.QUIET])
+        self.assertEqual(Answered.asked, [])
+
+    def test_what_was_not_heard_is_asked_again_without_the_model(self):
+        from phone import callback_call as line
+        said, talk, _ = self.call(['', '커트 얼마예요'])
+        self.assertEqual(said[1], line.AGAIN)
+        self.assertEqual(len(Answered.asked), 1)
+
+    def test_a_short_noise_that_is_not_words_is_let_pass(self):
+        from phone import callback_call as line
+        with patch.object(line, 'UNCLEAR', 64000):
+            said, talk, call = self.call(['', '커트 얼마예요'])
+        self.assertNotIn(line.AGAIN, said)
+        self.assertEqual((len(Answered.asked), call.thinking), (1, False))
+
+    def test_a_model_that_does_not_answer_twice_ends_the_call(self):
+        from phone import callback_call as line
+        Answered.status = 500
+        said, talk, _ = self.call(['커트 얼마예요', '여보세요', '아직 있어요'])
+        self.assertEqual(said[1:], [line.RETRY, line.SORRY])
+        self.assertEqual([t['text'] for t in talk.turns if t['role'] == 'guest'], ['커트 얼마예요', '여보세요'])
+
+    def line(self, frames, state):
+        """Run listen() over these 20 ms frames (True: speech). Returns the call."""
+        import struct
+        import sys
+        import types
+        from phone import callback_call as line
+
+        class Vad:
+            def __init__(self, mode):
+                pass
+
+            def is_speech(self, chunk, rate):
+                return chunk[0] == 1
+        talk = cb.Talk('미용실', '0001', MONDAY)
+
+        async def run():
+            reader = asyncio.StreamReader()
+            for speech in frames:
+                reader.feed_data(struct.pack('!BH', 16, 320) + bytes([1 if speech else 0]) * 320)
+            reader.feed_data(bytes(3))
+            call = line.Call(None, reader, None, talk, 'key')
+            for name, value in state.items():
+                setattr(call, name, value)
+            await call.listen()
+            return call
+        with patch.dict(sys.modules, webrtcvad=types.SimpleNamespace(Vad=Vad)):
+            return asyncio.run(run())
+
+    def test_words_are_heard_when_it_is_the_callers_turn(self):
+        call = self.line([True] * 50 + [False] * 30, {})
+        self.assertEqual(call.queue.qsize(), 1)
+
+    def test_words_said_while_haru_works_on_an_answer_are_not_kept(self):
+        call = self.line([True] * 50 + [False] * 30, dict(thinking=True))
+        self.assertEqual((call.queue.qsize(), call.pending, call.interrupted), (0, b'', False))
+
+    def test_speaking_over_haru_stops_her_and_is_heard_next(self):
+        call = self.line([True] * 50 + [False] * 30, dict(thinking=True, speaking=True))
+        self.assertTrue(call.interrupted)
+        self.assertEqual(call.queue.qsize(), 1)
+        self.assertGreater(len(call.queue.get_nowait()), 50 * 320 - 1)     # from its first word
+
+    def test_a_short_noise_does_not_stop_haru(self):
+        call = self.line(([True] * 5 + [False] * 10) * 6, dict(speaking=True))
+        self.assertEqual((call.interrupted, call.queue.qsize()), (False, 0))
+
+    def test_an_interrupted_answer_stops_at_once(self):
+        from phone import callback_call as line
+        talk = cb.Talk('미용실', '0001', MONDAY)
+        sent = []
+
+        class Writer:
+            def write(self, data):
+                sent.append(data)
+
+            async def drain(self):
+                if len(sent) == 3:
+                    call.interrupted = True
+
+        class Call(line.Call):
+            def voice(self, text, profile=None):
+                return bytes(320 * 50)
+
+        async def run():
+            nonlocal call
+            call = Call(None, None, Writer(), talk, 'key')
+            call.thinking = True
+            await call.say('여성 컷은 이만 오천 원입니다.')
+        call = None
+        asyncio.run(run())
+        self.assertEqual(len(sent), 3)
+        self.assertEqual((call.speaking, call.thinking, call.turns[-1]['cut']), (False, False, True))
+
+    def test_naver_hears_and_speaks_when_the_server_is_set_to_it(self):
+        from phone import callback_call as line, kat_phone
+        talk = cb.Talk('미용실', '0001', MONDAY)
+        app = type('App', (), {'state': type('State', (), {})()})()
+        with patch.object(kat_phone, 'cloud', lambda: True), patch.object(kat_phone, 'speak', lambda text: b'naver' + text.encode()), \
+                patch.object(kat_phone, 'naver', lambda path, body, kind: json.dumps({'text': '여자 커트 얼마예요?'}).encode()):
+            call = line.Call(app, None, None, talk, 'key')
+            self.assertEqual(call.hear(bytes(4800)), '여자 커트 얼마예요?')      # the spaces stay
+            self.assertEqual(call.voice('네'), b'naver' + '네'.encode())
+
+    def test_the_stream_start_message_leads_to_this_call(self):
+        import inspect
+        from phone import kat_phone
+        source = inspect.getsource(kat_phone.stream)
+        self.assertLess(source.index('callback_call.answer'), source.index('Gate('))   # before any service code is asked
+
+
+if __name__ == '__main__':
+    unittest.main()
