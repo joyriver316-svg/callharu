@@ -60,7 +60,7 @@ def configure():
 def create():
     configure()
     from admin import policy_center as center, policy_access as access, case_lab
-    from portal import callharu_portal as portal
+    from app import callharu_portal as portal
     import local_admin
     portal.DB = DATA/'callharu-beta.sqlite'
     portal.ADMIN = center.DB = DATA/'policy_center.sqlite'

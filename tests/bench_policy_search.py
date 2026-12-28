@@ -1,6 +1,6 @@
 import json,sqlite3,sys,time,statistics,csv,hashlib
 from pathlib import Path
-from portal import callharu_portal as a,studio_knowledge as k,studio_questions as sq
+from app import callharu_portal as a, studio_knowledge as k, studio_questions as sq
 out=Path('.home/search-p1')
 out.mkdir(exist_ok=True)
 mode=sys.argv[1]

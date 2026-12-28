@@ -1,7 +1,7 @@
 import sqlite3
 import unittest
 from datetime import datetime,timezone
-from portal.studio_growth import SCHEMA,migrate,record,summarize
+from app.studio_growth import SCHEMA,migrate,record,summarize
 
 
 class GrowthTests(unittest.TestCase):
@@ -69,7 +69,7 @@ class GrowthTests(unittest.TestCase):
 
     def test_mariadb_growth_column_is_not_a_table(self):
         from shared import sqlstore
-        from portal import callharu_portal as portal
+        from app import callharu_portal as portal
         from unittest.mock import Mock
         schema=portal.SCHEMA+portal.lead_alerts.SCHEMA
         tables=sqlstore.tables(schema)

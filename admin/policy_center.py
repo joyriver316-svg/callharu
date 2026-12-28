@@ -81,7 +81,7 @@ def add_category(body):
 
 @contextmanager
 def connection(write=False):
-    from admin import customer_calls; from admin import ai_gateway; from admin import service_codes
+    from admin import customer_calls; from admin import ai_gateway; from phone import service_codes
     DB.parent.mkdir(exist_ok=True)
     db=sqlstore.connect(DB, timeout=10)
     db.row_factory=sqlite3.Row

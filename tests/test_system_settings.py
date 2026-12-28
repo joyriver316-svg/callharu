@@ -39,7 +39,7 @@ class Settings(unittest.TestCase):
         with c.connection() as db:self.assertEqual(call_privacy.days(db,"테스트"),45)
 
     def test_phone_voice(self):
-        from admin import kat_phone
+        from phone import kat_phone
         owner=self.owner()
         cfg=self.req(self.root,cookie=owner)
         self.assertEqual(cfg["values"]["speech"],"naver")

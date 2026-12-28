@@ -2,7 +2,7 @@ import io
 import unittest
 from openpyxl import Workbook
 from admin.policy_center import extract
-from portal.studio_knowledge import build, lookup
+from app.studio_knowledge import build, lookup
 
 
 class KnowledgeTests(unittest.TestCase):

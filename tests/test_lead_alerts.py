@@ -3,8 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from portal import callharu_portal as portal
-from portal import lead_alerts as alerts
+from app import callharu_portal as portal
+from app import lead_alerts as alerts
 
 
 class AlertTests(unittest.TestCase):
@@ -51,7 +51,7 @@ class AlertTests(unittest.TestCase):
                              {'email':'재시도','kakao':'발송 실패'})
 
     def test_receipt_failure_retry_and_privacy(self):
-        from portal import lead_receipts as receipts
+        from app import lead_receipts as receipts
         with portal.database(True) as db:
             db.execute("INSERT INTO receipt_settings VALUES(1,1,0,'접수','신청 {접수번호}','','완료','staff')")
         data=dict(self.data,receipt='email',receiptEmail='guest@example.org')
@@ -89,7 +89,7 @@ class AlertTests(unittest.TestCase):
             self.assertFalse(db.execute("SELECT * FROM receipts").fetchone())
 
     def test_receipt_upgrade(self):
-        from portal import lead_receipts as receipts
+        from app import lead_receipts as receipts
         with sqlite3.connect(':memory:') as db:
             db.executescript(portal.SCHEMA+"""
               CREATE TABLE receipts(lead INTEGER PRIMARY KEY,ticket TEXT UNIQUE,channel TEXT,address TEXT,
@@ -125,7 +125,7 @@ class AlertTests(unittest.TestCase):
                             [(2,'상담 예정','취소'),(2,'상담 완료','취소'),(2,'서비스 도입 확정','대기')])
 
     def test_due_reminders(self):
-        from portal import lead_follow as follow
+        from app import lead_follow as follow
         from datetime import datetime
         now=int(datetime(2026,12,19,9,0,tzinfo=follow.KST).timestamp())
         portal.apply(self.data)
@@ -135,7 +135,7 @@ class AlertTests(unittest.TestCase):
         people={'a':dict(email='first@example.org',kakao='01012345678'),
                 'b':dict(email='second@example.org',kakao='')}
         with (patch.object(follow,'accounts',return_value=people),
-              patch('portal.lead_receipts.connection',side_effect=lambda portal,db,cfg,ch,address:('준비 완료',address,{})),
+              patch('app.lead_receipts.connection',side_effect=lambda portal,db,cfg,ch,address:('준비 완료',address,{})),
               patch.object(follow.delivery,'mail') as mail,patch.object(follow.delivery,'kakao') as kakao):
             self.assertFalse(follow.run_one(portal,now-1))
             self.assertTrue(follow.run_one(portal,now))
@@ -158,7 +158,7 @@ class AlertTests(unittest.TestCase):
                 self.assertFalse(db.execute('SELECT 1 FROM follow_jobs').fetchone())
 
     def test_dashboard_flags(self):
-        from portal import lead_follow as follow
+        from app import lead_follow as follow
         check=lambda stage,day:follow.flags(dict(stage=stage,follow=day),'2026-12-19')
         self.assertTrue(check('신규 신청','')['pending'])
         self.assertTrue(check('상담 예정','2026-12-18')['overdue'])

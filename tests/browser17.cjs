@@ -6,7 +6,7 @@ const fs=require('fs'),assert=require('node:assert/strict')
  try{
   const page=await browser.newPage()
   await page.goto('http://127.0.0.1:8030/app',{waitUntil:'domcontentloaded'})
-  const code=fs.readFileSync('portal/local_shop.js','utf8').split("'use strict'")[0]
+  const code=fs.readFileSync('app/local_shop.js','utf8').split("'use strict'")[0]
   const output=await page.evaluate(async code=>{
    const run=new Function('api','fetch',code+';return {localMicrophone,localSpokenReply,localParts}')
    let calls=[],messages=[],resume

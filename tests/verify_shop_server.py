@@ -8,7 +8,7 @@ from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fastapi.testclient import TestClient
-from portal import callharu_portal as p, shop_service
+from app import callharu_portal as p, shop_service
 from scripts import local_vectors
 from shared import sqlstore
 

@@ -39,7 +39,7 @@ def add(code, store):
     """Returns the project id. Storing the same rules again changes nothing."""
     from admin import policy_access as access
     from admin import policy_center as c
-    from admin import service_codes as codes
+    from phone import service_codes as codes
     if not codes.valid(code):
         raise ValueError("the service code is four digits")
     if not store.get("rules") or not store.get("shop") or not store.get("sector"):

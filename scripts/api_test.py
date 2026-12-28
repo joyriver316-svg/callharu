@@ -1,4 +1,4 @@
-"""Runs the API catalog (portal/api_catalog) against a development server, like the /api-test page.
+"""Runs the API catalog (app/api_catalog) against a development server, like the /api-test page.
 
     python scripts/api_test.py                      every group
     python scripts/api_test.py 20-shop 30-          only the files whose name starts like this
@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from portal import api_test   # noqa: E402
+from app import api_test   # noqa: E402
 
 ACCOUNTS = ROOT / '.home/dev-accounts.txt'
 COOKIES = ROOT / '.home/api-test-cookies.txt'

@@ -1,7 +1,7 @@
 """Account-scoped facts and Korean question routing for local shop previews."""
 import re
 
-from portal.studio_questions import blocked
+from app.studio_questions import blocked
 
 
 def key(text):

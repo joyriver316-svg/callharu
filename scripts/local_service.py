@@ -13,7 +13,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from starlette.datastructures import Headers
 
-from admin import kat_phone, policy_center
+from admin import policy_center
+from phone import kat_phone
 
 HOST = '127.0.0.1:8030'
 DEV_PHONE = '/phone-dev/stream'
@@ -43,7 +44,7 @@ class PortalSpeech:
             return audioop.ratecv(pcm, 2, 1, wav.getframerate(), 8000, None)[0]
 
     def answer(self, call, heard, row):
-        from admin import inbound_phone
+        from phone import inbound_phone
         import local_learning
         if heard:
             booking=inbound_phone.booking_turn(call,row,heard)

@@ -212,7 +212,7 @@ def booking(path, method, query, body):
         return reports.booking(sector(), days if days in (7, 14, 30) else 14, bookings)
     if path == '/guidance':
         # The rules of the real service, so its wording follows the industry here too.
-        from portal.store_guidance import guidance
+        from app.store_guidance import guidance
         rules = [r[:2] for r in saved['POST /api/shop #load']['rules']]
         return dict(rows=guidance(saved['GET /api/store-booking/config'], dict(sector=sector(), rules=rules)))
     if path == '/slots':
@@ -436,7 +436,7 @@ def style(body):
 
 
 def messages(body=None):
-    """Settings and sample texts, worded like portal/store_notifications.render."""
+    """Settings and sample texts, worded like app/store_notifications.render."""
     current = saved['GET /api/store-booking/messages']
     if body is not None:
         prefs = current['prefs']
@@ -467,7 +467,7 @@ def messages(body=None):
 
 
 def usage(period):
-    """This month's example calls priced with the recorded example plans (portal/studio_billing.py)."""
+    """This month's example calls priced with the recorded example plans (app/studio_billing.py)."""
     plan = saved['GET /api/usage']
     month = period if period in plan['months'] else plan['months'][0]
     calls = reports.month_calls(sector(), month)
@@ -726,7 +726,7 @@ def speak(body):
 def haru_options():
     """The CallHaru page reads the recorded wording, as labs/haru_preview.py does."""
     voices = {(v['sector'], v['question'], v['original']): v
-              for v in json.loads((ROOT / 'campaign/voices.json').read_text('utf8'))}
+              for v in json.loads((ROOT / 'home/voices.json').read_text('utf8'))}
     options = deepcopy(saved['GET /api/options'])
     for sector, (_, rows) in options['examples'].items():
         for row in rows:
@@ -1089,15 +1089,15 @@ def respond(method, path, query, body):
 
 
 records()
-PAGES = {'/': 'campaign/index.html', '/features': 'campaign/index.html', '/demo': 'campaign/index.html', '/faq': 'campaign/index.html',
-         '/app': 'portal/index.html', '/leads': 'portal/index.html',
+PAGES = {'/': 'home/index.html', '/features': 'home/index.html', '/demo': 'home/index.html', '/faq': 'home/index.html',
+         '/app': 'app/index.html', '/leads': 'app/index.html',
          '/admin': 'admin/console.html',
-         '/store-registration': 'mockup/registration.html', '/login': 'portal/login.html'}
+         '/store-registration': 'mockup/registration.html', '/login': 'app/login.html'}
 FILES = {'/portal/font.woff2': 'web/fonts/PretendardVariable.woff2',
          '/PretendardVariable.woff2': 'web/fonts/PretendardVariable.woff2',
-         '/site.js': 'campaign/site.js', '/haru.css': 'campaign/haru.css', '/haru.png': 'campaign/haru.png',
-         '/haru-symbol.svg': 'campaign/haru-symbol.svg',
-         '/haru-logo.png': 'campaign/haru-logo.png', '/portal/haru-logo.png': 'campaign/haru-logo.png',
+         '/site.js': 'home/site.js', '/haru.css': 'home/haru.css', '/haru.png': 'home/haru.png',
+         '/haru-symbol.svg': 'home/haru-symbol.svg',
+         '/haru-logo.png': 'home/haru-logo.png', '/portal/haru-logo.png': 'home/haru-logo.png',
          '/mockup/registration.js': 'mockup/registration.js', '/mockup/registration.css': 'mockup/registration.css',
          '/admin/console.js': 'admin/console.js', '/admin/console.css': 'admin/console.css'}
 
@@ -1126,12 +1126,12 @@ class Handler(BaseHTTPRequestHandler):
         if not name and re.fullmatch(r'/portal/[a-zA-Z0-9_]+\.(js|css)', path):
             name = path[1:]
         if not name and re.fullmatch(r'/haru-audio/haru-\d\d\.mp3', path):
-            name = 'campaign/audio/' + path.rsplit('/')[-1]
+            name = 'home/audio/' + path.rsplit('/')[-1]
         if name and (ROOT / name).is_file():
             data = (ROOT / name).read_bytes()
             if name == 'admin/console.js':
                 data = data.replace("'개발 DB'".encode(), "'목업'".encode())
-            if name == 'campaign/site.js':
+            if name == 'home/site.js':
                 data = data.replace(b"api('options')", b"api('haru-options')")
             kind = {'js':'text/javascript', 'css':'text/css', 'woff2':'font/woff2',
                     'png':'image/png', 'svg':'image/svg+xml', 'mp3':'audio/mpeg'}.get(name.rsplit('.')[-1]) or mimetypes.guess_type(name)[0]

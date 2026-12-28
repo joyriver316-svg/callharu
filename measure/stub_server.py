@@ -2,7 +2,7 @@
 
 For checking that a change leaves the answers alone on a machine without the speech models.
 Everything between "the recognizer returned a sentence" and "the synthesizer was asked to read
-one" is the real code; only the two engine calls (admin.kat_phone.naver) are replaced:
+one" is the real code; only the two engine calls (phone.kat_phone.naver) are replaced:
 
   recognition  returns the next sentence of the script the runner queued
   synthesis    returns a tone whose length follows the sentence's length
@@ -63,7 +63,7 @@ class Server:
     def __enter__(self):
         import uvicorn
         from fastapi import FastAPI
-        from admin import kat_phone
+        from phone import kat_phone
         from admin import policy_center as c
         folder = tempfile.TemporaryDirectory()
         patches = [patch.object(c, "DB", Path(folder.name) / "measure.sqlite"),
@@ -119,7 +119,7 @@ class Server:
 
     def timing(self, cid):
         """The service's own timing record of a saved call; None when timing is off."""
-        from admin import call_timing
+        from phone import call_timing
         for _ in range(50):      # it is written just after the call record
             found = call_timing.load({cid}) if cid and call_timing.enabled() else {}
             if found or not cid or not call_timing.enabled():

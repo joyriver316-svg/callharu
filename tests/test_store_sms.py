@@ -6,8 +6,8 @@ import unittest
 from contextlib import contextmanager
 from unittest import mock
 
-from portal import store_booking, store_sms
-from portal.store_notifications import Rejected, Temporary
+from app import store_booking, store_sms
+from app.store_notifications import Rejected, Temporary
 
 PHONE = '01055550000'
 KEYS = {'CG_SMS_PROVIDER': 'solapi', 'CG_SOLAPI_KEY': 'k', 'CG_SOLAPI_SECRET': 's', 'CG_SOLAPI_SENDER': '02-000-0000',
@@ -20,7 +20,7 @@ class Sending(unittest.TestCase):
         for name in ('CG_SMS_ALLOW', 'CG_SMS_DAILY_LIMIT'):
             os.environ.pop(name, None)
         for patch in (mock.patch.dict(os.environ, KEYS), mock.patch.object(store_sms, 'sent_today', return_value=0),
-                      mock.patch('portal.store_sms.http.client.HTTPSConnection')):
+                      mock.patch('app.store_sms.http.client.HTTPSConnection')):
             self.http = patch.start()
             self.addCleanup(patch.stop)
         self.conn = self.http.return_value
@@ -122,8 +122,8 @@ class Counting(unittest.TestCase):
         @contextmanager
         def database():
             yield db
-        with mock.patch('portal.callharu_portal.database', database), \
-                mock.patch('portal.callharu_portal.now', return_value=midnight + 3600):
+        with mock.patch('app.callharu_portal.database', database), \
+                mock.patch('app.callharu_portal.now', return_value=midnight + 3600):
             self.assertEqual(store_sms.sent_today(), 2)
 
 

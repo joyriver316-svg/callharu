@@ -2,8 +2,8 @@
 import asyncio
 import hashlib
 from admin import call_privacy as privacy
-from admin import phone_handoff as handoff
-from admin import call_timing as timing
+from phone import phone_handoff as handoff
+from phone import call_timing as timing
 import time
 import io
 import json
@@ -244,7 +244,7 @@ def validate_turns(data,duration):
     return turns
 
 def install(app):
-    from admin import inbound_phone; from admin import live_monitor
+    from phone import inbound_phone; from admin import live_monitor
     live_monitor.install(app)
     inbound_phone.install(app)
     prefix="/project-options/{pid}/customer-calls"

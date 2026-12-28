@@ -1,7 +1,7 @@
 """Regression cases for descriptive questions and retained restrictions."""
 import unittest
 from unittest.mock import patch
-from portal import policy_search, semantic_search as sem, studio_questions as sq
+from app import policy_search, semantic_search as sem, studio_questions as sq
 
 
 class PolicyDescriptions(unittest.TestCase):

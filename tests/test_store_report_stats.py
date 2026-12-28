@@ -4,8 +4,8 @@ from datetime import datetime
 
 from fastapi import HTTPException
 
-from portal import store_booking, store_report
-from portal.store_schedule import SEOUL
+from app import store_booking, store_report
+from app.store_schedule import SEOUL
 
 
 class BookingReport(unittest.TestCase):

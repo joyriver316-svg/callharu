@@ -4,7 +4,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from admin import call_timing
+from phone import call_timing
 from measure import speech
 from measure.kat_client import Caller
 from measure.report import CHAIN

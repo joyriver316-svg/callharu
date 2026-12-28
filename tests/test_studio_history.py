@@ -2,10 +2,10 @@ import sqlite3
 import unittest
 from types import SimpleNamespace
 from fastapi import HTTPException,FastAPI
-from portal import studio_history as hist
-from portal import studio_knowledge as knowledge
-from portal import studio_learning as learn
-from portal import callharu_portal as portal
+from app import studio_history as hist
+from app import studio_knowledge as knowledge
+from app import studio_learning as learn
+from app import callharu_portal as portal
 
 
 class HistoryTest(unittest.TestCase):

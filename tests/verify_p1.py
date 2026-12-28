@@ -14,7 +14,7 @@ SERVER = """
 import socket, sys
 from pathlib import Path
 import uvicorn
-from portal import callharu_portal as portal
+from app import callharu_portal as portal
 
 portal.DB = Path(sys.argv[1]) / 'portal.sqlite'
 portal.ADMIN = portal.DB.with_name('admin.sqlite')

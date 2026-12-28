@@ -2,7 +2,7 @@
 from datetime import date
 import re
 
-from portal.advisor_speech import numeral
+from app.advisor_speech import numeral
 
 _DIGITS = str.maketrans('0123456789', '공일이삼사오육칠팔구')
 _ONES = ('', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉')

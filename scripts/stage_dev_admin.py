@@ -12,7 +12,7 @@ def change(file, old, new):
         file.write_text(data.replace(old,new),encoding='utf8')
 
 
-for folder in ('admin','portal'):
+for folder in ('admin','app'):
     for file in (root/folder).glob('*.py'):
         change(file,'cg_policy_session','callharu_lab_staff')
         for port in ('8016','8017'):

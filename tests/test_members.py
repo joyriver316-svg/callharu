@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from portal import callharu_portal as p, lead_alerts, members, store_sms
-from portal.store_notifications import Rejected
+from app import callharu_portal as p, lead_alerts, members, store_sms
+from app.store_notifications import Rejected
 
 KEYS = {'CALLHARU_CODE_SOLAPI_KEY': 'k', 'CALLHARU_CODE_SOLAPI_SECRET': 's', 'CALLHARU_CODE_SOLAPI_SENDER': '0212345678'}
 PHONE = '01055550001'

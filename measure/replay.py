@@ -25,7 +25,7 @@ def commit():
     root = Path(__file__).resolve().parents[1]
     try:
         head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "--", "admin", "shared", "scripts", "portal"],
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", "admin", "phone", "service", "shared", "scripts", "app", "home"],
                                cwd=root, capture_output=True, text=True).stdout.strip()
         return head + ("+changes" if dirty else "")
     except OSError:

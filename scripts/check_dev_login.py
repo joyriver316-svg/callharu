@@ -12,7 +12,7 @@ import tarfile
 root = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(root), str(root / 'scripts')]
 from package_private_dev import package
-from portal import callharu_portal as app
+from app import callharu_portal as app
 
 
 async def request(path, data=None, cookie=''):

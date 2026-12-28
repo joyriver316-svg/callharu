@@ -4,8 +4,8 @@ import sqlite3
 import unittest
 
 from fastapi import HTTPException
-from portal import callharu_portal as app, studio_advisor as a
-from portal.studio_executive import KST, report
+from app import callharu_portal as app, studio_advisor as a
+from app.studio_executive import KST, report
 
 
 class Advisor(unittest.TestCase):
@@ -26,7 +26,7 @@ class Advisor(unittest.TestCase):
         self.db.execute("INSERT INTO goal_spend VALUES('2027-01',15000)")
 
     def test_spoken_money(self):
-        from portal.advisor_speech import spoken
+        from app.advisor_speech import spoken
         self.assertEqual(spoken('2027-01 매출 1,000,000원'), '이천이십칠년 일월 매출 백만 원')
         self.assertEqual(spoken('영업이익 -12,345원'), '영업이익 마이너스 일만 이천삼백사십오 원')
         self.assertEqual(spoken('0.25%'), '영 점 이오 퍼센트')

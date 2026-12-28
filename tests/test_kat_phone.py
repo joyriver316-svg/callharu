@@ -13,9 +13,9 @@ import wave
 from unittest.mock import patch
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 from websockets.sync.client import connect
-from admin import kat_gate
-from admin import kat_phone
-from admin import service_codes
+from phone import kat_gate
+from phone import kat_phone
+from phone import service_codes
 from tests import test_customer_calls as base
 
 SECRET = "whsec_test"
@@ -121,7 +121,7 @@ class Kat(unittest.TestCase):
             row["text"] = "요금이 궁금합니다"
             return "확인하겠습니다."
         with patch.dict(os.environ, CG_KAT_SECRET=SECRET, CG_KAT_PROJECT="1", NAVER_CLOVA_CLIENT_ID=""), \
-                patch("admin.inbound_phone.synth", return_value=TONE[:960]), patch("admin.inbound_phone.respond", answer), \
+                patch("phone.inbound_phone.synth", return_value=TONE[:960]), patch("phone.inbound_phone.respond", answer), \
                 self.dial() as ws:
             said, saved = self.call(ws, TONE)
         self.assertTrue(said)
@@ -136,7 +136,7 @@ class Kat(unittest.TestCase):
             return wav(TONE[:1600]) if path.startswith("tts") else json.dumps(dict(text="기본 요금이 얼마인가요?")).encode()
         with patch.dict(os.environ, CG_KAT_SECRET=SECRET, CG_KAT_PROJECT="1",
                         NAVER_CLOVA_CLIENT_ID="id", NAVER_CLOVA_CLIENT_SECRET="key"), \
-                patch("admin.kat_phone.naver", naver), self.dial() as ws:
+                patch("phone.kat_phone.naver", naver), self.dial() as ws:
             said, saved = self.call(ws, TONE)
         self.assertEqual(len(said), 1600 + (-1600) % 320)
         self.assertEqual([p.split("/")[0] for p in sent], ["tts-premium", "tts-premium", "recog", "tts-premium"])
@@ -146,7 +146,7 @@ class Kat(unittest.TestCase):
 
     def test_transfer_key(self):
         with patch.dict(os.environ, CG_KAT_SECRET=SECRET, CG_KAT_PROJECT="1", NAVER_CLOVA_CLIENT_ID=""), \
-                patch("admin.inbound_phone.synth", return_value=TONE[:960]), self.dial() as ws:
+                patch("phone.inbound_phone.synth", return_value=TONE[:960]), self.dial() as ws:
             _, saved = self.call(ws, b"", keys="0")
         self.assertEqual(saved["transfer"]["reason"], "고객 요청")
         self.assertIn("바로 연결할 수 없습니다", saved["turns"][-1]["text"])
@@ -163,13 +163,13 @@ class Kat(unittest.TestCase):
     def test_second_service(self):
         service_codes.add("1234", 2, "둘째")
         self.req("/project-options/2/notes", dict(title="요금", kind="요금", text="기본 요금은 2000원입니다."), self.owner)
-        with self.gate(), patch("admin.inbound_phone.synth", return_value=TONE[:960]), self.dial() as ws:
+        with self.gate(), patch("phone.inbound_phone.synth", return_value=TONE[:960]), self.dial() as ws:
             _, saved = self.call(ws, b"", keys="0", code="1234", project=2)
         self.assertEqual(saved["transfer"]["reason"], "고객 요청")
         self.assertFalse(self.req("/project-options/1/customer-calls", cookie=self.owner)["items"])
 
     def test_wrong_code_then_right(self):
-        with self.gate(), patch("admin.inbound_phone.synth", return_value=TONE[:960]), \
+        with self.gate(), patch("phone.inbound_phone.synth", return_value=TONE[:960]), \
                 self.assertLogs("uvicorn.error", "INFO") as logs, self.dial() as ws:
             self.begin(ws)
             self.assertTrue(self.hear(ws))
@@ -188,8 +188,8 @@ class Kat(unittest.TestCase):
         self.assertIn("call=call-1 code=0000 ok service=PRJ-000001 테스트 retries=2", text)
 
     def test_three_failures(self):
-        with self.gate(), patch("admin.inbound_phone.synth", return_value=TONE[:960]), \
-                patch("admin.kat_gate.WAIT", 3), self.dial() as ws:
+        with self.gate(), patch("phone.inbound_phone.synth", return_value=TONE[:960]), \
+                patch("phone.kat_gate.WAIT", 3), self.dial() as ws:
             self.begin(ws)
             self.assertTrue(self.hear(ws))
             self.press(ws, "1111")
@@ -203,7 +203,7 @@ class Kat(unittest.TestCase):
         self.assertFalse(self.req("/project-options/1/customer-calls", cookie=self.owner)["items"])
 
     def test_key_stops_announcement(self):
-        with self.gate(), patch("admin.inbound_phone.synth", return_value=TONE * 5), self.dial() as ws:  # 6 s
+        with self.gate(), patch("phone.inbound_phone.synth", return_value=TONE * 5), self.dial() as ws:  # 6 s
             self.begin(ws)
             json.loads(ws.recv(timeout=30))
             began = time.time()

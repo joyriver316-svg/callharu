@@ -2,7 +2,7 @@ import base64
 import unittest
 from unittest.mock import patch
 from fastapi import HTTPException
-from portal import callharu_portal as app
+from app import callharu_portal as app
 
 
 class VoiceReviewTests(unittest.TestCase):

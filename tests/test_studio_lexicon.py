@@ -1,7 +1,7 @@
 import sqlite3
 import unittest
 from unittest.mock import patch
-from portal import studio_lexicon as lex
+from app import studio_lexicon as lex
 
 
 class TermLearning(unittest.TestCase):

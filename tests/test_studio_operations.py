@@ -2,7 +2,7 @@ import sqlite3
 import unittest
 from datetime import datetime
 from fastapi import HTTPException
-from portal import callharu_portal as portal, studio_operations as ops
+from app import callharu_portal as portal, studio_operations as ops
 
 
 class DashboardTest(unittest.TestCase):

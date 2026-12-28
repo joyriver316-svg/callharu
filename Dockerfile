@@ -11,4 +11,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends mariadb-client 
 COPY . .
 USER 10002:10002
 RUN python -B tests/test_server_console.py
-CMD ["python", "-W", "ignore::DeprecationWarning", "-m", "uvicorn", "admin.phone_server:app", "--host", "0.0.0.0", "--port", "8017"]
+CMD ["python", "-W", "ignore::DeprecationWarning", "-m", "uvicorn", "service.main:app", "--host", "0.0.0.0", "--port", "8017"]

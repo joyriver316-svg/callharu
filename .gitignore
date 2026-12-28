@@ -50,7 +50,7 @@ parking_noise_samples/
 /Callharu-SSH-register.cmd
 !/Callharu-Models.cmd
 /docs/local-reports/
-!/campaign/audio/haru-*.mp3
+!/home/audio/haru-*.mp3
 
 # Certificates and private keys (never commit)
 /ssl/
