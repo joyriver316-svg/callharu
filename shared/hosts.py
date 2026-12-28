@@ -40,7 +40,7 @@ RULES = [(re.compile(pattern), frozenset(roles), page) for pattern, roles, page 
     (r'/store-feedback\.js|/api/.+', (APP,), False),
     # The management pages.
     (r'/admin|/admin/(policies|engines|local)|/calls|/operations|/pending|/monitor|/diagnosis'
-     r'|/quality|/stream|/recordings|/training', (ADMIN,), True),
+     r'|/quality|/stream|/recordings|/training|/trials', (ADMIN,), True),
     (r'/admin/.+|/policy-auth/.+|/project-[a-z-]+(/.*)?|/cases/.+|/local-policy|/sample|/status'
      r'|/recordings/.+|/training/.+|/operator/.+|/phone/admin/.+', (ADMIN,), False),
     (r'/(analysis|cases|cost|diagnosis|feature-help|mic|policy-designer|policy-mic|quality|replay'

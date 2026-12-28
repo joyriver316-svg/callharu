@@ -334,7 +334,7 @@ class Phone(Base):
             call = Call(None, None, Writer(), talk, 'key')
             for words in heard:
                 if words is not None:
-                    call.queue.put_nowait(bytes(32000))
+                    call.put(bytes(32000), {})
             await call.talk()
             return call
         with patch.object(line, 'WAIT', wait):
@@ -500,6 +500,46 @@ class Phone(Base):
         self.assertIn(b'RIFF', form)
         self.assertTrue(kind.startswith('multipart/form-data; boundary='))
         self.assertEqual(json.loads(body)['response_format'], 'pcm')
+
+    def test_every_step_of_a_conversation_is_logged_and_kept(self):
+        from admin import trial_calls
+        talk = cb.Talk('미용실', '0000', MONDAY)
+        talk.state, talk.phone = 'calling', cb.MIC
+        cb.keep(talk)
+        self.assertEqual(talk.variables, {'업종명': '미용실', '현재일시': cb.clock(MONDAY), '고객번호_뒤4자리': '0000'})
+        self.assertEqual(talk.heard('내일 돼요?'), '네, 가능합니다.')
+        asked = talk.log[-1]
+        self.assertEqual((asked['kind'], asked['ok'], asked['model'], asked['host'], asked['status'], asked['answer']),
+                         ('llm', True, 'Qwen/Qwen3-8B', 'api.siliconflow.com', 200, '네, 가능합니다.'))
+        self.assertEqual(asked['settings']['enable_thinking'], False)
+        self.assertEqual(asked['sent'][-1], dict(role='user', content='내일 돼요?'))      # what was sent, without the prompt
+        self.assertNotIn('sk-test', json.dumps(talk.log))      # never the key
+        Answered.status = 429
+        with self.assertRaises(cb.Unavailable):
+            talk.heard('주차 돼요?')
+        self.assertEqual((talk.log[-1]['ok'], talk.log[-1]['error'], talk.log[-1]['status']), (False, 'HTTP 429', 429))
+        Answered.status = 200
+        self.microphone(talk)
+        kinds = [e['kind'] for e in talk.log]
+        self.assertEqual((kinds[2], kinds[3], kinds[-1]), ('start', 'tts', 'end'))
+        spoken = talk.log[3]
+        self.assertEqual((spoken['ok'], spoken['audio']), (True, 0.04))
+        self.assertTrue(talk.log[-1]['reason'])
+        with p.database() as db:
+            row = db.execute('SELECT k.id,k.sector,k.phone,k.started,k.seconds,k.audio,l.data FROM callback_calls k JOIN callback_logs l ON l.call_id=k.id').fetchone()
+        record = json.loads(row[6])
+        self.assertEqual((record['way'], record['modelName'], record['prompt'], record['variables']), ('mic', 'Qwen/Qwen3-8B', talk.prompt, talk.variables))
+        told = trial_calls.summary(row, record)
+        self.assertEqual((told['way'], told['failed'], told['ended']), ('mic', 1, talk.log[-1]['reason']))
+
+    def test_the_time_from_the_callers_last_word_to_harus_voice_is_logged(self):
+        said, talk, call = self.call(['여자 커트 얼마예요?'])
+        steps = [e for e in talk.log if e['kind'] in ('stt', 'llm', 'tts', 'response')]
+        first = next(i for i, e in enumerate(steps) if e['kind'] == 'stt')
+        self.assertEqual([e['kind'] for e in steps[first:first + 4]], ['stt', 'llm', 'tts', 'response'])
+        self.assertEqual(steps[first]['text'], '여자 커트 얼마예요?')
+        self.assertGreaterEqual(steps[first + 3]['seconds'], 0.56)      # the quiet that ended the caller's turn is part of it
+        self.assertEqual(sum(e['kind'] == 'response' for e in steps), 1)      # once a turn, not for what Haru says into a silence
 
     def microphone(self, talk, origin='http://dev.test', frames=()):
         """Open the page's socket for this conversation. Returns (how it was closed or None, what was sent)."""

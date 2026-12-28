@@ -268,9 +268,7 @@ function applyForm(){
 function callCard(){
  return `<form id="callback" class="callcard" autocomplete="off">
  <strong class="callTitle">우리 업종 상담을 직접 들어보기</strong>
- <div class="ways"><div class="way" role="group" aria-label="대화 방법">
-  <button type="button" data-way="phone" aria-pressed="true" title="전화 받기">${svg('phone')}<span>전화 받기</span></button>
-  <button type="button" data-way="mic" aria-pressed="false" title="스피커와 마이크 사용">${svg('mic')}${svg('speaker')}<span>스피커·마이크</span></button></div>
+ <div class="ways"><select id="callWay" aria-label="대화 방법: 전화 받기 또는 스피커와 마이크"><option value="phone" title="전화 받기">📞</option><option value="mic" title="스피커와 마이크 사용">🎤🔊</option></select>
   <select id="callModel" aria-label="답변 모델"><option value="sllm">모델: sLLM</option><option value="llm">모델: LLM</option></select>
   <select id="callEngine" aria-label="음성 인식과 음성 변환"><option value="api">음성: API</option><option value="own">음성: 자체 엔진</option><option value="llm">음성: LLM</option></select></div>
  <div class="dial"><select id="callKind" required aria-label="업종"><option value="">업종 선택</option>${opts(sectors)}</select><div class="mobile"><span>+82</span><input id="mobile" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="18" required aria-label="휴대폰 번호" placeholder="010-1234-5678"></div>
@@ -282,19 +280,18 @@ function callCard(){
  <div class="error" role="alert"></div></form>`
 }
 function wireCall(choose){
- const phone=$('mobile'),kind=$('callKind'),engine=$('callEngine'),model=$('callModel'),ways=[...document.querySelectorAll('.way button')]
+ const phone=$('mobile'),kind=$('callKind'),engine=$('callEngine'),model=$('callModel'),ways=$('callWay')
  let way='phone'
  // Two choices, four cases: the phone or this device's microphone, Naver's API or the server's own speech.
  function pick(next){
-  way=next
-  for(const b of ways)b.setAttribute('aria-pressed',b.dataset.way===way)
+  way=ways.value=next
   const mic=way==='mic'
   phone.closest('.mobile').hidden=mic;phone.required=!mic
   $('callGo').innerHTML=svg(mic?'mic':'phone')+(mic?'대화 시작':'전화 받기')
   $('callAgree').textContent=mic?'[필수] 이 기기의 마이크로 체험 대화를 하고, 대화가 녹음되는 것에 동의합니다.':'[필수] 내 번호로 체험 전화를 받고, 통화가 녹음되는 것에 동의합니다.'
   $('callHint').textContent=mic?'이 기기의 마이크와 스피커로 바로 대화합니다. 최대 3분.':'입력한 번호로 실제 전화가 걸려 옵니다. 최대 3분.'
  }
- for(const b of ways)b.onclick=()=>{if(!b.disabled)pick(b.dataset.way)}
+ ways.onchange=()=>pick(ways.value)
  pick(way)
  // What this server can do (app/callback.py): a way or a speech it lacks is shown but cannot be picked.
  fetch('/api/callback').then(r=>r.ok?r.json():null).then(can=>{
@@ -303,7 +300,7 @@ function wireCall(choose){
    for(const o of box.options){o.disabled=!have[o.value];if(o.disabled)o.textContent+=' (준비 중)'}
    if(box.selectedOptions[0].disabled)box.value=([...box.options].find(o=>!o.disabled)||box.options[0]).value
   }
-  for(const b of ways)if(!can[b.dataset.way]){b.disabled=true;b.title+=' (이 서버에서는 준비 중)'}
+  for(const o of ways.options)o.disabled=!can[o.value]
   if(!can.phone&&can.mic)pick('mic')
  }).catch(()=>{})
  // The examples further down follow the industry picked here.

@@ -36,6 +36,7 @@ AUDIO = ROOT / 'data' / 'callback'
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS callback_calls(id INTEGER PRIMARY KEY,sector TEXT NOT NULL,phone TEXT NOT NULL,
  started INTEGER NOT NULL,seconds REAL NOT NULL,transcript TEXT NOT NULL,audio TEXT);
+CREATE TABLE IF NOT EXISTS callback_logs(call_id INTEGER PRIMARY KEY,data TEXT NOT NULL);
 """
 # The industries of the public page and their codes in the document. The four further ones
 # (fitness, realty, garage, pet) have their prompts there already: add a line here to open one.
@@ -141,9 +142,13 @@ def model(wanted=None):
     return 'llm' if have['llm'] and not have['sllm'] else 'sllm'
 
 
-def reply(messages, timeout=5, by='sllm'):
-    """Haru's next words for the conversation so far. Raises Unavailable."""
+def reply(messages, timeout=5, by='sllm', trace=None):
+    """Haru's next words for the conversation so far. Raises Unavailable.
+
+    trace, when given, is told what was asked of whom and what came back (never the key)."""
     chosen = MODELS[by]
+    trace = {} if trace is None else trace
+    trace.update(host=chosen['host'], model=chosen['name'], settings=dict(chosen['settings']))
     if not key(by):
         raise Unavailable(chosen['env'] + ' is not set')
     conn = http.client.HTTPSConnection(chosen['host'], timeout=timeout)
@@ -156,11 +161,15 @@ def reply(messages, timeout=5, by='sllm'):
         raise Unavailable(type(error).__name__) from None
     finally:
         conn.close()
+    trace['status'] = status
     if status != 200:
         log.warning('%s answered HTTP %s', 'SiliconFlow' if by == 'sllm' else 'OpenAI', status)   # never the body: it may repeat the conversation
         raise Unavailable(f'HTTP {status}')
     try:
-        text = json.loads(raw)['choices'][0]['message']['content'] or ''
+        answered = json.loads(raw)
+        text = answered['choices'][0]['message']['content'] or ''
+        if isinstance(answered.get('usage'), dict):
+            trace['usage'] = {k: v for k, v in answered['usage'].items() if isinstance(v, int)}
     except (ValueError, LookupError, TypeError):
         raise Unavailable('unreadable answer') from None
     # It is read aloud: no thinking left over, no marks, one line.
@@ -176,7 +185,12 @@ class Talk:
 
     def __init__(self, sector, last4, at=None):
         self.sector, self.last4 = sector, last4
+        at = at or datetime.now(SEOUL)
         self.prompt, self.greeting, self.silence = compose(sector, last4, at)
+        # What happened, step by step, for whoever tunes this (admin/trial_calls.py): every model
+        # that was asked, with what, and how long it took. Kept with the call (store).
+        self.variables = {'업종명': sector, '현재일시': clock(at), '고객번호_뒤4자리': last4}
+        self.log = []
         self.messages = [dict(role='system', content=self.prompt), dict(role='assistant', content=self.greeting)]
         self.turns = [dict(role='haru', text=self.greeting)]
         self.token = secrets.token_urlsafe(24)
@@ -191,14 +205,28 @@ class Talk:
             raise HTTPException(409, '대화가 길어졌습니다. 새 대화를 시작해 주세요.')
         self.messages.append(dict(role='user', content=text))
         self.turns.append(dict(role='guest', text=text))   # shown at once, before the answer comes
+        trace, began = {}, time.monotonic()
+        sent = [dict(m) for m in self.messages[1:]]      # the prompt is kept once, not with every turn
         try:
-            answer = reply(self.messages, timeout, self.model)
-        except Unavailable:
+            answer = reply(self.messages, timeout, self.model, trace)
+        except Unavailable as error:
             self.messages.pop()
+            self.event('llm', ok=False, error=str(error), seconds=round(time.monotonic() - began, 3), timeout=timeout, sent=sent, **trace)
             raise
+        self.event('llm', ok=True, answer=answer, seconds=round(time.monotonic() - began, 3), timeout=timeout, sent=sent, **trace)
         self.messages.append(dict(role='assistant', content=answer))
         self.turns.append(dict(role='haru', text=answer))
         return answer
+
+    def event(self, kind, **info):
+        """One step of the conversation, at its time since the conversation was made."""
+        self.log.append(dict(at=round(time.time() - self.created, 3), kind=kind, **info))
+
+    def record(self):
+        """Everything kept about how the conversation ran."""
+        return dict(way=self.phone == MIC and 'mic' or self.phone and 'phone' or 'text', sector=self.sector, model=self.model,
+                    modelName=MODELS[self.model]['name'], engine=self.engine, variables=self.variables, prompt=self.prompt,
+                    greeting=self.greeting, events=self.log)
 
     def note(self, role, text):
         """Words that were spoken without the language model: a request to repeat, the closing."""
@@ -293,6 +321,8 @@ def store(portal, talk, started, pcm, rate=24000):
             out.writeframes(bytes(pcm))
         with portal.database(True) as db:
             db.execute('UPDATE callback_calls SET audio=? WHERE id=?', (name, cid))
+    with portal.database(True) as db:
+        db.execute('INSERT INTO callback_logs(call_id,data) VALUES(?,?)', (cid, json.dumps(talk.record(), ensure_ascii=False)))
     return cid
 
 

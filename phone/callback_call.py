@@ -7,6 +7,7 @@ industry's prompt, and no shop's project, policy or booking is touched.
 """
 import asyncio
 import logging
+import os
 import time
 import uuid
 from collections import deque
@@ -30,6 +31,7 @@ SORRY = '죄송합니다. 지금은 답변을 드리기 어렵습니다. 잠시 
 QUIET = '필요하시면 언제든 다시 체험해 주세요. 감사합니다.'
 WAIT = 12      # seconds of silence before Haru speaks into it
 UNCLEAR = 24000   # bytes of 8 kHz sound (1.5 s): something shorter that is not understood is let pass
+TAIL = 0.56    # seconds of quiet (28 frames) that end the caller's turn: see listen
 BARGE = 15     # frames of speech (20 ms each) that stop Haru while she speaks; 0: she is never interrupted
 MIC_LINES = 3  # conversations through a page's microphone at once
 live = set()
@@ -73,6 +75,42 @@ class Call(kat.Call):
         # speaking over her stops her (interrupted) and is what she answers next.
         self.thinking = self.interrupted = False
         self.limit = cb.CALL_SECONDS + 30   # KAT ends a call itself; a page's microphone is ended here
+        # For the log (Talk.event): when the caller stopped speaking, one entry per queued utterance,
+        # and the voice wrapped so that every sentence made is noted with its time.
+        self.ends, self.turn_end = deque(), None
+        made = self.voice
+        self.voice = lambda text, profile=None: self.spoken(made, text, profile)
+
+    def put(self, value, note):
+        super().put(value, note)
+        self.ends.append(time.time())
+
+    def speech(self):
+        """(the recognizer, the voice) this conversation runs on, by name, for the log."""
+        if self.naver():
+            return 'Naver CSR', 'Naver CLOVA Voice ' + os.getenv('CG_KAT_SPEAKER', 'nara')
+        if self.openai():
+            return ('OpenAI ' + os.getenv('CG_OPENAI_STT', 'gpt-4o-mini-transcribe'),
+                    'OpenAI ' + os.getenv('CG_OPENAI_TTS', 'gpt-4o-mini-tts') + ' ' + os.getenv('CG_OPENAI_VOICE', 'coral'))
+        far = ' (개발 서버 연결)' if getattr(getattr(self.app, 'state', None), 'portal_speech', None) else ''
+        return '서버 자체 음성 인식' + far, '서버 자체 음성 합성' + far
+
+    def spoken(self, made, text, profile):
+        began = time.monotonic()
+        try:
+            pcm = made(text, profile)
+        except Exception as error:
+            self.chat.event('tts', ok=False, engine=self.speech()[1], text=text, error=type(error).__name__ + ': ' + str(error)[:120],
+                            seconds=round(time.monotonic() - began, 3))
+            raise
+        self.chat.event('tts', ok=True, engine=self.speech()[1], text=text, seconds=round(time.monotonic() - began, 3),
+                        audio=round(len(pcm) / 16000, 2))
+        if self.turn_end:
+            # From the caller's last word to Haru's first sound. The line waits TAIL of quiet before
+            # it calls the caller's turn over; that wait is part of what the caller feels.
+            self.chat.event('response', seconds=round(time.time() - self.turn_end + TAIL, 3), tail=TAIL)
+            self.turn_end = None
+        return pcm
         self.room = SimpleNamespace(peer=None, buffers={1: b''})   # nobody listens in
 
     def hear(self, pcm):
@@ -139,6 +177,7 @@ class Call(kat.Call):
                     voiced = voiced + 1 if loud.is_speech(chunk, 8000) else max(0, voiced - 2)
                     if BARGE and voiced >= BARGE:
                         self.interrupted = True
+                        self.chat.event('barge', note='손님이 말을 시작해 하루의 말을 멈췄습니다')
                         self.pending, quiet, voiced = bytes(lead), 0, 0
                         lead.clear()
                     continue
@@ -160,6 +199,7 @@ class Call(kat.Call):
                             self.put(self.pending, note)
                         else:
                             self.timing.drop(note)
+                            self.chat.event('dropped', audio=round(len(self.pending) / 16000, 2), note='너무 짧은 소리라 버렸습니다')
                         self.pending = b''
                         quiet = 0
                 else:
@@ -169,6 +209,7 @@ class Call(kat.Call):
     async def tell(self, text):
         """Words that are not the language model's."""
         self.chat.note('haru', text)
+        self.chat.event('fixed', text=text, note='모델이 아닌 정해진 문장')
         await self.say(text)
 
     async def talk(self):
@@ -180,22 +221,32 @@ class Call(kat.Call):
                 raw = await asyncio.wait_for(self.queue.get(), WAIT)
             except asyncio.TimeoutError:
                 quiet += 1
+                chat.event('silence', seconds=WAIT, note='손님이 말이 없었습니다')
                 if quiet >= 2:
                     return await self.tell(QUIET)
                 await self.tell(chat.silence)
                 continue
             self.timing.take()
+            ended = self.ends.popleft() if self.ends else None
             if raw is None or isinstance(raw, str):   # a key press: nothing here uses the keypad
                 continue
-            quiet = 0
+            quiet, self.turn_end = 0, ended
             self.thinking = True      # until the answer has been spoken (say)
             pcm = phone.upsample(raw)
             row = self.append(1, '[미인식]', pcm)
             self.pcm.extend(bytes(9600))
-            heard = (await asyncio.to_thread(self.hear, pcm) or '').strip()[:300]
+            began, failed = time.monotonic(), None
+            try:
+                heard = (await asyncio.to_thread(self.hear, pcm) or '').strip()[:300]
+            except Exception as error:      # the recognizer did not answer: as if nothing was understood
+                log.warning('Trial call: the recognizer failed (%s)', type(error).__name__)
+                heard, failed = '', type(error).__name__ + ': ' + str(error)[:120]
+            chat.event('stt', ok=not failed, engine=self.speech()[0], audio=round(len(raw) / 16000, 2), text=heard,
+                       seconds=round(time.monotonic() - began, 3), **(dict(error=failed) if failed else {}))
             if not heard:
-                if len(raw) < UNCLEAR:      # a cough, a noise: nothing to ask about
-                    self.thinking = False
+                if len(raw) < UNCLEAR and not failed:      # a cough, a noise: nothing to ask about
+                    self.thinking, self.turn_end = False, None
+                    chat.event('passed', note='알아듣지 못한 짧은 소리라 넘어갔습니다')
                     continue
                 await self.tell(AGAIN)
                 continue
@@ -217,11 +268,20 @@ class Call(kat.Call):
     async def run(self):
         started = time.time()
         jobs = [asyncio.create_task(self.listen()), asyncio.create_task(self.talk())]
+        reason = '시간 제한(%d초)에 닿았습니다' % self.limit
+        self.chat.event('start', way='mic' if self.chat.phone == cb.MIC else 'phone', engine=self.chat.engine, model=self.chat.model,
+                        stt=self.speech()[0], tts=self.speech()[1])
         try:
             done, _ = await asyncio.wait(jobs, timeout=self.limit, return_when=asyncio.FIRST_COMPLETED)
+            if done:
+                reason = '손님이 끊었습니다' if jobs[0] in done else '하루가 대화를 마쳤습니다'
             for job in done:
                 job.result()
+        except Exception as error:
+            reason = '오류: ' + type(error).__name__ + ' ' + str(error)[:120]
+            raise
         finally:
+            self.chat.event('end', reason=reason, seconds=round(time.time() - started, 1))
             for job in jobs:
                 job.cancel()
             await asyncio.gather(*jobs, return_exceptions=True)

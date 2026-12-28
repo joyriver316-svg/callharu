@@ -123,14 +123,9 @@ dialog .primary{justify-content:center;width:100%}
 .callTitle{display:block;font-size:18px;font-weight:750}
 #callKind{margin:0;width:auto;flex:none;padding:0 10px;min-height:46px;border-color:#bbd9eb;border-radius:12px;font-weight:600}
 .dial,.mobile{display:flex;align-items:center}
-.ways,.way{display:flex;align-items:center;gap:8px}
-.ways{margin-top:10px;flex-wrap:wrap}
-.way button{display:flex;align-items:center;gap:5px;padding:8px 12px;border:1px solid #bbd9eb;border-radius:12px;background:white;color:var(--muted);font-weight:600;font-size:13px;cursor:pointer}
-.way button svg{width:20px;height:20px}
-.way button[aria-pressed=true]{border-color:var(--blue);background:#e8f5fe;color:var(--blue)}
-.way button:disabled{opacity:.45;cursor:not-allowed}
-#callModel{margin-left:auto}
-#callEngine,#callModel{margin-top:0;margin-bottom:0;width:auto;flex:none;padding:0 8px;min-height:38px;border-color:#bbd9eb;border-radius:12px;font-size:13px;font-weight:600}
+.ways{display:flex;align-items:center;gap:8px;margin-top:10px}
+.ways select{margin:0;width:auto;flex:1;min-width:0;padding:0 8px;min-height:40px;border-color:#bbd9eb;border-radius:12px;font-size:13px;font-weight:600}
+#callWay{flex:none;font-size:17px}
 .mobile[hidden]{display:none}
 #hangUp{align-self:center;padding:10px 18px}
 .dial{gap:10px;margin:10px 0 12px}
