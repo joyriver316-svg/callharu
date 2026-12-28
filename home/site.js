@@ -137,6 +137,8 @@ function wireTabs(el){
  }
 }
 function joinForm(){
+ // On a server that keeps the shop's pages on their own address, joining happens there.
+ if(document.documentElement.dataset.join){location.href=document.documentElement.dataset.join;return}
  const test=document.documentElement.dataset.test
  show('회원가입',`${tabs('join')}<p class="sub">이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.${signed?' 가입하면 지금 매장 대신 새 매장으로 로그인됩니다.':''}</p>
  <form id="signup" class="stack tight" novalidate>

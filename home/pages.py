@@ -8,6 +8,8 @@ from pathlib import Path
 from fastapi import HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
+from shared import hosts
+
 SITE = Path(__file__).parent
 
 
@@ -22,7 +24,12 @@ def install(portal):
         # The public CallHaru page. Its login button shows because a login page is served.
         html=(SITE/'index.html').read_text(encoding='utf8')
         test=' data-test="1"' if portal.members.testing() else ''
-        return HTMLResponse(html.replace('<html lang="ko">',f'<html lang="ko" data-login="/login"{test}>'))
+        # Signing in and joining happen on the shop's address when the server names one: a
+        # sign-in on this address would not be known there.
+        shop=hosts.address(hosts.APP)
+        login=f'https://{shop}/login' if shop else '/login'
+        join=f' data-join="{login}#join"' if shop else ''
+        return HTMLResponse(html.replace('<html lang="ko">',f'<html lang="ko" data-login="{login}"{join}{test}>'))
 
     @app.get('/portal')
     @app.get('/registration')

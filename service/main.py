@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, RedirectResponse
-from shared import env_badge
+from shared import env_badge, hosts
 from admin import policy_center
 
 ADMIN = Path(__file__).resolve().parents[1] / "admin"
@@ -90,3 +90,4 @@ def customer_portal():
 
 customer_portal()   # last: routes are tried in order
 env_badge.install(app)   # a developer's own machine only: says localhost on every page
+app.add_middleware(hosts.Gate)   # each address serves its own pages only, when the server names them

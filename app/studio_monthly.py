@@ -2,6 +2,7 @@
 from datetime import datetime
 import json
 from fastapi import HTTPException, Request
+from shared import hosts
 from app import studio_profit as profit, studio_coach as coach, studio_automation as auto, studio_performance as perf, studio_service as service
 
 SCHEMA="""
@@ -52,7 +53,7 @@ def message(r,site):
     for a in r['actions'][:3]:
         lines.append(f"{a['topic']} · {a['cause']} {a['count']}회 — {a['advice']}")
     lines.append('성과 분석 → 월간 경영 리포트에서 개선 문구를 검토하세요.')
-    if site['live'] and site['domain']:lines.append('https://'+site['domain']+'/app#monthly/'+r['period'])
+    if site['live'] and site['domain']:lines.append('https://'+hosts.address(hosts.APP,site['domain'])+'/app#monthly/'+r['period'])
     return '\n'.join(lines)
 
 

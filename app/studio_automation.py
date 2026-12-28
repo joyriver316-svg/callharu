@@ -5,6 +5,7 @@ import re
 import secrets
 from datetime import datetime,timedelta
 from fastapi import HTTPException,Request
+from shared import hosts
 from app import studio_growth as growth
 from app import studio_questions as questions
 from app import studio_practice as practice
@@ -157,7 +158,7 @@ def tick(portal,stop):
                         body=build(db,uid,at)
                         site=portal.lead_alerts.public_info(db)
                         if site['live'] and site['domain']:
-                            body+='\n답변 보완 및 재검증 https://'+site['domain']+'/app#weekly/'+growth.local_day(at).isoformat()
+                            body+='\n답변 보완 및 재검증 https://'+hosts.address(hosts.APP,site['domain'])+'/app#weekly/'+growth.local_day(at).isoformat()
                         if settings(db,uid)!=cfg:raise InterruptedError()
                     code='W'+period.replace('-','')
                     delivery=portal.lead_alerts.delivery

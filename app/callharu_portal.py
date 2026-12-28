@@ -12,7 +12,7 @@ import threading
 import time
 import wave
 from collections import defaultdict, deque
-from shared import sqlstore
+from shared import sqlstore, hosts
 from app import studio_knowledge, studio_lexicon, salon
 from app import studio_questions, dialogue, semantic_search
 from app import studio_learning
@@ -171,7 +171,7 @@ app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 # gives it (CG_PUBLIC_HOST, separated by commas). The first one goes into links sent to customers.
 # Run alone, this is the portal by itself on a developer's PC.
 HOSTS=[h for h in (x.strip().lower() for x in os.getenv('CG_PUBLIC_HOST','').split(',')) if h]
-HOST=HOSTS[0] if HOSTS else ''
+HOST=hosts.address(hosts.APP,HOSTS[0] if HOSTS else '')   # the shop's own address when the server names one
 app.add_middleware(TrustedHostMiddleware,allowed_hosts=['localhost','127.0.0.1','testserver',*HOSTS])
 
 

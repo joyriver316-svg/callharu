@@ -2,6 +2,7 @@
 from datetime import datetime
 import logging
 from fastapi import HTTPException,Request
+from shared import hosts
 from app import studio_impact as impact, studio_retention
 from app import studio_automation as auto, studio_billing as billing, studio_service as service
 
@@ -60,7 +61,7 @@ def message(g,site,title):
         body=impact.RECOVERY[g['action']][1]
     lines=[f"[Callharu] {g['sector']} 무료 체험 진행 안내",title,body,
            '사업자 홈에서 이어서 진행할 수 있습니다. 수신 해제는 홈의 체험 알림에서 가능합니다.']
-    if site['live'] and site['domain']:lines.append('https://'+site['domain']+'/app#trial')
+    if site['live'] and site['domain']:lines.append('https://'+hosts.address(hosts.APP,site['domain'])+'/app#trial')
     return '\n'.join(lines)
 
 
