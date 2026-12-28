@@ -33,7 +33,7 @@ if __name__ == '__main__':
             return PlainTextResponse('Callharu private dev | server SQLite', headers={'Cache-Control':'no-store'})
         if request.headers.get('x-callharu-mode') == 'shared':
             return PlainTextResponse('Refresh the development tab', 409)
-        if request.method == 'GET' and request.url.path in ('/', '/app', '/portal'):
+        if request.method == 'GET' and request.url.path in ('/', '/app'):
             html = (portal.WEB/'index.html').read_text('utf8')
             html = html.replace('<title>', '<title>[개발 DB] ').replace('</svg>Callharu','</svg>Callharu · 개발 DB')
             return HTMLResponse(html, headers={'Cache-Control':'no-store','X-Robots-Tag':'noindex',

@@ -35,7 +35,7 @@ from urllib.request import Request as ModelRequest, urlopen
 import logging
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 ROOT = Path(__file__).resolve().parents[1]   # the repository: data/, web/ and this folder
@@ -229,10 +229,35 @@ async def private(req:Request,call_next):
 
 
 @app.get('/')
-@app.get('/portal')
 @app.get('/leads')
 def home():
     return FileResponse(WEB/'index.html')
+
+
+@app.get('/portal')
+def landing():
+    # The public CallHaru page. Its login button leads to the customer app.
+    html=(ROOT/'campaign/index.html').read_text(encoding='utf8')
+    return HTMLResponse(html.replace('<html lang="ko">','<html lang="ko" data-login="/app">'))
+
+
+@app.get('/site.js')
+def landing_script():
+    # Here the example answers come with their recordings.
+    return Response((ROOT/'campaign/site.js').read_bytes().replace(b"api('options')",b"api('haru-options')"),media_type='text/javascript')
+
+
+@app.get('/haru.css')
+@app.get('/haru.png')
+@app.get('/haru-logo.png')
+def landing_asset(req:Request):
+    return FileResponse(ROOT/'campaign'/req.url.path[1:])
+
+
+@app.get('/haru-audio/{file}')
+def landing_audio(file:str):
+    if not re.fullmatch(r'haru-\d\d\.mp3',file) or not (ROOT/'campaign/audio'/file).is_file():raise HTTPException(404)
+    return FileResponse(ROOT/'campaign/audio'/file,media_type='audio/mpeg')
 
 
 @app.get('/app')
@@ -267,6 +292,12 @@ def sector(d):
 def options():
     with database() as db:
         return dict(examples=EXAMPLES,stages=STAGES,volumes=VOLUME,needs=NEEDS,site=lead_alerts.public_info(db),receipts=lead_alerts.lead_receipts.channels(db))
+
+
+@app.get('/api/haru-options')
+def haru_options():
+    from labs.haru_preview import with_voice
+    return dict(options(),examples=with_voice(EXAMPLES))
 
 
 @app.post('/api/apply')

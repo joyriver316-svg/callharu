@@ -24,8 +24,10 @@ def check_http():
             assert response.status == expected, (path, response.status)
             if path == '/admin':
                 assert b'/admin/console.js' in response.read()
-            if path in ('/app', '/portal'):
+            if path == '/app':
                 assert 'data-store-booking="local"'.encode() in response.read()
+            if path == '/portal':
+                assert b'src="/site.js"' in response.read()
             if path == '/':
                 assert response.getheader('location') == '/app'
             print(path, response.status)
