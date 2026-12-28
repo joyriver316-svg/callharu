@@ -99,7 +99,7 @@ function form(id,fn){
  const el=$(id)
  el.onsubmit=async e=>{
   e.preventDefault()
-  const b=el.querySelector('[type=submit]'),err=el.querySelector('.error')
+  const b=el.querySelector('[type=submit]'),err=[...el.querySelectorAll('.error')].at(-1)
   if(b.disabled)return
   b.disabled=true;err.textContent=''
   const d=new FormData(el)
@@ -109,20 +109,110 @@ function form(id,fn){
  }
 }
 const submit=t=>'<div class="error" role="alert"></div><button class="primary" type=submit>'+t+'</button>'
+const loginPage=document.documentElement.dataset.login
+let signed=false
+// What the visitor typed, shared by the reservation and the sign-up in the same window.
+const draft={}
+const shared={shop:'shop',sector:'sector',phone:'phone',contact:'contact',name:'contact',business:'business'}
+function keep(el){for(const f of el.elements)if(shared[f.name])draft[shared[f.name]]=f.value}
+function fill(el){for(const f of el.elements)if(draft[shared[f.name]])f.value=draft[shared[f.name]]}
+const digits=el=>el.value.replace(/[^0-9]/g,'')
+function dashPhone(el){
+ const n=el.value.replace(/^\+82[ -]?0?/,'0').replace(/[^0-9]/g,'').slice(0,11)
+ el.value=n.replace(/^(\d{3})(\d{1,4})(\d{1,4})?$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'))
+}
+function validBusiness(n){
+ if(!/^\d{10}$/.test(n))return false
+ const d=[...n].map(Number),sum=[1,3,7,1,3,7,1,3,5].reduce((t,w,i)=>t+w*d[i],0)+Math.floor(d[8]*5/10)
+ return (10-sum%10)%10===d[9]
+}
+function tabs(now){
+ return loginPage&&!signed?`<div class="tabs">${[['apply','사전예약'],['join','회원가입']].map(([k,t])=>`<button type="button" data-tab="${k}" aria-pressed="${k===now}">${t}</button>`).join('')}</div>`:''
+}
+function wireTabs(el){
+ for(const b of $('content').querySelectorAll('[data-tab]'))b.onclick=()=>{
+  if(b.getAttribute('aria-pressed')==='true')return
+  if(el)keep(el)
+  b.dataset.tab==='join'?joinForm():applyForm()
+ }
+}
+function joinForm(){
+ const test=document.documentElement.dataset.test
+ show('회원가입',`${tabs('join')}<p class="sub">이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.</p>
+ <form id="signup" class="stack tight" novalidate>
+ <div class="grid2 tight"><label>이름<input name="name" maxlength="25" autocomplete="name"></label><label>매장명<input name="shop" maxlength="50" autocomplete="organization" placeholder="예) 오후헤어"></label></div>
+ <div class="grid2 tight"><label>업종<select name="sector">${opts(sectors,selected)}</select></label><label>휴대폰 번호<input name="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="username"></label></div>
+ <div class="withButton"><label>인증번호<input name="code" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" autocomplete="one-time-code"></label><button type="button" id="sendCode">인증번호 받기</button></div>
+ <div class="preview" id="codeNote" role="status" ${test?'':'hidden'}>테스트 중에는 <b>010-0000-0001</b>처럼 010-0000으로 시작하는 번호를 쓰세요. 인증번호가 여기에 나옵니다.</div>
+ <div class="grid2 tight"><label>비밀번호<input name="password" type="password" maxlength="128" placeholder="8자 이상" autocomplete="new-password"></label><label>비밀번호 확인<input name="again" type="password" maxlength="128" autocomplete="new-password"></label></div>
+ <label class="check"><input type="checkbox" name="terms">[필수] 서비스 이용약관에 동의합니다.</label>
+ <label class="check"><input type="checkbox" name="privacy">[필수] 개인정보 수집·이용에 동의합니다.</label>
+ ${submit('가입하기')}</form><p class="sub swap">이미 가입하셨나요? <a href="${esc(loginPage)}">로그인</a></p>`)
+ const el=$('signup'),f=el.elements,error=el.querySelector('.error'),send=$('sendCode'),note=$('codeNote')
+ fill(el);wireTabs(el)
+ el.oninput=e=>{
+  if(e.target.name==='phone')dashPhone(e.target)
+  if(e.target.name==='code')e.target.value=digits(e.target)
+  error.textContent=''
+ }
+ const mobile=()=>{if(!/^010\d{8}$/.test(digits(f.phone))){f.phone.focus();throw Error('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')}}
+ function cool(left){
+  if(!send.isConnected)return
+  send.disabled=left>0;send.textContent=left>0?left+'초 뒤 다시':'다시 받기'
+  if(left>0)setTimeout(()=>cool(left-1),1000)
+ }
+ send.onclick=async()=>{
+  error.textContent=''
+  try{mobile()}catch(x){error.textContent=x.message;return}
+  send.disabled=true
+  try{
+   const {code,wait}=await api('member',{action:'code',phone:digits(f.phone)})
+   note.innerHTML=code?`문자는 가지 않는 체험 번호입니다. 인증번호 <b>${esc(code)}</b> 을 입력하세요.`:'문자로 인증번호를 보냈습니다. 3분 안에 입력해 주세요.'
+   f.code.focus();cool(wait||0)
+  }catch(x){note.textContent=x.message;send.disabled=false}
+  note.hidden=false
+ }
+ form('signup',async()=>{
+  const need=(name,ok,message)=>{if(!ok){f[name].focus();throw Error(message)}}
+  need('name',f.name.value.trim(),'이름을 입력해 주세요.')
+  need('shop',f.shop.value.trim(),'매장명을 입력해 주세요.')
+  mobile()
+  need('code',/^\d{6}$/.test(f.code.value),'인증번호 6자리를 입력해 주세요.')
+  need('password',f.password.value.length>=8,'비밀번호는 8자 이상이어야 합니다.')
+  need('again',f.again.value===f.password.value,'비밀번호가 서로 다릅니다.')
+  need('terms',f.terms.checked,'필수 약관에 동의해 주세요.');need('privacy',f.privacy.checked,'필수 약관에 동의해 주세요.')
+  await api('member',{action:'join',phone:digits(f.phone),password:f.password.value,code:f.code.value,name:f.name.value.trim(),shop:f.shop.value.trim(),sector:f.sector.value,terms:true,privacy:true})
+  keep(el);signed=true
+  // Other open tabs of the app ask again who is signed in.
+  try{localStorage.setItem('callharu-owner-change','1');localStorage.removeItem('callharu-owner-change')}catch{}
+  account()
+  show('회원가입이 끝났습니다.',`<div class="result"><p><b>${esc(draft.shop)}</b>의 AI 상담사를 바로 만들 수 있어요.</p><a class="primary goShop" href="/app">우리 가게로 가기</a><button id="toApply">사전예약도 신청하기</button></div>`)
+  $('toApply').onclick=applyForm
+ })
+}
 function applyForm(){
  const live=config.site.live
- show('무료 사전예약',`${live?'':'<div class="preview">사전예약 준비 중 · 입력 화면 미리보기입니다. 정보는 저장되거나 전송되지 않습니다.</div>'}<p class="sub">베타 도입 상담을 신청하세요. 실제 전화 회선 연결은 별도 협의합니다.</p>
- <form id="apply" class="stack" style="margin-top:15px">
+ show('무료 사전예약',`${tabs('apply')}${live?'':'<div class="preview">사전예약 준비 중 · 입력 화면 미리보기입니다. 정보는 저장되거나 전송되지 않습니다.</div>'}<p class="sub">베타 도입 상담을 신청하세요. 실제 전화 회선 연결은 별도 협의합니다.</p>
+ <form id="apply" class="stack tight">
  <div class="grid2 tight"><label>업종<select name="sector">${opts(sectors,selected)}</select></label><label>하루 전화량<select name="volume">${opts(config.volumes)}</select></label></div>
- <label>회사·매장명<input name="shop" required maxlength="50" autocomplete="organization" placeholder="예) 오후헤어"></label>
+ <div class="grid2 tight"><label>회사·매장명<input name="shop" required maxlength="50" autocomplete="organization" placeholder="예) 오후헤어"></label><label>사업자번호 <small>(선택)</small><input name="business" inputmode="numeric" maxlength="12" placeholder="000-00-00000" autocomplete="off"></label></div>
+ <div class="error" id="businessError" role="alert"></div>
  <div class="grid2 tight"><label>담당자 이름<input name="contact" required maxlength="25" autocomplete="name"></label><label>연락처<input name="phone" type="tel" maxlength="18" placeholder="010-0000-0000" required autocomplete="tel"></label></div>
  ${config.receipts?.length?`<div class="grid2 tight"><label>접수 안내 (선택)<select name="receipt"><option value="">받지 않음</option>${config.receipts.map(c=>'<option value="'+c+'">'+(c==='email'?'이메일':'카카오 알림톡 · 위 연락처')+'</option>').join('')}</select></label><label id="receiptAddr" hidden>수신 이메일<input name="receiptEmail" type="email" disabled maxlength="254" autocomplete="email"></label></div><label class="check" id="followConsent" hidden><input type="checkbox" name="updates" disabled>상담 일정·리마인드 및 도입 진행 안내 받기 (선택)</label><label class="check" hidden id="bothSchedule"><input type="checkbox" name="both" disabled>상담 일정과 리마인드를 카카오톡으로도 받기</label><small>선택한 채널로 접수 안내를 1회 보냅니다. 진행 안내에 동의하면 상태 변경 시 같은 채널로 안내합니다. 수신처와 발송 이력은 신청일부터 90일 보관합니다.</small>`:''}
- <fieldset><legend>필요한 기능 · 1개 이상 선택</legend><div class="grid2 tight">${config.needs.map(n=>'<label class="check"><input type="checkbox" name="needs" value="'+esc(n)+'">'+esc(n)+'</label>').join('')}</div></fieldset>
+ <fieldset class="needs"><legend>필요한 기능 · 1개 이상 선택</legend><div class="grid2 tight">${config.needs.map(n=>'<label class="check"><input type="checkbox" name="needs" value="'+esc(n)+'">'+esc(n)+'</label>').join('')}</div></fieldset>
  <input name="website" hidden tabindex="-1" autocomplete="off"><small>${esc(config.site.company)} · 개인정보 문의 및 신청 철회 ${esc(config.site.contact)}<br>도입 상담을 위해 위 항목과 유입 경로를 수집하고 신청일로부터 90일 보관합니다. 동의를 거부하면 신청이 제한됩니다. 동일 상호와 번호는 한 번만 접수합니다.</small>
- <label class="check"><input required type="checkbox" name="consent">개인정보 수집·이용에 동의합니다 (필수)</label>${live?submit('사전예약 신청하기'):'<button type=button class=primary id=previewClose>미리보기 닫기</button>'}</form>`)
+ <label class="check"><input required type="checkbox" name="consent">개인정보 수집·이용에 동의합니다 (필수)</label>${live?submit('사전예약 신청하기'):'<button type=button class=primary id=previewClose>미리보기 닫기</button>'}</form>${loginPage&&!signed?'<p class="sub swap">회원가입이 필요하신가요? <button type="button" data-tab="join">회원가입</button></p>':''}`)
+ const el=$('apply'),business=el.elements.business
+ fill(el);wireTabs(el)
+ el.elements.phone.oninput=e=>{if(/^(01|\+82)/.test(e.target.value))dashPhone(e.target)}
+ business.oninput=()=>{
+  business.value=digits(business).slice(0,10).replace(/^(\d{3})(\d{1,2})(\d{1,5})?$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'))
+  $('businessError').textContent=''
+ }
+ const checkBusiness=()=>!business.value||validBusiness(digits(business))
+ business.onchange=()=>{$('businessError').textContent=checkBusiness()?'':'사업자번호 10자리를 다시 확인해 주세요.'}
  if(!live){
   $('apply').onsubmit=e=>e.preventDefault()
-  for(const input of $('apply').querySelectorAll('input,select'))input.disabled=true
   $('previewClose').onclick=()=>modal.close()
   return
  }
@@ -140,6 +230,8 @@ function applyForm(){
   $('receiptAddr').hidden=input.disabled=!email;input.required=email
  }
  form('apply',async (data,fd)=>{
+  if(!checkBusiness()){business.focus();throw new Error('사업자번호 10자리를 다시 확인해 주세요.')}
+  keep(el)
   data.updates=fd.has('updates');data.both=fd.has('both')
   data.needs=fd.getAll('needs');data.consent=fd.has('consent')
   if(!data.needs.length)throw new Error('필요한 기능을 하나 이상 선택해 주세요.')
@@ -147,6 +239,11 @@ function applyForm(){
   const result=await api('apply',data)
   show('사전예약이 접수됐습니다.','도입 상담은 입력하신 연락처로 진행합니다. 중복 신청은 한 번만 접수됩니다.')
   offerAppointment(result.appointment)
+  if(loginPage&&!signed){
+   const more=document.createElement('button')
+   more.type='button';more.className='joinNext';more.textContent='이 정보로 회원가입하기';more.onclick=joinForm
+   $('content').append(more)
+  }
  })
 }
 
@@ -165,10 +262,7 @@ function wireCall(choose){
  const phone=$('mobile'),kind=$('callKind')
  // The examples further down follow the industry picked here.
  kind.onchange=()=>{if(kind.value)choose(kind.value)}
- phone.oninput=()=>{
-  const n=phone.value.replace(/^\+82[ -]?0?/,'0').replace(/[^0-9]/g,'').slice(0,12)
-  phone.value=n.replace(/^(\d{3})(\d{1,4})(\d{1,4})?$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'))
- }
+ phone.oninput=()=>dashPhone(phone)
  form('callback',async()=>{
   const n=phone.value.replaceAll('-','')
   if(!/^010[0-9]{8}$/.test(n))throw Error('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
@@ -234,29 +328,31 @@ function talk(kind,shop){
  }
  ask(0,true)
 }
+// Someone already signed in sees the shop's name, which leads straight back to it.
+function account(){
+ const link=$('actions').querySelector('.login')
+ if(!link)return
+ link.style.visibility='hidden'
+ fetch('/api/me').then(async r=>{
+  if(!r.ok)return
+  const {shop}=(await r.json()).profile
+  signed=true
+  link.href='/app';link.classList.add('shop');link.textContent=link.title=shop
+  const out=document.createElement('button')
+  out.type='button';out.className='logout';out.textContent='로그아웃'
+  out.onclick=async()=>{
+   out.disabled=true
+   if((await fetch('/api/logout',{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:'{}'}).catch(()=>null))?.ok)location.reload()
+   else out.disabled=false
+  }
+  $('actions').querySelector('[data-apply],.logout').replaceWith(out)
+ }).catch(()=>{}).finally(()=>{link.style.visibility=''})
+}
 function landing(){
  $('links').innerHTML='<a href="#about">서비스 소개</a><a href="#demo">상담 체험</a><a href="#faq">자주 묻는 질문</a>'
  // Shown only where a login page is served, so the public page has no dead link.
- const login=document.documentElement.dataset.login
- $('actions').innerHTML=(login?'<a class="login" href="'+esc(login)+'">로그인</a>':'')+'<button class="primary" data-apply>사전예약</button>'
- // Someone already signed in goes straight back to their shop.
- if(login){
-  const link=$('actions').querySelector('.login')
-  link.style.visibility='hidden'
-  fetch('/api/me').then(async r=>{
-   if(!r.ok)return
-   const {shop}=(await r.json()).profile
-   link.href='/app';link.classList.add('shop');link.textContent=link.title=shop
-   const out=document.createElement('button')
-   out.type='button';out.className='logout';out.textContent='로그아웃'
-   out.onclick=async()=>{
-    out.disabled=true
-    if((await fetch('/api/logout',{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:'{}'}).catch(()=>null))?.ok)location.reload()
-    else out.disabled=false
-   }
-   $('actions').querySelector('[data-apply]').replaceWith(out)
-  }).catch(()=>{}).finally(()=>{link.style.visibility=''})
- }
+ $('actions').innerHTML=(loginPage?'<a class="login" href="'+esc(loginPage)+'">로그인</a>':'')+'<button class="primary" data-apply>사전예약</button>'
+ account()
  root.innerHTML=`
  <section class="intro" id="about"><div class="wrap stage">
  <div class="pitch">

@@ -240,7 +240,8 @@ def home():
 def landing():
     # The public CallHaru page. Its login button shows because a login page is served.
     html=(ROOT/'campaign/index.html').read_text(encoding='utf8')
-    return HTMLResponse(html.replace('<html lang="ko">','<html lang="ko" data-login="/login">'))
+    test=' data-test="1"' if members.testing() else ''
+    return HTMLResponse(html.replace('<html lang="ko">',f'<html lang="ko" data-login="/login"{test}>'))
 
 
 @app.get('/registration')
@@ -310,6 +311,17 @@ def haru_options():
     return dict(options(),examples=with_voice(EXAMPLES))
 
 
+def business_number(data):
+    """Ten digits whose last one checks the others. Optional: a shop may apply before it is registered."""
+    number=re.sub('[ -]','',field(data,'business',14,True))
+    if not number:return ''
+    if re.fullmatch('[0-9]{10}',number):
+        d=[int(c) for c in number]
+        total=sum(a*b for a,b in zip(d,(1,3,7,1,3,7,1,3,5)))+d[8]*5//10
+        if (10-total%10)%10==d[9]:return number
+    raise HTTPException(422,'사업자번호 10자리를 다시 확인해 주세요.')
+
+
 @app.post('/api/apply')
 def apply(data:dict):
     phone=re.sub('[ -]','',field(data,'phone',18))
@@ -318,6 +330,7 @@ def apply(data:dict):
     if not isinstance(needs,list) or not needs or any(n not in NEEDS for n in needs):
         raise HTTPException(422,'필요한 기능을 선택해 주세요.')
     if data.get('consent') is not True:raise HTTPException(422,'개인정보 수집 동의가 필요합니다.')
+    business=business_number(data)
     with database(True) as db:
         inserted=db.execute("""INSERT INTO leads(created,shop,sector,contact,phone,volume,needs,channel,stage,consent)
             VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(shop,phone) DO NOTHING""",
@@ -326,6 +339,7 @@ def apply(data:dict):
              field(data,'channel',50,True),STAGES[0],'beta-90d-v3-updates' if data.get('updates') is True and data.get('receipt') else 'beta-90d-v3'))
         if inserted.rowcount:
             lid=inserted.lastrowid
+            if business:db.execute('INSERT INTO lead_business VALUES(?,?)',(lid,business))
             lead_alerts.lead_receipts.enqueue(db,lid,data,phone)
             if data.get('both') is True and data.get('receipt')=='email' and data.get('updates') is True:
                 if not re.fullmatch('010[0-9]{8}',phone):raise HTTPException(422,'알림톡은 010 휴대폰 번호가 필요합니다.')
@@ -371,7 +385,9 @@ def leads(request:Request):
         lengths=dict(db.execute('SELECT lead,minutes FROM consultation_lengths'))
         slots=dict(db.execute('SELECT lead,clock FROM lead_slots'))
         bound={r[0] for r in db.execute('SELECT lead FROM lead_assignment WHERE uid IS NOT NULL')}
+        business=dict(db.execute('SELECT lead,number FROM lead_business'))
         for row in rows:
+            row['business']=business.get(row['id'],'')
             row['duration']=lengths.get(row['id'],30)
             row['clock']=slots.get(row['id'],'')
             row['assigned']=row['id'] in bound

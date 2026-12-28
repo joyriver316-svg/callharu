@@ -171,6 +171,20 @@ class Members(unittest.TestCase):
             self.assertNotIn('code', self.web.member('code', phone=PHONE)[1])
         self.assertEqual(len(self.texts), 1)
 
+    def test_reservation_keeps_business_number(self):
+        body = dict(shop='오후헤어', sector='미용실', contact='시험', phone='010-5555-0001', volume=p.VOLUME[0],
+                    needs=[p.NEEDS[0]], channel='', consent=True)
+        self.assertEqual(self.web('POST', '/api/apply', dict(body, business='123-45-67890'))[0], 422)
+        self.assertEqual(self.web('POST', '/api/apply', dict(body, business='123-45-67891'))[0], 200)
+        self.assertEqual(self.web('POST', '/api/apply', dict(body, shop='번호 없음'))[0], 200)
+        with patch.object(p, 'admin', return_value=dict(login='a', admin=1, name='a', id=1)), \
+                patch.object(p.lead_follow, 'accounts', return_value={}):
+            rows = self.web('GET', '/api/leads')[1]['rows']
+        self.assertEqual({r['shop']: r['business'] for r in rows}, {'오후헤어': '1234567891', '번호 없음': ''})
+        with p.database(True) as db:
+            db.execute('DELETE FROM leads')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM lead_business').fetchone()[0], 0)
+
     def test_trial_and_id_sign_in(self):
         self.assertEqual(self.web.member('trial')[0], 200)
         self.assertEqual(self.web('GET', '/api/me')[1]['profile']['shop'], '체험 매장')

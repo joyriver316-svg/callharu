@@ -1255,7 +1255,7 @@ async function leads(){
  }
  function openLead(id){
   const r=data.rows.find(r=>r.id===id);if(!r)return
-  show(r.shop,`<form id="edit" class="stack tight"><p>${esc(r.sector)} · ${esc(r.contact)} · ${esc(r.phone)}<br>${esc(r.needs)}</p>
+  show(r.shop,`<form id="edit" class="stack tight"><p>${esc(r.sector)} · ${esc(r.contact)} · ${esc(r.phone)}${r.business?'<br>사업자번호 '+esc(r.business.replace(/^(\d{3})(\d{2})/,'$1-$2-')):''}<br>${esc(r.needs)}</p>
   <div class="grid2 tight"><label>진행 상태<select name="stage">${opts(config.stages,r.stage)}</select></label><label>상담 담당자<input name="owner" list="staffList" autocomplete="off" placeholder="계정 선택 또는 직접 입력" maxlength="64" value="${esc(r.owner)}"><datalist id="staffList">${data.staff.map(a=>'<option value="'+esc(a.login)+'">'+esc(a.name)+'</option>').join('')}</datalist></label></div>
   <label>다음 연락일<input type="date" name="follow" value="${esc(r.follow)}"></label>
   <small id="followHint"></small>

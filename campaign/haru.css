@@ -190,3 +190,19 @@ nav{height:62px}html{scroll-padding-top:62px}
 .ask{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.ask button{padding:7px 14px;font-size:14px}
 .ask [aria-pressed=true]{background:var(--blue);color:white}
 #hangup{display:flex;gap:8px;align-items:center;justify-content:center;border:0;color:white;background:#cc4259}#hangup svg{transform:rotate(135deg)}
+
+/* Reservation and sign-up share one window. */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:14px;background:#e9f5fc;border-radius:14px}
+.tabs button{border:0;background:none;justify-content:center;padding:9px;border-radius:11px;color:var(--muted)}
+.tabs [aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 2px 8px #1274b722}
+#signup{margin-top:14px}#signup .preview{margin:0}
+.withButton{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:end}.withButton button{padding:10px 14px;min-height:47px;font-size:15px}
+.swap{text-align:center;margin-top:14px}.swap a,.swap button{display:inline;border:0;background:none;padding:0 2px;color:#036aa9;font:inherit;font-weight:700;text-decoration:underline}
+.result .goShop{text-decoration:none}.result button{justify-content:center}
+.joinNext{width:100%;justify-content:center;margin-top:12px}
+#businessError{font-size:14px;margin-top:-6px}
+#modal{width:min(620px,94vw);max-height:96dvh;padding:20px 26px;scrollbar-width:thin}
+#modal .tabs{margin-bottom:10px}#modal .preview{padding:8px 13px;font-size:14px;margin-bottom:8px}#modal #signup .preview{margin:0}
+#apply{margin-top:8px}#signup{margin-top:8px}.needs legend{margin-bottom:5px}
+@media(min-width:560px){.needs .grid2{grid-template-columns:1fr 1fr 1fr;gap:6px}.needs .check{font-size:14px}}
+#modal .swap{margin-top:9px}
