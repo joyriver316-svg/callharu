@@ -744,6 +744,7 @@ def sealed(password, salt=None):
 
 # None means the number is registered but has no password yet.
 members = {'01000000000': sealed('haru1234'), '01000000001': None}
+names = {'01000000000': '김하루'}
 failures = {}
 # What each account saved on the home page. An account without an entry sees the example shop.
 DEMO, MONTH = '01000000000', 30 * 86400
@@ -759,7 +760,7 @@ def remember():
     if accounts_file:
         accounts_file.parent.mkdir(exist_ok=True)
         draft = accounts_file.with_suffix('.tmp')
-        draft.write_text(json.dumps(dict(current=current, shops=shops, sessions=sessions,
+        draft.write_text(json.dumps(dict(current=current, shops=shops, sessions=sessions, names=names,
             members={p: m and [m[0].hex(), m[1].hex()] for p, m in members.items()}), ensure_ascii=False), 'utf8')
         draft.replace(accounts_file)
 
@@ -785,7 +786,8 @@ def owned(phone):
 
 def choices(key):
     return dict(ok=True, current=key, shops=[dict(id=k, shop=shops[k]['values']['shop'], sector=shops[k]['values']['sector'])
-                                             for k in owned(key[:11]) if k in shops])
+                                             for k in owned(key[:11]) if k in shops],
+                phone=key[:11], name=names.get(key[:11], ''))
 
 
 def digest(token):
@@ -819,6 +821,7 @@ def restore(path):
         # 예전에 저장한 가게는 '시술 가격'이라는 이름을 쓴다.
         shops.update(json.loads(json.dumps(kept['shops'], ensure_ascii=False).replace('시술 가격', '서비스 가격')))
         sessions.update(kept.get('sessions', {}))
+        names.update(kept.get('names', {}))
         enter(kept['current'])
 
 
@@ -878,6 +881,7 @@ def member(body):
             # The number is verified, so another shop joins the same account.
             target = f'{phone}-{len(mine) + 1}' if mine else phone
             shops[target] = opened(name, body['sector'])
+            names[phone] = str(body['name']).strip()[:25]
         members[phone] = sealed(password)
         sms.used(phone)
     else:

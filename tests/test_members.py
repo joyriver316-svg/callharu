@@ -83,6 +83,15 @@ class Members(unittest.TestCase):
         self.assertEqual(self.web.member('login', phone='010-5555-0001', password='first-pass')[0], 200)
         self.assertEqual(self.web('GET', '/api/me')[1]['profile']['shop'], '봄날학원')
 
+    def test_forms_get_the_members_own_details(self):
+        self.join()
+        self.assertEqual(self.join('2호점', name='새이름')[0], 200)
+        state = self.web.member('shops')[1]
+        self.assertEqual((state['name'], state['phone'], state['shops'][-1]['shop']), ('새이름', '01055550001', '2호점'))
+        trial = Browser()
+        self.assertEqual(trial.member('trial')[0], 200)
+        self.assertNotIn('phone', trial.member('shops')[1])
+
     def test_code_is_required_and_used_once(self):
         code = self.code()
         body = dict(phone=PHONE, password='first-pass', name='시험', shop='가', sector='학원', terms=True, privacy=True)
