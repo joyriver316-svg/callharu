@@ -47,11 +47,6 @@ def local_models():
 local_models()
 
 
-@app.get("/")
-def home():
-    return RedirectResponse("/app")   # the customer portal; the management pages are at /admin
-
-
 # Files the management pages load, served by the labs in the full application.
 @app.get("/sidebar.js")
 def sidebar():
@@ -69,7 +64,7 @@ def font():
 
 
 def customer_portal():
-    """The customer portal on the same address: /portal, /app, /leads and /api. Whatever the
+    """The customer portal on the same address: /, /app, /leads and /api. Whatever the
     management pages above do not answer goes to it, with its own request checks."""
     from portal import callharu_portal as portal
     from portal import shop_service

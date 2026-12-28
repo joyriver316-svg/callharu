@@ -26,7 +26,7 @@ def get(path):
 
 class LandingPage(unittest.TestCase):
     def test_page_and_its_files(self):
-        status, page = get('/portal')
+        status, page = get('/')
         self.assertEqual(status, 200)
         self.assertIn('data-login="/login"', page.decode())
         self.assertIn('콜하루', page.decode())
@@ -34,9 +34,12 @@ class LandingPage(unittest.TestCase):
             self.assertEqual(get(path)[0], 200, path)
         self.assertIn(b"api('haru-options')", get('/site.js')[1])
 
-    def test_mockup_address_leads_here(self):
-        self.assertEqual(get('/registration')[0], 307)
-        self.assertNotIn(b'/registration', get('/portal/work.js')[1])
+    def test_earlier_addresses_lead_here(self):
+        for path in ('/portal', '/registration'):
+            self.assertEqual(get(path)[0], 307)
+        for path in ('/portal/work.js', '/portal/index.html', '/login', '/app'):
+            self.assertNotIn(b'"/portal"', get(path)[1])
+        self.assertNotIn(b"'/registration'", get('/portal/work.js')[1])
 
     def test_examples_have_recordings(self):
         with patch.object(portal, 'options', return_value=dict(examples={}, site={})):

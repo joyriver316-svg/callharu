@@ -230,13 +230,12 @@ async def private(req:Request,call_next):
     return res
 
 
-@app.get('/')
 @app.get('/leads')
 def home():
     return FileResponse(WEB/'index.html')
 
 
-@app.get('/portal')
+@app.get('/')
 def landing():
     # The public CallHaru page. Its login button shows because a login page is served.
     html=(ROOT/'campaign/index.html').read_text(encoding='utf8')
@@ -244,10 +243,11 @@ def landing():
     return HTMLResponse(html.replace('<html lang="ko">',f'<html lang="ko" data-login="/login"{test}>'))
 
 
+@app.get('/portal')
 @app.get('/registration')
-def old_landing():
-    # The page's address in the mockup. Links and bookmarks with it still arrive.
-    return RedirectResponse('/portal')
+def old_landing(req:Request):
+    # The page's earlier addresses. Links and bookmarks with them still arrive.
+    return RedirectResponse('/'+('?'+req.url.query if req.url.query else ''))
 
 
 @app.get('/site.js')

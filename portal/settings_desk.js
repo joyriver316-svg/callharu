@@ -50,7 +50,7 @@ export async function overview(body,p){
   <section class="rpCard"><h3>이용 정보</h3>
    ${row({title:'요금제',text:me.plan||'무료 체험',action:go('요금제·사용량','사용량 보기')})}
    ${trial?.guide?row({title:`이용 단계 ${trial.guide.stage} / 4`,text:trial.guide.title,action:'<button type="button" id="stGuide">이어서 하기</button>'}):''}
-   ${row({title:'홈페이지',text:'서비스 소개를 봅니다.',action:'<a class="btn" href="/portal">열기</a>'})}</section></div></div>`
+   ${row({title:'홈페이지',text:'서비스 소개를 봅니다.',action:'<a class="btn" href="/">열기</a>'})}</section></div></div>`
  if(!trial)return
  const activation=await import('./activation.js')
  if(!body.isConnected)return

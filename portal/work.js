@@ -15,7 +15,7 @@ function notifyOwnerSessionChange(){
 }
 function account(join){
  ownerTitle(join?'우리 가게 등록':'고객 로그인')
- $('actions').innerHTML=link('/portal','홈페이지')
+ $('actions').innerHTML=link('/','홈페이지')
  root.innerHTML=`<section class="card auth stack"><span><span class="tag">사업자 무료 체험</span></span><h1>${join?'우리 가게 등록':'고객 로그인'}</h1>
  <p>가게 안내 한 줄로 바로 상담을 테스트해 보세요.</p>
  <form id="account" class="stack">
@@ -300,8 +300,8 @@ function ownerLayout(tab,p,target){
  document.body.classList.add('owner')
  document.body.dataset.layout=guided?'guided':'setup'
  const brand=document.querySelector('header .brand')
- brand.href='/portal'
- brand.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&guardSettings(()=>location.assign('/portal')))e.preventDefault()}
+ brand.href='/'
+ brand.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&guardSettings(()=>location.assign('/')))e.preventDefault()}
  $('actions').innerHTML='<button id="ownerAccount">'+esc(p.shop)+'</button><button id="logout">로그아웃</button>'
  $('ownerAccount').onclick=()=>business('계정과 알림')
  const logout=async()=>{await api('logout',{});notifyOwnerSessionChange();$('body')?.disposeBooking?.();location.replace('/app')}

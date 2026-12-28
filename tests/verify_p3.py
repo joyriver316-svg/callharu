@@ -13,7 +13,7 @@ def verify(page, url):
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.set_default_timeout(7000)
-    for path in ('/app', '/app?join', '/portal', '/leads', '/portal/work.js'):
+    for path in ('/app', '/app?join', '/', '/leads', '/portal/work.js'):
         response = page.request.get(url + path)
         assert response.ok, path
         expected = 'noindex' if path.startswith('/app') else None
@@ -26,7 +26,7 @@ def verify(page, url):
     def go(name):
         page.locator(f'[data-view="{name}"]:visible').first.click()
 
-    page.goto(url + '/portal')
+    page.goto(url + '/')
     page.wait_for_selector('#faq')
     expect(page).to_have_title('콜하루 | AI 전화 상담사 무료 사전예약')
     assert not page.locator('meta[name=robots]').count()

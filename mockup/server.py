@@ -1085,8 +1085,8 @@ def respond(method, path, query, body):
 
 
 records()
-PAGES = {'/portal': 'campaign/index.html', '/app': 'portal/index.html', '/leads': 'portal/index.html',
-         '/admin': 'admin/console.html', '/registration': 'campaign/index.html',
+PAGES = {'/': 'campaign/index.html', '/app': 'portal/index.html', '/leads': 'portal/index.html',
+         '/admin': 'admin/console.html',
          '/store-registration': 'mockup/registration.html', '/login': 'portal/login.html'}
 FILES = {'/portal/font.woff2': 'web/fonts/PretendardVariable.woff2',
          '/PretendardVariable.woff2': 'web/fonts/PretendardVariable.woff2',
@@ -1111,8 +1111,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def page(self, path):
-        if path == '/':
-            return self.reply(307, b'', 'text/plain', [('Location', '/registration')])
+        if path in ('/portal', '/registration'):
+            return self.reply(307, b'', 'text/plain', [('Location', '/')])
         if path in PAGES:
             html = (ROOT / PAGES[path]).read_text('utf8')
             html = html.replace('<html lang="ko">', '<html lang="ko" data-store-booking="local" data-voice="off" data-login="/login" data-mock="1">')

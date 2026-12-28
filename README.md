@@ -22,7 +22,7 @@ Windows에서 `Callharu-start.cmd`를 실행합니다. [고객 앱](http://127.0
 | 폴더 | 내용 |
 |---|---|
 | `admin/` | 관리 화면, 정책, 통화 이력, 전화 수신 (8017, `admin.phone_server`). 포털도 이 프로그램이 함께 서비스 |
-| `portal/` | 고객 포털의 서버 코드와 화면: `/portal`, `/app`, `/leads`, `/api` |
+| `portal/` | 고객 포털의 서버 코드와 화면: `/`, `/app`, `/leads`, `/api` |
 | `shared/` | 둘이 함께 쓰는 것: DB 연결(`sqlstore`), 음성, 모델 준비 |
 | `labs/` | 예약 데모, 주차 모의 통화, 캠페인, 벤치마크 등 실험용 |
 | `tests/` | 서버 테스트 (`python -B -m unittest`, 한 모듈은 `-m unittest tests.test_meter`) |

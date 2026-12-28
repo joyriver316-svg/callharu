@@ -13,11 +13,68 @@
     },
     {
       "id": "pages.portal",
-      "name": "첫 화면 (/portal)",
-      "desc": "첫 화면과 같은 HTML을 /portal 주소로 준다.",
+      "name": "예전 주소 (/portal)",
+      "desc": "첫 화면의 예전 주소다. /로 넘긴다.",
       "method": "GET",
       "path": "/portal",
       "expect": {"type": "text/html"}
+    },
+    {
+      "id": "pages.registration",
+      "name": "예전 주소 (/registration)",
+      "desc": "첫 화면의 예전 주소다. /로 넘긴다.",
+      "method": "GET",
+      "path": "/registration",
+      "expect": {"type": "text/html"}
+    },
+    {
+      "id": "pages.login",
+      "name": "로그인 화면",
+      "desc": "휴대폰 번호 로그인과 회원가입 화면의 HTML이다.",
+      "method": "GET",
+      "path": "/login",
+      "expect": {"type": "text/html"}
+    },
+    {
+      "id": "pages.home.script",
+      "name": "첫 화면 스크립트",
+      "desc": "첫 화면이 쓰는 스크립트다.",
+      "method": "GET",
+      "path": "/site.js",
+      "expect": {"type": "text/javascript"}
+    },
+    {
+      "id": "pages.home.style",
+      "name": "첫 화면 스타일",
+      "desc": "첫 화면과 로그인 화면이 쓰는 스타일이다.",
+      "method": "GET",
+      "path": "/haru.css",
+      "expect": {"type": "text/css"}
+    },
+    {
+      "id": "pages.home.character",
+      "name": "캐릭터 그림",
+      "desc": "첫 화면의 하루 캐릭터 그림이다.",
+      "method": "GET",
+      "path": "/haru.png",
+      "expect": {"type": "image/png"}
+    },
+    {
+      "id": "pages.home.logo",
+      "name": "첫 화면 로고",
+      "desc": "첫 화면과 로그인 화면의 로고 그림이다.",
+      "method": "GET",
+      "path": "/haru-logo.png",
+      "expect": {"type": "image/png"}
+    },
+    {
+      "id": "pages.home.audio",
+      "name": "상담 예시 음성",
+      "desc": "첫 화면에서 들려주는 상담 답변 음성이다.",
+      "method": "GET",
+      "path": "/haru-audio/haru-01.mp3",
+      "route": "/haru-audio/{file}",
+      "expect": {"type": "audio/mpeg"}
     },
     {
       "id": "pages.app",

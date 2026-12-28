@@ -13,6 +13,25 @@
       "expect": {"has": ["examples", "stages", "volumes", "needs", "site"]}
     },
     {
+      "id": "account.haru-options",
+      "name": "첫 화면 선택지",
+      "desc": "가입 화면 선택지에 상담 예시 음성의 주소를 더해 준다. 로그인 없이 열린다.",
+      "method": "GET",
+      "path": "/api/haru-options",
+      "auth": "none",
+      "expect": {"has": ["examples", "site"]}
+    },
+    {
+      "id": "account.member.unknown",
+      "name": "휴대폰 회원 (모르는 요청)",
+      "desc": "회원가입, 인증번호, 로그인, 비밀번호 찾기를 action으로 나눠 받는다. 모르는 action은 거절한다.",
+      "method": "POST",
+      "path": "/api/member",
+      "auth": "none",
+      "body": {"action": "none"},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
       "id": "account.login.wrong",
       "name": "로그인 (틀린 비밀번호)",
       "desc": "틀린 비밀번호를 보내 거절되는지 본다. 맞는 비밀번호 로그인은 이 화면에 들어올 때 이미 한 것이라 다시 하지 않는다.",

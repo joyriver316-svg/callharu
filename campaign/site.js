@@ -328,6 +328,22 @@ function talk(kind,shop){
  }
  ask(0,true)
 }
+// One subject a page. The address keeps it, so back and bookmarks work.
+const views={about:'서비스 소개',demo:'상담 체험',faq:'자주 묻는 질문'}
+function turnPage(){
+ const name=location.hash.slice(1),now=views[name]?name:'about'
+ for(const el of root.querySelectorAll('[data-page]'))el.hidden=el.dataset.page!==now
+ for(const a of $('menu').children)a.dataset.view===now?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')
+ scrollTo({top:0,behavior:'instant'})
+}
+function wireMenu(){
+ const burger=$('burger'),menu=$('menu')
+ const open=on=>{menu.hidden=!on;burger.setAttribute('aria-expanded',on)}
+ burger.onclick=()=>{open(menu.hidden);if(!menu.hidden)menu.querySelector('a').focus()}
+ menu.onclick=e=>{if(e.target.closest('a'))open(false)}
+ document.addEventListener('click',e=>{if(!$('links').contains(e.target))open(false)})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){open(false);burger.focus()}})
+}
 // Someone already signed in sees the shop's name, which leads straight back to it.
 function account(){
  const link=$('actions').querySelector('.login')
@@ -337,6 +353,7 @@ function account(){
   if(!r.ok)return
   const {shop}=(await r.json()).profile
   signed=true
+  document.querySelectorAll('[data-join]').forEach(b=>b.hidden=true)
   link.href='/app';link.classList.add('shop');link.textContent=link.title=shop
   const out=document.createElement('button')
   out.type='button';out.className='logout';out.textContent='로그아웃'
@@ -349,17 +366,17 @@ function account(){
  }).catch(()=>{}).finally(()=>{link.style.visibility=''})
 }
 function landing(){
- $('links').innerHTML='<a href="#about">서비스 소개</a><a href="#demo">상담 체험</a><a href="#faq">자주 묻는 질문</a>'
+ $('links').innerHTML='<button type="button" id="burger" aria-label="메뉴" aria-expanded="false" aria-controls="menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="menu" hidden>'+Object.entries(views).map(([k,t])=>'<a href="#'+k+'" data-view="'+k+'">'+t+'</a>').join('')+'</div>'
+ wireMenu()
  // Shown only where a login page is served, so the public page has no dead link.
  $('actions').innerHTML=(loginPage?'<a class="login" href="'+esc(loginPage)+'">로그인</a>':'')+'<button class="primary" data-apply>사전예약</button>'
  account()
  root.innerHTML=`
- <section class="intro" id="about"><div class="wrap stage">
+ <div data-page="about"><section class="intro"><div class="wrap stage">
  <div class="pitch">
- <span class="early"><i></i> AI 전화 상담사 · 베타 사전예약</span>
  <h1>전화 걱정 없는 하루,<br><em>콜하루</em></h1>
  <p>바쁜 순간에도 고객 전화는 하루가 받아요.<br>반복 문의는 안내하고, 확인이 필요한 일은 알려드려요.</p>
- ${callCard()}<div class="buttons"><button data-apply>무료 사전예약 ${svg('arrow')}</button><a href="#demo">${svg('play')} 상담 체험하기</a></div>
+ ${callCard()}<div class="buttons"><button data-apply>무료 사전예약 ${svg('arrow')}</button>${loginPage?'<button data-join>회원가입 '+svg('arrow')+'</button>':''}<a href="#demo">${svg('play')} 상담 체험하기</a></div>
  </div>
  <div class="scene">
  <svg class="orbit" viewBox="0 0 530 450" aria-hidden="true"><path d="M24 350C-59 214 470 26 511 132S150 488 24 350" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6 8"/></svg>
@@ -367,7 +384,9 @@ function landing(){
  ${haru('하늘색 헤드셋을 쓰고 손을 흔드는 구름 상담사 하루')}
  <div class="hello"><i></i> 제가 받을게요!</div>
  </div></div></section>
- <section id="demo" class="wrap listen">
+ <section class="why"><div class="wrap"><h2>콜하루가 하는 일</h2>
+ <div class="reasons">${[['shield','우리 회사 기준으로 안내','영업시간부터 취소 규정까지, 미리 정한 기준에 따라 답해요.'],['CS 콜센터','AI가 걸어온 전화도 응대','고객을 대신한 AI가 여러 번 물어봐도 같은 기준으로 안내해요.'],['note','담당자 확인이 필요할 때','예외 요청은 기록해요. 환불이나 예약을 임의로 처리하지 않아요.']].map(([i,t,d])=>'<article>'+svg(i)+'<div><h3>'+t+'</h3><p>'+d+'</p></div></article>').join('')}</div></div></section></div>
+ <section data-page="demo" class="wrap listen" hidden>
  <h2>하루는 어떻게 응대할까요?</h2>
  <p>업종과 질문을 골라 하루의 답변을 확인해 보세요.</p>
  <div class="sample">
@@ -377,14 +396,12 @@ function landing(){
  <button id="listen">${svg('play')} 답변 듣기</button><audio id="player" controls hidden></audio></div></div>
  <small>가상 사업장의 상담 예시입니다. 실제 안내 내용은 우리 회사의 규정에 맞춰 설정할 수 있어요.</small>
  </div></section>
- <section class="why"><div class="wrap duo"><div><h2>콜하루가 하는 일</h2>
- <div class="reasons">${[['shield','우리 회사 기준으로 안내','영업시간부터 취소 규정까지, 미리 정한 기준에 따라 답해요.'],['CS 콜센터','AI가 걸어온 전화도 응대','고객을 대신한 AI가 여러 번 물어봐도 같은 기준으로 안내해요.'],['note','담당자 확인이 필요할 때','예외 요청은 기록해요. 환불이나 예약을 임의로 처리하지 않아요.']].map(([i,t,d])=>'<article>'+svg(i)+'<div><h3>'+t+'</h3><p>'+d+'</p></div></article>').join('')}</div></div>
- <div id="faq" class="questions"><h2>자주 묻는 질문</h2>
- ${[['사전예약을 하면 어떻게 되나요?','신청하신 연락처로 도입 상담을 진행합니다. 자주 받는 문의와 예상 통화량을 바탕으로 적용 방법을 함께 정해요.'],['지금 쓰는 전화번호로 받을 수 있나요?','기존 번호 착신과 직원 연결은 현재 사용 중인 회선에 따라 달라요. 도입 상담에서 확인해 드립니다.'],['사전예약에 비용이 드나요?','사전예약과 상담 체험은 무료입니다. 사전예약만으로 유료 서비스가 시작되지 않아요. 실제 회선 연결과 이용 요금은 별도로 안내합니다.']].map(([t,d])=>'<details name="faq"><summary>'+t+'</summary><p>'+d+'</p></details>').join('')}</div></div>
- </section>
+ <section data-page="faq" class="wrap questions" hidden><h2>자주 묻는 질문</h2>
+ ${[['사전예약을 하면 어떻게 되나요?','신청하신 연락처로 도입 상담을 진행합니다. 자주 받는 문의와 예상 통화량을 바탕으로 적용 방법을 함께 정해요.'],['지금 쓰는 전화번호로 받을 수 있나요?','기존 번호 착신과 직원 연결은 현재 사용 중인 회선에 따라 달라요. 도입 상담에서 확인해 드립니다.'],['사전예약에 비용이 드나요?','사전예약과 상담 체험은 무료입니다. 사전예약만으로 유료 서비스가 시작되지 않아요. 실제 회선 연결과 이용 요금은 별도로 안내합니다.']].map(([t,d])=>'<details name="faq"><summary>'+t+'</summary><p>'+d+'</p></details>').join('')}</section>
  <section class="last"><div class="wrap"><h2>우리 회사 전화도 하루에게 맡겨보세요.</h2><button class="primary" data-apply>무료 사전예약 ${svg('arrow')}</button></div></section>
  <footer class="wrap between">© CallHaru <span>${esc(config.site.company)} ${config.site.contact?' · 개인정보 문의 '+esc(config.site.contact):''}</span></footer>`
  document.querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{stopAudio();applyForm()})
+ document.querySelectorAll('[data-join]').forEach(b=>{b.hidden=signed;b.onclick=joinForm})
  wireCall(choose)
  const audio=$('player'),scene=document.querySelector('.scene'),host=wake(scene.querySelector('.haru')),guide=wake(document.querySelector('.answer .haru'))
  // On the first screen Haru says the line in the bubble from time to time.
@@ -435,6 +452,8 @@ function landing(){
  }
  document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{choose(b.dataset.kind);$('callKind').value=b.dataset.kind})
  choose(selected)
+ onhashchange=()=>{stopAudio();turnPage()}
+ turnPage()
 }
 api('options').then(data=>{
  config=data;sectors=Object.keys(data.examples);landing()
