@@ -59,6 +59,18 @@
       "timeout": 120
     },
     {
+      "id": "voice.speak.demo.model",
+      "name": "말하기 (체험, AI가 규정 고르기)",
+      "desc": "예시 규정의 문장과 똑같지 않은 말로 물어, AI 모델이 맞는 규정을 고르게 한다. \"말하기 (체험)\"의 질문은 규칙으로 바로 찾아 모델을 거치지 않는다. 테스트 질문은 \"머리 자르는 데 얼마나 들어요?\"이고, 가격 규정을 고르면 맞게 고른 것이다. 기록은 남지 않는다.",
+      "method": "POST",
+      "path": "/api/speak",
+      "uses": ["model", "speech-out"],
+      "body": {"personal": false, "sector": "미용실", "question": "머리 자르는 데 얼마나 들어요?"},
+      "auth": "none",
+      "expect": {"has": ["answer", "audio", "topic"]},
+      "timeout": 120
+    },
+    {
       "id": "voice.speak",
       "name": "말하기 (내 매장, 음성)",
       "desc": "내 매장의 자료와 규정으로 답하고 그 음성을 돌려준다. 상담 기록에 한 건 남는다.",

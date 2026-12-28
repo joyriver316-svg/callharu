@@ -45,6 +45,7 @@
       "desc": "올린 문서에서 손님이 물을 만한 질문을 만들고, 지금 자료로 답할 수 있는지 함께 알려 준다. 답이 없는 질문이 앞에 온다.",
       "method": "POST",
       "path": "/api/expected",
+      "uses": ["model", "search"],
       "body": {},
       "expect": {"has": ["items.0.ref", "items.0.question", "more"]},
       "save": {"ref": "items.0.ref"},

@@ -465,6 +465,33 @@
       "timeout": 120
     },
     {
+      "id": "advisor.ask.model",
+      "name": "경영 비서에게 질문 (AI가 주제 고르기)",
+      "desc": "매출·이익·광고 같은 낱말이 없는 질문이라 규칙으로는 주제를 정하지 못하고, AI 모델이 가장 가까운 주제를 고른다. 테스트 질문은 \"손님을 더 끌어오려면 뭘 바꿔야 해?\"다. 모델이 주제를 고르면 답(200)이 오고, 관계없는 질문으로 보면 422가 온다.",
+      "method": "POST",
+      "path": "/api/advisor",
+      "uses": [
+        "model"
+      ],
+      "label": "question",
+      "headers": {
+        "X-Callharu": "1"
+      },
+      "body": {
+        "question": "손님을 더 끌어오려면 뭘 바꿔야 해?",
+        "context": {},
+        "cpa": null
+      },
+      "expect": {
+        "has": [
+          "text",
+          "details",
+          "context.topic"
+        ]
+      },
+      "timeout": 120
+    },
+    {
       "id": "advisor.ask.invalid",
       "name": "경영 비서에게 질문 (빈 질문)",
       "desc": "질문이 비었거나 300자를 넘으면 422로 거절한다.",
