@@ -270,9 +270,9 @@ function callCard(){
  <div class="dial"><select id="callKind" required aria-label="업종"><option value="">업종 선택</option>${opts(sectors)}</select><div class="mobile"><span>+82</span><input id="mobile" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="18" required aria-label="휴대폰 번호" placeholder="010-1234-5678"></div>
  <button type="submit" class="primary">${svg('phone')}전화 받기</button></div>
  <input name="website" hidden tabindex="-1" autocomplete="off">
- <label class="check"><input type="checkbox" required name="consent">[필수] 내 번호로 체험 전화 받기에 동의합니다.</label>
- <details><summary>개인정보 수집·이용 안내</summary><p>미리보기에서는 입력한 번호를 저장하거나 전송하지 않아요.</p></details>
- <small>화면 체험용 · 번호는 전송되지 않으며 실제 전화가 오지 않아요.</small>
+ <label class="check"><input type="checkbox" required name="consent">[필수] 내 번호로 체험 전화를 받고, 통화가 녹음되는 것에 동의합니다.</label>
+ <details><summary>개인정보 수집·이용 안내</summary><p>입력한 번호는 체험 전화를 거는 데 씁니다. 통화는 녹음되고, 통화에서 하신 말은 답변을 만들기 위해 글자로 바뀌어 외부 AI 서비스(SiliconFlow)로 전달됩니다. 주민등록번호, 카드번호 같은 정보는 말하지 마세요.</p></details>
+ <small>입력한 번호로 실제 전화가 걸려 옵니다. 최대 3분.</small>
  <div class="error" role="alert"></div></form>`
 }
 function wireCall(choose){
@@ -283,67 +283,52 @@ function wireCall(choose){
  form('callback',async()=>{
   const n=phone.value.replaceAll('-','')
   if(!/^010[0-9]{8}$/.test(n))throw Error('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
+  // A real call, to a number the server lists (app/callback.py). Any other number is told so and nothing is placed.
+  const {id}=await api('callback',{sector:kind.value,phone:n,consent:true})
   phone.value='';$('callback').elements.consent.checked=false
   choose(kind.value)
-  incoming(kind.value,n.slice(-4))
+  calling(kind.value,n.slice(-4),id)
  })
 }
-// The call happens on this screen only: it rings, then Haru answers the chosen industry's questions aloud.
-function incoming(kind,last){
+// The phone rings for real. This window shows what is said on the call, as it is said.
+function calling(kind,last,id){
  const [shop]=config.examples[kind]
- show('전화 체험',`<div class="result incoming">
-  ${haru()}<h3>AI 상담사 하루</h3>
-  <p><b>${esc(kind)}</b> 상담을 들려드릴게요.<br>010-****-${last} 번호로 걸려오는 전화</p>
-  <small>화면에서만 진행하는 체험입니다. 실제 발신이나 녹음은 없어요.</small>
-  <div class="pick"><button id="decline">${svg('phone')} 거절</button><button id="answer">${svg('phone')} 받기</button></div></div>`)
- wake(document.querySelector('.incoming .haru'))
- $('decline').onclick=()=>modal.close()
- $('answer').onclick=()=>talk(kind,shop)
-}
-function talk(kind,shop){
- const rows=config.examples[kind][1]
- show(kind+' 상담 통화',`<div class="result oncall">
-  <div class="who">${haru()}<div><h3>AI 상담사 하루</h3><small>${esc(shop)} · <span id="callTime">00:00</span></small></div></div>
+ show(kind+' 체험 전화',`<div class="result oncall">
+  <div class="who">${haru()}<div><h3>AI 상담사 하루</h3><small>${esc(shop)} · <span id="callState">전화를 걸고 있어요</span></small></div></div>
   <div class="lines" id="lines" aria-live="polite" tabindex="0" aria-label="통화 내용"></div>
-  <div class="ask" id="ask">${rows.map(([topic],i)=>'<button data-ask="'+i+'">'+esc(topic)+'</button>').join('')}</div>
-  <button id="hangup">${svg('phone')} 전화 끊기</button>
-  <small>가상 매장의 상담 예시입니다. 실제 안내는 우리 가게 내용으로 바뀌어요.</small></div>`)
- const face=wake(document.querySelector('.oncall .haru')),voice=new Audio(),lines=$('lines'),began=Date.now()
- let turn=0,next
- const clock=setInterval(()=>{const s=Math.floor((Date.now()-began)/1000);$('callTime').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000)
+  <small>010-****-${last} 번호로 전화가 갑니다. 받으면 손님처럼 물어보세요. 통화는 녹음되고 최대 3분입니다.</small></div>`)
+ const face=wake(document.querySelector('.oncall .haru')),lines=$('lines')
+ let shown=0,timer,alive=true,misses=0
  function say(who,text){
   const p=document.createElement('p')
   p.className=who;p.textContent=text;lines.append(p);lines.scrollTop=lines.scrollHeight
  }
- function mark(i){for(const b of $('ask').children)b.setAttribute('aria-pressed',b.dataset.ask===String(i))}
- function ask(i,on){
-  const mine=++turn,[,q,a,clip]=rows[i]
-  clearTimeout(next);voice.pause();face.talk(0);mark(i);say('guest',q)
-  const after=()=>{
-   if(mine!==turn)return
-   face.talk(0)
-   if(on&&i+1<rows.length)next=setTimeout(()=>ask(i+1,true),700)
-   else{mark(-1);if(on)say('note','궁금한 내용을 위 버튼으로 다시 들어 보세요.')}
+ say('note','전화가 오면 받아 주세요.')
+ async function look(){
+  if(!alive)return
+  try{
+   const res=await fetch('/api/callback/'+encodeURIComponent(id))
+   if(!alive)return
+   if(!res.ok)throw Error()
+   const {state,turns}=await res.json()
+   misses=0
+   // The greeting is known before the call is answered: show it once the call is.
+   if(state!=='calling'&&state!=='missed'&&state!=='failed')for(;shown<turns.length;shown++){
+    say(turns[shown].role==='guest'?'guest':'haruSays',turns[shown].text)
+    if(turns[shown].role!=='guest')face.talk(1500)
+   }
+   $('callState').textContent={calling:'전화를 걸고 있어요',talking:'통화 중',ended:'통화를 마쳤습니다',missed:'전화를 받지 않았어요',failed:'전화를 걸지 못했어요'}[state]||''
+   if(state==='ended'||state==='missed'||state==='failed'){
+    say('note',state==='ended'?'통화를 마쳤습니다. 우리 가게 전화도 하루가 이렇게 받아요.':state==='missed'?'전화를 받지 않아 끝났습니다. 다시 시도해 주세요.':'전화를 걸지 못했습니다. 잠시 뒤 다시 시도해 주세요.')
+    return
+   }
+  }catch{
+   if(++misses>=5){say('note','통화 내용을 불러오지 못했습니다.');return}
   }
-  next=setTimeout(()=>{
-   say('haruSays',a)
-   voice.onplaying=()=>{if(mine===turn)face.talk(3e5)}
-   voice.onended=after
-   voice.src=clip||'/audio/'+sectors.indexOf(kind)+'/'+i
-   voice.play().catch(e=>{
-    if(mine!==turn||e.name==='AbortError')return
-    say('note','음성을 불러오지 못해 글로 보여드려요.')
-    next=setTimeout(after,2500)
-   })
-  },900)
+  timer=setTimeout(look,1000)
  }
- hush=()=>{hush=()=>{};turn++;clearTimeout(next);clearInterval(clock);voice.pause();face.talk(0)}
- $('ask').onclick=e=>{const b=e.target.closest('[data-ask]');if(b)ask(Number(b.dataset.ask))}
- $('hangup').onclick=()=>{
-  show('통화를 마쳤습니다.',`<div class="result"><p>우리 가게 전화도 하루가 이렇게 받아요.</p><button class="primary" id="goApply">무료 사전예약</button><button id="again">${esc(kind)} 상담 다시 듣기</button></div>`)
-  $('goApply').onclick=applyForm;$('again').onclick=()=>talk(kind,shop)
- }
- ask(0,true)
+ hush=()=>{hush=()=>{};alive=false;clearTimeout(timer);face.talk(0)}
+ look()
 }
 // One subject a page. The address keeps it, so back and bookmarks work.
 const views={about:'서비스 소개',features:'콜하루가 하는 일',demo:'상담 체험',faq:'자주 묻는 질문'}

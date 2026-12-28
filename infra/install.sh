@@ -21,6 +21,9 @@ flock -n 9
 # Tests, documents and the 21 MB sample call are not needed to answer the phone.
 tar -C "$src" --exclude='./test_*' --exclude='./*.pdf' --exclude='./*.md' --exclude='./*.cmd' \
   --exclude='./parking-four.json' -cf - . | tar -C "$rel" -xf -
+# One document is needed: the trial call reads its prompts from it (app/callback.py).
+mkdir -p "$rel/docs/callback"
+cp "$src"/docs/callback/*.md "$rel/docs/callback/"
 cp "$rel/infra/$file" "$rel/compose.yaml"
 chmod -R go+rX "$rel"
 

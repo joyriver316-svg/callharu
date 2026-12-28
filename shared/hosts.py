@@ -30,11 +30,11 @@ RULES = [(re.compile(pattern), frozenset(roles), page) for pattern, roles, page 
     (r'/site\.js|/haru-audio/[^/]+', (HOME,), False),
     # Its styles and pictures, which the sign-in page (app/login.html) wears too.
     (r'/haru\.css|/haru\.png|/haru-logo\.png', (HOME, APP), False),
-    # What the public page asks for: its texts, the application form, an applicant's meeting link
-    # and whether a shop is signed in (never, on this address).
-    (r'/api/(options|haru-options|apply|appointment|me)', (HOME, APP), False),
+    # What the public page asks for: its texts, the application form, an applicant's meeting link,
+    # whether a shop is signed in, and the trial call (app/callback.py).
+    (r'/api/(options|haru-options|apply|appointment|me|callback|callback/[^/]+)', (HOME, APP), False),
     # The shop's pages, the applicants desk (/leads) and everything they call.
-    (r'/app|/login|/leads|/api-test|/store-feedback', (APP,), True),
+    (r'/app|/login|/leads|/api-test|/callback-test|/store-feedback', (APP,), True),
     (r'/store-feedback\.js|/api/.+', (APP,), False),
     # The management pages.
     (r'/admin|/admin/(policies|engines|local)|/calls|/operations|/pending|/monitor|/diagnosis'

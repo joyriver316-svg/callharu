@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>콜하루 · 업종별 상담 테스트</title>
+<link rel="stylesheet" href="/portal/callback_test.css">
+<script src="/portal/callback_test.js" defer></script>
+</head>
+<body>
+<header class="cbTop">
+ <a class="cbBrand" href="/app"><img src="/portal/haru-logo.png" width="36" height="31" alt="">콜하루</a>
+ <b>업종별 상담 테스트</b><span class="cbEnv">개발 서버</span>
+ <span class="cbGrow"></span>
+ <span id="model" class="cbNote"></span>
+ <a class="cbBack" href="/app">매장 화면으로</a>
+</header>
+<main class="cbBody">
+ <p id="notice" class="cbNotice" role="status">불러오고 있습니다.</p>
+ <section class="cbCard">
+  <div class="cbTools">
+   <label>업종 <select id="sector"></select></label>
+   <button id="fresh" class="cbPrimary">새 대화</button>
+   <span class="cbGrow"></span>
+   <span id="length" class="cbNote"></span>
+  </div>
+  <div id="lines" class="cbLines" aria-live="polite" tabindex="0" aria-label="대화 내용"></div>
+  <form id="ask" class="cbAsk" autocomplete="off">
+   <input id="text" maxlength="300" placeholder="손님처럼 물어보세요. 예) 내일 두 시에 예약돼요?" aria-label="질문" required>
+   <button type="submit" class="cbPrimary">보내기</button>
+  </form>
+  <details class="cbPrompt"><summary>이 대화의 기본 프롬프트 보기</summary><pre id="prompt"></pre></details>
+ </section>
+ <section class="cbCard" id="callsCard" hidden>
+  <div class="cbTools"><b>최근 체험 전화</b><span class="cbGrow"></span><button id="reload">새로 고침</button></div>
+  <div id="calls" class="cbCalls"></div>
+ </section>
+</main>
+</body>
+</html>
