@@ -53,6 +53,12 @@
    ]
   },
   {
+   "id": "siliconflow",
+   "name": "외부 AI (SiliconFlow)",
+   "kind": "company",
+   "about": "업종별 전화 체험의 답을 만드는 AI(Qwen3-8B). 서버에 SiliconFlow 키가 있어야 닿는다."
+  },
+  {
    "id": "email",
    "name": "이메일",
    "kind": "company",

@@ -1,0 +1,241 @@
+{
+ "group": "업종별 전화 체험",
+ "auth": "store",
+ "about": "첫 화면의 \"전화 받기\"와, 같은 상담을 글로 해 보는 시험 화면이 쓰는 주소다. 실제 전화가 걸리거나 외부 AI 요금이 드는 것은 수동이다. 시험 화면의 주소는 개발용 서버의 시험 계정에만 열린다.",
+ "items": [
+  {
+   "id": "callback.refused.number",
+   "name": "체험 전화 (등록하지 않은 번호)",
+   "desc": "아무 번호로나 전화를 걸지 않는지 본다. 허용 목록에 없을 번호(010-0000-0000)를 보내면 거절한다. 전화는 걸리지 않는다.",
+   "method": "POST",
+   "path": "/api/callback",
+   "label": "등록하지 않은 번호",
+   "auth": "none",
+   "body": {
+    "sector": "미용실",
+    "phone": "01000000000",
+    "consent": true
+   },
+   "expect": {
+    "status": [
+     403
+    ],
+    "has": [
+     "detail"
+    ]
+   }
+  },
+  {
+   "id": "callback.refused.consent",
+   "name": "체험 전화 (동의 안 함)",
+   "desc": "동의하지 않으면 전화를 걸지 않고 거절한다.",
+   "method": "POST",
+   "path": "/api/callback",
+   "label": "동의 안 함",
+   "auth": "none",
+   "body": {
+    "sector": "미용실",
+    "phone": "01000000000",
+    "consent": false
+   },
+   "expect": {
+    "status": [
+     422
+    ],
+    "has": [
+     "detail"
+    ]
+   }
+  },
+  {
+   "id": "callback.call",
+   "name": "체험 전화 받기",
+   "desc": "고른 업종의 상담원으로 실제 전화를 건다. 서버의 허용 목록(CG_CALL_ALLOW)에 있는 번호로만 걸고, 통화는 녹음되며 최대 3분이다.",
+   "method": "POST",
+   "path": "/api/callback",
+   "auth": "none",
+   "uses": [
+    "phone"
+   ],
+   "later": [
+    "siliconflow",
+    "clova"
+   ],
+   "body": {
+    "sector": "미용실",
+    "phone": "허용 목록에 있는 받는 번호를 넣으세요",
+    "consent": true
+   },
+   "expect": {
+    "has": [
+     "id",
+     "seconds"
+    ]
+   },
+   "save": {
+    "callbackId": "id"
+   },
+   "mode": "manual",
+   "why": "실제 전화가 걸리고 요금이 든다. 통화 녹음과 내용이 서버에 남는다."
+  },
+  {
+   "id": "callback.follow",
+   "name": "체험 전화의 진행 상황",
+   "desc": "방금 건 체험 전화의 상태와 지금까지 오간 말을 받는다. 화면이 1초마다 부른다.",
+   "method": "GET",
+   "path": "/api/callback/{{callbackId}}",
+   "route": "/api/callback/{token}",
+   "auth": "none",
+   "expect": {
+    "has": [
+     "state",
+     "sector",
+     "turns"
+    ]
+   },
+   "mode": "manual",
+   "why": "체험 전화 받기를 먼저 눌러 통화 번호가 있어야 한다."
+  },
+  {
+   "id": "callback.follow.none",
+   "name": "없는 통화",
+   "desc": "없는 통화를 물으면 404다.",
+   "method": "GET",
+   "path": "/api/callback/no-such-call",
+   "route": "/api/callback/{token}",
+   "label": "없는 통화",
+   "auth": "none",
+   "expect": {
+    "status": [
+     404
+    ]
+   }
+  },
+  {
+   "id": "callback.page",
+   "name": "글로 하는 상담 시험 화면",
+   "desc": "업종별 상담을 글로 시험하는 화면의 HTML이다. 개발용 서버에만 있다.",
+   "method": "GET",
+   "path": "/callback-test",
+   "auth": "none",
+   "expect": {
+    "type": "text/html"
+   }
+  },
+  {
+   "id": "callback.sectors",
+   "name": "체험할 수 있는 업종",
+   "desc": "업종 목록과 쓰는 AI 모델, AI 키와 전화 설정이 있는지를 받는다. 키 값은 나오지 않는다.",
+   "method": "GET",
+   "path": "/api/callback-test/sectors",
+   "expect": {
+    "has": [
+     "sectors.0",
+     "model",
+     "key",
+     "calls"
+    ]
+   }
+  },
+  {
+   "id": "callback.start",
+   "name": "글 상담 시작",
+   "desc": "고른 업종의 새 대화를 만들고 첫인사와 프롬프트를 받는다. 대화는 서버 메모리에만 한 시간쯤 남는다.",
+   "method": "POST",
+   "path": "/api/callback-test/start",
+   "body": {
+    "sector": "미용실"
+   },
+   "expect": {
+    "has": [
+     "id",
+     "greeting",
+     "prompt",
+     "characters"
+    ]
+   },
+   "save": {
+    "callbackTalk": "id"
+   }
+  },
+  {
+   "id": "callback.say",
+   "name": "글 상담에서 말하기",
+   "desc": "시작한 대화에 손님의 말을 보내고 하루의 답을 받는다. 글은 외부 AI(SiliconFlow)로 전송된다.",
+   "method": "POST",
+   "path": "/api/callback-test/say",
+   "uses": [
+    "siliconflow"
+   ],
+   "body": {
+    "id": "{{callbackTalk}}",
+    "text": "영업시간이 어떻게 되나요?"
+   },
+   "expect": {
+    "has": [
+     "answer",
+     "seconds"
+    ]
+   },
+   "mode": "manual",
+   "why": "외부 AI 요금이 든다. 글 상담 시작을 먼저 눌러야 하고, 서버에 SiliconFlow 키가 있어야 성공한다(없으면 503)."
+  },
+  {
+   "id": "callback.calls",
+   "name": "체험 전화 기록",
+   "desc": "최근 체험 전화 20건의 업종, 시각, 길이, 오간 말을 받는다. 읽기만 한다.",
+   "method": "GET",
+   "path": "/api/callback-test/calls",
+   "expect": {
+    "has": [
+     "calls"
+    ]
+   }
+  },
+  {
+   "id": "callback.calls.last",
+   "name": "가장 최근 체험 전화 고르기",
+   "desc": "기록에서 가장 최근 통화를 골라 녹음 듣기에 쓴다. 읽기만 한다.",
+   "method": "GET",
+   "path": "/api/callback-test/calls",
+   "label": "가장 최근 통화",
+   "expect": {
+    "has": [
+     "calls.0.id"
+    ]
+   },
+   "save": {
+    "callbackRecord": "calls.0.id"
+   },
+   "mode": "manual",
+   "why": "남은 체험 전화 기록이 있어야 한다."
+  },
+  {
+   "id": "callback.audio.none",
+   "name": "없는 녹음",
+   "desc": "없는 통화의 녹음을 달라고 하면 404다.",
+   "method": "GET",
+   "path": "/api/callback-test/calls/0/audio",
+   "route": "/api/callback-test/calls/{cid}/audio",
+   "label": "없는 녹음",
+   "expect": {
+    "status": [
+     404
+    ]
+   }
+  },
+  {
+   "id": "callback.audio",
+   "name": "체험 전화 녹음 듣기",
+   "desc": "가장 최근 체험 전화의 녹음 파일을 받는다.",
+   "method": "GET",
+   "path": "/api/callback-test/calls/{{callbackRecord}}/audio",
+   "route": "/api/callback-test/calls/{cid}/audio",
+   "expect": {
+    "type": "audio/"
+   },
+   "mode": "manual",
+   "why": "가장 최근 체험 전화 고르기를 먼저 눌러야 하고, 그 통화의 녹음이 있어야 한다."
+  }
+ ]
+}
