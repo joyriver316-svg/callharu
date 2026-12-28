@@ -417,6 +417,16 @@ class Phone(Base):
         self.assertEqual(len(sent), 3)
         self.assertEqual((call.speaking, call.thinking, call.turns[-1]['cut']), (False, False, True))
 
+    def test_naver_hears_and_speaks_when_the_server_is_set_to_it(self):
+        from phone import callback_call as line, kat_phone
+        talk = cb.Talk('미용실', '0001', MONDAY)
+        app = type('App', (), {'state': type('State', (), {})()})()
+        with patch.object(kat_phone, 'cloud', lambda: True), patch.object(kat_phone, 'speak', lambda text: b'naver' + text.encode()), \
+                patch.object(kat_phone, 'naver', lambda path, body, kind: json.dumps({'text': '여자 커트 얼마예요?'}).encode()):
+            call = line.Call(app, None, None, talk, 'key')
+            self.assertEqual(call.hear(bytes(4800)), '여자 커트 얼마예요?')      # the spaces stay
+            self.assertEqual(call.voice('네'), b'naver' + '네'.encode())
+
     def test_the_stream_start_message_leads_to_this_call(self):
         import inspect
         from phone import kat_phone

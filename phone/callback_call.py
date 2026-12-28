@@ -77,7 +77,7 @@ class Call(kat.Call):
         if speech:
             return speech.recognize(pcm, self.chat.sector)
         if kat.cloud():
-            return kat.recognize(pcm)
+            return kat.transcribe(pcm)   # with its spaces: the language model reads it, not the policy rules
         from admin.adaptive_stream import decode
         return decode(bytes(4800) + pcm + bytes(4800))
 
