@@ -24,9 +24,10 @@ def install(portal):
         # The public CallHaru page. Its login button shows because a login page is served.
         html=(SITE/'index.html').read_text(encoding='utf8')
         test=' data-test="1"' if portal.members.testing() else ''
-        # Signing in and joining happen on the shop's address when the server names one: a
-        # sign-in on this address would not be known there.
+        # Signing in and joining happen on the shop's address when the server names another one
+        # for it: a sign-in on this address would not be known there. Usually both are one address.
         shop=hosts.address(hosts.APP)
+        if shop==hosts.address(hosts.HOME):shop=''
         login=f'https://{shop}/login' if shop else '/login'
         join=f' data-join="{login}#join"' if shop else ''
         return HTMLResponse(html.replace('<html lang="ko">',f'<html lang="ko" data-login="{login}"{join}{test}>'))

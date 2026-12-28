@@ -193,8 +193,8 @@
 |---|---|
 | 서버 | 공용 리눅스 서버에 Docker로 올린다(`infra/compose.yaml`, `infra/compose.dev.yaml`). 앞단은 공용 nginx(`nginx-proxy`) |
 | 데이터베이스 | MariaDB — **우리 서버 안**의 컨테이너. 외부 DB 서비스는 쓰지 않는다 |
-| 운영 주소 | `callharu.kr`, `app.callharu.kr`, `admin.callharu.kr`, `tel.callharu.kr` (아직 열지 않음 — `docs/callharu-domain/plan.md`) |
-| 개발 주소 | `app-dev.callharu.kr`, `admin-dev.callharu.kr`, `dev.callharu.kr`, `tel-dev.callharu.kr`(전화 전용) |
+| 운영 주소 | `callharu.kr`(홈페이지와 고객 화면), `admin.callharu.kr`, `tel.callharu.kr` (아직 열지 않음 — `docs/callharu-domain/plan.md`) |
+| 개발 주소 | `dev.callharu.kr`(홈페이지와 고객 화면), `admin-dev.callharu.kr`, `tel-dev.callharu.kr`(전화 전용) |
 | HTTPS 인증서 | `*.callharu.kr` 와일드카드 인증서를 구매해 서버에 직접 올린다(`scripts/Setup-Callharu-HTTPS.cmd`). 자동 발급(Let's Encrypt)은 쓰지 않는다 |
 | 접속 | 배포와 관리자 긴급 접속은 SSH 터널 (`scripts/*.cmd`) |
 

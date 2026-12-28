@@ -144,6 +144,50 @@ class Split(unittest.TestCase):
         self.assertEqual(hosts.address(hosts.HOME, 'old.test'), 'home.test')
 
 
+class Shared(unittest.TestCase):
+    """The public page and the shop's pages on one address (dev.callharu.kr, callharu.kr)."""
+
+    def setUp(self):
+        env = patch.dict(os.environ, dict(NAMES, CG_HOST_APP='home.test'))
+        env.start()
+        self.addCleanup(env.stop)
+
+    def test_one_address_serves_both(self):
+        for path in ('/', '/faq', '/site.js', '/api/apply', '/app', '/login', '/leads', '/store-feedback',
+                     '/api/me', '/api/member', '/api/store-booking/list', '/haru.css', '/portal/site.css'):
+            with self.subTest(path=path):
+                self.assertEqual(ask('home.test', path), (200, None))
+        self.assertEqual(ask('home.test', '/api/login', 'POST'), (200, None))
+        self.assertEqual(ask('home.test', '/api/logout', 'POST'), (200, None))
+
+    def test_the_other_addresses_stay_apart(self):
+        self.assertEqual(ask('home.test', '/admin'), (307, 'https://admin.test/admin'))
+        self.assertEqual(ask('admin.test', '/app'), (307, 'https://home.test/app'))
+        self.assertEqual(ask('admin.test', '/faq'), (307, 'https://home.test/faq'))
+        self.assertEqual(ask('admin.test', '/'), (307, '/admin'))
+        for host, path, method in [('home.test', '/policy-auth/status', 'GET'), ('home.test', '/admin/console.js', 'GET'),
+                                   ('home.test', '/phone/stream', 'GET'), ('admin.test', '/api/login', 'POST'),
+                                   ('tel.test', '/app', 'GET'), ('tel.test', '/', 'GET')]:
+            with self.subTest(host=host, path=path):
+                self.assertEqual(ask(host, path, method), (404, None))
+
+    def test_the_earlier_shop_address_is_not_named(self):
+        # app.test is no longer one of the server's addresses, so the gate does not look at it;
+        # the pages themselves refuse an address the server does not name (CG_PUBLIC_HOST).
+        self.assertNotIn('app.test', hosts.hosts())
+        self.assertEqual(hosts.address(hosts.APP, 'old.test'), 'home.test')
+
+    def test_the_public_page_signs_in_on_its_own_address(self):
+        from app import callharu_portal
+        landing = next(r.endpoint for r in callharu_portal.app.routes if getattr(r, 'path', '') == '/')
+        html = landing().body.decode('utf8')
+        self.assertIn('data-login="/login"', html)
+        self.assertNotIn('data-join=', html)
+        with patch.dict(os.environ, NAMES):   # the shop's pages on an address of their own
+            html = landing().body.decode('utf8')
+        self.assertIn('data-login="https://app.test/login" data-join="https://app.test/login#join"', html)
+
+
 class Off(unittest.TestCase):
     def test_nothing_changes_without_the_settings(self):
         with patch.dict(os.environ):

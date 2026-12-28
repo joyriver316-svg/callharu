@@ -3,11 +3,11 @@
 # certificate from ~/callharu-cert into conf.d/callharu-ssl (this account's own folder: the nginx
 # ssl folder belongs to root, so no sudo is needed this way) and adds one file of its own to
 # conf.d. No other site's file is touched.
-#   setup-nginx.sh dev    the four development addresses -> container callharu-dev-phone
+#   setup-nginx.sh dev    the three development addresses -> container callharu-dev-phone
 set -Eeuo pipefail
 mode=${1:-}
 case $mode in
-  dev) hosts="dev.callharu.kr app-dev.callharu.kr admin-dev.callharu.kr tel-dev.callharu.kr"
+  dev) hosts="dev.callharu.kr admin-dev.callharu.kr tel-dev.callharu.kr"
        upstream=callharu-dev-phone; name=callharu-dev ;;
   *) echo "Usage: setup-nginx.sh dev. Nothing changed."; exit 1 ;;
 esac
@@ -56,7 +56,7 @@ covers "$crt" || { echo "$crt does not cover $hosts. Nothing changed."; exit 1; 
 nginx -t
 [ -f "$conf" ] && cp -p "$conf" "$conf.bak.$(date +%Y%m%d_%H%M%S)"
 sed -e "s/@HOSTS@/$hosts/" -e "s/@UPSTREAM@/$upstream/" > "$conf.new" <<'CONF'
-# Callharu development: dev (home), app-dev (customer), admin-dev (admin), tel-dev (KAT phone).
+# Callharu development: dev (home and customer), admin-dev (admin), tel-dev (KAT phone).
 # Upstream: container @UPSTREAM@:8017 (project_net-common), looked up per request so that
 # nginx starts without it and needs no reload when it is created. 502 until that container exists.
 # Certificate: conf.d/callharu-ssl (the ssl folder is root-owned; move there with sudo if wanted).
@@ -106,5 +106,5 @@ if ! nginx -t; then
 fi
 nginx -s reload
 code() { curl -s -o /dev/null -w '%{http_code}' --max-time 10 --retry 4 --retry-delay 2 --resolve "$1:443:127.0.0.1" "https://$1$2" || true; }
-for host in $hosts; do echo "https://$host/ answers $(code $host /) (307 expected; 502 until $upstream runs)"; done
+for host in $hosts; do echo "https://$host/ answers $(code $host /) (200, 307 or 404 by address; 502 until $upstream runs)"; done
 echo "Another site still answers: https://map.knowlearn.kr/ $(code map.knowlearn.kr /)"

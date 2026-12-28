@@ -1,6 +1,6 @@
 @echo off
-rem Once: sends the callharu.kr certificate in ssl\ to the server and connects the four development
-rem addresses (dev, app-dev, admin-dev, tel-dev) to nginx. No sudo. Already done on 2026-12-26:
+rem Once: sends the callharu.kr certificate in ssl\ to the server and connects the three development
+rem addresses (dev, admin-dev, tel-dev) to nginx. No sudo. Already done on 2026-12-26:
 rem run it again only to renew the certificate or to restore the configuration file.
 rem Sends the last commit's infra/setup-nginx.sh: commit first.
 cd /d "%~dp0.."

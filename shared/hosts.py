@@ -3,8 +3,10 @@
 The server names one address per role: CG_HOST_HOME (the public page), CG_HOST_APP (the shop's
 pages), CG_HOST_ADMIN (the management pages) and CG_HOST_TEL (phone calls only). A request that
 arrives on one of them for a path of another role is not served: a page is sent on to its own
-address, anything else is answered 404. Requests on any other address (a developer's PC, the SSH
-tunnel, the program calling itself) are not looked at, and without these settings nothing changes.
+address, anything else is answered 404. Two roles may name the same address, which then serves
+both: the public page and the shop's pages share one (callharu.kr). Requests on any other address
+(a developer's PC, the SSH tunnel, the program calling itself) are not looked at, and without
+these settings nothing changes.
 
 Signing in still decides who may use what. This only keeps each address to its own pages.
 """
@@ -42,13 +44,17 @@ RULES = [(re.compile(pattern), frozenset(roles), page) for pattern, roles, page 
     (r'/(analysis|cases|cost|diagnosis|feature-help|mic|policy-designer|policy-mic|quality|replay'
      r'|sidebar|system-panel)\.js', (ADMIN,), False),
 ]]
-# What an address shows when only its name is typed.
+# What an address shows when only its name is typed, unless it is the public page's too.
 FRONT = {APP: '/app', ADMIN: '/admin'}
 
 
 def hosts():
-    """{address: role} as the server's settings name them. Empty: addresses are not told apart."""
-    return {name: role for role, key in ENV.items() if (name := (os.getenv(key) or '').strip().lower())}
+    """{address: its roles} as the server's settings name them. Empty: addresses are not told apart."""
+    names = {}
+    for role, key in ENV.items():
+        if name := (os.getenv(key) or '').strip().lower():
+            names[name] = names.get(name, frozenset()) | {role}
+    return names
 
 
 def address(role, otherwise=''):
@@ -64,15 +70,17 @@ def rule(path):
     return None
 
 
-def decide(role, method, path, names):
-    """None to serve the request, else (status, location) to answer in its place."""
-    if role in FRONT and path == '/' and method in ('GET', 'HEAD'):
-        return 307, FRONT[role]
+def decide(mine, method, path, names):
+    """None to serve the request, else (status, location) to answer in its place. mine: the address's roles."""
+    if path == '/' and HOME not in mine and method in ('GET', 'HEAD'):
+        front = next((FRONT[r] for r in FRONT if r in mine), None)
+        if front:
+            return 307, front
     roles, page = rule(path) or (frozenset((ADMIN,)), False)   # an unnamed path: the most guarded address only
-    if role in roles:
+    if mine & roles:
         return None
-    if page and role != TEL and method in ('GET', 'HEAD'):
-        owner = next((name for name, r in names.items() if r in roles), None)
+    if page and TEL not in mine and method in ('GET', 'HEAD'):
+        owner = next((name for name, r in names.items() if r & roles), None)
         if owner:
             return 307, 'https://' + owner + path
     return 404, None
@@ -88,8 +96,8 @@ class Gate:
         names = hosts() if scope['type'] in ('http', 'websocket') else None
         if names:
             host = next((v.decode('latin-1') for k, v in scope['headers'] if k == b'host'), '').lower()
-            role = names.get(host.removesuffix(':443'))
-            verdict = role and decide(role, scope.get('method', 'GET'), scope['path'], names)
+            mine = names.get(host.removesuffix(':443'))
+            verdict = mine and decide(mine, scope.get('method', 'GET'), scope['path'], names)
             if verdict:
                 status, location = verdict
                 if scope['type'] == 'websocket':

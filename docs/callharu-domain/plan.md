@@ -23,10 +23,11 @@
 | 용도 | 운영 | 개발 |
 |---|---|---|
 | 홈페이지 | `callharu.kr` (`www.callharu.kr`은 여기로 넘김) | `dev.callharu.kr` |
-| 고객 페이지 | `app.callharu.kr` | `app-dev.callharu.kr` |
+| 고객 페이지 | `callharu.kr` (홈페이지와 같은 주소) | `dev.callharu.kr` |
 | 관리자 페이지 | `admin.callharu.kr` | `admin-dev.callharu.kr` |
 | 전화 연결(KAT) | `tel.callharu.kr` | `tel-dev.callharu.kr` |
 
+- **바뀜(2026-12-28): 고객 페이지는 홈페이지와 한 주소를 쓴다.** 처음 확정한 `app.callharu.kr`·`app-dev.callharu.kr`은 쓰지 않는다. 로그인 전에는 홈페이지, 로그인하면 같은 주소의 `/app`이다. 이 문서의 아래쪽에 남은 "주소 4개", "8개"는 처음 계획 때의 숫자다. 지금은 역할은 넷, 주소는 셋(개발·운영 합쳐 6개)이다. 자세한 것은 [stage3-host-split.md](stage3-host-split.md) 10장.
 - 개발 주소는 이름 뒤에 `-dev`를 붙인다. 점이 하나라서 `*.callharu.kr` 인증서 한 장으로 여덟 주소를 모두 덮는다. `callharu.kr` 자체는 와일드카드에 들어가지 않으므로 인증서에 함께 넣어야 한다.
 
 ## 3. 지금 상태(코드에서 읽음, 서버에는 접속하지 않음)

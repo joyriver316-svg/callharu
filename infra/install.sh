@@ -7,7 +7,7 @@ set -Eeuo pipefail
 mode=${1:-}
 case $mode in
   dev) base=$HOME/callharu-dev; svc=callharu-dev-phone; file=compose.dev.yaml; port=8027
-       pages=app-dev.callharu.kr; tel=tel-dev.callharu.kr; conf=callharu-dev.conf ;;
+       pages=dev.callharu.kr; tel=tel-dev.callharu.kr; conf=callharu-dev.conf ;;
   *) echo "Usage: install.sh dev. Nothing changed."; exit 1 ;;
 esac
 src=$base/deploy/src

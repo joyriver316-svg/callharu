@@ -7,11 +7,11 @@
 | 역할 | 개발 주소 | 운영 주소 | 폴더 |
 |---|---|---|---|
 | 홈페이지 | `dev.callharu.kr` | `callharu.kr` | `home/` |
-| 고객(매장) 화면 | `app-dev.callharu.kr` | `app.callharu.kr` | `app/` |
+| 고객(매장) 화면 | `dev.callharu.kr` (홈페이지와 같은 주소) | `callharu.kr` | `app/` |
 | 관리자 화면 | `admin-dev.callharu.kr` | `admin.callharu.kr` | `admin/` |
 | 전화 연결 | `tel-dev.callharu.kr` | `tel.callharu.kr` | `phone/` |
 
-네 역할은 프로그램 하나(`service/main.py`, 포트 8017)가 함께 띄웁니다. 지금은 어느 주소로 들어와도 같은 화면이 열립니다. 주소마다 맞는 화면만 열리게 하는 일은 아직 하지 않았습니다([주소 계획](docs/callharu-domain/plan.md) 3단계).
+네 역할은 프로그램 하나(`service/main.py`, 포트 8017)가 함께 띄웁니다. 주소는 셋입니다. 홈페이지와 고객 화면은 한 주소를 함께 쓰고(로그인 전에는 홈페이지, 로그인하면 `/app`), 관리자와 전화는 따로입니다. 주소마다 맞는 화면만 열립니다([주소 나누기](docs/callharu-domain/stage3-host-split.md)).
 
 새 컴퓨터에서는 [Windows 설치·실행 및 7개 주소 점검 안내](docs/windows-new-pc.md)를 먼저 확인하세요.
 
