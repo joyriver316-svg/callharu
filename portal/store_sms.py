@@ -87,6 +87,10 @@ def solapi(address, body):
     key, secret, sender = env('SOLAPI_KEY'), env('SOLAPI_SECRET'), digits(env('SOLAPI_SENDER'))
     if not (key and secret and re.fullmatch(r'\d{8,12}', sender)):
         refuse('CG_SOLAPI_KEY, CG_SOLAPI_SECRET or CG_SOLAPI_SENDER is missing')
+    return solapi_send(key, secret, sender, address, body)
+
+
+def solapi_send(key, secret, sender, address, body):
     date = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     salt = secrets.token_hex(16)
     signature = hmac.digest(secret.encode(), (date + salt).encode(), 'sha256').hex()

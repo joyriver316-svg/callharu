@@ -28,7 +28,7 @@ class LandingPage(unittest.TestCase):
     def test_page_and_its_files(self):
         status, page = get('/portal')
         self.assertEqual(status, 200)
-        self.assertIn('data-login="/app"', page.decode())
+        self.assertIn('data-login="/login"', page.decode())
         self.assertIn('콜하루', page.decode())
         for path in ('/site.js', '/haru.css', '/haru.png', '/haru-logo.png', '/portal/appointment.js', '/portal/font.woff2'):
             self.assertEqual(get(path)[0], 200, path)

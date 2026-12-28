@@ -1087,14 +1087,13 @@ def respond(method, path, query, body):
 records()
 PAGES = {'/portal': 'campaign/index.html', '/app': 'portal/index.html', '/leads': 'portal/index.html',
          '/admin': 'admin/console.html', '/registration': 'campaign/index.html',
-         '/store-registration': 'mockup/registration.html', '/login': 'mockup/login.html'}
+         '/store-registration': 'mockup/registration.html', '/login': 'portal/login.html'}
 FILES = {'/portal/font.woff2': 'web/fonts/PretendardVariable.woff2',
          '/PretendardVariable.woff2': 'web/fonts/PretendardVariable.woff2',
          '/site.js': 'campaign/site.js', '/haru.css': 'campaign/haru.css', '/haru.png': 'campaign/haru.png',
          '/haru-symbol.svg': 'campaign/haru-symbol.svg',
          '/haru-logo.png': 'campaign/haru-logo.png', '/portal/haru-logo.png': 'campaign/haru-logo.png',
          '/mockup/registration.js': 'mockup/registration.js', '/mockup/registration.css': 'mockup/registration.css',
-         '/mockup/login.js': 'mockup/login.js', '/mockup/login.css': 'mockup/login.css',
          '/admin/console.js': 'admin/console.js', '/admin/console.css': 'admin/console.css'}
 
 
@@ -1116,7 +1115,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(307, b'', 'text/plain', [('Location', '/registration')])
         if path in PAGES:
             html = (ROOT / PAGES[path]).read_text('utf8')
-            html = html.replace('<html lang="ko">', '<html lang="ko" data-store-booking="local" data-voice="off" data-login="/login">')
+            html = html.replace('<html lang="ko">', '<html lang="ko" data-store-booking="local" data-voice="off" data-login="/login" data-mock="1">')
             return self.reply(200, html.replace('</body>', BADGE + '</body>').encode(), 'text/html; charset=utf-8')
         name = FILES.get(path)
         if not name and re.fullmatch(r'/portal/[a-zA-Z0-9_]+\.(js|css)', path):

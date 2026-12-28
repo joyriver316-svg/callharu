@@ -1300,8 +1300,8 @@ async function start(){
  document.title='우리 가게 · 콜하루'
  try{await refreshMe();openOwnerRoute()}catch(e){
   if(e.status!==401)throw e
-  const join=new URLSearchParams(location.search).has('join'),login=document.documentElement.dataset.login
-  if(login)return location.replace(login+(join?'#join':''))
+  const query=new URLSearchParams(location.search),join=query.has('join'),login=document.documentElement.dataset.login
+  if(login&&!query.has('id'))return location.replace(login+(join?'#join':''))
   account(join)
  }
 }
