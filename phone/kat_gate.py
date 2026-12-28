@@ -23,7 +23,7 @@ import logging
 import warnings
 from contextlib import suppress
 from pathlib import Path
-from admin import call_timing as timing
+from phone import call_timing as timing
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore", DeprecationWarning)

@@ -1,4 +1,5 @@
-"""Shared phone service, customer portal and authenticated operations console."""
+"""The whole Callharu program: the public page (home/), the customer portal (portal/), the
+management pages (admin/) and the phone line (phone/), started as one service on port 8017."""
 import logging
 from pathlib import Path
 from fastapi import FastAPI
@@ -6,7 +7,7 @@ from fastapi.responses import FileResponse, RedirectResponse
 from shared import env_badge
 from admin import policy_center
 
-HERE = Path(__file__).parent
+ADMIN = Path(__file__).resolve().parents[1] / "admin"
 log = logging.getLogger("uvicorn.error")
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 policy_center.install(app, True, page_path="/admin/policies")
@@ -50,17 +51,17 @@ local_models()
 # Files the management pages load, served by the labs in the full application.
 @app.get("/sidebar.js")
 def sidebar():
-    return FileResponse(HERE / "console_tools.js", media_type="text/javascript", headers={"Cache-Control": "no-store"})
+    return FileResponse(ADMIN / "console_tools.js", media_type="text/javascript", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/feature-help.js")
 def feature_help():
-    return FileResponse(HERE / "feature-help.js", media_type="text/javascript")
+    return FileResponse(ADMIN / "feature-help.js", media_type="text/javascript")
 
 
 @app.get("/PretendardVariable.woff2")
 def font():
-    return FileResponse(HERE.parent / "web/fonts/PretendardVariable.woff2", media_type="font/woff2")
+    return FileResponse(ADMIN.parent / "web/fonts/PretendardVariable.woff2", media_type="font/woff2")
 
 
 def customer_portal():

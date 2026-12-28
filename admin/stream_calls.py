@@ -1,7 +1,7 @@
 """Low-latency half-turn prediction, interruptible by live speech."""
 import asyncio
 from admin.meter import Meter
-from admin import call_timing as timing
+from phone import call_timing as timing
 import base64
 import contextlib
 import hashlib

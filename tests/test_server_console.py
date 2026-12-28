@@ -17,7 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 def main():
     host = 'console.example.test'
     os.environ['CG_PUBLIC_HOST'] = host
-    from admin import phone_server, policy_center, policy_access
+    from service import main as phone_server
+    from admin import policy_center, policy_access
     from portal import callharu_portal as portal
 
     with tempfile.TemporaryDirectory() as folder, socket.socket() as sock:

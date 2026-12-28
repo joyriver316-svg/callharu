@@ -20,7 +20,7 @@ class MeasuringStore(unittest.TestCase):
         from admin import policy_center as c
         with Server() as server:
             real = server.project(dict(company="진짜매장", category="미용실", greeting="안녕하세요.", notes=[]))
-            from admin import service_codes
+            from phone import service_codes
             service_codes.add("1234", real, "진짜")
             pid = store.add("9901", STORE)
             self.assertNotEqual(pid, real)
@@ -50,7 +50,7 @@ class MeasuringStore(unittest.TestCase):
         bundle = json.loads(json.dumps(pack.pack(SUITE)))   # as it arrives through a pipe
         with Server() as server:
             real = server.project(dict(company="진짜매장", category="미용실", greeting="안녕하세요.", notes=[]))
-            from admin import service_codes
+            from phone import service_codes
             service_codes.add("1234", real, "진짜")
             with self.assertRaises(SystemExit):              # no measuring store yet
                 live.run(bundle, allow_naver=True, url=server.url)

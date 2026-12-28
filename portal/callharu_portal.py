@@ -167,7 +167,7 @@ async def lifespan(app):
 
 
 app=FastAPI(lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
-# The phone service serves these pages too (admin/phone_server.py), on the HTTPS addresses nginx
+# The phone service serves these pages too (service/main.py), on the HTTPS addresses nginx
 # gives it (CG_PUBLIC_HOST, separated by commas). The first one goes into links sent to customers.
 # Run alone, this is the portal by itself on a developer's PC.
 HOSTS=[h for h in (x.strip().lower() for x in os.getenv('CG_PUBLIC_HOST','').split(',')) if h]
@@ -901,7 +901,7 @@ studio_rehearsal.install(sys.modules[__name__])
 studio_service.install(sys.modules[__name__])
 store_booking.install(sys.modules[__name__])
 api_test.install(sys.modules[__name__])
-from admin import store_booking_bridge
+from phone import store_booking_bridge
 store_booking_bridge.install_test(sys.modules[__name__])
 salon.install(sys.modules[__name__])
 studio_lexicon.install(sys.modules[__name__])

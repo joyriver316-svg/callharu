@@ -72,7 +72,7 @@ def settle(cid, wait=180):
 
 
 def record(cid, wait=10):
-    from admin import call_timing
+    from phone import call_timing
     end = time.monotonic() + wait
     while time.monotonic() < end:
         found = call_timing.load({cid})
@@ -96,7 +96,7 @@ def host():
 
 
 def run(bundle, repeat=1, allow_naver=False, url=URL):
-    from admin import call_timing, kat_phone
+    from phone import call_timing, kat_phone
     from admin import policy_center as c
     suite = bundle["suite"]
     code = suite["code"]

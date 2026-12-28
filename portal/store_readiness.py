@@ -40,7 +40,7 @@ def sample(db, cfg, now, hours):
 
 
 def phone_test(portal, db, fields, now):
-    from admin.store_booking_bridge import BookingCall
+    from phone.store_booking_bridge import BookingCall
     # Even the adapter's database context can only return the temporary connection.
     local = SimpleNamespace(LOCAL_BOOKING_TEST=True, database=lambda write: nullcontext(db),
                             now=lambda:now, digest=portal.digest)

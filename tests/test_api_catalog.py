@@ -58,7 +58,7 @@ class Catalog(unittest.TestCase):
                 self.assertEqual(item.get('mode'), 'manual', item['id'])
 
     def test_every_address_of_the_server_is_listed_and_none_is_made_up(self):
-        from admin import phone_server   # the whole server: management pages with the portal mounted
+        from service import main as phone_server   # the whole server: management pages with the portal mounted
         server = set(registered(phone_server.app.routes))
         listed = {api_test.route(item) for item in self.items}
         self.assertEqual(sorted(server - listed), [], 'on the server but not in portal/api_catalog')

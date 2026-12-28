@@ -32,13 +32,13 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import PlainTextResponse
-from admin import call_timing as timing
-from admin import inbound_phone as phone
+from phone import call_timing as timing
+from phone import inbound_phone as phone
 from shared import naver_voice
-from admin import phone_handoff as handoff
+from phone import phone_handoff as handoff
 from admin import policy_center as c
-from admin import service_codes as codes
-from admin.kat_gate import Gate
+from phone import service_codes as codes
+from phone.kat_gate import Gate
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore", DeprecationWarning)

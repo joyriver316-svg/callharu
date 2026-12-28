@@ -11,7 +11,8 @@ from pathlib import Path
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
-from admin import policy_center as center, policy_access as access, service_codes, kat_phone
+from admin import policy_center as center, policy_access as access
+from phone import service_codes, kat_phone
 from shared import sqlstore
 if __package__:
     from . import dev_desk, local_learning, local_shop

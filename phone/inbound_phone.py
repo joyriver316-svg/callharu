@@ -10,8 +10,8 @@ from contextlib import suppress
 from fastapi import HTTPException
 from admin import policy_center as c
 from admin import call_privacy as privacy
-from admin import phone_handoff as handoff
-from admin import call_timing as timing
+from phone import phone_handoff as handoff
+from phone import call_timing as timing
 
 log=logging.getLogger(__name__)
 NOTICE="인공지능 상담이며 담당자가 참여할 수 있습니다. 개인정보는 말씀하지 말아 주세요."
@@ -100,7 +100,7 @@ class Call:
         self.digits=''
         self.keypad=''
         if portal:
-            from admin.store_booking_bridge import BookingCall
+            from phone.store_booking_bridge import BookingCall
             project.booking=BookingCall(portal,project.p['id'],key,project.p.get('revision'))
         self.transfer=None
         self.misses=0
@@ -442,7 +442,7 @@ class Receiver:
 def install(app):
     hub=Receiver(app)
     app.state.phone=hub
-    from admin import kat_phone
+    from phone import kat_phone
     kat_phone.install(app)
     app.router.add_event_handler("startup",hub.start)
     app.router.add_event_handler("shutdown",hub.stop)

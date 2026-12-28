@@ -3,9 +3,9 @@
 One phone number carries several services. Each code names a project, and the project holds
 everything the answering pipeline uses (greeting, voice, policy documents, call limit).
 
-  python -m admin.service_codes list
-  python -m admin.service_codes add 1234 2 "가을여행사"
-  python -m admin.service_codes remove 1234
+  python -m phone.service_codes list
+  python -m phone.service_codes add 1234 2 "가을여행사"
+  python -m phone.service_codes remove 1234
 
 The single project that used to answer every call (CG_KAT_PROJECT) is moved to one default
 code the first time the table is read while empty: CG_KAT_DEFAULT_CODE, or 0000.
