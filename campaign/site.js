@@ -74,6 +74,8 @@ function wake(node){
  return {talk(ms){until=ms?performance.now()+ms:0}}
 }
 let config,sectors,selected='미용실',timer
+// Ends the call that is playing, if any. The dialog's close event can come late, so closing calls it directly too.
+let hush=()=>{}
 async function api(path,body){
  const res=await fetch('/api/'+path,body?{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:JSON.stringify(body)}:{})
  const data=await res.json()
@@ -85,11 +87,14 @@ function toast(msg){
  timer=setTimeout(()=>$('toast').hidden=true,4000)
 }
 function show(title,html){
+ hush()
  $('mt').textContent=title;$('content').innerHTML=html
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
 }
-$('close').onclick=()=>modal.close()
+$('close').onclick=()=>{hush();modal.close()}
+modal.addEventListener('cancel',()=>hush())
+modal.addEventListener('close',()=>{if(!modal.open)hush()})
 function form(id,fn){
  const el=$(id)
  el.onsubmit=async e=>{
@@ -147,17 +152,19 @@ function applyForm(){
 
 function callCard(){
  return `<form id="callback" class="callcard" autocomplete="off">
- <label for="mobile">내 휴대폰으로 하루와 통화하기</label>
- <div class="dial"><div class="mobile"><span>+82</span><input id="mobile" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="18" required placeholder="010-1234-5678"></div>
- <button type="submit" class="primary">${svg('phone')}하루에게 전화 받기</button></div>
+ <strong class="callTitle">우리 업종 상담을 전화로 들어보기</strong>
+ <div class="dial"><select id="callKind" required aria-label="업종"><option value="">업종 선택</option>${opts(sectors)}</select><div class="mobile"><span>+82</span><input id="mobile" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="18" required aria-label="휴대폰 번호" placeholder="010-1234-5678"></div>
+ <button type="submit" class="primary">${svg('phone')}전화 받기</button></div>
  <input name="website" hidden tabindex="-1" autocomplete="off">
  <label class="check"><input type="checkbox" required name="consent">[필수] 내 번호로 체험 전화 받기에 동의합니다.</label>
  <details><summary>개인정보 수집·이용 안내</summary><p>미리보기에서는 입력한 번호를 저장하거나 전송하지 않아요.</p></details>
  <small>화면 체험용 · 번호는 전송되지 않으며 실제 전화가 오지 않아요.</small>
  <div class="error" role="alert"></div></form>`
 }
-function wireCall(){
- const phone=$('mobile')
+function wireCall(choose){
+ const phone=$('mobile'),kind=$('callKind')
+ // The examples further down follow the industry picked here.
+ kind.onchange=()=>{if(kind.value)choose(kind.value)}
  phone.oninput=()=>{
   const n=phone.value.replace(/^\+82[ -]?0?/,'0').replace(/[^0-9]/g,'').slice(0,12)
   phone.value=n.replace(/^(\d{3})(\d{1,4})(\d{1,4})?$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'))
@@ -165,22 +172,67 @@ function wireCall(){
  form('callback',async()=>{
   const n=phone.value.replaceAll('-','')
   if(!/^010[0-9]{8}$/.test(n))throw Error('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
-  $('callback').reset()
-  show('전화 체험 미리보기',`<div class="result incoming">
-   ${haru()}<h3>AI 상담사 하루</h3>
-   <p>010-****-${n.slice(-4)} 번호로 걸려오는 전화</p>
-   <small>화면에서만 진행하는 체험입니다. 실제 발신이나 녹음은 없어요.</small>
-   <div class="pick"><button id="decline">${svg('phone')} 거절</button><button id="answer">${svg('phone')} 받기</button></div>
-   <button id="goApply">무료 사전예약</button></div>`)
-  wake(document.querySelector('.incoming .haru'))
-  $('decline').onclick=()=>modal.close()
-  $('answer').onclick=()=>{
-   modal.close()
-   $('demo').scrollIntoView()
-   $('listen').click()
-  }
-  $('goApply').onclick=applyForm
+  phone.value='';$('callback').elements.consent.checked=false
+  choose(kind.value)
+  incoming(kind.value,n.slice(-4))
  })
+}
+// The call happens on this screen only: it rings, then Haru answers the chosen industry's questions aloud.
+function incoming(kind,last){
+ const [shop]=config.examples[kind]
+ show('전화 체험',`<div class="result incoming">
+  ${haru()}<h3>AI 상담사 하루</h3>
+  <p><b>${esc(kind)}</b> 상담을 들려드릴게요.<br>010-****-${last} 번호로 걸려오는 전화</p>
+  <small>화면에서만 진행하는 체험입니다. 실제 발신이나 녹음은 없어요.</small>
+  <div class="pick"><button id="decline">${svg('phone')} 거절</button><button id="answer">${svg('phone')} 받기</button></div></div>`)
+ wake(document.querySelector('.incoming .haru'))
+ $('decline').onclick=()=>modal.close()
+ $('answer').onclick=()=>talk(kind,shop)
+}
+function talk(kind,shop){
+ const rows=config.examples[kind][1]
+ show(kind+' 상담 통화',`<div class="result oncall">
+  <div class="who">${haru()}<div><h3>AI 상담사 하루</h3><small>${esc(shop)} · <span id="callTime">00:00</span></small></div></div>
+  <div class="lines" id="lines" aria-live="polite" tabindex="0" aria-label="통화 내용"></div>
+  <div class="ask" id="ask">${rows.map(([topic],i)=>'<button data-ask="'+i+'">'+esc(topic)+'</button>').join('')}</div>
+  <button id="hangup">${svg('phone')} 전화 끊기</button>
+  <small>가상 매장의 상담 예시입니다. 실제 안내는 우리 가게 내용으로 바뀌어요.</small></div>`)
+ const face=wake(document.querySelector('.oncall .haru')),voice=new Audio(),lines=$('lines'),began=Date.now()
+ let turn=0,next
+ const clock=setInterval(()=>{const s=Math.floor((Date.now()-began)/1000);$('callTime').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},1000)
+ function say(who,text){
+  const p=document.createElement('p')
+  p.className=who;p.textContent=text;lines.append(p);lines.scrollTop=lines.scrollHeight
+ }
+ function mark(i){for(const b of $('ask').children)b.setAttribute('aria-pressed',b.dataset.ask===String(i))}
+ function ask(i,on){
+  const mine=++turn,[,q,a,clip]=rows[i]
+  clearTimeout(next);voice.pause();face.talk(0);mark(i);say('guest',q)
+  const after=()=>{
+   if(mine!==turn)return
+   face.talk(0)
+   if(on&&i+1<rows.length)next=setTimeout(()=>ask(i+1,true),700)
+   else{mark(-1);if(on)say('note','궁금한 내용을 위 버튼으로 다시 들어 보세요.')}
+  }
+  next=setTimeout(()=>{
+   say('haruSays',a)
+   voice.onplaying=()=>{if(mine===turn)face.talk(3e5)}
+   voice.onended=after
+   voice.src=clip||'/audio/'+sectors.indexOf(kind)+'/'+i
+   voice.play().catch(e=>{
+    if(mine!==turn||e.name==='AbortError')return
+    say('note','음성을 불러오지 못해 글로 보여드려요.')
+    next=setTimeout(after,2500)
+   })
+  },900)
+ }
+ hush=()=>{hush=()=>{};turn++;clearTimeout(next);clearInterval(clock);voice.pause();face.talk(0)}
+ $('ask').onclick=e=>{const b=e.target.closest('[data-ask]');if(b)ask(Number(b.dataset.ask))}
+ $('hangup').onclick=()=>{
+  show('통화를 마쳤습니다.',`<div class="result"><p>우리 가게 전화도 하루가 이렇게 받아요.</p><button class="primary" id="goApply">무료 사전예약</button><button id="again">${esc(kind)} 상담 다시 듣기</button></div>`)
+  $('goApply').onclick=applyForm;$('again').onclick=()=>talk(kind,shop)
+ }
+ ask(0,true)
 }
 function landing(){
  $('links').innerHTML='<a href="#about">서비스 소개</a><a href="#demo">상담 체험</a><a href="#faq">자주 묻는 질문</a>'
@@ -237,7 +289,7 @@ function landing(){
  <section class="last"><div class="wrap"><h2>우리 회사 전화도 하루에게 맡겨보세요.</h2><button class="primary" data-apply>무료 사전예약 ${svg('arrow')}</button></div></section>
  <footer class="wrap between">© CallHaru <span>${esc(config.site.company)} ${config.site.contact?' · 개인정보 문의 '+esc(config.site.contact):''}</span></footer>`
  document.querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{stopAudio();applyForm()})
- wireCall()
+ wireCall(choose)
  const audio=$('player'),scene=document.querySelector('.scene'),host=wake(scene.querySelector('.haru')),guide=wake(document.querySelector('.answer .haru'))
  // On the first screen Haru says the line in the bubble from time to time.
  function greet(){
@@ -285,7 +337,7 @@ function landing(){
    toast('하루의 음성을 불러오지 못했어요. 잠시 후 다시 눌러 주세요.')
   }
  }
- document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>choose(b.dataset.kind))
+ document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{choose(b.dataset.kind);$('callKind').value=b.dataset.kind})
  choose(selected)
 }
 api('options').then(data=>{

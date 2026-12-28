@@ -121,7 +121,8 @@ dialog .primary{justify-content:center;width:100%}
 .pitch{min-width:0}
 .pitch h1{margin:16px 0}
 .callcard{background:white;border-radius:22px;padding:20px 22px;box-shadow:0 14px 42px #1274b71c;border:1px solid #ceebfa;margin-top:24px;max-width:525px;text-align:left}
-.callcard>label:first-child{font-size:18px;font-weight:750}
+.callTitle{display:block;font-size:18px;font-weight:750}
+#callKind{margin:0;width:auto;flex:none;padding:0 10px;min-height:46px;border-color:#bbd9eb;border-radius:12px;font-weight:600}
 .dial,.mobile{display:flex;align-items:center}
 .dial{gap:10px;margin:10px 0 12px}
 .mobile{border:1px solid #bbd9eb;border-radius:12px;padding:0 13px;min-width:0;flex:1}
@@ -139,7 +140,7 @@ dialog .primary{justify-content:center;width:100%}
 .buttons button:hover{background:none;text-decoration:underline}
 .result{display:grid;gap:14px;text-align:center}
 .result .haru{width:128px;margin:auto}
-@media(max-width:985px){.dial{flex-direction:column;align-items:stretch}.scene{align-self:center}}
+@media(max-width:985px){.dial{flex-direction:column;align-items:stretch}#callKind{width:100%}.mobile{flex:none}.scene{align-self:center}}
 @media(max-width:740px){
 .stage{padding:26px 0}.scene{width:min(52vw,220px);margin:0}
 .pitch p{font-size:14px}.callcard{order:1;margin-top:4px;padding:16px;width:100%}
@@ -163,7 +164,7 @@ nav{height:62px}html{scroll-padding-top:62px}
 .pitch h1{font-size:clamp(40px,4.1vw,50px);margin:9px 0 6px;white-space:nowrap}.pitch h1 br{display:none}.pitch h1 em{margin-left:.22em}
 .pitch p{font-size:16px;line-height:1.5}
 .callcard{margin-top:12px;padding:12px 18px;max-width:560px;border-radius:18px}
-.callcard>label:first-child{font-size:16px}
+.callTitle{font-size:16px}
 .dial{margin:6px 0 8px}#mobile{padding-block:9px}.dial button{padding:10px 16px}
 .callcard small{margin-top:3px}.callcard details{padding-top:2px}
 .pitch .buttons{margin-top:8px}.pitch .buttons a{display:none}
@@ -177,3 +178,15 @@ nav{height:62px}html{scroll-padding-top:62px}
 .answer{padding:12px 18px}.answer .haru{width:52px}.answer p{margin:8px 0;font-size:17px}.answer button{padding:8px 16px}
 .sample>small{display:block;text-align:center;font-size:13px}
 }
+
+/* The call that plays on the screen. */
+.oncall{gap:12px}
+.who{display:flex;align-items:center;gap:12px;text-align:left}.result .who .haru{width:64px;margin:0}.who h3{margin:0}
+.lines{display:flex;flex-direction:column;gap:8px;height:min(270px,38dvh);overflow-y:auto;padding:14px;background:#eef8fe;border-radius:16px;text-align:left;scrollbar-width:thin}
+.lines p{margin:0;padding:9px 13px;border-radius:14px;max-width:84%;font-size:15px;line-height:1.5}
+.lines .guest{align-self:flex-end;background:var(--blue);color:white}
+.lines .haruSays{align-self:flex-start;background:white}
+.lines .note{align-self:center;padding:2px;font-size:13px;color:var(--muted)}
+.ask{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.ask button{padding:7px 14px;font-size:14px}
+.ask [aria-pressed=true]{background:var(--blue);color:white}
+#hangup{display:flex;gap:8px;align-items:center;justify-content:center;border:0;color:white;background:#cc4259}#hangup svg{transform:rotate(135deg)}
