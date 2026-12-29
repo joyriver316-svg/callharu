@@ -81,8 +81,7 @@ function login(setup){
  page.innerHTML='<div class="login">'+tag(isolated?'Callharu · 개발 DB':'Callharu · 공유 DB')+'<h1>'+(setup?'첫 관리자 등록':'관리자 로그인')+'</h1><p>'+(setup?'서버에 직접 연결하여 첫 관리자 계정을 만드세요.':'고객 앱과 구분된 관리자 계정을 사용하세요.')+'</p><form class="stack" data-form="'+(setup?'setup':'login')+'">'+(setup?field('name','관리자 이름','text','required maxlength="50"'):'')+field('login','아이디','text','autocomplete="username" required minlength="3" maxlength="48"')+field('password',setup?'비밀번호 · 12자 이상':'비밀번호','password',setup?'autocomplete="new-password" minlength="12" required':'autocomplete="current-password" required')+submit(setup?'등록하고 시작하기':'로그인')+'</form><p id="error" class="error" role="alert"></p><div class="actions">'+go('신청 담당자','/leads')+go('정책 관리','/admin/policies')+'</div></div>'
 }
 function heading(title,sub,actions=''){
- const kind=kinds[view],menu=tabs.find(t=>t[0]===view)?.[1]
- return '<div class="heading"><div>'+(kind?'<p class="crumb"><b>'+kind+'</b>'+(menu&&menu!==title?' › '+e(menu):'')+'</p>':'')+'<h1>'+e(title)+'</h1><p>'+e(sub)+'</p></div><div class="actions">'+actions+btn('새로고침','reload')+'</div></div>'
+ return '<div class="heading"><div><h1>'+e(title)+'</h1><p>'+e(sub)+'</p></div><div class="actions">'+actions+btn('새로고침','reload')+'</div></div>'
 }
 function navigation(){
  $('user').innerHTML='<span>'+e(user.name)+'</span>'+btn('로그아웃','logout')
