@@ -85,7 +85,7 @@ function heading(title,sub,actions=''){
 function navigation(){
  $('user').innerHTML='<span>'+e(user.name)+'</span>'+btn('로그아웃','logout')
  nav.hidden=false
- nav.innerHTML=tabs.map(([id,title,d],i)=>(i===4?'<small>운영</small>':id==='accounts'?'<small>관리</small>':'')+'<a href="#'+id+'" '+(id===view?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'+title+'</a>').join('')
+ nav.innerHTML=tabs.map(([id,title,d],i)=>({shops:'<small>매장</small>',phone:'<small>운영</small>',reports:'<small>분석·영업</small>',accounts:'<small>관리</small>'}[id]||'')+'<a href="#'+id+'" '+(id===view?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'+title+'</a>').join('')
  nav.querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function shops(rows,mode){

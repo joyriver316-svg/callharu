@@ -5,10 +5,10 @@
 .bar{min-height:56px;gap:14px}.brand{font-size:24px;font-weight:850;letter-spacing:-.055em;color:#102544}.brand span{font-size:15px;color:#335be7}.env,.tag{display:inline-flex;align-items:center;white-space:nowrap;border-radius:16px;padding:3px 9px;font-size:12px;font-weight:650;background:#eaf1ff;color:#224ed1}
 #user{margin-left:auto}.good{background:#e4f7ef;color:#096447}.warn{background:#fff2d9;color:#904f09}.muted{background:#eef2f8;color:#546882}
 a{color:#2251cc;text-decoration:none;font-weight:650}a:hover{text-decoration:underline}
-main{display:grid;grid-template-columns:172px minmax(0,1fr);gap:20px;padding:20px 0 48px}
+main{display:grid;grid-template-columns:188px minmax(0,1fr);gap:20px;padding:20px 0 48px}
 nav{position:sticky;top:76px;align-self:start;display:grid;gap:3px;max-height:calc(100vh - 88px);overflow:auto}
 nav a{display:flex;align-items:center;gap:10px;border-radius:10px;padding:9px 12px;color:#435675;white-space:nowrap}
-nav a:hover,nav a[aria-current]{background:#e1ebff;color:#194ae1;text-decoration:none}
+nav a:hover{background:#f1f5fc;color:#1c3f8f;text-decoration:none}nav a[aria-current]{background:#e4edff;color:#1746d6;font-weight:750}
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;flex:none}
 nav small{font-size:12px;margin:15px 12px 2px;color:#647896}#page{min-width:0}
 h1,h2,h3,p{margin:0}h1{font-size:22px;letter-spacing:-.04em}h2{font-size:17px;letter-spacing:-.035em}h3{font-size:15px}p,small,.sub{color:#576d8c}small,.sub{font-size:12px}
@@ -44,11 +44,13 @@ main:has(nav[hidden]){display:block}.error{color:#b1333d}#toast{position:fixed;b
 .bar{min-height:50px;gap:10px}.brand{font-size:22px}
 .lab-link{font-size:13px;background:#e9f0ff;padding:6px 10px;border-radius:8px}
 main{padding-top:13px;gap:14px}nav{top:64px;gap:2px;max-height:calc(100dvh - 74px)}
-nav a{padding:7px 10px}nav small{margin:8px 10px 2px}
+nav{background:#fff;border:1px solid #dee7f6;border-radius:13px;padding:8px}
+nav a{padding:8px 10px;border-radius:9px;font-weight:600;color:#3f5374}nav a svg{color:#7a8cab}nav a:hover svg,nav a[aria-current] svg{color:inherit}
+nav small{margin:9px 2px 3px;padding:9px 8px 0;border-top:1px solid #e9eef7;font-size:11.5px;font-weight:700;letter-spacing:.02em;color:#8493ad}
 .heading,section,.metrics{margin-bottom:9px}section,.metric{padding:12px 14px;border-radius:13px}
 #page th,#page td{padding:7px 9px}
 .lab-tabs{padding:4px;border:1px solid #dae5f6;background:#fff;border-radius:12px;gap:3px;margin-bottom:9px}
 .lab-tabs a{font-size:13px}.lab-tabs .active{background:#e6eeff;color:#1c50de}
 .lab-frame{display:block;width:100%;height:calc(100dvh - 173px);min-height:440px;border-radius:13px;border:1px solid #dae5f6;background:white}
-@media(max-width:1000px){nav{top:auto}.lab-frame{height:calc(100dvh - 225px)}}
+@media(max-width:1000px){nav{top:auto;padding:5px;gap:3px}.lab-frame{height:calc(100dvh - 225px)}}
 @media(max-width:680px){.brand{font-size:18px}.bar{gap:5px}.lab-tabs{overflow:auto;flex-wrap:nowrap;white-space:nowrap}.lab-tabs a{padding:7px 9px}.lab-link{font-size:12px;padding:5px}.lab-frame{min-height:380px}section,.metric{padding:10px}}
