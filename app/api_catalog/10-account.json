@@ -32,6 +32,41 @@
       "expect": {"status": [422], "has": ["detail"]}
     },
     {
+      "id": "account.member.social",
+      "name": "간편 로그인 연결 대기 조회 (대기 없음)",
+      "desc": "카카오·네이버·구글에서 돌아와 아직 휴대폰 번호와 연결하지 않은 계정이 있는지 묻는다. 진행 중인 간편 로그인이 없으면 422로 거절한다.",
+      "method": "POST",
+      "path": "/api/member",
+      "label": "action: social",
+      "auth": "none",
+      "body": {"action": "social"},
+      "expect": {"status": [422], "has": ["detail"]}
+    },
+    {
+      "id": "account.social.start",
+      "name": "간편 로그인 시작",
+      "desc": "카카오·네이버·구글의 로그인 화면으로 브라우저를 보낸다. 서버에 그 서비스의 키가 없으면 404다.",
+      "method": "GET",
+      "path": "/api/social/kakao/start",
+      "route": "/api/social/{service}/start",
+      "auth": "none",
+      "expect": {"status": [303, 404]},
+      "mode": "manual",
+      "why": "키가 있으면 카카오 로그인 화면으로 넘어가므로 자동 실행에서 뺀다."
+    },
+    {
+      "id": "account.social.callback",
+      "name": "간편 로그인 돌아오기",
+      "desc": "서비스가 로그인을 마친 브라우저를 돌려보내는 주소다. 연결된 회원이면 로그인시키고, 처음이면 휴대폰 번호 확인 화면으로 보낸다. 시작할 때 받은 값이 없으면 로그인 화면으로 돌려보낸다.",
+      "method": "GET",
+      "path": "/api/social/kakao/callback",
+      "route": "/api/social/{service}/callback",
+      "auth": "none",
+      "expect": {"status": [200, 303]},
+      "mode": "manual",
+      "why": "카카오·네이버·구글이 브라우저를 통해 부르는 주소라 화면에서 직접 부를 일이 없다."
+    },
+    {
       "id": "account.login.wrong",
       "name": "로그인 (틀린 비밀번호)",
       "desc": "틀린 비밀번호를 보내 거절되는지 본다. 맞는 비밀번호 로그인은 이 화면에 들어올 때 이미 한 것이라 다시 하지 않는다.",

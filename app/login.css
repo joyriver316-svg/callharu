@@ -15,6 +15,14 @@ body{min-height:100vh;background:linear-gradient(180deg,#e4f6ff,#f8fdff 340px)}
 .lg .links{display:flex;justify-content:center;gap:14px;margin-top:20px;font-size:15px;color:var(--muted)}
 .lg .links a+a{padding-left:14px;border-left:1px solid #b9d3e2}
 .lg .links a:hover{color:var(--blue)}
+.lg .social{display:grid;gap:9px;margin-top:22px}
+.lg .social p{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+.lg .social p::before,.lg .social p::after{content:"";flex:1;border-top:1px solid #d5e8f3}
+.lg .social a{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid transparent;border-radius:10px;font-weight:650}
+.lg .social .kakao{background:#fee500;color:#191919}
+.lg .social .naver{background:#03c75a;color:#fff}
+.lg .social .google{border-color:#bcd9ea;background:#fff;color:#1f1f1f}
+.lg .social a:hover{filter:brightness(.96)}
 .lg .foot{margin-top:16px;text-align:center;font-size:14px;color:var(--muted)}
 .lg .foot a{color:var(--blue);font-weight:650;text-decoration:underline;text-underline-offset:3px}
 .lg .preview{margin:20px 0 0;font-size:13px}

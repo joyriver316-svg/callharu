@@ -10,16 +10,27 @@ const code=`<div class="code"><label>인증번호<input name="code" inputmode="n
 const verify=hint+phoneField+code+newPassword
 const kinds=['미용실','네일아트','병원','여행사','주차장','숙박업','학원','음식점','CS 콜센터']
 const back='<p class="foot">비밀번호를 알고 계신가요? <a href="#">로그인</a></p>'
+const shopFields='<label>이름<input name="name" maxlength="25" autocomplete="name"></label><label>매장명<input name="shop" maxlength="50" autocomplete="organization" placeholder="예) 하루헤어"></label><label>업종<select name="sector"><option value="">업종을 선택해 주세요</option>'+kinds.map(k=>`<option>${k}</option>`).join('')+'</select></label>'
+const agree='<label class="check"><input type="checkbox" name="terms">[필수] 서비스 이용약관에 동의합니다.</label><label class="check"><input type="checkbox" name="privacy">[필수] 개인정보 수집·이용에 동의합니다.</label>'
+// Kakao, Naver, Google: the ones this server has keys for (app/social.py). None in the mockup.
+const services={kakao:'카카오',naver:'네이버',google:'구글'}
+const offered=(document.documentElement.dataset.social||'').split(',').filter(k=>services[k])
+const social=offered.length?`<div class="social"><p>간편 로그인</p>${offered.map(k=>`<a class="${k}" href="/api/social/${k}/start">${services[k]}로 계속하기</a>`).join('')}</div>`:''
+// waiting: the account that came back from one of them and is not tied to a number yet.
+let waiting=null,adding=false
 const views={
  '':{title:'로그인',sub:'콜하루에 오신 것을 환영합니다.',action:'login',button:'로그인',
   fields:phoneField+'<label>비밀번호<input name="password" type="password" maxlength="128" autocomplete="current-password"></label>',
-  after:`<nav class="links" aria-label="계정 도움말"><a href="#find">비밀번호 찾기</a><a href="#join">회원가입</a></nav>
+  after:`${social}<nav class="links" aria-label="계정 도움말"><a href="#find">비밀번호 찾기</a><a href="#join">회원가입</a></nav>
    <section class="new"><h2>콜하루가 처음이신가요?</h2><p>가입하면 업종에 맞는 AI 상담사를 바로 만들 수 있습니다.</p>
    <div class="ways"><a class="go" href="#join">회원가입</a><button type="button" id="trial">가입 없이 둘러보기</button></div></section>${mock?'':'<p class="foot">아이디로 가입하셨나요? <a href="/app?id">아이디로 로그인</a></p>'}`},
  join:{title:'회원가입',sub:'휴대폰 번호로 시작하세요. 이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.',action:'join',button:'가입하기',
-  fields:'<label>이름<input name="name" maxlength="25" autocomplete="name"></label><label>매장명<input name="shop" maxlength="50" autocomplete="organization" placeholder="예) 하루헤어"></label><label>업종<select name="sector"><option value="">업종을 선택해 주세요</option>'+kinds.map(k=>`<option>${k}</option>`).join('')+'</select></label>'+verify.replace('새 비밀번호','비밀번호')+
-   '<label class="check"><input type="checkbox" name="terms">[필수] 서비스 이용약관에 동의합니다.</label><label class="check"><input type="checkbox" name="privacy">[필수] 개인정보 수집·이용에 동의합니다.</label>',
-  after:'<p class="foot">이미 가입하셨나요? <a href="#">로그인</a></p>'},
+  fields:shopFields+verify.replace('새 비밀번호','비밀번호')+agree,
+  after:social+'<p class="foot">이미 가입하셨나요? <a href="#">로그인</a></p>'},
+ link:{title:'휴대폰 번호 확인',action:'link',button:'확인하고 계속하기',
+  get sub(){return adding?'처음 오신 번호입니다. 매장 정보를 입력하면 바로 시작할 수 있습니다.':`${esc(waiting.service)} 계정을 콜하루 회원과 연결합니다. 휴대폰 번호를 한 번만 확인하면 다음부터는 ${esc(waiting.service)} 버튼만 눌러 로그인됩니다.`},
+  get fields(){return (adding?shopFields:'')+hint+phoneField+code+(adding?agree:'')},
+  after:'<p class="foot">다른 방법으로 로그인하시겠어요? <a href="#">로그인</a></p>'},
  find:{title:'비밀번호 찾기',sub:'가입한 휴대폰 번호를 확인하고 새 비밀번호를 정합니다.',action:'reset',button:'비밀번호 변경',fields:verify,after:back+(mock?'<p class="foot">비밀번호를 정한 적이 없으신가요? <a href="#first">처음 정하기</a></p>':'')},
  first:{title:'처음 들어오기',sub:'등록된 휴대폰 번호를 확인하고 사용할 비밀번호를 정합니다.',action:'first',button:'비밀번호 정하기',fields:verify,
   after:back+'<div class="preview">목업 체험 번호 · 010-0000-0001</div>'}
@@ -76,11 +87,19 @@ function welcome(){
 function draw(){
  const name=location.hash.slice(1),view=name==='first'&&!mock?views['']:views[name]||views[''],home=view===views['']
  if(home&&signed)return welcome()
+ if(view!==views.link)adding=false
+ else if(!waiting){
+  // Asked once: without a sign-in under way there is nothing to tie, and the login form says so.
+  post({action:'social'}).then(x=>{waiting=x;draw()},()=>{location.hash='social-fail'})
+  return
+ }
  document.title=view.title+' | 콜하루'
  box.innerHTML=`<h1>${view.title}</h1><p class="sub">${view.sub}</p>
  <form novalidate>${view.fields}<div class="error" role="alert"></div>
  <button type="submit" class="primary">${view.button}</button></form>${view.after}`
  const form=box.querySelector('form'),f=form.elements,error=form.querySelector('.error'),button=form.querySelector('[type=submit]'),send=box.querySelector('#send')
+ // Back from Kakao, Naver or Google without a session: refused there, timed out, or cookies are off.
+ if(name==='social-fail'||name==='social')error.textContent='간편 로그인을 완료하지 못했습니다. 다시 시도해 주세요.'
  form.oninput=e=>{
   const el=e.target
   if(el.name==='phone')el.value=digits(el).slice(0,11).replace(/^(\d{3})(\d{1,4})(\d{1,4})?$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'))
@@ -119,7 +138,15 @@ function draw(){
   if(error.textContent||button.disabled)return
   button.disabled=true
   try{
-   const state=await post({action:view.action,phone:digits(f.phone),password:f.password.value,code:f.code?.value,name:f.name?.value?.trim(),shop:f.shop?.value.trim(),sector:f.sector?.value,terms:f.terms?.checked,privacy:f.privacy?.checked})
+   const state=await post({action:view.action,phone:digits(f.phone),password:f.password?.value,code:f.code?.value,name:f.name?.value?.trim(),shop:f.shop?.value.trim(),sector:f.sector?.value,terms:f.terms?.checked,privacy:f.privacy?.checked})
+   if(state.need==='join'){
+    // A number nobody joined with: the same form again, now asking the shop. The code is still good.
+    const kept=[f.phone.value,f.code.value]
+    adding=true;draw()
+    const g=box.querySelector('form').elements
+    g.phone.value=kept[0];g.code.value=kept[1];g.name.value=waiting.name||'';(g.name.value?g.shop:g.name).focus()
+    return
+   }
    if(view.action!=='join'&&state.shops.length>1){
     signed=state
     if(location.hash)location.hash='';else draw()
@@ -130,4 +157,9 @@ function draw(){
  }
 }
 addEventListener('hashchange',()=>{draw();scrollTo(0,0);box.querySelector('input')?.focus()})
-account().then(state=>{signed=state;draw()})
+account().then(state=>{
+ signed=state
+ // Back from Kakao, Naver or Google and signed in: one shop opens at once, several are chosen from.
+ if(location.hash==='#social'&&signed?.shops.length===1)return enterApp()
+ draw()
+})

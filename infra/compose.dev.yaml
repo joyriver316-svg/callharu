@@ -36,6 +36,10 @@ services:
       # Sign-up with a number starting 010-0000 shows its code on the screen instead of texting it
       # (app/members.py). Never set on a production server.
       CALLHARU_CODE_TEST: "1"
+      # Sign-in with Kakao, Naver or Google (app/social.py): a button appears for each service whose
+      # keys are in secrets/env, never here: CALLHARU_SOCIAL_KAKAO_ID, CALLHARU_SOCIAL_KAKAO_SECRET
+      # and the same two for NAVER and GOOGLE. Each console lists this Redirect URI:
+      # https://dev.callharu.kr/api/social/<kakao|naver|google>/callback
       CALLHARU_API_TEST_LOGIN: admin
       # A developer's local portal borrows this server's models through a Unix socket in this
       # folder, reached over SSH only (admin/dev_engine.py). No port. Never set on production.

@@ -3,6 +3,10 @@
 A shop stays an ordinary row in businesses; member_shops says whose it is. Such a row carries a
 login no form accepts (it has a colon), so the older sign-in by ID keeps working beside this one.
 Without the text message settings no code is made, so nobody can claim a number unverified.
+
+Kakao, Naver and Google sign a member in too (app/social.py). The member is still the number: an
+account of theirs is tied to one by a texted code the first time (member_socials), and a number
+nobody joined with opens its first shop there, without a password.
 """
 import hmac
 import json
@@ -13,9 +17,9 @@ import secrets
 import sqlite3
 
 from fastapi import HTTPException, Request, Response
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app import store_sms, studio_conversion
+from app import social, store_sms, studio_conversion
 from app.store_notifications import Rejected, Temporary
 
 log = logging.getLogger(__name__)
@@ -26,7 +30,8 @@ CREATE TABLE IF NOT EXISTS member_shops(uid INTEGER PRIMARY KEY CHECK(uid>0),pho
 CREATE INDEX IF NOT EXISTS member_shops_phone ON member_shops(phone);
 CREATE TABLE IF NOT EXISTS member_codes(phone TEXT PRIMARY KEY,code TEXT,expires INTEGER,tries INTEGER);
 CREATE TABLE IF NOT EXISTS member_texts(id TEXT PRIMARY KEY,phone TEXT,at INTEGER);
-"""
+""" + social.SCHEMA
+SOCIAL, STATE, PENDING = 'callharu_social', 600, 900   # the cookie of a sign-in under way, and its seconds
 VALID, WAIT, TRIES = 180, 60, 5      # seconds, seconds, wrong answers
 LOCK, MONTH, DAY = 900, 30 * 86400, 86400
 PER_PHONE, TRIALS = 5, 50            # texts to one number, and trial shops, a day
@@ -184,16 +189,103 @@ def install(p):
             uid = mine[-1]['id']
         return enter(db, request, response, uid, MONTH)
 
+    # ---- sign-in with Kakao, Naver or Google (app/social.py) ----
+
+    def secure(request):
+        return p.online(request) or request.url.scheme == 'https'
+
+    def callback(request, service):
+        site = 'https://' + request.headers['host'].lower() if p.online(request) else str(request.base_url).rstrip('/')
+        return f'{site}/api/social/{service}/callback'
+
+    def waiting(db, request):
+        """(account, name) of the sign-in this browser has not tied to a number yet."""
+        row = db.execute('SELECT account,name FROM member_social_waits WHERE token=? AND expires>?',
+                         (p.digest(request.cookies.get(SOCIAL, '')), p.now())).fetchone()
+        if not row:
+            raise HTTPException(422, '간편 로그인 시간이 지났습니다. 로그인 화면에서 다시 시작해 주세요.')
+        return row[0], row[1]
+
+    def linked(db, request, response, phone, code, new):
+        """Ties the waiting account to this number once its code is right. new: the first shop of a new member."""
+        account, _ = waiting(db, request)
+        problem = check_code(db, phone, code)
+        if problem:
+            return problem
+        mine = shops(db, phone)
+        if not mine and not new:
+            return dict(need='join')   # the code stays good for the form that asks the shop
+        if mine:
+            uid = mine[-1]['id']
+        else:
+            if not db.execute('SELECT 1 FROM members WHERE phone=?', (phone,)).fetchone():
+                # No password yet: "비밀번호 찾기" sets one, should they want to sign in by number too.
+                db.execute('INSERT INTO members(phone,name,salt,pw,agreed) VALUES(?,?,?,?,?)',
+                           (phone, new['name'], secrets.token_bytes(16), secrets.token_bytes(32), p.now()))
+            uid = open_shop(db, new['shop'], new['sector'], 'm')
+            db.execute('INSERT INTO member_shops VALUES(?,?)', (uid, phone))
+        db.execute('DELETE FROM member_codes WHERE phone=?', (phone,))
+        db.execute('DELETE FROM member_socials WHERE account=?', (account,))
+        db.execute('INSERT INTO member_socials VALUES(?,?,?)', (account, phone, p.now()))
+        db.execute('DELETE FROM member_social_waits WHERE account=?', (account,))
+        response.delete_cookie(SOCIAL)
+        return enter(db, request, response, uid, MONTH)
+
+    @app.get('/api/social/{service}/start')
+    def social_start(service: str, request: Request):
+        if not social.keys(service):
+            raise HTTPException(404)
+        state = secrets.token_urlsafe(24)
+        res = RedirectResponse(social.authorize(service, callback(request, service), state), 303)
+        # Lax: the service sends the browser back from its own site, and a Strict cookie would stay behind.
+        res.set_cookie(SOCIAL, state, max_age=STATE, httponly=True, samesite='lax', secure=secure(request))
+        return res
+
+    @app.get('/api/social/{service}/callback')
+    def social_back(service: str, request: Request, code: str = '', state: str = ''):
+        failed = RedirectResponse('/login#social-fail', 303)
+        failed.delete_cookie(SOCIAL)
+        kept = request.cookies.get(SOCIAL, '')
+        if (not social.keys(service) or not code or len(code) > 2000 or not kept
+                or not hmac.compare_digest(kept.encode(), state.encode())):
+            return failed
+        try:
+            subject, name = social.identify(service, code, callback(request, service), state)
+        except (OSError, ValueError, TypeError, AttributeError) as error:
+            log.warning('Sign-in with %s failed (%s)', service, type(error).__name__)
+            return failed
+        account = f'{service}:{subject}'
+        with p.database(True) as db:
+            row = db.execute('SELECT phone FROM member_socials WHERE account=?', (account,)).fetchone()
+            mine = shops(db, row[0]) if row else []
+            if mine:
+                # The page opens the shop: the session cookie is Strict, so only a request of our own page carries it.
+                res = RedirectResponse('/login#social', 303)
+                res.delete_cookie(SOCIAL)
+                enter(db, request, res, mine[-1]['id'], MONTH)
+                return res
+            token = secrets.token_urlsafe(32)
+            db.execute('DELETE FROM member_social_waits WHERE expires<=?', (p.now(),))
+            db.execute('INSERT INTO member_social_waits VALUES(?,?,?,?)', (p.digest(token), account, name, p.now() + PENDING))
+        res = RedirectResponse('/login#link', 303)
+        res.set_cookie(SOCIAL, token, max_age=PENDING, httponly=True, samesite='lax', secure=secure(request))
+        return res
+
     @app.get('/login')
     def login_page():
         html = (p.WEB / 'login.html').read_text(encoding='utf8')
-        if testing():
-            html = html.replace('<html lang="ko">', '<html lang="ko" data-test="1">')
+        offered = social.ready()
+        marks = (' data-test="1"' if testing() else '') + (f' data-social="{",".join(offered)}"' if offered else '')
+        html = html.replace('<html lang="ko">', f'<html lang="ko"{marks}>')
         return HTMLResponse(html, headers={'X-Robots-Tag': 'noindex'})
 
     @app.post('/api/member')
     def member(request: Request, response: Response, data: dict):
-        action = p.field(data, 'action', 10, choices=['shops', 'switch', 'trial', 'code', 'login', 'join', 'reset'])
+        action = p.field(data, 'action', 10, choices=['shops', 'switch', 'trial', 'code', 'login', 'join', 'reset', 'social', 'link'])
+        if action == 'social':
+            with p.database() as db:
+                account, name = waiting(db, request)
+            return dict(service=social.SERVICES[account.split(':')[0]]['label'], name=name)
         if action == 'shops':
             with p.database() as db:
                 return state(db, p.current(db, request)[0])
@@ -216,6 +308,17 @@ def install(p):
             raise HTTPException(422, '010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
         if action == 'code':
             return send_code(phone)
+        if action == 'link':
+            code, new = p.field(data, 'code', 6), None
+            if 'shop' in data:
+                new = dict(name=p.field(data, 'name', 25), shop=p.field(data, 'shop', 50), sector=p.sector(data))
+                if data.get('terms') is not True or data.get('privacy') is not True:
+                    raise HTTPException(422, '필수 약관에 동의해 주세요.')
+            with p.database(True) as db:
+                result = linked(db, request, response, phone, code, new)
+            if isinstance(result, HTTPException):
+                raise result
+            return result
         pw = data.get('password')
         if not isinstance(pw, str) or not pw or len(pw) > 128:
             raise HTTPException(422, '비밀번호를 확인해 주세요.')
