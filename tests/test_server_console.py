@@ -32,6 +32,7 @@ def main():
             db.executescript(portal.SCHEMA + portal.lead_alerts.SCHEMA)
             db.execute('INSERT INTO businesses(login,profile) VALUES(?,?)',
                        ('shop', json.dumps(dict(shop='old', sector='test', rules=[]))))
+            db.execute("INSERT INTO member_shops VALUES(1,'01000000001')")
             db.execute('INSERT INTO shop_data VALUES(1,?,1)',
                        (json.dumps(dict(values=dict(shop='saved', sector='test', first='Hello', last='Bye'), rules=[])),))
         sock.bind(('127.0.0.1', 0))
@@ -76,6 +77,7 @@ def main():
                     request('/admin/engines', 403)
                     request('/policy-auth/logout', body={})
             assert json.loads(request(prefix + 'overview'))['shops'][0]['shop'] == 'saved'
+            assert json.loads(request(prefix + 'overview'))['shops'][0]['phone'] == '01000000001'
             assert json.loads(request(prefix + 'shops/1'))['shop'] == 'saved'
             request(prefix + 'shops/1', 403, {}, 'https://other.example.test')
             for path in ('/admin/engines', '/operations', '/monitor', '/calls', '/pending',

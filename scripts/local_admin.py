@@ -248,7 +248,8 @@ def install(app,p,root, *, get_shop=None, dump=None, model_status=None):
                  WHERE s.project=l.project AND s.code=l.code AND t.active=1 AND t.id NOT IN (SELECT project FROM trash)) linked FROM shop_lines l""")}
             audit=rows(db,'SELECT * FROM console_log ORDER BY id DESC LIMIT 100')
         with p.database() as db:
-            shops=rows(db,"""SELECT b.id uid,b.login,b.profile,
+            phone='(SELECT phone FROM member_shops WHERE uid=b.id)' if sqlstore.has(db,'member_shops') else 'NULL'
+            shops=rows(db,f"""SELECT b.id uid,b.login,b.profile,{phone} phone,
                 (SELECT first_at FROM trial_events WHERE uid=b.id AND kind='join') joined,
                 (SELECT last_at FROM trial_events WHERE uid=b.id AND kind='visit') visited,
                 (SELECT count(*) FROM studio_sources WHERE uid=b.id) sources,

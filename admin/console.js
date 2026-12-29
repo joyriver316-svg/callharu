@@ -59,7 +59,8 @@ const field=(name,title,type='text',options='')=>'<label>'+e(title)+'<input name
 const submit=t=>'<button class="primary" type="submit">'+e(t)+'</button>'
 const sum=(list,k)=>list.reduce((s,r)=>s+(r[k]||0),0)
 const shop=id=>data.shops.find(x=>x.uid===id)
-const name=s=>!s?tag('삭제된 매장','muted'):'<a href="#shops/'+s.uid+'">'+e(s.shop)+'</a><small>'+e(s.login)+'</small>'
+const who=s=>s.phone?s.phone.replace(/^(\d{3})(\d{4})(\d{4})$/,'$1-$2-$3'):s.login
+const name=s=>!s?tag('삭제된 매장','muted'):'<a href="#shops/'+s.uid+'">'+e(s.shop)+'</a><small>'+e(who(s))+'</small>'
 const line=s=>!s.line?.active?tag('미연결','muted'):!s.line.linked?tag('연결 확인','warn'):s.stale?tag('변경 있음','warn'):tag('코드 연결','good')
 function toast(msg,error=false){
  clearTimeout(timer);$('toast').className=error?'error':'';$('toast').textContent=msg;$('toast').hidden=false
@@ -89,7 +90,7 @@ function navigation(){
 }
 function shops(rows,mode){
  const head={shops:['업종','최근 방문','상담 자료','검토 대기','전화'],answers:['미답변','학습 완료','체험 검토'],materials:['가게 안내·답변','상담 자료','기존 문서','저장 버전'],phone:['서비스 코드','프로젝트','누적 통화','적용 상태']}[mode]
- return table(['매장 · 아이디',...head,'관리'],rows.map(s=>{
+ return table(['매장 · 전화번호',...head,'관리'],rows.map(s=>{
   const cells={shops:[e(s.sector),date(s.visited),s.materials+s.sources,tag(s.pending,s.pending?'warn':'muted'),line(s)],answers:[tag(s.pending,s.pending?'warn':'muted'),s.learned,s.unresolved],materials:[s.rules,s.materials,s.sources,s.revision?'v'+s.revision:'기본 정보'],phone:[s.line?.active?e(s.line.code):'—',s.line?'#'+s.line.project:'—',s.line?.calls||0,line(s)]}
   return [name(s),...cells[mode],go({shops:'상세',answers:'검토',materials:'자료 보기',phone:'연결 관리'}[mode],'#'+mode+'/'+s.uid)]
  }))
@@ -109,14 +110,14 @@ function listView(){
  if(view==='answers')all.sort((a,b)=>b.pending-a.pending)
  const intro={shops:'고객 계정과 매장별 설정을 함께 확인하세요.',materials:'가게 안내, 업로드 자료와 기존 문서를 매장별로 조회합니다.',answers:'미답변이 많은 매장부터 확인합니다. 학습 결과는 고객 앱에 반영됩니다.',phone:'KAT 서비스 코드를 관리합니다. 외부 전화번호 착신은 변경하지 않습니다.'}
  const links=view==='phone'?go('상담 정책','/admin/policies')+go('실시간 관제','/monitor')+go('통화 이력','/calls')+go('미처리 상담','/pending'):''
- return heading(tabs.find(t=>t[0]===view)[1],intro[view],links)+card('전체 '+all.length+'곳','<div id="results">'+shops(all,view)+'</div>','<input id="filter" type="search" aria-label="매장 검색" placeholder="매장명, 아이디, 업종 검색">')
+ return heading(tabs.find(t=>t[0]===view)[1],intro[view],links)+card('전체 '+all.length+'곳','<div id="results">'+shops(all,view)+'</div>','<input id="filter" type="search" aria-label="매장 검색" placeholder="매장명, 전화번호, 업종 검색">')
 }
 function testForm(){
  return '<form data-form="test" class="actions"><input name="question" required maxlength="160" placeholder="예) 주차할 수 있나요?" aria-label="테스트 질문">'+submit('답변 테스트')+'</form><div id="result" role="status"></div>'
 }
 function detailView(){
  const s=shop(uid),d=detail
- const top=heading(s.shop,s.login+' · '+s.sector+' · 매장 #'+uid,go('목록','#'+view))+
+ const top=heading(s.shop,who(s)+' · '+s.sector+' · 매장 #'+uid,go('목록','#'+view))+
  '<div class="tabs">'+['shops','materials','answers','phone','tasks','reports'].map((v,i)=>'<a class="'+(view===v?'active':'')+'" href="#'+v+'/'+uid+'">'+['기본 정보','상담 자료','답변 학습','전화 연결','예약·업무','분석'][i]+'</a>').join('')+'</div>'
  const rules=()=>table(['안내 항목 · 질문','답변'],d.rules.map(([q,a])=>[text(q),text(a)]),'저장된 안내가 없습니다.')
  if(view==='shops')return top+metrics([['상담 자료',s.sources+s.materials],['학습 대기',s.pending],['체험 기록',s.tests],['누적 전화',s.line?.calls||0]])+
@@ -242,7 +243,7 @@ async function load(){
 document.addEventListener('input',ev=>{
  if(ev.target.id==='filter'){
   const q=ev.target.value.trim().toLowerCase()
-  $('results').innerHTML=shops(data.shops.filter(s=>[s.login,s.shop,s.sector].some(v=>v.toLowerCase().includes(q))),view)
+  $('results').innerHTML=shops(data.shops.filter(s=>[who(s),s.phone||'',s.shop,s.sector].some(v=>v.toLowerCase().includes(q))),view)
  }
 })
 async function act(action,button,values={},id=''){
