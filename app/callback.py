@@ -9,6 +9,7 @@ docs/callback/콜하루_업종별_프롬프트.md so that the document stays the
 The same conversation runs as text on /callback-test for the development account.
 The recording and the words of a call are kept (data/callback, table callback_calls).
 """
+import hmac
 import http.client
 import json
 import logging
@@ -27,6 +28,7 @@ from fastapi import HTTPException, Request, WebSocket
 from fastapi.responses import FileResponse
 
 from app import api_test, kat_test, store_sms
+from app.store_notifications import Rejected, Temporary
 from shared import naver_voice
 
 log = logging.getLogger(__name__)
@@ -37,6 +39,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS callback_calls(id INTEGER PRIMARY KEY,sector TEXT NOT NULL,phone TEXT NOT NULL,
  started INTEGER NOT NULL,seconds REAL NOT NULL,transcript TEXT NOT NULL,audio TEXT);
 CREATE TABLE IF NOT EXISTS callback_logs(call_id INTEGER PRIMARY KEY,data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS callback_codes(id INTEGER PRIMARY KEY,phone TEXT NOT NULL,sent INTEGER NOT NULL);
 """
 # The industries of the public page and their codes in the document. The four further ones
 # (fitness, realty, garage, pet) have their prompts there already: add a line here to open one.
@@ -55,6 +58,11 @@ CALLS = True           # False on a developer's PC (scripts/local_portal.py): th
 MIC = 'mic'            # a conversation through the page's microphone and speaker: no number is called
 OWN = True             # whether this server's own speech models can be asked (a developer's PC asks the server's)
 REFUSED = '지금은 등록된 번호만 체험 전화를 받을 수 있습니다.'
+# A call goes only to a number whose holder typed the code texted to it, so nobody has Haru ring
+# somebody else's phone. The texts are limited too: they cost money and can be a nuisance themselves.
+CODE_SECONDS, CODE_TRIES, CODE_AGAIN, CODE_DAILY = 180, 5, 30, 5
+PASS_SECONDS = 1800    # a number that was proved is not asked again for this long, by the same page
+codes, passes = {}, {}  # number -> the code texted to it; pass -> the number it proves
 ENDED = ('busy', 'no-answer', 'rejected', 'canceled', 'failed', 'completed')
 lock = threading.Lock()
 talks = {}
@@ -269,6 +277,70 @@ def claim(token):
         return talk
 
 
+def receives(number):
+    """CG_CALL_ALLOW names who may be called: a list of numbers, or * for any mobile number.
+    Nothing set calls nobody, so a server that lost its settings does not start calling strangers."""
+    return store_sms.env('CALL_ALLOW').strip() == '*' or number in kat_test.allow_list()
+
+
+def mark(number):
+    """A number as the count of texts keeps it: not readable without the server's key."""
+    return hmac.digest((os.getenv('CALLHARU_BOOKING_KEY') or 'callback').encode(), number.encode(), 'sha256').hex()
+
+
+def text_code(portal, number):
+    """Text a new code to the number. Refused while the last one is fresh or the day's texts are used up."""
+    now = time.time()
+    with lock:
+        last = codes.get(number)
+        if last and now - last['sent'] < CODE_AGAIN:
+            raise HTTPException(429, f'{CODE_AGAIN}초 뒤에 다시 받을 수 있습니다.')
+    total = store_sms.env('CALLBACK_SMS_DAILY') or '300'
+    with portal.database(True) as db:
+        count = lambda where, *values: db.execute('SELECT COUNT(*) FROM callback_codes WHERE sent>=?' + where, (int(now) - 86400, *values)).fetchone()[0]
+        if count(' AND phone=?', mark(number)) >= CODE_DAILY:
+            raise HTTPException(429, '이 번호로는 오늘 인증번호를 더 보낼 수 없습니다.')
+        if not total.isdigit() or count('') >= int(total):
+            raise HTTPException(503, '오늘은 인증번호를 더 보낼 수 없습니다. 내일 다시 시도해 주세요.')
+        db.execute('INSERT INTO callback_codes(phone,sent) VALUES(?,?)', (mark(number), int(now)))
+    code = f'{secrets.randbelow(10 ** 6):06d}'
+    with lock:
+        codes[number] = dict(code=code, until=now + CODE_SECONDS, tries=0, sent=now)
+    try:
+        provider = store_sms.PROVIDERS.get(store_sms.env('SMS_PROVIDER').lower() or 'kat') or store_sms.kat
+        provider(number, f'[콜하루] 체험 전화 인증번호 {code}')
+    except (Rejected, Temporary, OSError, ValueError, LookupError) as error:
+        log.warning('Trial call: the code was not texted (%s)', type(error).__name__)   # never the number or the code
+        with lock:
+            codes.pop(number, None)
+        raise HTTPException(502, '인증번호 문자를 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.') from None
+
+
+def prove(number, code):
+    """The pass for a number whose code was typed right. A code is good for a few tries."""
+    now = time.time()
+    with lock:
+        held = codes.get(number)
+        if not held or held['until'] < now or held['tries'] >= CODE_TRIES:
+            codes.pop(number, None)
+            raise HTTPException(422, '인증번호를 다시 받아 주세요.')
+        held['tries'] += 1
+        if not hmac.compare_digest(held['code'], code):
+            raise HTTPException(422, '인증번호가 맞지 않습니다.')
+        del codes[number]
+        for old in [k for k, (_, until) in passes.items() if until < now]:
+            del passes[old]
+        token = secrets.token_urlsafe(24)
+        passes[token] = (number, now + PASS_SECONDS)
+        return token
+
+
+def proved(number, token):
+    with lock:
+        held = passes.get(token) if isinstance(token, str) else None
+        return bool(held and held[0] == number and held[1] > time.time())
+
+
 def busy(number):
     """True while a trial call to this number is being placed or held."""
     with lock:
@@ -365,12 +437,17 @@ def install(portal):
             raise HTTPException(422, '010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
         if sector not in SECTORS:
             raise HTTPException(422, '체험할 수 있는 업종이 아닙니다.')
-        if number not in kat_test.allow_list():
+        if not receives(number):
             raise HTTPException(403, REFUSED)
         if not ready():
             raise HTTPException(503, '체험 전화를 준비하고 있습니다. 잠시 뒤 다시 시도해 주세요.')
         if busy(number):
             raise HTTPException(409, '이 번호로 체험 전화가 이미 진행 중입니다.')
+        proof, code = data.get('pass'), data.get('code')
+        if not proved(number, proof):
+            if not isinstance(code, str) or not code:
+                raise HTTPException(401, '휴대폰 인증이 필요합니다.')
+            proof = prove(number, code)
         talk = Talk(sector, number[-4:])
         talk.state, talk.phone, talk.engine, talk.model = 'calling', number, engine(wanted), model(by)
         keep(talk)
@@ -379,7 +456,22 @@ def install(portal):
         except HTTPException:
             talk.state = 'failed'
             raise
-        return dict(id=talk.token, seconds=CALL_SECONDS)
+        return {'id': talk.token, 'seconds': CALL_SECONDS, 'pass': proof}
+
+    @app.post('/api/callback/code')
+    def code(data: dict):
+        """Text the code that proves the number is the visitor's own. Nothing is called yet."""
+        if data.get('consent') is not True:
+            raise HTTPException(422, '체험 전화 받기에 동의해 주세요.')
+        number = store_sms.digits(portal.field(data, 'phone', 18))
+        if not re.fullmatch(r'010\d{8}', number):
+            raise HTTPException(422, '010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
+        if not receives(number):
+            raise HTTPException(403, REFUSED)
+        if not ready():
+            raise HTTPException(503, '체험 전화를 준비하고 있습니다. 잠시 뒤 다시 시도해 주세요.')
+        text_code(portal, number)
+        return dict(seconds=CODE_SECONDS, again=CODE_AGAIN)
 
     @app.get('/api/callback')
     def ways():

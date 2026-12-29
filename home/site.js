@@ -273,23 +273,47 @@ function callCard(){
   <select id="callEngine" aria-label="음성 인식과 음성 변환"><option value="api">음성: API</option><option value="own">음성: 자체 엔진</option><option value="llm">음성: LLM</option></select></div>
  <div class="dial"><select id="callKind" required aria-label="업종"><option value="">업종 선택</option>${opts(sectors)}</select><div class="mobile"><span>+82</span><input id="mobile" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="18" required aria-label="휴대폰 번호" placeholder="010-1234-5678"></div>
  <button type="submit" class="primary" id="callGo">${svg('phone')}전화 받기</button></div>
+ <div class="verify" id="callVerify" hidden><input id="callCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="문자로 받은 인증번호 6자리" aria-label="인증번호"><button type="button" id="callAgain">다시 받기</button></div>
  <input name="website" hidden tabindex="-1" autocomplete="off">
  <label class="check"><input type="checkbox" required name="consent"><span id="callAgree"></span></label>
- <details><summary>개인정보 수집·이용 안내</summary><p>입력한 번호는 체험 전화를 거는 데 씁니다. 대화는 녹음되고, 하신 말은 글자로 바꾸고 답변을 만들기 위해 외부 AI 서비스(네이버 클라우드, SiliconFlow, OpenAI)로 전달될 수 있습니다. 주민등록번호, 카드번호 같은 정보는 말하지 마세요.</p></details>
+ <details><summary>개인정보 수집·이용 안내</summary><p>입력한 번호는 인증번호 문자를 보내고 체험 전화를 거는 데 씁니다. 대화는 녹음되고, 하신 말은 글자로 바꾸고 답변을 만들기 위해 외부 AI 서비스(네이버 클라우드, SiliconFlow, OpenAI)로 전달될 수 있습니다. 주민등록번호, 카드번호 같은 정보는 말하지 마세요.</p></details>
  <small id="callHint"></small>
  <div class="error" role="alert"></div></form>`
 }
 function wireCall(choose){
  const phone=$('mobile'),kind=$('callKind'),engine=$('callEngine'),model=$('callModel'),ways=$('callWay')
- let way='phone'
+ const go=$('callGo'),code=$('callCode'),consent=$('callback').elements.consent
+ // asked: the number a code was texted to. proof: a number already proved, and its pass (app/callback.py).
+ let way='phone',asked='',proof=null
+ try{proof=JSON.parse(sessionStorage.getItem('callProof'))}catch{}
+ const number=()=>phone.value.replaceAll('-','')
+ const known=n=>proof&&proof.n===n
+ function label(){
+  const mic=way==='mic'
+  go.innerHTML=svg(mic?'mic':'phone')+(mic?'대화 시작':asked?'확인하고 전화 받기':known(number())?'전화 받기':'인증번호 받기')
+ }
+ // The button works only once what it needs is there.
+ function able(){
+  const n=number()
+  if(asked&&asked!==n){asked='';$('callVerify').hidden=true;code.value=''}
+  go.disabled=!consent.checked||way!=='mic'&&(!/^010[0-9]{8}$/.test(n)||!!asked&&!/^[0-9]{6}$/.test(code.value))
+  label()
+ }
+ async function text(n){
+  await api('callback/code',{phone:n,consent:true})
+  asked=n;code.value='';$('callVerify').hidden=false
+  $('callHint').textContent='문자로 보낸 인증번호를 넣어 주세요. 3분 안에 넣어야 합니다.'
+  code.focus()
+ }
  // Two choices, four cases: the phone or this device's microphone, Naver's API or the server's own speech.
  function pick(next){
   way=ways.value=next
   const mic=way==='mic'
   phone.closest('.mobile').hidden=mic;phone.required=!mic
-  $('callGo').innerHTML=svg(mic?'mic':'phone')+(mic?'대화 시작':'전화 받기')
+  if(mic){asked='';$('callVerify').hidden=true}
   $('callAgree').textContent=mic?'[필수] 이 기기의 마이크로 체험 대화를 하고, 대화가 녹음되는 것에 동의합니다.':'[필수] 내 번호로 체험 전화를 받고, 통화가 녹음되는 것에 동의합니다.'
-  $('callHint').textContent=mic?'이 기기의 마이크와 스피커로 바로 대화합니다. 최대 3분.':'입력한 번호로 실제 전화가 걸려 옵니다. 최대 3분.'
+  $('callHint').textContent=mic?'이 기기의 마이크와 스피커로 바로 대화합니다. 최대 3분.':'문자로 본인 번호를 확인한 뒤 실제 전화가 걸려 옵니다. 최대 3분.'
+  able()
  }
  ways.onchange=()=>pick(ways.value)
  pick(way)
@@ -305,9 +329,18 @@ function wireCall(choose){
  }).catch(()=>{})
  // The examples further down follow the industry picked here.
  kind.onchange=()=>{if(kind.value)choose(kind.value)}
- phone.oninput=()=>dashPhone(phone)
- form('callback',async()=>{
-  const consent=$('callback').elements.consent
+ phone.oninput=()=>{dashPhone(phone);able()}
+ code.oninput=()=>{code.value=code.value.replace(/[^0-9]/g,'');able()}
+ consent.onchange=able
+ $('callAgain').onclick=async()=>{
+  const err=$('callback').querySelector('.error')
+  err.textContent=''
+  try{await text(number())}catch(e){err.textContent=e.message}
+  able()
+ }
+ // form() frees the button when the request is over: put it back to what the fields allow.
+ form('callback',()=>run().finally(()=>setTimeout(able)))
+ async function run(){
   if(way==='mic'){
    if(!navigator.mediaDevices||!window.WebSocket)throw Error('이 브라우저에서는 마이크로 대화할 수 없습니다.')
    let stream
@@ -320,14 +353,23 @@ function wireCall(choose){
    choose(kind.value)
    return calling(kind.value,'',id,stream)
   }
-  const n=phone.value.replaceAll('-','')
+  const n=number()
   if(!/^010[0-9]{8}$/.test(n))throw Error('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
-  // A real call, to a number the server lists (app/callback.py). Any other number is told so and nothing is placed.
-  const {id}=await api('callback',{sector:kind.value,phone:n,engine:engine.value,model:model.value,consent:true})
+  // A real call, only to a number proved by the code texted to it (app/callback.py).
+  if(!asked&&!known(n))return text(n)
+  let made
+  try{made=await api('callback',{sector:kind.value,phone:n,engine:engine.value,model:model.value,consent:true,...(asked?{code:code.value}:{pass:proof.pass})})}
+  catch(e){
+   if(e.status!==401)throw e
+   proof=null;sessionStorage.removeItem('callProof')     // the pass ran out: prove the number again
+   return text(n)
+  }
+  proof={n,pass:made.pass};try{sessionStorage.setItem('callProof',JSON.stringify(proof))}catch{}
+  asked='';$('callVerify').hidden=true;code.value=''
   phone.value='';consent.checked=false
   choose(kind.value)
-  calling(kind.value,n.slice(-4),id)
- })
+  calling(kind.value,n.slice(-4),made.id)
+ }
 }
 // This device's microphone and speaker as the line (phone/callback_call.py, mic): the line's own
 // sound, 8 kHz 16-bit, in the messages KAT uses. Returns what ends it.

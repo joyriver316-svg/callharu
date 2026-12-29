@@ -152,7 +152,15 @@ class Web(Base):
         def kat(method, path, body=None, headers=None):
             self.placed.append((method, path, body))
             return dict(callId='3f0c6c9e-6a1e-4b8e-9d0a-2b1f7c6e1a10', status=self.status)
-        self.status = 'queued'
+        self.status, self.texts = 'queued', []
+
+        def text(number, body):
+            self.texts.append((number, body))
+            return 'sent'
+        for patcher in (patch.dict(cb.codes, clear=True), patch.dict(cb.passes, clear=True),
+                        patch.dict(cb.store_sms.PROVIDERS, kat=text)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
         for patcher in (patch.object(p, 'DB', self.folder / 'callback.sqlite'), patch.object(cb, 'AUDIO', self.folder / 'audio'),
                         patch.object(kat_test, 'ask', kat), patch.dict(os.environ, CALLHARU_API_TEST='1')):
             patcher.start()
@@ -162,7 +170,15 @@ class Web(Base):
         self.web = Browser()
 
     def ring(self, **change):
-        return self.web('POST', '/api/callback', dict(dict(sector='미용실', phone='010-5555-0001', consent=True), **change))
+        """Ask for the call. Unless the test says otherwise, the number was proved already."""
+        asked = dict(dict(sector='미용실', phone='010-5555-0001', consent=True), **change)
+        if 'pass' not in asked and 'code' not in asked:
+            cb.passes['proved'] = (cb.store_sms.digits(str(asked.get('phone'))), cb.time.time() + 60)
+            asked['pass'] = 'proved'
+        return self.web('POST', '/api/callback', asked)
+
+    def code(self, **change):
+        return self.web('POST', '/api/callback/code', dict(dict(phone='010-5555-0001', consent=True), **change))
 
     def test_the_page_is_told_what_this_server_offers(self):
         with patch.dict(os.environ, dict(NAVER_CLOVA_CLIENT_ID='id', NAVER_CLOVA_CLIENT_SECRET='secret')):
@@ -226,6 +242,69 @@ class Web(Base):
         with patch.dict(os.environ, CG_CALL_ALLOW=''):
             self.assertEqual(self.ring()[0], 403)
         self.assertEqual(self.placed, [])
+
+    def test_a_star_opens_the_call_to_any_mobile_number(self):
+        self.assertEqual(self.ring(phone='01077770000')[0], 403)
+        with patch.dict(os.environ, CG_CALL_ALLOW='*'):
+            self.assertEqual(self.ring(phone='01077770000')[0], 200)
+            self.assertEqual(self.ring(phone='0212345678')[0], 422)      # still mobile numbers only
+        self.assertEqual(len(self.placed), 1)
+
+    def test_the_call_waits_for_the_code_texted_to_the_number(self):
+        self.assertEqual(self.ring(code='')[0], 401)                  # nothing proves the number
+        self.assertEqual(self.ring(**{'pass': 'guessed'})[0], 401)
+        self.assertEqual(self.code(), (200, dict(seconds=180, again=30)))
+        (number, body), = self.texts
+        code = body[-6:]
+        self.assertEqual((number, code.isdigit(), self.placed), ('01055550001', True, []))
+        wrong = '000000' if code != '000000' else '111111'
+        self.assertEqual(self.ring(code=wrong)[0], 422)
+        self.assertEqual(self.ring(phone='01055550002', code=code)[0], 422)      # the code is that number's own
+        self.assertEqual(self.placed, [])
+        status, made = self.ring(code=code)
+        self.assertEqual((status, len(self.placed)), (200, 1))
+        self.assertEqual(self.ring(code=code)[0], 409)                # on the line; and the code is spent
+        cb.talks.clear()
+        self.assertEqual(self.ring(code=code)[0], 422)
+        self.assertEqual(self.ring(**{'pass': made['pass']})[0], 200)  # the same page is not asked again for a while
+        self.assertEqual(self.ring(phone='01055550002', **{'pass': made['pass']})[0], 401)
+
+    def test_a_code_is_good_for_a_few_tries_and_a_few_minutes(self):
+        self.code()
+        code = self.texts[0][1][-6:]
+        wrong = '000000' if code != '000000' else '111111'
+        for _ in range(cb.CODE_TRIES):
+            self.assertEqual(self.ring(code=wrong)[0], 422)
+        self.assertEqual(self.ring(code=code)[0], 422)                # used up: a new one is needed
+        cb.codes.clear()
+        self.code()
+        code = self.texts[1][1][-6:]
+        with patch.object(cb.time, 'time', return_value=cb.time.time() + cb.CODE_SECONDS + 1):
+            self.assertEqual(self.ring(code=code)[0], 422)
+        self.assertEqual(self.placed, [])
+
+    def test_texts_are_limited(self):
+        for change, status in ((dict(consent=False), 422), (dict(phone='0212345678'), 422), (dict(phone='01077770000'), 403)):
+            self.assertEqual(self.code(**change)[0], status)
+        self.assertEqual(self.code()[0], 200)
+        self.assertEqual(self.code()[0], 429)                         # not again within half a minute
+        for _ in range(cb.CODE_DAILY - 1):
+            cb.codes.clear()
+            self.assertEqual(self.code()[0], 200)
+        cb.codes.clear()
+        self.assertEqual(self.code()[0], 429)                         # this number's day is used up
+        self.assertEqual(len(self.texts), cb.CODE_DAILY)
+        with patch.dict(os.environ, CG_CALLBACK_SMS_DAILY=str(cb.CODE_DAILY)):
+            self.assertEqual(self.code(phone='01055550002')[0], 503)  # and so is the server's
+        with p.database() as db:
+            self.assertNotIn('01055550001', [r[0] for r in db.execute('SELECT phone FROM callback_codes')])
+
+    def test_a_text_that_fails_leaves_no_code(self):
+        def fails(number, body):
+            raise cb.Rejected('no')
+        with patch.dict(cb.store_sms.PROVIDERS, kat=fails):
+            self.assertEqual(self.code()[0], 502)
+        self.assertEqual(cb.codes, {})
 
     def test_no_second_call_while_one_is_on(self):
         self.assertEqual(self.ring()[0], 200)
@@ -292,7 +371,7 @@ class Web(Base):
         self.assertEqual(self.web('POST', '/api/callback-test/say', dict(id=made['id'], text='네?'))[0], 503)
         self.assertEqual(self.web('POST', '/api/callback-test/say', dict(id='none', text='네?'))[0], 404)
         # A call's conversation is not one the test page may speak into.
-        token = self.web('POST', '/api/callback', dict(sector='미용실', phone='01055550001', consent=True))[1]['id']
+        token = self.ring()[1]['id']
         self.assertEqual(self.web('POST', '/api/callback-test/say', dict(id=token, text='네?'))[0], 404)
 
 
