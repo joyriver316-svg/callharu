@@ -49,7 +49,7 @@ nav a{padding:8px 10px;border-radius:9px;font-weight:600;color:#3f5374}nav a svg
 nav small{margin:9px 2px 4px;padding-top:10px;border-top:1px solid #e9eef7;line-height:1}
 nav small b{display:inline-block;border-radius:6px;padding:4px 8px;background:#eaf1ff;color:#224ed1;font-size:12px;font-weight:750;line-height:1.2}
 main{gap:0 14px}#page{display:contents}#page>*{grid-column:2;min-width:0}main:before{content:'';grid-area:1/2}
-#page>.heading:first-child{grid-row:1}nav{grid-area:2/1/span 200/auto}
+#page>.heading:first-child{grid-area:1/1/auto/-1;background:#fff;border:1px solid #dee7f6;border-radius:13px;padding:12px 16px;margin-bottom:12px}nav{grid-area:2/1/span 200/auto}
 .heading,section,.metrics{margin-bottom:9px}section,.metric{padding:12px 14px;border-radius:13px}
 #page th,#page td{padding:7px 9px}
 .lab-tabs{padding:4px;border:1px solid #dae5f6;background:#fff;border-radius:12px;gap:3px;margin-bottom:9px}
