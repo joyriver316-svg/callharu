@@ -23,6 +23,7 @@ const groups={
  accounts:[['roles','계정 및 권한','/admin/policies#accounts']],
  system:[['settings','시스템 설정','/admin/policies#system']]
 }
+const kinds={shops:'매장',materials:'매장',answers:'매장',phone:'운영',live:'운영',ai:'운영',tasks:'운영',reports:'분석·영업',billing:'분석·영업',sales:'분석·영업',accounts:'관리',system:'관리'}
 document.querySelector('.env').textContent=isolated?'개발 DB':'공유 DB'
 tabs.splice(5,0,['live','상담 관제','M2 12h4l3-8 5 16 3-8h5'],['ai','상담 AI','M4 4h16v13H9l-5 4zM8 9h8M8 13h5'])
 function toolsBar(active){
@@ -80,12 +81,13 @@ function login(setup){
  page.innerHTML='<div class="login">'+tag(isolated?'Callharu · 개발 DB':'Callharu · 공유 DB')+'<h1>'+(setup?'첫 관리자 등록':'관리자 로그인')+'</h1><p>'+(setup?'서버에 직접 연결하여 첫 관리자 계정을 만드세요.':'고객 앱과 구분된 관리자 계정을 사용하세요.')+'</p><form class="stack" data-form="'+(setup?'setup':'login')+'">'+(setup?field('name','관리자 이름','text','required maxlength="50"'):'')+field('login','아이디','text','autocomplete="username" required minlength="3" maxlength="48"')+field('password',setup?'비밀번호 · 12자 이상':'비밀번호','password',setup?'autocomplete="new-password" minlength="12" required':'autocomplete="current-password" required')+submit(setup?'등록하고 시작하기':'로그인')+'</form><p id="error" class="error" role="alert"></p><div class="actions">'+go('신청 담당자','/leads')+go('정책 관리','/admin/policies')+'</div></div>'
 }
 function heading(title,sub,actions=''){
- return '<div class="heading"><div><h1>'+e(title)+'</h1><p>'+e(sub)+'</p></div><div class="actions">'+actions+btn('새로고침','reload')+'</div></div>'
+ const kind=kinds[view],menu=tabs.find(t=>t[0]===view)?.[1]
+ return '<div class="heading"><div>'+(kind?'<p class="crumb"><b>'+kind+'</b>'+(menu&&menu!==title?' › '+e(menu):'')+'</p>':'')+'<h1>'+e(title)+'</h1><p>'+e(sub)+'</p></div><div class="actions">'+actions+btn('새로고침','reload')+'</div></div>'
 }
 function navigation(){
  $('user').innerHTML='<span>'+e(user.name)+'</span>'+btn('로그아웃','logout')
  nav.hidden=false
- nav.innerHTML=tabs.map(([id,title,d],i)=>({shops:'<small>매장</small>',phone:'<small>운영</small>',reports:'<small>분석·영업</small>',accounts:'<small>관리</small>'}[id]||'')+'<a href="#'+id+'" '+(id===view?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'+title+'</a>').join('')
+ nav.innerHTML=tabs.map(([id,title,d],i)=>(kinds[id]&&kinds[id]!==kinds[tabs[i-1][0]]?'<small>'+kinds[id]+'</small>':'')+'<a href="#'+id+'" '+(id===view?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'+title+'</a>').join('')
  nav.querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function shops(rows,mode){
