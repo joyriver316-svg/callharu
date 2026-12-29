@@ -9,6 +9,7 @@ docs/callback/콜하루_업종별_프롬프트.md so that the document stays the
 The same conversation runs as text on /callback-test for the development account.
 The recording and the words of a call are kept (data/callback, table callback_calls).
 """
+import hmac
 import http.client
 import json
 import logging
@@ -23,10 +24,12 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Request, WebSocket
 from fastapi.responses import FileResponse
 
 from app import api_test, kat_test, store_sms
+from app.store_notifications import Rejected, Temporary
+from shared import naver_voice
 
 log = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,6 +38,8 @@ AUDIO = ROOT / 'data' / 'callback'
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS callback_calls(id INTEGER PRIMARY KEY,sector TEXT NOT NULL,phone TEXT NOT NULL,
  started INTEGER NOT NULL,seconds REAL NOT NULL,transcript TEXT NOT NULL,audio TEXT);
+CREATE TABLE IF NOT EXISTS callback_logs(call_id INTEGER PRIMARY KEY,data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS callback_codes(id INTEGER PRIMARY KEY,phone TEXT NOT NULL,sent INTEGER NOT NULL);
 """
 # The industries of the public page and their codes in the document. The four further ones
 # (fitness, realty, garage, pet) have their prompts there already: add a line here to open one.
@@ -50,7 +55,14 @@ CALL_SECONDS = 180     # KAT hangs up this long after the answer
 KEEP = 3600            # seconds a conversation stays in memory for the page that started it
 TURNS = 40             # exchanges one conversation may have
 CALLS = True           # False on a developer's PC (scripts/local_portal.py): the call would reach another server
+MIC = 'mic'            # a conversation through the page's microphone and speaker: no number is called
+OWN = True             # whether this server's own speech models can be asked (a developer's PC asks the server's)
 REFUSED = '지금은 등록된 번호만 체험 전화를 받을 수 있습니다.'
+# A call goes only to a number whose holder typed the code texted to it, so nobody has Haru ring
+# somebody else's phone. The texts are limited too: they cost money and can be a nuisance themselves.
+CODE_SECONDS, CODE_TRIES, CODE_AGAIN, CODE_DAILY = 180, 5, 30, 5
+PASS_SECONDS = 1800    # a number that was proved is not asked again for this long, by the same page
+codes, passes = {}, {}  # number -> the code texted to it; pass -> the number it proves
 ENDED = ('busy', 'no-answer', 'rejected', 'canceled', 'failed', 'completed')
 lock = threading.Lock()
 talks = {}
@@ -113,29 +125,59 @@ def compose(sector, last4, at=None, path=SOURCE):
     return prompt, line(own, '첫 인사말'), line(own, '무응답 안내')
 
 
-def key():
-    return os.getenv('SILICONFLOW_API_KEY', '').strip()
+# Who answers: the small model (sLLM, SiliconFlow's Qwen3-8B) or the large one (LLM, OpenAI's
+# gpt-4o-mini). The same prompt and the same conversation go to either.
+OPENAI = 'api.openai.com'
+MODELS = dict(
+    sllm=dict(host=HOST, name=MODEL, env='SILICONFLOW_API_KEY', settings=SETTINGS),
+    llm=dict(host=OPENAI, name='gpt-4o-mini', env='OPENAI_API_KEY', settings=dict(temperature=0.6, max_tokens=160)))
 
 
-def reply(messages, timeout=5):
-    """Haru's next words for the conversation so far. Raises Unavailable."""
-    if not key():
-        raise Unavailable('SILICONFLOW_API_KEY is not set')
-    conn = http.client.HTTPSConnection(HOST, timeout=timeout)
+def key(model='sllm'):
+    return os.getenv(MODELS[model]['env'], '').strip()
+
+
+def models():
+    """Which models this server holds a key for."""
+    return {name: bool(key(name)) for name in MODELS}
+
+
+def model(wanted=None):
+    """The asked model when this server has its key, else the one it has (the small one first)."""
+    have = models()
+    if wanted in have and have[wanted]:
+        return wanted
+    return 'llm' if have['llm'] and not have['sllm'] else 'sllm'
+
+
+def reply(messages, timeout=5, by='sllm', trace=None):
+    """Haru's next words for the conversation so far. Raises Unavailable.
+
+    trace, when given, is told what was asked of whom and what came back (never the key)."""
+    chosen = MODELS[by]
+    trace = {} if trace is None else trace
+    trace.update(host=chosen['host'], model=chosen['name'], settings=dict(chosen['settings']))
+    if not key(by):
+        raise Unavailable(chosen['env'] + ' is not set')
+    conn = http.client.HTTPSConnection(chosen['host'], timeout=timeout)
     try:
-        conn.request('POST', '/v1/chat/completions', json.dumps(dict(SETTINGS, model=MODEL, messages=messages)).encode(),
-                     {'Authorization': 'Bearer ' + key(), 'Content-Type': 'application/json'})
+        conn.request('POST', '/v1/chat/completions', json.dumps(dict(chosen['settings'], model=chosen['name'], messages=messages)).encode(),
+                     {'Authorization': 'Bearer ' + key(by), 'Content-Type': 'application/json'})
         response = conn.getresponse()
         status, raw = response.status, response.read()
     except OSError as error:      # no connection, or slower than the caller can wait
         raise Unavailable(type(error).__name__) from None
     finally:
         conn.close()
+    trace['status'] = status
     if status != 200:
-        log.warning('SiliconFlow answered HTTP %s', status)   # never the body: it may repeat the conversation
+        log.warning('%s answered HTTP %s', 'SiliconFlow' if by == 'sllm' else 'OpenAI', status)   # never the body: it may repeat the conversation
         raise Unavailable(f'HTTP {status}')
     try:
-        text = json.loads(raw)['choices'][0]['message']['content'] or ''
+        answered = json.loads(raw)
+        text = answered['choices'][0]['message']['content'] or ''
+        if isinstance(answered.get('usage'), dict):
+            trace['usage'] = {k: v for k, v in answered['usage'].items() if isinstance(v, int)}
     except (ValueError, LookupError, TypeError):
         raise Unavailable('unreadable answer') from None
     # It is read aloud: no thinking left over, no marks, one line.
@@ -151,12 +193,18 @@ class Talk:
 
     def __init__(self, sector, last4, at=None):
         self.sector, self.last4 = sector, last4
+        at = at or datetime.now(SEOUL)
         self.prompt, self.greeting, self.silence = compose(sector, last4, at)
+        # What happened, step by step, for whoever tunes this (admin/trial_calls.py): every model
+        # that was asked, with what, and how long it took. Kept with the call (store).
+        self.variables = {'업종명': sector, '현재일시': clock(at), '고객번호_뒤4자리': last4}
+        self.log = []
         self.messages = [dict(role='system', content=self.prompt), dict(role='assistant', content=self.greeting)]
         self.turns = [dict(role='haru', text=self.greeting)]
         self.token = secrets.token_urlsafe(24)
         self.created = time.time()
         self.state, self.phone, self.call, self.checked, self.claimed = 'talking', '', None, 0, False
+        self.engine, self.model = engine(), model()
 
     def heard(self, text, timeout=5):
         """The customer said this. Returns Haru's answer. On Unavailable the language model is not
@@ -165,18 +213,45 @@ class Talk:
             raise HTTPException(409, '대화가 길어졌습니다. 새 대화를 시작해 주세요.')
         self.messages.append(dict(role='user', content=text))
         self.turns.append(dict(role='guest', text=text))   # shown at once, before the answer comes
+        trace, began = {}, time.monotonic()
+        sent = [dict(m) for m in self.messages[1:]]      # the prompt is kept once, not with every turn
         try:
-            answer = reply(self.messages, timeout)
-        except Unavailable:
+            answer = reply(self.messages, timeout, self.model, trace)
+        except Unavailable as error:
             self.messages.pop()
+            self.event('llm', ok=False, error=str(error), seconds=round(time.monotonic() - began, 3), timeout=timeout, sent=sent, **trace)
             raise
+        self.event('llm', ok=True, answer=answer, seconds=round(time.monotonic() - began, 3), timeout=timeout, sent=sent, **trace)
         self.messages.append(dict(role='assistant', content=answer))
         self.turns.append(dict(role='haru', text=answer))
         return answer
 
+    def event(self, kind, **info):
+        """One step of the conversation, at its time since the conversation was made."""
+        self.log.append(dict(at=round(time.time() - self.created, 3), kind=kind, **info))
+
+    def record(self):
+        """Everything kept about how the conversation ran."""
+        return dict(way=self.phone == MIC and 'mic' or self.phone and 'phone' or 'text', sector=self.sector, model=self.model,
+                    modelName=MODELS[self.model]['name'], engine=self.engine, variables=self.variables, prompt=self.prompt,
+                    greeting=self.greeting, events=self.log)
+
     def note(self, role, text):
         """Words that were spoken without the language model: a request to repeat, the closing."""
         self.turns.append(dict(role=role, text=text))
+
+
+def engines():
+    """Which speech a conversation may choose: Naver's API, or this server's own models."""
+    return dict(api=naver_voice.configured(), own=bool(OWN), llm=bool(key('llm')))   # llm: OpenAI's speech (openai_voice)
+
+
+def engine(wanted=None):
+    """The asked engine when this server has it, else the one it has."""
+    have = engines()
+    if wanted in have and have[wanted]:
+        return wanted
+    return 'api' if have['api'] else 'own'
 
 
 def keep(talk):
@@ -202,6 +277,70 @@ def claim(token):
         return talk
 
 
+def receives(number):
+    """CG_CALL_ALLOW names who may be called: a list of numbers, or * for any mobile number.
+    Nothing set calls nobody, so a server that lost its settings does not start calling strangers."""
+    return store_sms.env('CALL_ALLOW').strip() == '*' or number in kat_test.allow_list()
+
+
+def mark(number):
+    """A number as the count of texts keeps it: not readable without the server's key."""
+    return hmac.digest((os.getenv('CALLHARU_BOOKING_KEY') or 'callback').encode(), number.encode(), 'sha256').hex()
+
+
+def text_code(portal, number):
+    """Text a new code to the number. Refused while the last one is fresh or the day's texts are used up."""
+    now = time.time()
+    with lock:
+        last = codes.get(number)
+        if last and now - last['sent'] < CODE_AGAIN:
+            raise HTTPException(429, f'{CODE_AGAIN}초 뒤에 다시 받을 수 있습니다.')
+    total = store_sms.env('CALLBACK_SMS_DAILY') or '300'
+    with portal.database(True) as db:
+        count = lambda where, *values: db.execute('SELECT COUNT(*) FROM callback_codes WHERE sent>=?' + where, (int(now) - 86400, *values)).fetchone()[0]
+        if count(' AND phone=?', mark(number)) >= CODE_DAILY:
+            raise HTTPException(429, '이 번호로는 오늘 인증번호를 더 보낼 수 없습니다.')
+        if not total.isdigit() or count('') >= int(total):
+            raise HTTPException(503, '오늘은 인증번호를 더 보낼 수 없습니다. 내일 다시 시도해 주세요.')
+        db.execute('INSERT INTO callback_codes(phone,sent) VALUES(?,?)', (mark(number), int(now)))
+    code = f'{secrets.randbelow(10 ** 6):06d}'
+    with lock:
+        codes[number] = dict(code=code, until=now + CODE_SECONDS, tries=0, sent=now)
+    try:
+        provider = store_sms.PROVIDERS.get(store_sms.env('SMS_PROVIDER').lower() or 'kat') or store_sms.kat
+        provider(number, f'[콜하루] 체험 전화 인증번호 {code}')
+    except (Rejected, Temporary, OSError, ValueError, LookupError) as error:
+        log.warning('Trial call: the code was not texted (%s)', type(error).__name__)   # never the number or the code
+        with lock:
+            codes.pop(number, None)
+        raise HTTPException(502, '인증번호 문자를 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.') from None
+
+
+def prove(number, code):
+    """The pass for a number whose code was typed right. A code is good for a few tries."""
+    now = time.time()
+    with lock:
+        held = codes.get(number)
+        if not held or held['until'] < now or held['tries'] >= CODE_TRIES:
+            codes.pop(number, None)
+            raise HTTPException(422, '인증번호를 다시 받아 주세요.')
+        held['tries'] += 1
+        if not hmac.compare_digest(held['code'], code):
+            raise HTTPException(422, '인증번호가 맞지 않습니다.')
+        del codes[number]
+        for old in [k for k, (_, until) in passes.items() if until < now]:
+            del passes[old]
+        token = secrets.token_urlsafe(24)
+        passes[token] = (number, now + PASS_SECONDS)
+        return token
+
+
+def proved(number, token):
+    with lock:
+        held = passes.get(token) if isinstance(token, str) else None
+        return bool(held and held[0] == number and held[1] > time.time())
+
+
 def busy(number):
     """True while a trial call to this number is being placed or held."""
     with lock:
@@ -212,7 +351,7 @@ def busy(number):
 def ready():
     """Whether this server can place a trial call at all."""
     caller, stream = store_sms.digits(store_sms.env('KAT_SENDER')), store_sms.env('KAT_STREAM_URL')
-    return bool(CALLS and key() and store_sms.env('KAT_API_KEY') and re.fullmatch(r'\d{8,12}', caller) and stream.startswith('wss://'))
+    return bool(CALLS and any(models().values()) and store_sms.env('KAT_API_KEY') and re.fullmatch(r'\d{8,12}', caller) and stream.startswith('wss://'))
 
 
 def place(talk, number):
@@ -254,6 +393,8 @@ def store(portal, talk, started, pcm, rate=24000):
             out.writeframes(bytes(pcm))
         with portal.database(True) as db:
             db.execute('UPDATE callback_calls SET audio=? WHERE id=?', (name, cid))
+    with portal.database(True) as db:
+        db.execute('INSERT INTO callback_logs(call_id,data) VALUES(?,?)', (cid, json.dumps(talk.record(), ensure_ascii=False)))
     return cid
 
 
@@ -273,28 +414,75 @@ def install(portal):
     def call(data: dict):
         """The public page's "전화 받기": a real call to a listed number."""
         sector = portal.field(data, 'sector', 20)
-        number = store_sms.digits(portal.field(data, 'phone', 18))
         if data.get('consent') is not True:
             raise HTTPException(422, '체험 전화 받기에 동의해 주세요.')
+        wanted = data.get('engine')
+        if wanted is not None and not engines().get(wanted):
+            raise HTTPException(422, '이 서버에서 쓸 수 없는 음성 방식입니다.')
+        by = data.get('model')
+        if by is not None and not models().get(by):
+            raise HTTPException(422, '이 서버에서 쓸 수 없는 답변 모델입니다.')
+        if data.get('via') == MIC:
+            # The page's own microphone and speaker (phone/callback_call.py, mic): nothing is called.
+            if sector not in SECTORS:
+                raise HTTPException(422, '체험할 수 있는 업종이 아닙니다.')
+            if not any(models().values()):
+                raise HTTPException(503, '체험 대화를 준비하고 있습니다. 잠시 뒤 다시 시도해 주세요.')
+            talk = Talk(sector, '0000')
+            talk.state, talk.phone, talk.engine, talk.model = 'calling', MIC, engine(wanted), model(by)
+            keep(talk)
+            return dict(id=talk.token, seconds=CALL_SECONDS)
+        number = store_sms.digits(portal.field(data, 'phone', 18))
         if not re.fullmatch(r'010\d{8}', number):
             raise HTTPException(422, '010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
         if sector not in SECTORS:
             raise HTTPException(422, '체험할 수 있는 업종이 아닙니다.')
-        if number not in kat_test.allow_list():
+        if not receives(number):
             raise HTTPException(403, REFUSED)
         if not ready():
             raise HTTPException(503, '체험 전화를 준비하고 있습니다. 잠시 뒤 다시 시도해 주세요.')
         if busy(number):
             raise HTTPException(409, '이 번호로 체험 전화가 이미 진행 중입니다.')
+        proof, code = data.get('pass'), data.get('code')
+        if not proved(number, proof):
+            if not isinstance(code, str) or not code:
+                raise HTTPException(401, '휴대폰 인증이 필요합니다.')
+            proof = prove(number, code)
         talk = Talk(sector, number[-4:])
-        talk.state, talk.phone = 'calling', number
+        talk.state, talk.phone, talk.engine, talk.model = 'calling', number, engine(wanted), model(by)
         keep(talk)
         try:
             talk.call = place(talk, number)
         except HTTPException:
             talk.state = 'failed'
             raise
-        return dict(id=talk.token, seconds=CALL_SECONDS)
+        return {'id': talk.token, 'seconds': CALL_SECONDS, 'pass': proof}
+
+    @app.post('/api/callback/code')
+    def code(data: dict):
+        """Text the code that proves the number is the visitor's own. Nothing is called yet."""
+        if data.get('consent') is not True:
+            raise HTTPException(422, '체험 전화 받기에 동의해 주세요.')
+        number = store_sms.digits(portal.field(data, 'phone', 18))
+        if not re.fullmatch(r'010\d{8}', number):
+            raise HTTPException(422, '010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
+        if not receives(number):
+            raise HTTPException(403, REFUSED)
+        if not ready():
+            raise HTTPException(503, '체험 전화를 준비하고 있습니다. 잠시 뒤 다시 시도해 주세요.')
+        text_code(portal, number)
+        return dict(seconds=CODE_SECONDS, again=CODE_AGAIN)
+
+    @app.get('/api/callback')
+    def ways():
+        """What the public page may offer: a call, the microphone, and which speech."""
+        return dict(phone=ready(), mic=any(models().values()), engines=engines(), models=models())
+
+    async def mic(ws: WebSocket):
+        from phone import callback_call
+        await callback_call.mic(ws)
+
+    app.add_api_websocket_route('/phone/talk/{token}', mic)
 
     @app.get('/api/callback/{token}')
     def follow(token: str):
@@ -314,12 +502,14 @@ def install(portal):
     @app.get('/api/callback-test/sectors')
     def sectors(request: Request):
         tester(request)
-        return dict(sectors=list(SECTORS), model=MODEL, key=bool(key()), calls=ready())
+        return dict(sectors=list(SECTORS), model=MODEL, key=any(models().values()), calls=ready(), models=models(),
+                    names={name: m['name'] for name, m in MODELS.items()})
 
     @app.post('/api/callback-test/start')
     def start(request: Request, data: dict):
         tester(request)
         talk = keep(Talk(portal.field(data, 'sector', 20), '0001'))
+        talk.model = model(data.get('model'))
         return dict(id=talk.token, greeting=talk.greeting, prompt=talk.prompt, characters=len(talk.prompt))
 
     @app.post('/api/callback-test/say')

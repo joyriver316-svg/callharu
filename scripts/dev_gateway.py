@@ -22,7 +22,7 @@ def native(path):
                      '/admin', '/admin/console.css', '/admin/console.js', '/PretendardVariable.woff2',
                      '/__home','/__models','/favicon.ico','/api-test','/callback-test',
                      '/site.js','/haru.css','/haru.png','/haru-logo.png')
-            or path.startswith(('/api/', '/haru-audio/', '/portal/', '/policy-auth/console/')))
+            or path.startswith(('/api/', '/phone/talk/', '/haru-audio/', '/portal/', '/policy-auth/console/')))
 
 
 def target(scope):

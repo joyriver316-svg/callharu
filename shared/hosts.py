@@ -23,6 +23,8 @@ PAGES = frozenset((HOME, APP, ADMIN))
 RULES = [(re.compile(pattern), frozenset(roles), page) for pattern, roles, page in [
     # Phone calls from KAT Cloud.
     (r'/phone/stream', (TEL,), False),
+    # The trial conversation through a page's microphone (phone/callback_call.py, mic).
+    (r'/phone/talk/[^/]+', (HOME, APP), False),
     # Files every page loads: the font, the logo and the shared styles and scripts.
     (r'/portal/[^/]+|/PretendardVariable\.woff2', PAGES, False),
     # The public page and its earlier addresses.
@@ -38,7 +40,7 @@ RULES = [(re.compile(pattern), frozenset(roles), page) for pattern, roles, page 
     (r'/store-feedback\.js|/api/.+', (APP,), False),
     # The management pages.
     (r'/admin|/admin/(policies|engines|local)|/calls|/operations|/pending|/monitor|/diagnosis'
-     r'|/quality|/stream|/recordings|/training', (ADMIN,), True),
+     r'|/quality|/stream|/recordings|/training|/trials', (ADMIN,), True),
     (r'/admin/.+|/policy-auth/.+|/project-[a-z-]+(/.*)?|/cases/.+|/local-policy|/sample|/status'
      r'|/recordings/.+|/training/.+|/operator/.+|/phone/admin/.+', (ADMIN,), False),
     (r'/(analysis|cases|cost|diagnosis|feature-help|mic|policy-designer|policy-mic|quality|replay'

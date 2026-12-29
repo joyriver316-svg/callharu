@@ -47,11 +47,12 @@
  const icon=d=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>'
  const localLab=location.port==='8016'
  const links=location.host==='127.0.0.1:8030' ? [
-  ['/admin','Callharu 관리 홈'],['/admin#shops','고객·매장'],['/admin#answers','답변 학습'],['/admin#phone','전화 연결'],['/admin/policies','상담 정책'],['/operations','운영 대시보드'],['/monitor','실시간 관제'],['/calls','통화 이력'],['/pending','미처리 상담'],['/diagnosis','상담 진단'],['/leads','사전 신청'],['/admin#system','시스템 관리']
+  ['/admin','Callharu 관리 홈'],['/admin#shops','고객·매장'],['/admin#answers','답변 학습'],['/admin#phone','전화 연결'],['/admin/policies','상담 정책'],['/operations','운영 대시보드'],['/monitor','실시간 관제'],['/calls','통화 이력'],['/trials','체험 대화 로그'],['/pending','미처리 상담'],['/diagnosis','상담 진단'],['/leads','사전 신청'],['/admin#system','시스템 관리']
  ].map(([url,label])=>[url,label,'M4 5h16v14H4z M4 10h16 M10 10v9']) : [["/operations", "운영 대시보드", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
   ["/monitor", "실시간 상담 관제", "M2 12h4l3-8 5 16 3-8h5"],
   ["/calls", "고객 통화 이력", "M12 3a9 9 0 1 1-9 9 9 9 0 0 1 9-9 M12 7v5l4 2"],
   ["/pending", "미처리 상담", "M4 3h16v14H9l-5 4z M12 6v5m0 2v1"],
+  ["/trials", "체험 대화 로그", "M4 5h16M4 10h16M4 15h10M4 20h6M17 16l2 2 3-4"],
   ["/#budget", "운영 비용", "M3 5h18v14H3z M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0"],
   ["/admin", "상담 AI 관리", "M4 21V4h11v17M15 9h5v12M2 21h20M8 8h3M8 12h3M8 16h3"],
   ["/stream?mode=direct", "내 목소리로 상담 테스트", "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-6 4z M8 9h8m-8 4h5"],

@@ -17,7 +17,7 @@ function say(who,text,note){
 async function fresh(){
  $('lines').textContent='';talk=null
  try{
-  const made=await api('start',{sector:$('sector').value})
+  const made=await api('start',{sector:$('sector').value,model:$('by').value})
   talk=made.id
   $('prompt').textContent=made.prompt
   $('length').textContent='기본 프롬프트 '+made.characters.toLocaleString()+'자'
@@ -62,10 +62,13 @@ async function calls(){
 }
 $('fresh').onclick=fresh
 $('sector').onchange=fresh
+$('by').onchange=fresh
 $('reload').onclick=calls
 api('sectors').then(info=>{
  for(const name of info.sectors)$('sector').append(new Option(name))
- $('model').textContent=info.model
+ for(const o of $('by').options){o.textContent+=' ('+info.names[o.value]+')';o.disabled=!info.models[o.value]}
+ if($('by').selectedOptions[0].disabled)$('by').value=([...$('by').options].find(o=>!o.disabled)||$('by').options[0]).value
+ $('model').textContent=''
  $('notice').textContent=info.key
   ?(info.calls?'홈페이지의 "전화 받기"로 등록된 번호에 체험 전화를 걸 수 있습니다.':'글자 테스트만 됩니다. 이 서버에서는 체험 전화를 걸 수 없습니다.')
   :'이 서버에 SiliconFlow 키(SILICONFLOW_API_KEY)가 없어 답변을 받을 수 없습니다.'

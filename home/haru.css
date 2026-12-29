@@ -123,6 +123,15 @@ dialog .primary{justify-content:center;width:100%}
 .callTitle{display:block;font-size:18px;font-weight:750}
 #callKind{margin:0;width:auto;flex:none;padding:0 10px;min-height:46px;border-color:#bbd9eb;border-radius:12px;font-weight:600}
 .dial,.mobile{display:flex;align-items:center}
+.ways{display:flex;align-items:center;gap:8px;margin-top:10px}
+.ways select{margin:0;width:auto;flex:1;min-width:0;padding:0 8px;min-height:40px;border-color:#bbd9eb;border-radius:12px;font-size:13px;font-weight:600}
+#callWay{flex:none;font-size:17px}
+.mobile[hidden]{display:none}
+.verify{display:flex;gap:8px;margin-top:8px}.verify[hidden]{display:none}
+.verify input{flex:1;min-width:0;margin:0;min-height:44px;border:1px solid #bbd9eb;border-radius:12px;padding:0 13px;letter-spacing:2px}
+.verify button{min-height:44px;padding:0 14px;border:1px solid #bbd9eb;border-radius:12px;background:#fff;color:var(--blue);font-weight:600;white-space:nowrap}
+#callGo:disabled{opacity:.45;cursor:not-allowed}
+#hangUp{align-self:center;padding:10px 18px}
 .dial{gap:10px;margin:10px 0 12px}
 .mobile{border:1px solid #bbd9eb;border-radius:12px;padding:0 13px;min-width:0;flex:1}
 .mobile:focus-within{outline:2px solid var(--blue)}

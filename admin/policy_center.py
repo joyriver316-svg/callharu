@@ -844,6 +844,8 @@ def install(app,manager=False, *, page_path="/admin"):
     from admin import customer_calls
     customer_calls.install(app)
     comparison_history.install(app)
+    from admin import trial_calls
+    trial_calls.install(app)   # the public page's trial conversations, step by step
 
     @app.get("/project-industries")
     def industries():
