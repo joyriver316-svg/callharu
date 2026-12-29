@@ -296,7 +296,7 @@ function wireCall(choose){
  function able(){
   const n=number()
   if(asked&&asked!==n){asked='';$('callVerify').hidden=true;code.value=''}
-  go.disabled=!consent.checked||way!=='mic'&&(!/^010[0-9]{8}$/.test(n)||!!asked&&!/^[0-9]{6}$/.test(code.value))
+  go.disabled=!kind.value||!consent.checked||way!=='mic'&&(!/^010[0-9]{8}$/.test(n)||!!asked&&!/^[0-9]{6}$/.test(code.value))
   label()
  }
  async function text(n){
@@ -328,7 +328,7 @@ function wireCall(choose){
   if(!can.phone&&can.mic)pick('mic')
  }).catch(()=>{})
  // The examples further down follow the industry picked here.
- kind.onchange=()=>{if(kind.value)choose(kind.value)}
+ kind.onchange=()=>{if(kind.value)choose(kind.value);able()}
  phone.oninput=()=>{dashPhone(phone);able()}
  code.oninput=()=>{code.value=code.value.replace(/[^0-9]/g,'');able()}
  consent.onchange=able
