@@ -45,6 +45,10 @@ function toolPage(raw){
  return true
 }
 let user,data,view,uid,detail,seq=0,timer
+// The shop the manager is looking at: menus that show one shop keep to it until 전체 보기.
+const perShop=['shops','materials','answers','phone','tasks','reports']
+let picked=Number(sessionStorage.getItem('cg-shop'))||0
+function pick(id){picked=id;id?sessionStorage.setItem('cg-shop',id):sessionStorage.removeItem('cg-shop')}
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const n=v=>Number(v||0).toLocaleString('ko-KR')
 const date=t=>t?new Date(t*1000).toLocaleString('sv-SE',{timeZone:'Asia/Seoul'}).slice(0,16):'—'
@@ -87,7 +91,8 @@ function heading(title,sub,actions=''){
 function navigation(){
  $('user').innerHTML='<span>'+e(user.name)+'</span>'+btn('로그아웃','logout')
  nav.hidden=false
- nav.innerHTML=tabs.map(([id,title,d],i)=>(kinds[id]&&kinds[id]!==kinds[tabs[i-1][0]]?'<small><b>'+kinds[id]+'</b></small>':'')+'<a href="#'+id+'" '+(id===view?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'+title+'</a>').join('')
+ const one=picked&&data?.shops.find(s=>s.uid===picked)
+ nav.innerHTML=(picked?'<div class="pick"><span>선택한 매장</span><b>'+e(one?one.shop:'매장 #'+picked)+'</b><button type="button" data-all>전체 보기</button></div>':'')+tabs.map(([id,title,d],i)=>(kinds[id]&&kinds[id]!==kinds[tabs[i-1][0]]?'<small><b>'+kinds[id]+'</b></small>':'')+'<a href="#'+id+(picked&&perShop.includes(id)?'/'+picked:'')+'" '+(id===view?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'+title+'</a>').join('')
  nav.querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function shops(rows,mode){
@@ -119,7 +124,7 @@ function testForm(){
 }
 function detailView(){
  const s=shop(uid),d=detail
- const top=heading(s.shop,who(s)+' · '+s.sector+' · 매장 #'+uid,go('목록','#'+view))+
+ const top=heading(s.shop,who(s)+' · '+s.sector+' · 매장 #'+uid,go('전체 매장','#'+view))+
  '<div class="tabs">'+['shops','materials','answers','phone','tasks','reports'].map((v,i)=>'<a class="'+(view===v?'active':'')+'" href="#'+v+'/'+uid+'">'+['기본 정보','상담 자료','답변 학습','전화 연결','예약·업무','분석'][i]+'</a>').join('')+'</div>'
  const rules=()=>table(['안내 항목 · 질문','답변'],d.rules.map(([q,a])=>[text(q),text(a)]),'저장된 안내가 없습니다.')
  if(view==='shops')return top+metrics([['상담 자료',s.sources+s.materials],['학습 대기',s.pending],['체험 기록',s.tests],['누적 전화',s.line?.calls||0]])+
@@ -154,13 +159,14 @@ function reports(){
  note('체험 검토 완료율은 전체 체험 질문 중 미처리 검토 건을 제외한 비율입니다. 답변 정확도와 별개입니다.'),go('상담 진단','/diagnosis'))
 }
 function billing(){
- const b=data.billing,rows=b.rows
- return heading('요금·비용',b.period+' · 미입력 매출과 비용은 요금표 기준 추정치입니다.',go('요금표·손익 수정','/leads#billing'))+
+ const b=data.billing,rows=b.rows.filter(r=>!picked||r.uid===picked)
+ return heading('요금·비용',(picked?shop(picked).shop+' · ':'')+b.period+' · 미입력 매출과 비용은 요금표 기준 추정치입니다.',go('요금표·손익 수정','/leads#billing'))+
  metrics([['예상 매출',n(sum(rows,'sales'))+'원'],['예상 비용',n(sum(rows,'expense'))+'원'],['예상 손익',n(sum(rows,'profit'))+'원'],['유료 매장',rows.filter(r=>r.tier>0).length]])+
  card('월별 사용량',table(['매장','요금제','상담','음성(분)','AI 응답','매출','비용','손익'],rows.map(r=>[name(shop(r.uid)),e(b.names[r.tier]),...r.usage.map(n),n(r.sales),n(r.expense),n(r.profit)])))
 }
 function sales(){
  return heading('영업 관리','신청부터 체험 전환과 유지까지 관리합니다.',go('사전 신청 관리','/leads'))+
+ (picked?card('전체 기준',note('영업 관리는 매장별로 나뉘지 않아, 매장을 선택해도 전체 신청 현황을 보여 줍니다.')):'')+
  card('신청 현황 · '+sum(data.leads,'total')+'건',table(['진행 단계','건수'],data.leads.map(r=>[e(r.stage),r.total])))+
  card('영업 분석','<div class="actions">'+[['경영 대시보드','executive'],['무료 체험 전환','conversion'],['이탈 예방','retention'],['매출 예측','forecast'],['매출 목표','goals'],['목표 달성','progress'],['브리핑','briefing']].map(([k,v])=>go(k,'/leads#'+v)).join('')+'</div>')
 }
@@ -221,13 +227,16 @@ async function load(){
   }
   const [id,raw]=location.hash.slice(1).split('/')
   view=tabs.some(t=>t[0]===id)?id:'home'
-  uid=['shops','materials','answers','phone','tasks','reports'].includes(view)?Number(raw)||0:0
+  uid=perShop.includes(view)?Number(raw)||0:0
+  if(perShop.includes(view))pick(uid)
   navigation()
   if(toolPage(raw))return
   page.innerHTML='<p role="status">불러오는 중입니다…</p>'
   const [overview,item,staff]=await Promise.all([api(base+'overview'),uid?api(base+'shops/'+uid):null,view==='accounts'?api(auth+'accounts'):view==='masters'?api(base+'masters'):null])
   if(ticket!==seq)return
   data=overview;detail=item
+  if(picked&&!shop(picked))pick(0)
+  navigation()
   if(isolated&&['home','system'].includes(view)){
    const status=await api('/admin/ready')
    if(ticket!==seq)return
@@ -306,6 +315,7 @@ document.addEventListener('submit',ev=>{
  act(form.dataset.form,form.querySelector('[type=submit]'),Object.fromEntries(new FormData(form)),form.dataset.row)
 })
 document.addEventListener('click',ev=>{
+ if(ev.target.closest('[data-all]')){pick(0);return uid?location.hash='#'+view:load()}
  const b=ev.target.closest('[data-act]')
  if(b)act(b.dataset.act,b,{},b.dataset.id)
 })
