@@ -17,7 +17,10 @@ const services={kakao:'카카오',naver:'네이버',google:'구글'}
 const offered=(document.documentElement.dataset.social||'').split(',').filter(k=>services[k])
 const social=offered.length?`<div class="social"><p>간편 로그인</p>${offered.map(k=>`<a class="${k}" href="/api/social/${k}/start">${services[k]}로 계속하기</a>`).join('')}</div>`:''
 // waiting: the account that came back from one of them and is not tied to a number yet.
-let waiting=null,adding=false
+// A new account signs up in three steps: the terms, the phone number, then the shop (only for a number nobody joined with).
+let waiting=null,step=0,kept={}
+const stepNames=['약관 동의','휴대폰 확인','매장 정보']
+const steps=()=>`<ol class="steps" aria-label="가입 단계">${stepNames.map((n,i)=>`<li${i===step?' aria-current="step"':i<step?' class="done"':''}><b>${i+1}</b>${n}</li>`).join('')}</ol>`
 const views={
  '':{title:'로그인',sub:'콜하루에 오신 것을 환영합니다.',action:'login',button:'로그인',
   fields:phoneField+'<label>비밀번호<input name="password" type="password" maxlength="128" autocomplete="current-password"></label>',
@@ -27,9 +30,13 @@ const views={
  join:{title:'회원가입',sub:'휴대폰 번호로 시작하세요. 이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.',action:'join',button:'가입하기',
   fields:shopFields+verify.replace('새 비밀번호','비밀번호')+agree,
   after:social+'<p class="foot">이미 가입하셨나요? <a href="#">로그인</a></p>'},
- link:{title:'휴대폰 번호 확인',action:'link',button:'확인하고 계속하기',
-  get sub(){return adding?'처음 오신 번호입니다. 매장 정보를 입력하면 바로 시작할 수 있습니다.':`${esc(waiting.service)} 계정을 콜하루 회원과 연결합니다. 휴대폰 번호를 한 번만 확인하면 다음부터는 ${esc(waiting.service)} 버튼만 눌러 로그인됩니다.`},
-  get fields(){return (adding?shopFields:'')+hint+phoneField+code+(adding?agree:'')},
+ link:{action:'link',
+  get title(){return ['간편 가입','휴대폰 번호 확인','매장 정보 입력'][step]},
+  get button(){return ['동의하고 계속','확인하고 계속하기','가입하고 시작하기'][step]},
+  get sub(){return [`${esc(waiting.service)} 계정으로 처음 오셨습니다. 약관에 동의하면 가입을 시작합니다. 이미 콜하루 회원이면 다음 단계에서 휴대폰 번호만 확인하면 기존 매장과 연결됩니다.`,
+   `휴대폰 번호를 한 번만 확인하면 다음부터는 ${esc(waiting.service)} 버튼만 눌러 로그인됩니다.`,
+   '처음 오신 번호입니다. 매장 정보를 입력하면 가입이 끝나고 바로 시작할 수 있습니다.'][step]},
+  get fields(){return steps()+[agree,hint+phoneField+code,`<div class="preview">휴대폰 번호 <b>${esc(kept.shown)}</b> 확인됨 · <a href="#link" id="again">번호 다시 확인</a></div>`+shopFields][step]},
   after:'<p class="foot">다른 방법으로 로그인하시겠어요? <a href="#">로그인</a></p>'},
  find:{title:'비밀번호 찾기',sub:'가입한 휴대폰 번호를 확인하고 새 비밀번호를 정합니다.',action:'reset',button:'비밀번호 변경',fields:verify,after:back+(mock?'<p class="foot">비밀번호를 정한 적이 없으신가요? <a href="#first">처음 정하기</a></p>':'')},
  first:{title:'처음 들어오기',sub:'등록된 휴대폰 번호를 확인하고 사용할 비밀번호를 정합니다.',action:'first',button:'비밀번호 정하기',fields:verify,
@@ -87,7 +94,7 @@ function welcome(){
 function draw(){
  const name=location.hash.slice(1),view=name==='first'&&!mock?views['']:views[name]||views[''],home=view===views['']
  if(home&&signed)return welcome()
- if(view!==views.link)adding=false
+ if(view!==views.link){step=0;kept={}}
  else if(!waiting){
   // Asked once: without a sign-in under way there is nothing to tie, and the login form says so.
   post({action:'social'}).then(x=>{waiting=x;draw()},()=>{location.hash='social-fail'})
@@ -106,6 +113,8 @@ function draw(){
   if(el.name==='code')el.value=digits(el)
   el.removeAttribute('aria-invalid');error.textContent=''
  }
+ const again=box.querySelector('#again')
+ if(again)again.onclick=e=>{e.preventDefault();step=1;draw()}
  const trial=box.querySelector('#trial')
  if(trial)trial.onclick=async()=>{
   trial.disabled=true
@@ -138,13 +147,15 @@ function draw(){
   if(error.textContent||button.disabled)return
   button.disabled=true
   try{
-   const state=await post({action:view.action,phone:digits(f.phone),password:f.password?.value,code:f.code?.value,name:f.name?.value?.trim(),shop:f.shop?.value.trim(),sector:f.sector?.value,terms:f.terms?.checked,privacy:f.privacy?.checked})
+   const linking=view===views.link
+   if(linking&&step===0){step=1;draw();box.querySelector('input').focus();return}
+   const state=await post({action:view.action,phone:f.phone?digits(f.phone):kept.phone,password:f.password?.value,code:f.code?f.code.value:kept.code,name:f.name?.value?.trim(),shop:f.shop?.value.trim(),sector:f.sector?.value,terms:linking||f.terms?.checked,privacy:linking||f.privacy?.checked})
    if(state.need==='join'){
-    // A number nobody joined with: the same form again, now asking the shop. The code is still good.
-    const kept=[f.phone.value,f.code.value]
-    adding=true;draw()
+    // A number nobody joined with: the shop is asked next. The code is still good.
+    kept={phone:digits(f.phone),code:f.code.value,shown:f.phone.value}
+    step=2;draw()
     const g=box.querySelector('form').elements
-    g.phone.value=kept[0];g.code.value=kept[1];g.name.value=waiting.name||'';(g.name.value?g.shop:g.name).focus()
+    g.name.value=waiting.name||'';(g.name.value?g.shop:g.name).focus()
     return
    }
    if(view.action!=='join'&&state.shops.length>1){

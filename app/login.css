@@ -38,3 +38,5 @@ body{min-height:100vh;background:linear-gradient(180deg,#e4f6ff,#f8fdff 340px)}
 .lg .ways :is(a,button):hover{border-color:var(--blue);color:var(--blue)}
 .lg .ways .pickShop{justify-content:space-between;padding:10px 16px}
 .lg .pickShop span{font-size:14px;font-weight:500;color:var(--muted)}
+.lg .steps{display:flex;gap:6px;list-style:none;margin:0 0 16px;padding:0}.lg .steps li{flex:1;display:flex;align-items:center;gap:6px;padding:8px 9px;border-radius:9px;background:#f1f4f9;color:#7b8798;font-size:13px;font-weight:600;white-space:nowrap}
+.lg .steps b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#c9d2df;color:#fff;font-size:12px;flex:none}.lg .steps .done{color:#3d5a80}.lg .steps .done b{background:#7fa2d9}.lg .steps [aria-current]{background:#e6f0ff;color:#1a4fc4}.lg .steps [aria-current] b{background:#2a5be0}
