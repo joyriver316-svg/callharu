@@ -12,6 +12,7 @@ from pathlib import Path
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 from admin import policy_center as center, policy_access as access
+from admin import masters
 from phone import service_codes, kat_phone
 from shared import sqlstore
 if __package__:
@@ -238,6 +239,10 @@ def install(app,p,root, *, get_shop=None, dump=None, model_status=None):
     @app.get('/admin/console.css')
     def style():
         return FileResponse(assets/'console.css',media_type='text/css')
+
+    @app.get(PREFIX+'/masters')
+    def master_values(actor=Depends(authorized)):
+        return dict(items=masters.catalog(p))
 
     @app.get(PREFIX+'/overview')
     def overview(actor=Depends(authorized)):

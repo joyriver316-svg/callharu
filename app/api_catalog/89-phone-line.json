@@ -40,6 +40,14 @@
       "save": {"lineUid": "shops.0.uid"}
     },
     {
+      "id": "adm.line.masters",
+      "name": "마스터 항목 조회",
+      "desc": "서비스가 쓰는 기준 값을 항목별로 받는다. 업종, 목소리, 사전 신청 선택지, 업종별 기본값, 요금제, 발송 문구가 있고, 각 항목은 표 여러 개로 되어 있다. 값은 실제로 쓰는 코드에서 읽어 오며 이 주소로는 바꿀 수 없다.",
+      "method": "GET",
+      "path": "/policy-auth/console/masters",
+      "expect": {"has": ["items.0.key", "items.0.title", "items.0.kind", "items.0.tables.0.head", "items.0.tables.0.rows"]}
+    },
+    {
       "id": "adm.line.shop",
       "name": "매장 상세",
       "desc": "매장 하나의 상담 규정, 인사말, 올린 자료, 못 답한 질문(inbox), 최근 체험 질문 50건을 받는다. 조회했다는 사실이 관리 기록에 남는다. 테스트는 목록 맨 위(가장 최근에 가입한) 매장을 연다.",

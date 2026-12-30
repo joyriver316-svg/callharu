@@ -79,6 +79,10 @@ def main():
             assert json.loads(request(prefix + 'overview'))['shops'][0]['shop'] == 'saved'
             assert json.loads(request(prefix + 'overview'))['shops'][0]['phone'] == '01000000001'
             assert json.loads(request(prefix + 'shops/1'))['shop'] == 'saved'
+            items = json.loads(request(prefix + 'masters'))['items']
+            assert [m['key'] for m in items] == ['sectors', 'voices', 'leads', 'templates', 'plans', 'messages']
+            assert all(len(r) == len(t['head']) for m in items for t in m['tables'] for r in t['rows'])
+            assert ['베이직', '29,000원'] == items[4]['tables'][0]['rows'][1][:2]
             request(prefix + 'shops/1', 403, {}, 'https://other.example.test')
             for path in ('/admin/engines', '/operations', '/monitor', '/calls', '/pending',
                          '/stream', '/diagnosis', '/quality', '/training', '/recordings', '/admin/ready'):

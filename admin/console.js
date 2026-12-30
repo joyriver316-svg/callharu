@@ -12,6 +12,7 @@ const tabs=[
  ['billing','요금·비용','M2 5h20v14H2zM2 10h20M6 15h4'],
  ['sales','영업 관리','M3 18l6-6 4 4 8-10M14 6h7v7'],
  ['accounts','계정·권한','M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-3q6-8 12 0v3M16 8h6M19 5v6'],
+ ['masters','마스터 관리','M4 6c0-4 16-4 16 0v12c0 4-16 4-16 0zM4 6c0 4 16 4 16 0M4 12c0 4 16 4 16 0'],
  ['system','시스템 관리','M3 4h18v6H3zM3 14h18v6H3zM7 7h1M7 17h1']
 ]
 const isolated=location.host==='127.0.0.1:8030'
@@ -23,7 +24,7 @@ const groups={
  accounts:[['roles','계정 및 권한','/admin/policies#accounts']],
  system:[['settings','시스템 설정','/admin/policies#system']]
 }
-const kinds={shops:'매장',materials:'매장',answers:'매장',phone:'운영',live:'운영',ai:'운영',tasks:'운영',reports:'분석·영업',billing:'분석·영업',sales:'분석·영업',accounts:'관리',system:'관리'}
+const kinds={shops:'매장',materials:'매장',answers:'매장',phone:'운영',live:'운영',ai:'운영',tasks:'운영',reports:'분석·영업',billing:'분석·영업',sales:'분석·영업',accounts:'관리',masters:'관리',system:'관리'}
 document.querySelector('.env').textContent=isolated?'개발 DB':'공유 DB'
 tabs.splice(5,0,['live','상담 관제','M2 12h4l3-8 5 16 3-8h5'],['ai','상담 AI','M4 4h16v13H9l-5 4zM8 9h8M8 13h5'])
 function toolsBar(active){
@@ -191,6 +192,13 @@ function accounts(list){
 function audit(list){
  return table(['시각','담당자','작업','매장','대상'],list.map(r=>[date(r.at),e(r.actor),e(r.action),e(shop(r.uid)?.shop||'—'),e(r.detail)]))
 }
+function masters(list,key){
+ const item=list.find(m=>m.key===key)||list[0]
+ return heading('마스터 관리','서비스 전체가 함께 쓰는 기준 값입니다.')+
+ '<div class="tabs lab-tabs">'+list.map(m=>'<a href="#masters/'+m.key+'" '+(m===item?'class="active" aria-current="page"':'')+'>'+e(m.title)+'</a>').join('')+'</div>'+
+ card(item.title,note(item.note)+note('지금은 조회만 할 수 있습니다. 값을 바꾸려면 개발자에게 요청해 주세요.'),tag(item.kind))+
+ item.tables.map(t=>card(t.title,table(t.head,t.rows.map(r=>r.map(v=>e(v)))))).join('')
+}
 function system(){
  return heading('시스템 관리','관리 환경 · '+location.host,isolated?'':go('정책 시스템 설정','/admin/policies#system'))+
  metrics([[isolated?'모의 상담 모델':'고객 앱 모델',data.models?'연결됨':'미연결'],['전화 서명 키',data.kat?'설정됨':'없음'],['디스크 여유',(data.free/1073741824).toFixed(1)+' GB'],['검증된 백업',data.backups.length]])+
@@ -217,7 +225,7 @@ async function load(){
   navigation()
   if(toolPage(raw))return
   page.innerHTML='<p role="status">불러오는 중입니다…</p>'
-  const [overview,item,staff]=await Promise.all([api(base+'overview'),uid?api(base+'shops/'+uid):null,view==='accounts'?api(auth+'accounts'):null])
+  const [overview,item,staff]=await Promise.all([api(base+'overview'),uid?api(base+'shops/'+uid):null,view==='accounts'?api(auth+'accounts'):view==='masters'?api(base+'masters'):null])
   if(ticket!==seq)return
   data=overview;detail=item
   if(isolated&&['home','system'].includes(view)){
@@ -229,7 +237,7 @@ async function load(){
   document.title=tabs.find(t=>t[0]===view)[1]+' · Callharu 관리'
   if(uid)page.innerHTML=detailView()
   else if(['shops','materials','answers','phone'].includes(view))page.innerHTML=listView()
-  else page.innerHTML=({home:dashboard,tasks:()=>heading('예약·업무','예약과 업무의 처리 상태를 확인합니다.')+tasks(),reports:()=>heading('서비스 분석','체험 질문과 전화 기록을 구분해 집계합니다.')+reports(),billing,sales,accounts:()=>accounts(staff),system})[view]()
+  else page.innerHTML=({home:dashboard,tasks:()=>heading('예약·업무','예약과 업무의 처리 상태를 확인합니다.')+tasks(),reports:()=>heading('서비스 분석','체험 질문과 전화 기록을 구분해 집계합니다.')+reports(),billing,sales,accounts:()=>accounts(staff),masters:()=>masters(staff.items,raw),system})[view]()
   if(!uid)page.insertAdjacentHTML('afterbegin',toolsBar(''))
   page.querySelectorAll('a[href]').forEach(a=>{
     for(const [group,items] of Object.entries(groups)){
