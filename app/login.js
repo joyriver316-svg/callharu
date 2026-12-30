@@ -91,9 +91,26 @@ function welcome(){
   else{e.target.disabled=false;box.querySelector('.error').textContent='로그아웃하지 못했습니다. 다시 시도해 주세요.'}
  }
 }
+// With a key for Kakao, Naver or Google the number and password are not asked: the button signs in, and signs up
+// whoever is new. Someone signed in still reaches the join form, which adds a shop to their number.
+function start(name){
+ document.title='로그인 | 콜하루'
+ box.innerHTML=`<h1>로그인 · 회원가입</h1><p class="sub">${offered.map(k=>services[k]).join(', ')} 계정으로 바로 시작하세요. 처음이시면 가입으로 이어집니다.</p>
+ <div class="social only">${offered.map(k=>`<a class="${k}" href="/api/social/${k}/start">${services[k]}로 시작하기</a>`).join('')}</div>
+ <div class="error" role="alert">${name==='social-fail'||name==='social'?'간편 로그인을 완료하지 못했습니다. 다시 시도해 주세요.':''}</div>
+ <section class="new"><h2>먼저 살펴보고 싶으신가요?</h2><p>가입하지 않고 예시 매장으로 기능을 확인할 수 있습니다.</p>
+ <div class="ways"><button type="button" id="trial">가입 없이 둘러보기</button></div></section><p class="foot">아이디로 가입하셨나요? <a href="/app?id">아이디로 로그인</a></p>`
+ const trial=box.querySelector('#trial'),error=box.querySelector('.error')
+ trial.onclick=async()=>{
+  trial.disabled=true
+  try{await post({action:'trial'});enterApp()}
+  catch(x){error.textContent=x.message;trial.disabled=false}
+ }
+}
 function draw(){
  const name=location.hash.slice(1),view=name==='first'&&!mock?views['']:views[name]||views[''],home=view===views['']
  if(home&&signed)return welcome()
+ if(offered.length&&(home||!signed&&(view===views.join||view===views.find)))return start(name)
  if(view!==views.link){step=0;kept={}}
  else if(!waiting){
   // Asked once: without a sign-in under way there is nothing to tie, and the login form says so.
