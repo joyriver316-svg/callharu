@@ -174,6 +174,17 @@ class Members(unittest.TestCase):
         self.assertEqual(self.web.member('join', phone=PHONE, password='first-pass', code=code, name='a',
                          shop='b', sector='학원', terms=True, privacy=True)[0], 200)
 
+    def test_signed_in_member_adds_a_shop(self):
+        self.assertEqual(self.web.member('add', shop='둘째', sector='학원')[0], 401)
+        self.join()
+        status, state = self.web.member('add', shop='둘째', sector='학원')
+        self.assertEqual((status, [s['shop'] for s in state['shops']]), (200, ['봄날학원', '둘째']))
+        self.assertEqual(state['current'], state['shops'][1]['id'])
+        self.assertEqual(self.web.member('add', shop='둘 째', sector='학원')[0], 409)
+        stranger = Browser()
+        self.assertEqual(stranger.member('trial')[0], 200)
+        self.assertEqual(stranger.member('add', shop='셋째', sector='학원')[0], 403)
+
     def test_test_numbers(self):
         test = '01000000001'
         with patch.dict(os.environ, {'CALLHARU_CODE_SOLAPI_KEY': ''}):

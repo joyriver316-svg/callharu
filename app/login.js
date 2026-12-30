@@ -30,6 +30,8 @@ const views={
  join:{title:'회원가입',sub:'휴대폰 번호로 시작하세요. 이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.',action:'join',button:'가입하기',
   fields:shopFields+verify.replace('새 비밀번호','비밀번호')+agree,
   after:social+'<p class="foot">이미 가입하셨나요? <a href="#">로그인</a></p>'},
+ add:{title:'매장 추가',sub:'지금 로그인한 계정에 매장을 하나 더 만듭니다.',action:'add',button:'매장 추가하기',
+  fields:shopFields.replace(/<label>이름.*?<\/label>/,''),after:'<p class="foot"><a href="#">매장 선택으로 돌아가기</a></p>'},
  link:{action:'link',
   get title(){return ['간편 가입','휴대폰 번호 확인','매장 정보 입력'][step]},
   get button(){return ['동의하고 계속','확인하고 계속하기','가입하고 시작하기'][step]},
@@ -108,9 +110,12 @@ function start(name){
  }
 }
 function draw(){
- const name=location.hash.slice(1),view=name==='first'&&!mock?views['']:views[name]||views[''],home=view===views['']
- if(home&&signed)return welcome()
- if(offered.length&&(home||!signed&&(view===views.join||view===views.find)))return start(name)
+ const name=location.hash.slice(1),member=signed?.phone
+ // With a key the number is never typed to join: a member adds a shop, anyone else starts by the button.
+ const asked=name==='first'&&!mock?views['']:views[name]||views['']
+ const view=offered.length&&(asked===views.join||asked===views.add)?(member?views.add:views['']):!offered.length&&asked===views.add?views['']:asked,home=view===views['']
+ if(home&&signed&&asked===view)return welcome()
+ if(offered.length&&(home||view===views.find))return start(name)
  if(view!==views.link){step=0;kept={}}
  else if(!waiting){
   // Asked once: without a sign-in under way there is nothing to tie, and the login form says so.
@@ -175,7 +180,7 @@ function draw(){
     g.name.value=waiting.name||'';(g.name.value?g.shop:g.name).focus()
     return
    }
-   if(view.action!=='join'&&state.shops.length>1){
+   if(!['join','add'].includes(view.action)&&state.shops.length>1){
     signed=state
     if(location.hash)location.hash='';else draw()
     return

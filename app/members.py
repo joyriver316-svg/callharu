@@ -291,7 +291,7 @@ def install(p):
 
     @app.post('/api/member')
     def member(request: Request, response: Response, data: dict):
-        action = p.field(data, 'action', 10, choices=['shops', 'switch', 'trial', 'code', 'login', 'join', 'reset', 'social', 'link'])
+        action = p.field(data, 'action', 10, choices=['shops', 'switch', 'trial', 'code', 'login', 'join', 'reset', 'social', 'link', 'add'])
         if action == 'social':
             with p.database() as db:
                 account, name = waiting(db, request)
@@ -306,6 +306,18 @@ def install(p):
                 if type(target) is not int or target != uid and (not phone or owner(db, target) != phone):
                     raise HTTPException(404, '등록된 매장이 아닙니다.')
                 return state(db, uid) if target == uid else enter(db, request, response, target, MONTH)
+        if action == 'add':
+            # One more shop for the member who is signed in: their session stands for the number.
+            new = dict(shop=p.field(data, 'shop', 50), sector=p.sector(data))
+            with p.database(True) as db:
+                phone = owner(db, p.current(db, request)[0])
+                if not phone:
+                    raise HTTPException(403, '회원가입을 한 뒤 매장을 추가할 수 있습니다.')
+                if any(s['shop'].replace(' ', '') == new['shop'].replace(' ', '') for s in shops(db, phone)):
+                    raise HTTPException(409, '이미 등록된 매장입니다.')
+                uid = open_shop(db, new['shop'], new['sector'], 'm')
+                db.execute('INSERT INTO member_shops VALUES(?,?)', (uid, phone))
+                return enter(db, request, response, uid, MONTH)
         if action == 'trial':
             with p.database(True) as db:
                 made = db.execute("""SELECT COUNT(*) FROM businesses b JOIN trial_events e ON e.uid=b.id
