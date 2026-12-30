@@ -163,6 +163,17 @@ class Members(unittest.TestCase):
         self.assertEqual(self.web.member('join', phone=PHONE, password='first-pass', code='123456', name='a',
                          shop='b', sector='학원', terms=True, privacy=True)[0], 422)
 
+    def test_code_goes_by_the_telephone_company_without_keys_of_its_own(self):
+        sent = []
+        with patch.dict(os.environ, {'CALLHARU_CODE_SOLAPI_KEY': '', 'CG_KAT_API_KEY': 'k', 'CG_KAT_SENDER': '070-1234-5678'}), \
+                patch.object(store_sms, 'kat', lambda phone, body: sent.append((phone, body))):
+            self.clock += members.WAIT
+            self.assertEqual(self.web.member('code', phone=PHONE), (200, dict(sent=True, valid=members.VALID, wait=members.WAIT)))
+        self.assertEqual((len(self.texts), sent[0][0]), (0, PHONE))
+        code = re.search(r'\d{6}', sent[0][1])[0]
+        self.assertEqual(self.web.member('join', phone=PHONE, password='first-pass', code=code, name='a',
+                         shop='b', sector='학원', terms=True, privacy=True)[0], 200)
+
     def test_test_numbers(self):
         test = '01000000001'
         with patch.dict(os.environ, {'CALLHARU_CODE_SOLAPI_KEY': ''}):

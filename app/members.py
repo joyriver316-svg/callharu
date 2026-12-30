@@ -44,6 +44,16 @@ def settings():
     return (key, secret, sender) if key and secret and re.fullmatch(r'\d{8,12}', sender) else None
 
 
+def texter():
+    """How a code is texted: by the keys of its own, otherwise by the telephone company
+    the codes of the trial call go by (app/callback.py). None when the server has neither."""
+    keys = settings()
+    if keys:
+        return lambda phone, body: store_sms.solapi_send(*keys, phone, body)
+    if store_sms.env('KAT_API_KEY') and re.fullmatch(r'\d{8,12}', store_sms.digits(store_sms.env('KAT_SENDER'))):
+        return store_sms.kat
+
+
 def testing():
     """Development only (infra/compose.dev.yaml): numbers starting 010-0000 get their code on the screen.
     Nobody owns those numbers. A real number still needs a real text, so nobody can take one over."""
@@ -104,10 +114,10 @@ def install(p):
                 db.execute('DELETE FROM member_codes WHERE phone=? OR expires<=?', (phone, p.now()))
                 db.execute('INSERT INTO member_codes VALUES(?,?,?,0)', (phone, seal(phone, code), p.now() + VALID))
             return dict(code=code, valid=VALID, wait=0)
-        keys = settings()
-        if not keys and testing():
+        text = texter()
+        if not text and testing():
             raise HTTPException(503, '지금은 테스트 번호만 사용할 수 있습니다. 010-0000-0001처럼 010-0000으로 시작하는 번호를 입력해 주세요.')
-        if not keys:
+        if not text:
             raise HTTPException(503, '문자 인증을 준비하고 있습니다. 지금은 가입 없이 둘러보기나 아이디 로그인을 이용해 주세요.')
         ident, code, now = secrets.token_hex(12), f'{secrets.randbelow(1_000_000):06d}', p.now()
         with p.database(True) as db:
@@ -124,7 +134,7 @@ def install(p):
             db.execute('DELETE FROM member_codes WHERE phone=?', (phone,))
             db.execute('INSERT INTO member_codes VALUES(?,?,?,0)', (phone, seal(phone, code), now + VALID))
         try:
-            store_sms.solapi_send(*keys, phone, f'[콜하루] 인증번호 {code}\n3분 안에 입력해 주세요.')
+            text(phone, f'[콜하루] 인증번호 {code}\n3분 안에 입력해 주세요.')
         except (Rejected, Temporary):
             # Nothing was sent, so it does not count.
             with p.database(True) as db:
