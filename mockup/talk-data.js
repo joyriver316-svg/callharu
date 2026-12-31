@@ -11,7 +11,8 @@ const copy = {
   area0:'강남역 주변|Gangnam Station|江南駅周辺|江南站附近|江南站附近',area1:'역삼역 주변|Yeoksam Station|駅三駅周辺|驿三站附近|驛三站附近',
   current:'현재 위치 예시|Sample location|現在地の例|示例位置|範例位置',
   denied:'위치 권한 없이도 지역을 선택할 수 있어요.|Pick an area without sharing your location.|位置情報なしでもエリアを選べます。|无需定位即可选择地区。|無須定位即可選擇地區。',
-  find:'매장명, 업종 검색|Search places or categories|店名・業種を検索|搜索店名或类别|搜尋店名或類別',
+  find:'매장명, 주소, 업종 검색|Search places, addresses or categories|店名・住所・業種を検索|搜索店名、地址或类别|搜尋店名、地址或類別',
+  shopDetails:'매장 정보|Place details|店舗情報|店铺信息|店家資訊',
   all:'전체|All|すべて|全部|全部', food:'음식점|Dining|食事|餐厅|餐廳', cafe:'카페|Café|カフェ|咖啡店|咖啡店',
   hair:'미용실|Salon|美容室|美发店|髮廊', park:'주차장|Parking|駐車場|停车场|停車場',clinic:'병원|Clinic|病院|医院|醫院',
   nearby:'주변 매장|Nearby|周辺の店舗|附近店铺|附近店家',
@@ -72,7 +73,8 @@ const viTh = {
   hint:'Dữ liệu mẫu. Không thực hiện cuộc gọi hay đặt chỗ thật.|ข้อมูลตัวอย่าง ไม่มีการโทรหรือจองจริง',
   place:'Chọn khu vực|เลือกพื้นที่', area0:'Ga Gangnam|สถานีคังนัม',area1:'Ga Yeoksam|สถานีย็อกซัม',
   current:'Vị trí mẫu|ตำแหน่งตัวอย่าง',denied:'Bạn có thể chọn khu vực mà không cần chia sẻ vị trí.|เลือกพื้นที่ได้โดยไม่ต้องแชร์ตำแหน่ง',
-  find:'Tìm theo tên, loại cửa hàng|ค้นหาชื่อหรือประเภทร้าน',
+  find:'Tên, địa chỉ, loại cửa hàng|ชื่อ ที่อยู่ หรือประเภทร้าน',
+  shopDetails:'Thông tin cửa hàng|ข้อมูลร้าน',
   all:'Tất cả|ทั้งหมด',food:'Quán ăn|ร้านอาหาร',cafe:'Cà phê|คาเฟ่',hair:'Làm tóc|ร้านทำผม',park:'Bãi xe|ที่จอดรถ',clinic:'Phòng khám|คลินิก',
   nearby:'Gần đây|ใกล้ฉัน', ai:'Hỏi AI|ถาม AI',aiOn:'Hỗ trợ AI|มี AI ให้คำปรึกษา',
   regular:'Chỉ gọi điện|โทรเท่านั้น',open:'Đang mở|เปิดอยู่',closed:'Đã đóng|ปิดแล้ว',until:'Đóng lúc|ปิดเวลา',
@@ -125,6 +127,48 @@ const shops = [
 ].map(([name,cat,ai,dist,x,y,street,start,end,color,closed],id)=>({
   id,name,cat,ai,dist,x,y,street,start,end,color,closed,area:id<8?0:1
 }))
+// Display aliases for the fictional shops only. Korean originals remain canonical.
+const shopTranslations = {
+  '하루헤어 강남점':'Haru Hair Gangnam|ハルヘア江南店|Haru 美发江南店|Haru 美髮江南店|Salon Haru Gangnam|ฮารุแฮร์ สาขาคังนัม',
+  '소담 한식당':'Sodam Korean Kitchen|韓国料理ソダム|Sodam 韩餐厅|Sodam 韓式餐廳|Quán Hàn Sodam|ร้านอาหารเกาหลีโซดัม',
+  '카페 오브':'Café Ove|カフェ・オーブ|Ove 咖啡馆|Ove 咖啡館|Cà phê Ove|คาเฟ่โอฟ',
+  '강남역 공영주차장':'Gangnam Station Public Parking|江南駅公営駐車場|江南站公共停车场|江南站公有停車場|Bãi đỗ xe công cộng ga Gangnam|ที่จอดรถสาธารณะสถานีคังนัม',
+  '미소의원':'Miso Clinic|ミソクリニック|微笑诊所|微笑診所|Phòng khám Miso|คลินิกมิโซ',
+  '브릭 커피':'Brick Coffee|ブリックコーヒー|布里克咖啡|布里克咖啡|Cà phê Brick|บริกคอฟฟี่',
+  '다온 살롱':'Daon Salon|ダオンサロン|Daon 美发沙龙|Daon 髮廊|Salon Daon|ดาอนซาลอน',
+  '우드 키친':'Wood Kitchen|ウッドキッチン|伍德餐厅|伍德餐廳|Bếp Wood|วูดคิทเชน',
+  '오늘 커피 역삼':'Oneul Coffee Yeoksam|オヌルコーヒー駅三店|今日咖啡驿三店|今日咖啡驛三店|Cà phê Oneul Yeoksam|โอนึลคอฟฟี่ สาขาย็อกซัม',
+  '온유의원':'Onyu Clinic|オンユクリニック|Onyu 诊所|Onyu 診所|Phòng khám Onyu|คลินิกอนยู',
+  '역삼 센터주차장':'Yeoksam Center Parking|駅三センター駐車場|驿三中心停车场|驛三中心停車場|Bãi xe trung tâm Yeoksam|ที่จอดรถย็อกซัมเซ็นเตอร์',
+  '코지 테이블':'Cozy Table|コージーテーブル|舒适餐厅|舒適餐廳|Nhà hàng Cozy Table|โคซี่เทเบิล',
+  '보니 헤어':'Bonnie Hair|ボニーヘア|Bonnie 美发|Bonnie 美髮|Salon Bonnie|บอนนี่แฮร์'
+}
+const roads = {
+  '강남대로':['Gangnam-daero','江南大路','江南大路','江南大路','Gangnam-daero','ถนนคังนัมแดโร'],
+  '테헤란로':['Teheran-ro','テヘラン路','德黑兰路','德黑蘭路','Teheran-ro','ถนนเทเฮรันโร'],
+  '서초대로':['Seocho-daero','瑞草大路','瑞草大路','瑞草大路','Seocho-daero','ถนนซอโชแดโร'],
+  '역삼로':['Yeoksam-ro','駅三路','驿三路','驛三路','Yeoksam-ro','ถนนย็อกซัมโร'],
+  '논현로':['Nonhyeon-ro','論峴路','论岘路','論峴路','Nonhyeon-ro','ถนนนนฮยอนโร']
+}
+function translatedStreet(street,locale){
+  const [,road,lane,no]=street.match(/^([^ ]+) (?:(\d+)길 )?(\d+)$/)||[]
+  const label=roads[road]?.[locales.indexOf(locale)-1]
+  if(!label)return street
+  const latin=lane?label+' '+lane+'-gil':label
+  switch(locale){
+    case 'en':return no+', '+latin
+    case 'vi':return 'Số '+no+', '+latin
+    case 'ja':return label+(lane?lane+'キル':'')+' '+no
+    case 'zh-Hans':return label+(lane?lane+'街':'')+no+'号'
+    case 'zh-Hant':return label+(lane?lane+'街':'')+no+'號'
+    case 'th':return no+' '+label+(lane?' ซอย '+lane:'')
+    default:return street
+  }
+}
+for(const shop of shops){
+  shop.names=[shop.name,...(shopTranslations[shop.name]?.split('|')||[])]
+  shop.addresses=locales.map(locale=>translatedStreet(shop.street,locale))
+}
 const bookings = [
   {shop:0,days:2,time:'15:30',item:'haircut',status:'confirmed'},
   {shop:1,days:4,time:'18:00',item:'table',status:'waiting'},

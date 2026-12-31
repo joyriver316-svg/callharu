@@ -36,6 +36,8 @@ def verify(browser):
     count(5)
     locales = ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'vi', 'th']
     assert page.evaluate("Object.values(copy).every(s=>s.split('|').length===locales.length && s.split('|').every(Boolean))")
+    assert page.evaluate("""shops.every(s=>locales.every((_,i)=>i===0 ||
+        (s.names[i] && s.names[i]!==s.name && s.addresses[i]!==s.street)))""")
     for i, locale in enumerate(locales):
         page.set_viewport_size({'width': 320, 'height': 640})
         click('langs')
@@ -46,6 +48,27 @@ def verify(browser):
         assert page.locator('header .lang span').get_attribute('lang') == locale
         count(8 if locale == 'ko' else 5)
         if locale != 'ko':
+            name, address = page.evaluate("[shopName(shops[0]),streetName(shops[0])]")
+            for query in [name, address, '하루헤어', '강남대로 402']:
+                page.fill('#query', query)
+                count(1)
+            page.fill('#query','')
+            row = page.locator('#rows article').first.inner_text()
+            assert all(part in row for part in (name, '하루헤어 강남점', address, '강남대로 402'))
+            assert name in page.locator('#pin0').text_content()
+            assert '하루헤어 강남점' in page.locator('#pin0').text_content()
+            click('page:map')
+            assert page.evaluate("""[...document.querySelectorAll('.marker')].every(el=>{
+                const r=el.getBoundingClientRect()
+                return r.left>=0 && r.right<=innerWidth && r.top>=document.querySelector('#map').getBoundingClientRect().top
+            })""")
+            assert page.evaluate("""[...document.querySelectorAll('.marker')].map(m=>m.getBoundingClientRect())
+               .every((a,i,boxes)=>boxes.slice(i+1).every(b=>
+                 a.right<=b.left || a.left>=b.right || a.bottom<=b.top || a.top>=b.bottom))""")
+            click('shop:0')
+            assert all(part in page.inner_text('dialog') for part in (name, address, '하루헤어 강남점', '강남대로 402'))
+            click('close')
+            click('page:home')
             assert not page.locator('.marker:not(.partner), #rows .tag:not(.ai)').count()
             assert page.locator('.filter-note').is_visible()
             click('dial:0')
@@ -59,6 +82,8 @@ def verify(browser):
         click('page:mine')
         fits()
         click('booking:0')
+        if locale != 'ko':
+            assert name in page.inner_text('dialog') and address in page.inner_text('dialog')
         fits()
         click('close')
         click('page:home')

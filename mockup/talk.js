@@ -33,11 +33,17 @@ let timer,session,dialogAction,toastTimer
 let view={x:0,y:0,z:1}
 const qMobile=matchMedia('(max-width: 800px)')
 const available = s=>Boolean(s.ai) // The mock uses translated sample replies, not live speech.
-const values=k=>copy[k].toLowerCase()
+const shopName=s=>s.names[lang]||s.name
+const streetName=s=>s.addresses[lang]||s.street
+const bilingual=(local,original)=>local===original?original:
+  `<span class="pair">${local}<small lang="ko">${original}</small></span>`
+const namePair=s=>bilingual(shopName(s),s.name)
+const streetPair=s=>bilingual(streetName(s),s.street)
+const normalize=q=>q.normalize('NFKC').toLowerCase().replace(/[\s,·-]/g,'')
 function results(){
-  const query=state.query.toLowerCase().trim().replace(/\s/g,'')
+  const query=normalize(state.query)
   return shops.filter(s=>s.area===state.area && (!(foreign()||state.onlyAI)||available(s)) && (!state.onlyOpen||!s.closed)
-    && (state.cat==='all'||state.cat===s.cat) && (s.name+s.street+values(s.cat)).replace(/\s/g,'').includes(query))
+    && (state.cat==='all'||state.cat===s.cat) && (!query||[...s.names,...s.addresses,copy[s.cat]].some(v=>normalize(v).includes(query))))
     .sort((a,b)=>(state.sort?Number(b.ai)-Number(a.ai):0)||a.dist-b.dist)
 }
 function layout(){
@@ -94,8 +100,9 @@ function updateResults(){
     ${foreign()?'<span class="filter-note">'+icon('wave',15)+t('supportedOnly')+'</span>':btn('sort',icon('sort',15)+t(state.sort?'orderAI':'distance'),'order')}`
   $('rows').innerHTML=items.map(s=>`<article data-shop="${s.id}">
     ${btn('shop:'+s.id,storefront(s)+`<span class="info">
-       <span class="title"><strong>${s.name}</strong>${flag(s)}</span>
-       <span class="meta">${s.dist}m<i></i>${t(s.cat)}<i></i>${s.street}</span>
+       <span class="title"><strong>${namePair(s)}</strong>${foreign()?'':flag(s)}</span>
+       <span class="meta">${s.dist}m<i></i>${t(s.cat)}<i></i>${foreign()?flag(s):s.street}</span>
+       ${foreign()?streetPair(s):''}
        <span class="meta">${status(s)}<i></i>${hoursText(s)}</span>
     </span>`,'shopline')}
     <div class="actions">${available(s)?btn('voice:'+s.id,iconText('wave','voice'),'tint'):''}
@@ -103,8 +110,8 @@ function updateResults(){
     </article>`).join('')||empty('empty','reset','reset')
   $('rows').scrollTop=0
   $('markers').innerHTML=items.map(s=>btn('shop:'+s.id,
-    `<span>${icon(s.ai?'wave':'phone',18)}</span>${s.name}`,'marker '+(s.ai?'partner':''),s.name+' '+t(s.ai?'aiOn':'regular'),
-    `id="pin${s.id}" style="left:${s.x}%;top:${s.y}%"`)).join('')||
+    `<span class="pin-icon">${icon(s.ai?'wave':'phone',18)}</span>${namePair(s)}`,'marker '+(s.ai?'partner':'')+(foreign()?' bilingual':''),[...new Set([shopName(s),s.name]),t(s.ai?'aiOn':'regular')].join(' · '),
+    `id="pin${s.id}" style="left:${s.x}%;top:${s.y}%;--anchor:${pinAnchor(s.x)}%"`)).join('')||
     `<div class="mapEmpty">${empty('empty','reset','reset')}</div>`
   document.querySelectorAll('article[data-shop]').forEach(el=>{
     const pin=$('pin'+el.dataset.shop)
@@ -112,6 +119,11 @@ function updateResults(){
       el.addEventListener(type,()=>pin.classList.toggle('active',['pointerenter','focusin'].includes(type)))
     }
   })
+}
+// Expand the two-line labels away from the busy map center without moving the pin tip.
+function pinAnchor(x){
+  if(!foreign()||x<30||x>70)return 50
+  return x<50?63:37
 }
 function moveMap(){
   const map=$('map')
@@ -149,9 +161,9 @@ function records(){
   const tabs=['upcoming','done','cancelled']
   const tab=b=>tabs.includes(b.status)?b.status:'upcoming'
   const rows=mine?bookings.map((b,i)=>tab(b)===state.tab?btn('booking:'+i,
-    `${storefront(shops[b.shop])}<span class="info">${badge(b.status)}<strong>${shops[b.shop].name}</strong><span>${dateText(b)}</span><span>${t(b.item)}</span>${b.request?badge('requestPending'):''}</span>${icon('right')}`,'record'):'').join(''):
+    `${storefront(shops[b.shop])}<span class="info">${badge(b.status)}<strong>${namePair(shops[b.shop])}</strong><span>${dateText(b)}</span><span>${t(b.item)}</span>${b.request?badge('requestPending'):''}</span>${icon('right')}`,'record'):'').join(''):
     activity.map(e=>btn(e.status==='queued'?'queued:'+e.shop:'shop:'+e.shop,
-      `${storefront(shops[e.shop])}<span class="info">${badge(e.status)}<strong>${shops[e.shop].name}</strong><span>${t(e.mode)} · ${e.time}</span></span>${icon('right')}`,'record')).join('')
+      `${storefront(shops[e.shop])}<span class="info">${badge(e.status)}<strong>${namePair(shops[e.shop])}</strong><span>${t(e.mode)} · ${e.time}</span></span>${icon('right')}`,'record')).join('')
   main.innerHTML=`<section><h1>${t(state.page)}</h1><p class="sub">${t(mine?'sampleBookings':'recent')}</p>
     ${mine?'<div class="tabs">'+tabs.map(k=>toggle('tab:'+k,t(k)+' '+bookings.filter(b=>tab(b)===k).length,state.tab===k)).join('')+'</div>':''}
     ${rows||empty(mine?'noBooking':'noHistory','page:home','home')}</section>`
@@ -186,7 +198,7 @@ function note(msg){
   toastTimer=setTimeout(()=>{$('notice').textContent=''},2600)
 }
 const rowButton=(act,key,selected)=>btn(act,t(key)+(selected?icon('ok'):icon('right')),'option '+(selected?'chosen':''))
-const shopInfo=s=>`<div class="summary">${storefront(s)}<div>${flag(s)}<h3>${s.name}</h3>${t(s.cat)} · ${s.street}</div></div>`
+const shopInfo=(s,showAddress=true)=>`<div class="summary">${storefront(s)}<div>${flag(s)}<h3>${namePair(s)}</h3>${t(s.cat)}${showAddress?(foreign()?streetPair(s):' · '+s.street):''}</div></div>`
 const primary=(a,k,i)=>btn(a,i?iconText(i,k):t(k),'primary')
 const reminder=()=>`<p class="remark">${t('hint')}</p>`
 const queued=id=>activity.find(e=>e.shop===id&&e.status==='queued')
@@ -200,9 +212,9 @@ function context(s){
 }
 function detail(s){
   const ai=available(s)
-  popup(s.name,`${shopInfo(s)}
+  popup(t('shopDetails'),`${shopInfo(s,false)}
     <div class="facts"><div>${icon('log',17)} ${status(s)} <span>${timeRange(s)}</span></div>
-    <div>${icon('pin',17)} ${s.street} · ${s.dist}m</div>
+    <div>${icon('pin',17)} ${streetPair(s)} <span>· ${s.dist}m</span></div>
     ${ai?`<div>${icon('world',17)} <span>${languageNames.join(' · ')}</span></div>`:''}</div>
     ${ai?`<h4>${t('topic')}</h4><div class="topics">${['hours','address','check'].map(k=>pressed('topic:'+k,t(k),state.topic===k)).join('')}</div>
     ${primary('voice:'+s.id,'voice','wave')}
@@ -232,7 +244,7 @@ function startSession(s,mode){
   const v=mode==='voice',b=bookings[state.book]
   session={mode,start:Date.now(),muted:false}
   popup(t(mode),`<div class="call-head"><div class="pulse">${icon(v?'wave':'phone',36)}</div>
-    <h3>${s.name}</h3><small>${t('connected')} · <time id="elapsed">00:00</time></small></div>
+    <h3>${namePair(s)}</h3><small>${t('connected')} · <time id="elapsed">00:00</time></small></div>
     ${v?`${context(s)}<div id="transcript" aria-live="polite"><p>${t(b?'bookingHello':'welcome')}</p></div>
     <div class="topics" id="samples">${[...(b?['qBooking']:[]),'qHours','qAddr'].map(k=>btn('ask:'+k,t(k),'chip')).join('')}</div>
     <p class="remark" id="micHint">${t('voiceNote')}</p>`:reminder()}
@@ -244,7 +256,7 @@ function startSession(s,mode){
 }
 function answer(s,key){
   if(session?.muted)return
-  const reply=key==='qAddr'?s.street:key==='qBooking'?dateText(bookings[state.book]):timeRange(s)
+  const reply=key==='qAddr'?streetPair(s):key==='qBooking'?dateText(bookings[state.book]):timeRange(s)
   const transcript=$('transcript')
   transcript.insertAdjacentHTML('beforeend',`<p class="me">${t(key)}</p><p>${reply}</p>`)
   transcript.scrollTop=transcript.scrollHeight

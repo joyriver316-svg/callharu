@@ -105,10 +105,20 @@ strong{font-size:18px;letter-spacing:-.035em;color:var(--ink);font-weight:740}
 .station:before{content:"2";padding:1px 5px;background:#19a867;color:white;font-size:13px;border-radius:12px;margin-right:3px;text-shadow:none}
 .mapLabel.me{width:20px;height:20px;border-radius:50%;background:#2777ff;border:3px solid white;box-shadow:0 1px 5px #365dbd90,0 0 0 14px #3387ff29}
 .marker{--c:#53677d;position:absolute;background:white;white-space:nowrap;gap:7px;border-radius:13px;box-shadow:0 3px 10px #33445933,0 1px 2px #33445920;padding:6px 11px 6px 6px;transform:translate(-50%,-100%) scale(var(--inv));transform-origin:bottom center;font-size:14px;font-weight:700}
-.marker span{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:var(--c);color:white}
+.marker .pin-icon{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:var(--c);color:white;flex:none}
 .marker:before{position:absolute;content:"";left:50%;bottom:-6px;border-bottom-right-radius:2px;transform:translateX(-50%) rotate(45deg);width:12px;height:12px;background:inherit;box-shadow:3px 3px 4px #33445912}
 .marker.partner{background:var(--blue);color:white;box-shadow:0 4px 10px #1454ac45}
-.marker.partner span{background:#ffffff30}
+.marker.partner .pin-icon{background:#ffffff30}
+.pair{display:block;overflow-wrap:anywhere;line-height:1.3}
+.pair small{display:block;font-size:13px;margin-top:2px;color:var(--muted);font-weight:480;letter-spacing:-.01em}
+.shopline .info>.pair{font-size:14px;font-weight:540;color:#394e65}
+.shopline:has(.pair){align-items:flex-start}
+.shopline:has(.pair) .info{gap:5px}
+.summary .pair{margin-top:4px}
+.marker.bilingual{white-space:normal;max-width:min(230px,33%);width:max-content;text-align:left}
+.marker.bilingual{transform:translate(calc(-1 * var(--anchor)),-100%) scale(var(--inv));transform-origin:var(--anchor) bottom}
+.marker.bilingual:before{left:var(--anchor)}
+.marker .pair small{color:#fff;font-size:.88em;opacity:.93}
 .marker:focus-visible,.marker:hover,.marker.active{background:#102e60;color:white;z-index:2;box-shadow:0 4px 14px #1332804d,0 0 0 3px #fff}
 #maptools{position:absolute;right:22px;bottom:26px;display:grid;gap:10px}
 #maptools>button,#maptools div,.legend,.mapEmpty{box-shadow:var(--shadow);background:white;border-radius:14px}
@@ -166,7 +176,7 @@ label select{padding:8px 12px;border:1px solid var(--line);border-radius:8px}
 #notice:not(:empty){position:fixed;z-index:8;bottom:calc(var(--nav) + 22px);left:50%;transform:translateX(-50%);border-radius:20px;background:#162b44;color:white;padding:10px 26px;box-shadow:var(--shadow)}
 @media(max-width:1050px){
   .marker{font-size:12px;gap:4px;padding:5px 8px 5px 5px}
-  .marker span{width:23px;height:23px}
+  .marker .pin-icon{width:23px;height:23px}
   nav{gap:8px}
   .nav{padding:0 8px}
   .brand{font-size:21px}
@@ -214,7 +224,7 @@ label select{padding:8px 12px;border:1px solid var(--line);border-radius:8px}
   .map-mode .search{padding:12px var(--pad) 0;border:0}
   .map-mode #filters{padding:8px var(--pad) 12px}
   .marker{font-size:11px;border-radius:10px}
-  .marker span{width:21px;height:21px;border-radius:7px}
+  .marker .pin-icon{width:21px;height:21px;border-radius:7px}
   .marker span svg{width:15px}
   .mapLabel.hood{font-size:15px}
   .mapLabel.road,.mapLabel.green,.mapLabel.vertical{font-size:11px}
