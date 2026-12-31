@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>콜하루 AI 품질 관리 센터</title>
+<link rel="icon" href="/portal/haru-logo.png">
+<link rel="stylesheet" href="/portal/api_test.css">
+<link rel="stylesheet" href="/portal/mic.css">
+<script defer src="/portal/voice_frames.js"></script>
+<script defer src="/portal/mic.js"></script>
+<link rel="stylesheet" href="/portal/center.css">
+<link rel="stylesheet" href="/portal/stt.css">
+<script defer src="/portal/stt.js"></script>
+<script defer src="/portal/intent_batch.js"></script>
+<script defer src="/portal/intents.js"></script>
+<script defer src="/portal/center.js"></script>
+<link rel="stylesheet" href="/portal/fixed.css">
+<script defer src="/portal/shops.js"></script>
+<script defer src="/portal/fixed.js"></script>
+<script defer src="/portal/terms.js"></script>
+<script defer src="/portal/speed.js"></script>
+<script defer src="/portal/voices.js"></script>
+<link rel="stylesheet" href="/portal/intents.css">
+<script defer src="/portal/answers.js"></script>
+<link rel="stylesheet" href="/portal/workspace.css">
+<script defer src="/portal/workspace.js"></script>
+</head>
+<body>
+<header class="atTop"><img src="/portal/haru-logo.png" width="36" alt=""><b>콜하루 AI 품질 관리 센터</b><span class="atEnv">로컬</span><span class="atGrow"></span><a href="http://127.0.0.1:8030/api-test">API 테스트 ↗</a>
+<div class="accountBar"><b id="authName" hidden></b><span role="status" id="authState">계정 확인 중…</span>
+<button id="centerLogin" type="button" hidden>로그인</button>
+<button id="centerLogout" type="button" hidden>로그아웃</button>
+<button id="authRefresh" type="button" title="테스트 계정 상태 다시 확인">상태 확인</button></div></header>
+<dialog id="accountDialog" aria-labelledby="accountTitle">
+<form id="accountForm" method="dialog">
+ <small>콜하루 AI 품질 관리 센터</small>
+ <h2 id="accountTitle">테스트 계정 로그인</h2>
+ <p>매장 테스트 계정으로 로그인하면 S03과 S04에서 실제 AI 모델을 비교할 수 있습니다.</p>
+ <label>로그인 대상<select id="accountTarget"><option value="dev">개발 서버 · dev.callharu.kr (HTTPS)</option><option value="local">로컬 앱 · 127.0.0.1:8030</option></select></label>
+ <p class="tip">입력한 계정 정보는 선택한 서버로만 전송합니다. 집 PC에서는 개발 서버를 선택하세요.</p>
+ <label>아이디<input id="accountId" name="login" required minlength="4" maxlength="50" autocomplete="username" autofocus></label>
+ <label>비밀번호<input id="accountPassword" name="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password"></label>
+ <p class="tip">이 브라우저에서 최대 8시간 유지됩니다. 매장 화면의 로그인 상태는 바뀌지 않습니다.</p>
+ <div role="alert" id="accountError"></div>
+ <button id="accountSubmit" class="atPrimary" type="submit">로그인</button>
+ <button id="accountCancel" type="button">로그인 없이 로컬 테스트</button>
+</form></dialog>
+<dialog id="jsonDialog" aria-labelledby="jsonTitle" aria-describedby="jsonNotice">
+ <div class="row"><h2 id="jsonTitle"></h2><button id="jsonClose" type="button" autofocus>닫기</button></div>
+ <small id="jsonMeta"></small>
+ <p id="jsonNotice"></p>
+ <textarea id="jsonText" aria-label="저장된 실행 결과 JSON" readonly spellcheck="false"></textarea>
+ <div class="row"><span id="jsonFeedback" role="status"></span>
+ <div class="row"><button id="jsonCopy" type="button">전체 복사</button><button id="jsonDownload" type="button" class="atPrimary">JSON 다운로드</button></div></div>
+</dialog>
+<main>
+<p id="authHint" hidden></p>
+<nav id="tabs"><a href="#tests">테스트 목록</a><a href="#runs">실행 이력</a><a href="#fixes">개선 이력</a><a href="#shops">기준정보 관리</a><a href="#coverage">AI 품질 분석 <span id="pendingBadge" hidden></span></a></nav>
+<div id="subnav" hidden>
+ <nav id="manageNav" aria-label="기준정보 관리"><a href="#shops">매장 관리</a><a href="#templates">업종별 공통 템플릿</a><a href="#fixed">고정 답변</a><a href="#terms">전문용어 관리</a><a href="#cache">음성 캐시</a></nav>
+ <nav id="analysisNav" aria-label="AI 품질 분석"><a href="#coverage">고정 답변 적중률</a><a href="#questions">미등록 질문 <span id="questionCount"></span></a><a href="#failures">인식 실패 검토 <span id="failureCount"></span></a><a href="#latency">응답 속도</a></nav>
+ <a class="backCall" href="#s01">상담 테스트로 →</a>
+</div>
+<div id="panel-tools" hidden>
+ <div id="toolHead" class="row"><h1 id="toolTitle"></h1><label id="toolScope">업종 <select id="toolSector"></select></label></div>
+ <p role="status" id="toolMessage"></p>
+ <div id="toolContent"></div>
+ <div id="cacheView" hidden>
+  <div class="toolBar"><label>음성 출처 <select id="cacheSource"></select></label><button id="cacheReload">새로고침</button><audio hidden id="cachePlayer" controls></audio></div>
+  <p id="cacheStatus" role="status"></p>
+  <div class="wrapTable"><table><thead><tr><th>항목</th><th>저장 문장</th><th>상태</th><th>음성 관리</th></tr></thead><tbody id="cacheRows"></tbody></table></div>
+ </div>
+ <div id="speedView" hidden>
+  <div class="toolBar"><label>기간 <select id="speedPeriod"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="0">전체</option></select></label><button id="speedReload">새로고침</button></div>
+  <p>저장된 S01 마이크 실행의 응답별 중앙값입니다. 첫 재생은 종료 감지부터 브라우저 재생 준비까지의 추정치이며 안내 음성을 포함합니다. 본답변은 안내 뒤 상세 답변이 시작된 시점입니다.</p>
+  <div class="wrapTable"><table><thead><tr><th>답변 방식</th><th>응답 수</th><th>인식</th><th>첫 재생</th><th>첫 재생 P95</th><th>본답변</th><th>구간 대기</th></tr></thead><tbody id="speedRows"></tbody></table></div>
+  <p id="speedSummary"></p>
+ </div>
+</div>
+<dialog id="turnDialog"><div class="row"><h2>답변 상세</h2><button id="turnClose">닫기</button></div><dl id="turnInfo"></dl></dialog>
+<div id="flash" role="status"></div><button id="retry" hidden>저장 재시도</button>
+<div id="panel-terms" hidden>
+ <div class="termBar"><h1>전문용어 관리</h1>
+  <button id="termsDownload" hidden title="현재 조회 결과를 엑셀로 저장">엑셀 다운로드</button>
+  <button id="termsImport" hidden>엑셀 일괄 등록</button>
+  <button id="termsReload">새로고침</button></div>
+ <dialog id="termsDialog" aria-labelledby="termsTitle">
+  <div class="termBar"><h2 id="termsTitle">엑셀 일괄 등록</h2><button id="termsTemplate">양식 다운로드</button></div>
+  <p id="termsScope"></p>
+  <p>첫 행은 제목, A열은 업종, B열은 전문용어입니다. C열 출처는 참고용이며 새 단어는 직접 등록으로 추가됩니다. 기존 단어는 변경하지 않습니다.</p>
+  <label>엑셀 파일 (.xlsx · 1MB 이하 · 최대 1,000행)<input id="termsFile" type="file" accept=".xlsx"></label>
+  <p id="termsSummary" role="status"></p>
+  <div id="termsPreview"></div>
+  <div class="termBar"><button id="termsClose">닫기</button><button id="termsCommit" class="atPrimary" disabled>신규 등록</button></div>
+ </dialog>
+ <div id="termsStatus" role="status"></div>
+ <div id="termsBody" hidden>
+  <form id="termsAdd" class="termBar">
+   <select id="termsSector" aria-label="조회 및 등록 업종"></select>
+   <input id="termsNew" required maxlength="12" pattern="[가-힣]{1,12}" aria-label="새 전문용어" placeholder="한글 1~12자">
+   <button class="atPrimary">직접 등록</button>
+   <small id="termsLimit"></small>
+  </form>
+  <div class="termBar">
+   <select id="termsFilter" aria-label="보기"><option value="dictionary">통합 사전</option><option value="pending">검토 대기</option><option value="removed">삭제한 기본 용어</option><option value="rejected">제외</option><option value="history">처리 이력</option></select>
+   <input type="search" id="termsSearch" aria-label="전문용어 검색" placeholder="전문용어 검색" autocomplete="off">
+   <select id="termsOrigin" aria-label="용어 출처"><option value="">전체 출처</option><option value="default">기본 용어</option><option value="manual">직접 등록</option><option value="candidate">자동 수집 승인</option></select>
+   <button id="termsReset" type="button" aria-label="검색어와 출처 초기화">초기화</button>
+   <select id="termsSize" aria-label="페이지당 용어 수"><option value="10">10개씩</option><option value="20" selected>20개씩</option><option value="50">50개씩</option><option value="100">100개씩</option></select>
+   <b id="termsCount" aria-live="polite"></b>
+   <details><summary>이용 안내</summary>
+    업종별 추가 용어는 개수 제한 없이 등록합니다. 인식 결과는 전체 사전과 대조하고 Zipformer에는 한 번에 최대 500개의 힌트를 전달합니다. 검토 대기에는 같은 업종에서 두 번 이상 실패한 후보만 표시합니다. 한 발화의 동일 후보는 한 번만 셉니다. 실제 발음과 다를 수 있으니 표기를 확인하세요.
+    1회 후보는 30일 후 다음 수집 시 정리합니다. 등록·수정·삭제는 이 PC의 다음 S01 인식 개선 대화부터 적용됩니다. 통합 사전에서 모든 출처의 용어를 수정·삭제할 수 있습니다. 삭제한 기본 용어는 최초 표기로 복원할 수 있습니다. 자동 수집 승인 용어를 삭제하면 후보는 제외로 이동합니다. S01에서 따로 저장한 개인 목록은 기본 사전 대신 사용됩니다.
+   </details>
+  </div>
+  <div id="termsRows"></div>
+  <div id="termsPages" class="termBar" role="navigation" aria-label="사전 페이지" hidden></div>
+ </div>
+</div>
+<div id="panel-tests" hidden>
+ <small>품질 관리　 /　 <span id="scenarioCount"></span></small><h1>테스트 목록</h1>
+ <div id="kpis"></div>
+ <div id="catalog" class="wrapTable"></div>
+ <div class="row"><h2>최근 실행</h2><a href="#runs">전체 보기 →</a></div><div id="latest"></div>
+</div>
+<div id="panel-s01">
+ <div class="row callTitle"><h1><span>S01</span> 실시간 AI 상담 테스트</h1><div><a href="#shops">기준정보 관리 ↗</a> <button id="sample">예시 테스트 실행</button></div></div>
+ <div class="choices">
+ <label>상담 환경<select id="micTarget"><option value="practice" selected>이 PC · 로컬</option><option value="dev">개발 서버 · dev.callharu.kr</option><option value="local">로컬 앱 · 8030</option></select></label>
+ <label>업종<select id="sector"><option>미용실</option></select></label><label id="shopBar">상담 매장 <select id="shopPick"></select></label> <label id="bufferLabel" hidden>답변 방식
+  <select id="micBuffer"><option value="intent">자동 최적화</option><option value="guide">AI 실시간 답변</option><option value="adaptive">AI 스트리밍</option><option value="direct">AI 기본 답변</option></select>
+</label><label>답변 모델<select id="model"><option value="">확인 중…</option></select></label>
+ <label>음성 모델<select id="engine"><option value="">확인 중…</option></select></label>
+ <button id="refresh">연결 확인</button></div>
+ <div class="callOptions"><small id="shopNote"></small><small id="shopModeHint" hidden>매장 상담은 이 PC의 Qwen 스트리밍 모델과 자동 최적화를 사용합니다.</small></div>
+ <div id="qwenPanel" class="callOptions" hidden>
+ <label>8B 응답 성능 <select id="qwenMode"><option value="fast">개선 후 · 선처리와 전송 간격 보정</option><option value="base">개선 전 · 요청 시 처리</option></select></label>
+ <small>음성 A/B와 별도입니다. 같은 업종·매장에서 같은 순서로 질문하고 실행 이력에서 두 건을 선택해 비교하세요. 매장 선택 시 업종 선처리는 생략합니다.</small>
+ </div>
+ <details id="advanced"><summary>고급 설정</summary>
+ <div id="micAssist" hidden>
+ <div id="displayOptions"><b>화면 표시</b> <label><input id="showMetrics" type="checkbox" checked> 단계별 응답 시간</label> <label><input id="showDiagnosis" type="checkbox" checked> 인식 진단</label></div>
+ <small id="bufferHint"></small>
+ <label><input type="checkbox" id="useAssist" checked> 이 PC에서 짧은 말 인식 개선</label>
+ <span>Zipformer → SenseVoice 재인식 · Supertonic 3 합성</span>
+ <label id="streamLabel" hidden><input id="streamAnswer" type="checkbox" checked> 답변 생성 중 재생 · 8030 스트리밍 API</label>
+ <div id="collectQuestionLabel" hidden><label><input type="checkbox" id="collectQuestions" checked> 미등록 질문 자동 수집</label>
+ <small>검토용 질문 문장만 이 PC에 저장합니다. 개인정보를 말하지 마세요. 해제해도 건수는 집계됩니다.</small></div>
+ <div id="collectLabel"><label><input type="checkbox" id="collectTerms" checked> 반복 인식 실패 후보 자동 수집</label>
+ <a href="#failures">인식 실패 검토</a>
+ <p class="tip">실패한 짧은 발화의 한글 후보와 횟수를 이 PC에 저장합니다. 같은 업종에서 2회 이상 나오면 검토 대상이 됩니다. 개인정보는 말하지 마세요.</p></div>
+ <details id="micWords"><summary>개인 인식 단어 설정</summary>
+ <p id="approvedWords"></p>
+ <p>개인 목록을 저장하면 업종 기본 사전 대신 사용합니다. 기본값 복원 시 최신 기본 사전을 사용합니다. 단어는 쉼표로 구분하세요. 브라우저 개인 목록은 한글 1~12자, 최대 24개입니다. 통합 사전의 추가 용어 수에는 제한이 없습니다. 처음 세 단어는 연속 실패 시 선택지로 안내합니다. 개인정보는 입력하지 마세요.</p>
+ <label><b id="wordSector"></b> 인식 후보<textarea id="wordList" rows="2" maxlength="350"></textarea></label>
+ <div class="row"><button id="saveWords">이 브라우저에 저장</button><button id="resetWords">기본값 복원</button><span id="wordState" role="status"></span></div>
+ </details></div>
+ <p class="tip" id="micHint">사용 가능한 모델만 표시됩니다. 고정 예시는 모델을 호출하지 않습니다.</p>
+ </details>
+ <div class="grid">
+ <section>
+ <div class="row"><b id="status" role="status">개발 앱 확인 중…</b><time id="clock">00:00 / 03:00</time></div>
+ <div id="level"><label for="meter">마이크 입력</label><progress id="meter" max="1" value="0"></progress></div>
+ <div class="modes" aria-label="재생 방식">
+ <button id="old" aria-pressed="false">A　개선 전<span>20ms 분할 재생</span></button>
+ <button id="new" aria-pressed="true">B　개선 후<span>AudioWorklet 연속 버퍼</span></button>
+ </div>
+ <p id="stat">기본값은 개선 후입니다. 두 방식에 같은 AI 음성을 보냅니다.</p>
+ <div class="privacy">
+ <label><input type="checkbox" id="consent"> <span id="micConsent">마이크 음성 전송 및 대화 녹음에 동의합니다.</span></label>
+ <p id="micPrivacy">마이크 음성은 기존 콜하루 개발 서버와 음성·AI 서비스에서 처리되며, 녹음과 대화 기록은 개발 서버에 저장됩니다. 개인정보를 말하지 마세요. API 이용료가 발생할 수 있습니다. 실제 전화는 걸리지 않습니다.</p>
+ </div>
+ <div class="row actions"><button class="atPrimary" id="start" disabled>대화 시작</button><button id="mute" disabled>마이크 끄기</button><button id="end" disabled>대화 종료</button></div>
+ <p id="notice" role="alert"></p>
+ </section>
+ <section class="conversation"><div class="row"><b>대화 내용</b><button id="clear">화면 비우기</button></div>
+ <div id="micTimings" hidden aria-live="polite" title="마지막 말소리 프레임부터 브라우저 재생 시작까지 추정한 시간입니다. 답변 요청은 통신 포함, 인식 연습은 생략합니다."></div>
+ <div id="micDiagnosis" role="status" hidden></div>
+ <div id="lines" role="log"><p>이렇게 물어보세요.</p><blockquote>커트 비용은 얼마인가요?</blockquote><blockquote>샴푸까지 하면 얼마예요?</blockquote><blockquote>예약 시간을 바꿀 수 있나요?</blockquote></div>
+ <div class="replay"><b>종료 후 다시 듣기</b>
+ <p>마지막 10초 · 선택한 A/B 방식으로 재생</p>
+ <button id="again" disabled>다시 듣기</button></div>
+ </section></div>
+<small class="callFoot">대화 종료 후 같은 음성을 A/B 방식으로 분석합니다. S01 이력에는 원음과 대화 전문을 저장하지 않습니다.</small><div id="current"></div></div>
+<div id="panel-s02" hidden>
+ <small>S02　 /　 한국어 음성 인식</small>
+ <div class="row"><h1>음성 인식 정확도 비교</h1><span class="atEnv">PC에서만 인식 · 외부 전송 없음</span></div>
+ <p>한 번 녹음한 음성을 선택한 모델에 똑같이 입력합니다. 정답은 채점할 때만 사용합니다.</p>
+ <section class="speech">
+  <div class="row"><h2>1　테스트 음성</h2>
+   <div class="switch"><button id="stSample" aria-pressed="true">고정 예시</button><button id="stMic" aria-pressed="false">마이크 녹음</button></div>
+  </div>
+  <div class="choices"><label>업종<select id="stSector"></select></label><label>문장 선택<select id="stPrompt"></select></label></div>
+  <label>정답 문장<textarea id="stAnswer" rows="2" maxlength="180" readonly></textarea></label>
+  <div id="stRecorder" hidden>
+   <p id="stCue" role="status"></p>
+   <div class="row"><button id="stRecord">녹음 시작</button><progress id="stMeter" max="1" value="0" aria-label="입력 크기"></progress><b id="stClock">0.0 / 12초</b><button id="stDiscard">녹음 지우기</button></div>
+   <label class="retention">결과 보관<select id="stKeep">
+    <option value="audio">녹음 + 정답·인식 문장 + 측정값</option>
+    <option value="text">정답·인식 문장 + 측정값</option>
+    <option value="metrics">측정값만</option>
+   </select></label>
+   <p class="tip">이 PC의 실행 이력에 저장됩니다. 다른 로컬 사용자도 열람할 수 있으니 개인정보는 녹음하지 마세요.</p>
+  </div>
+  <audio id="stPlay" controls preload="metadata"></audio>
+ </section>
+ <section class="speech">
+  <h2>2　비교할 음성 인식 모델</h2>
+  <div class="stChoices"><label><input type="checkbox" value="zipformer" checked> Zipformer 한국어 <small>스트리밍</small></label><label><input type="checkbox" value="sensevoice" checked> SenseVoice 한국어 <small>일괄 인식</small></label></div>
+  <p>16 kHz 모노 · 최대 12초 · 동일 음성 · 업종별 맞춤 단어 미적용</p>
+  <div class="row"><button class="atPrimary" id="stRun">인식 비교 및 자동 저장</button><span id="stState" role="status"></span></div>
+ </section>
+ <div id="stResult"></div>
+</div>
+<div id="panel-s03" hidden>
+ <small>S03　 /　 업종별 상담</small><h1>AI 답변 정확도</h1>
+ <form id="qaForm"><section class="speech"><fieldset id="qaFields">
+ <div class="choices"><label>업종<select id="qaSector"></select></label><label>테스트 사례<select id="qaCase"></select></label><label>질문 방식<select id="qaVariant"><option value="alternate">바꿔 묻기</option><option value="original">등록 질문 그대로</option></select></label></div>
+ <div class="stNote"><b id="qaQuestion"></b><p>기준 답변　<span id="qaRef"></span></p></div>
+ <h2>비교할 답변</h2>
+ <div id="qaLive"><p>같은 질문을 기존 콜하루 상담 API로 전송합니다. 외부 모델 이용료가 발생할 수 있습니다. 음성과 직접 입력한 답변은 보내지 않습니다.</p>
+ <small id="qaConnection" role="status"></small>
+ <div id="qaAuto"><label><input type="checkbox" value="qwen" checked>sLLM · Qwen3-8B</label><label><input type="checkbox" value="gpt" checked>LLM · GPT-4o mini</label></div>
+ <label><input id="qaRetry" type="checkbox"> 일시적인 오류만 1초 후 한 번 재시도</label>
+ <p class="tip">재시도 시 선택한 모델당 최대 2회 호출됩니다. 인증·한도 오류는 자동 재시도하지 않습니다.</p></div>
+ <div id="qaOffline"><p>로컬 검색은 미용실 FAQ 3건에서 안내 문장을 찾습니다. sLLM과 LLM은 실제 답변을 붙여 넣어 평가하세요.</p>
+ <div id="qaModels"><label><input type="checkbox" value="semantic" checked>의미 검색 · AI 임베딩</label><label><input type="checkbox" value="keyword" checked>키워드 검색</label>
+ <label><input type="checkbox" value="sllm">sLLM 직접 입력</label><label><input type="checkbox" value="llm">LLM 직접 입력</label><label><input type="checkbox" value="other">기타 직접 입력</label></div>
+ <label hidden>sLLM 답변<textarea id="qa-sllm" maxlength="600" rows="3"></textarea></label>
+<label hidden>LLM 답변<textarea id="qa-llm" maxlength="600" rows="3"></textarea></label>
+<label hidden>기타 답변<textarea id="qa-other" maxlength="600" rows="3"></textarea></label>
+ </div><p class="tip">질문·답변과 채점 결과가 이 PC에 저장됩니다. 개인정보는 제외하세요.</p>
+ <div class="row"><button class="atPrimary" id="qaRun" disabled>테스트 시작</button><span role="status" id="qaStatus"></span></div>
+ </fieldset></section></form><div id="qaResult"></div>
+</div>
+<div id="panel-s04" hidden>
+ <small>S04　 /　 업종별 상담</small>
+ <h1>AI 응답 속도 및 호출 안정성</h1>
+ <section class="speech">
+ <form id="speedForm"><fieldset id="speedFields">
+ <div class="choices">
+ <label>업종<select id="speedSector"></select></label>
+ <label>질문 방식<select id="speedVariant"><option value="alternate">바꿔 묻기</option><option value="original">등록 질문 그대로</option></select></label>
+ <label>모델별 반복 횟수<select id="speedCount"><option value="1">1회</option><option value="3">3회</option><option value="5">5회</option></select></label></div>
+ <div class="stNote"><b id="speedQuestion"></b><p>Qwen3-8B와 GPT-4o mini에 매회 같은 질문을 동시에 보냅니다.</p></div>
+ <label><input type="checkbox" id="speedRetry" checked> 일시적인 오류가 발생하면 1초 후 한 번 재시도</label>
+ <p id="speedPlan"></p>
+ <div class="row"><button id="speedRun" class="atPrimary" disabled>두 모델 비교 시작</button><span id="speedStatus" role="status"></span></div>
+ </fieldset></form>
+ <div id="speedGuide"></div>
+ <details><summary>측정 방식과 비용 산정 기준</summary>
+ <p>응답 시간은 로컬에서 상담 API에 질문을 전송한 시점부터 답변을 받을 때까지입니다. 대화 생성 시간과 재시도 대기는 제외합니다. 평균과 P95는 재시도를 포함한 성공 응답 기준입니다. 최초 성공률과 최종 성공률의 분모는 실행한 회차 수입니다.</p>
+ <p>503과 타임아웃은 재시도와 대화 준비 오류까지 포함합니다. 503에 시간 초과가 명시되면 두 열에 표시됩니다. 상담 API의 모델 대기 제한은 20초, 로컬 응답 대기는 25초입니다. 인증 오류나 호출 제한(429)이 확인되면 추가 회차를 중단합니다.</p>
+ <p>예상 비용은 USD 기준입니다. 입력은 상담 지침·인사·질문, 출력은 수신 답변으로 계산합니다. ASCII 4자 또는 기타 문자 1자를 약 1토큰으로 봅니다. 실패한 질문도 입력 비용을 포함하므로 실제 청구와 다를 수 있습니다. 캐시·할인과 수신하지 못한 출력은 반영하지 않습니다.</p>
+ <p>100만 토큰당 입력 / 출력 단가　<a href="https://www.siliconflow.com/models/qwen3-8b" target="_blank" rel="noopener">Qwen3 $0.06 / $0.06</a>　<a href="https://developers.openai.com/api/docs/models/gpt-4o-mini" target="_blank" rel="noopener">GPT $0.15 / $0.60</a></p></details>
+ </section>
+ <div id="speedResult"></div>
+ <div class="row"><h2>업종별 최근 측정</h2><button data-history="S04">전체 실행 이력</button></div>
+ <div id="speedLatest"></div>
+</div>
+<div id="panel-s06" hidden>
+ <small>S06　 /　 업종별 텍스트 비교</small>
+ <h1>질문 의도 분류 정확도</h1>
+ <section id="batchBox" class="speech">
+ <div class="row"><h2>9개 업종 자동 비교</h2><button type="button" id="batchStart" class="atPrimary" disabled>전체 업종 실행</button></div>
+ <p>업종별 10문항으로 판단 기준 120개를 탐색하고, 별도 10문항으로 검증합니다. 로컬 8B로 총 180문항을 처리하며 수 분 이상 걸릴 수 있습니다.</p>
+ <details><summary>선정 기준과 측정 방법</summary>
+ <p>Python 패턴이 정한 의도는 유지합니다. 나머지는 임베딩 유사도와 1·2위 점수 차이에 따라 8B로 보냅니다. 탐색 정답 수가 많은 순서로 고르고, 동점이면 8B 요청 수와 예상 평균 시간이 작은 조합을 우선합니다. 그래도 같으면 기본값에 가까운 쪽을 고릅니다.</p>
+ <p>모델 준비 후 모든 문항에서 각 단계 시간을 측정합니다. 같은 예측을 재사용해 결합형 경로별 시간을 합산합니다. 절감률은 8B 단독 대비 예상치입니다. 외부 전송 및 운영 설정 변경은 없습니다.</p></details>
+ <div class="row"><span id="batchStatus" role="status"></span><button id="batchStop" hidden>검사 중지</button><button id="batchLatest" hidden>최근 결과 보기</button></div>
+ <progress id="batchProgress" max="180" value="0" hidden></progress><div id="batchLive"></div>
+ </section>
+ <div id="batchResult"></div>
+ <form id="intentForm"><fieldset id="intentFields" disabled>
+ <section class="speech">
+ <div class="row"><h2>1　질문과 정답</h2><label>업종　<select id="intentSector"></select></label></div>
+ <p>선택한 질문을 같은 순서로 비교합니다. 정답은 채점에만 사용합니다.</p>
+ <div class="row"><label><input id="intentAll" type="checkbox" checked> 기본 질문 전체</label><small id="intentCount"></small></div>
+ <div id="intentCases"></div>
+ <div id="intentOwn"><label>직접 질문 추가<input id="intentText" maxlength="120" placeholder="개인정보 없이 한 가지 의도만 입력하세요"></label><label>정답 의도<select id="intentExpected"></select></label></div>
+ </section>
+ <section class="speech">
+ <h2>2　비교 방식</h2><div id="intentMethods"></div>
+ <div id="intentRouter" hidden>
+ <b>결합형 판단 기준</b>
+ <p>Python이 단일 의도를 찾으면 바로 채택합니다. 그 외에는 두 기준을 모두 만족한 임베딩 결과만 채택하고, 동점이거나 불확실하면 8B에 질문합니다. 비교용 8B 단독 방식은 선택한 모든 질문을 별도로 처리합니다.</p>
+ <div class="iLimits">
+ <label>최소 유사도<input id="intentThreshold" type="number" min="0" max="1" step="0.01" value="0.45" required></label>
+ <label>1·2위 최소 점수 차이<input id="intentMargin" type="number" min="0" max="1" step="0.01" value="0.12" required></label>
+ <label>8B 1,000회당 가정 단가 (원)<input id="intentUnit" type="number" min="0" max="100000000" step="any" placeholder="선택 사항"></label>
+ </div>
+ <small>초기 기준은 실험값입니다. 유사도는 정답 확률이 아닙니다. 단가를 입력하면 8B 호출분만 별도로 추정합니다.</small>
+ </div>
+ <p id="intentKey"></p>
+ <label id="intentTerms" hidden><input type="checkbox" id="intentConsent"> 업종·질문·분류 기준을 OpenAI로 전송하고 API 비용이 발생할 수 있음에 동의합니다.</label>
+ <details><summary>분류 방법과 비용 기준</summary>
+ <p>Python은 S01의 업종별 기본 규칙과 등록된 별칭을 사용합니다. 임베딩은 의도별 대표 문장 중 코사인 유사도가 가장 높은 항목을 고릅니다. Qwen3와 GPT에는 같은 분류 지시와 의도 목록을 보냅니다.</p>
+ <p>로컬 5종은 외부 API 비용만 0원이며 전기·장비 비용은 제외합니다. GPT-4o mini는 100만 토큰당 입력 $0.15, 캐시 입력 $0.075, 출력 $0.60 기준 추정치입니다.</p></details>
+ <div class="row"><button class="atPrimary" id="intentStart">분류 비교 실행</button><small>질문·결과는 이 PC에 자동 저장됩니다.</small></div>
+ </section></fieldset></form>
+ <p id="intentStatus" role="status"></p><div id="intentResult"></div>
+</div>
+<div id="panel-s05" hidden>
+ <small>S05　 /　 업종별 음성 비교</small>
+ <h1>음성 합성 자연스러움</h1>
+ <section class="speech">
+ <details id="voiceSettings">
+  <summary>직접 합성 API 키 관리</summary>
+  <p>이 PC의 Windows 자격 증명 관리자에 공급자별로 저장합니다. 등록 시 외부 호출은 없으며 유효성은 합성할 때 확인합니다. 기존 키를 바꾸려면 새 키를 저장하세요.</p>
+  <form data-provider="api" autocomplete="off">
+   <label>네이버 CLOVA Client ID<input type="password" autocomplete="new-password" name="clientId" required maxlength="512"></label>
+   <label>Client Secret<input type="password" autocomplete="new-password" name="secret" required maxlength="512"></label>
+   <button>네이버 키 저장</button><button type="button" data-remove>삭제</button>
+  </form>
+  <form data-provider="llm" autocomplete="off">
+   <label>OpenAI API 키<input type="password" autocomplete="new-password" name="key" required maxlength="1024"></label>
+   <button>OpenAI 키 저장</button><button type="button" data-remove>삭제</button>
+  </form>
+  <p id="voiceKeyStatus" role="status"></p>
+ </details>
+ <form id="voiceForm"><fieldset id="voiceFields">
+ <div class="choices"><label>업종<select id="voiceSector"></select></label>
+ <label>비교 방식<select id="voiceMode"><option value="dev">개발 서버 첫 인사 · 개인 키 없이</option><option value="direct">직접 합성 · 8030 없이</option><option value="saved">저장된 음성 다시 듣기</option><option value="trial">8030 상담 엔진 첫 인사</option><option value="file">내 PC 음성 파일 비교</option></select></label></div>
+ <label id="voiceArchive" hidden>저장된 실행<select id="voiceSaved"></select></label>
+ <div id="voiceInputs">
+ <label>비교 문장<textarea id="voiceText" rows="2" maxlength="240" readonly></textarea></label>
+ <div id="voiceChoices"></div>
+ <label id="voiceCache" hidden><input type="checkbox" id="voiceFresh"> 저장된 음성을 사용하지 않고 새로 합성</label>
+ <p id="voiceTip">음성 엔진을 확인하는 중입니다.</p>
+ <label id="voicePolicy"><input type="checkbox" id="voiceConsent"> <span id="voiceTerms"></span></label>
+ <p class="tip">동일한 8 kHz 모노 전화 음질로 비교합니다. 결과와 음성은 이 PC에 저장되며 다시 들을 때 추가 호출이 없습니다.</p>
+ <div class="row"><button class="atPrimary" id="voiceStart" disabled>비교 음성 만들기</button><span id="voiceStatus" role="status"></span></div>
+ </div></fieldset></form></section>
+ <div id="voiceResult"></div>
+</div>
+<div id="panel-runs" hidden>
+ <div class="row"><h1>실행 이력</h1><label class="go">JSON 가져오기<input hidden id="import" type="file" accept=".json"></label></div>
+ <p>실행 번호를 눌러 상세 결과를 열거나 두 건을 선택해 비교하세요. 이전 S01 v2 JSON도 가져올 수 있습니다.</p>
+ <div class="row"><div class="filters"><select id="scenario"><option value="">전체 시나리오</option><option>S01</option><option>S02</option><option>S03</option><option>S04</option><option>S05</option><option>S06</option></select><select id="historySector" aria-label="업종 필터"><option value="">전체 업종</option></select><select id="source" aria-label="입력 종류"><option value="">전체 입력</option><option value="mic">마이크</option><option value="sample">고정 예시</option><option value="intent">의도 분류</option><option value="tts">음성 합성</option><option value="speed">속도·안정성</option><option value="answer">답변 비교</option><option value="import">가져오기</option></select>
+ <select id="result" aria-label="판정"><option value="">모든 판정</option><option>통과</option><option>실패</option><option>보류</option></select></div><button id="compare" disabled>두 건 비교</button></div>
+ <div id="list"></div><div id="detail"></div>
+</div>
+<div id="panel-fixes" hidden>
+ <div class="fixHead"><h1>개선 이력</h1><select id="issue" aria-label="개선 시나리오"><option value="S01">S01 · 음성 잡음</option><option value="S02">S02 · 음성 인식</option><option value="S03">S03 · 답변 정확도</option><option value="S04">S04 · 속도 및 안정성</option><option value="S05">S05 · 음성 합성</option><option value="S06">S06 · 질문 의도</option></select></div>
+ <section class="fixBox">
+ <div class="fixHead"><b id="fix1">I-001　연속 버퍼 재생</b><b id="fix2" hidden>I-002　음성 인식 정확도</b><b id="fix3" hidden>I-003　AI 답변 정확도</b><b id="fix4" hidden>I-004　응답 속도 및 호출 안정성</b><b id="fix6" hidden>I-006　질문 의도 분류</b><b id="fix5" hidden>I-005　음성 합성 자연스러움</b><span id="fixState"></span></div>
+ <form id="action" class="choices"><label>관련 실행<select required id="runId"></select></label><label>조치<select id="change"></select></label><label>상태<select id="stage"></select></label><button class="atPrimary" id="record">기록</button></form>
+ <small>로컬 검증 완료는 직접 실행해 통과한 건에만 기록할 수 있습니다.</small>
+ </section>
+ <h2>조치 기록 <span id="eventCount"></span></h2><div id="events"></div>
+</div>
+</main>
+<dialog id="shopRoom" aria-labelledby="shopTitle">
+ <form id="shopForm">
+  <fieldset id="shopControls">
+   <div class="shopLine"><h2 id="shopTitle"></h2><button type="button" id="shopClose">닫기</button></div>
+   <div class="shopLine"><select id="shopMode" aria-label="관리 항목"><option value="facts">매장별 기준정보</option><option value="templates">업종 공통 템플릿</option></select><select id="shopEdit" aria-label="편집할 매장"></select></div>
+   <p id="shopHelp"></p>
+   <div id="shopFields"></div>
+   <div class="shopLine"><button id="shopSave" type="submit">저장 및 음성 갱신</button><span id="shopStatus" role="status"></span></div>
+   <audio id="shopPlayer" hidden controls></audio>
+   <div id="shopClips"></div>
+  </fieldset>
+ </form>
+</dialog>
+<dialog id="fixedRoom" aria-labelledby="fxTitle">
+ <div class="fxBar"><h2 id="fxTitle">업종별 고정 답변</h2><button id="fxList" aria-pressed="true">답변 관리</button><button id="fxStats" aria-pressed="false">적중률 분석</button><button id="fxReview" aria-pressed="false">미등록 질문</button><button id="fxClose">닫기</button></div>
+ <p id="fxStatus" role="status"></p>
+ <section id="fxAnalytics" hidden>
+  <div class="fxBar"><strong>업종별 적중률</strong><select id="fxDays" aria-label="분석 기간"><option value="1">오늘</option><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="0">전체 기간</option></select><button id="fxRefresh">새로고침</button></div>
+  <p id="fxSummary"></p><div class="fxScroll"><table><thead><tr><th>업종</th><th>전체 질문</th><th>고정만</th><th>AI 추가</th><th>미등록</th><th>사용 불가</th><th>적중률</th><th>현재 검토 대기</th></tr></thead><tbody id="fxRates"></tbody></table></div>
+  <small>적중률 = (고정만 + AI 추가) ÷ 전체 질문. 의도별 재생에서 인식한 질문을 한 번씩 집계합니다. 삭제한 기본 답변과 음성 누락은 사용 불가로 분류합니다. 대기 건수는 기간과 무관합니다.</small>
+ </section>
+ <section id="fxInbox" hidden>
+  <form id="fxUnlock" hidden><strong>관리자 확인</strong><p>품질센터 admin 세션 또는 이 PC의 관리자 코드로 검토할 수 있습니다. 아래 경로를 파일 탐색기에 붙여 넣고 파일 안의 코드를 입력하세요.</p>
+  <code>%LOCALAPPDATA%\Callharu\quality\s01-review-key.txt</code>
+  <div class="fxBar"><input type="password" autocomplete="off" placeholder="이 PC의 관리자 코드" id="fxKey" required><button class="atPrimary">검토 열기</button></div></form>
+  <div id="fxQueue" hidden><div class="fxBar"><select id="fxIndustry" aria-label="검토 업종"></select>
+   <select id="fxState" aria-label="검토 상태"><option value="pending">검토 대기</option><option value="approved">등록 완료</option><option value="excluded">제외</option></select>
+   <input type="search" id="fxQuery" aria-label="미등록 질문 검색" placeholder="질문 검색"><button id="fxFind">조회</button><button id="fxLock">검토 닫기</button></div>
+   <p id="fxInfo"></p><div id="fxQuestions"></div>
+   <div class="fxBar"><button id="fxPrev">이전</button><span id="fxPage"></span><button id="fxNext">다음</button></div>
+   <small>제외한 표현은 다시 수집하지 않습니다. 삭제하면 질문 기록만 지우며 이후 같은 표현을 다시 수집할 수 있습니다.</small>
+  </div>
+ </section>
+ <section id="fxEditor"><div id="fxDecision" hidden><strong id="fxPrompt"></strong><select id="fxLink" aria-label="등록할 답변"></select><button id="fxCancel">검토 취소</button></div>
+ <div class="fxBar"><select id="fxSector" aria-label="고정 답변 업종"></select><input type="search" id="fxSearch" placeholder="의도 · 질문 · 답변 검색" aria-label="답변 검색"><span id="fxCount"></span><button class="atPrimary" id="fxNew">+ 답변 등록</button></div>
+ <div class="fxGrid">
+  <div id="fxRows"></div>
+  <form id="fxForm">
+   <label>질문 의도<input id="fxName" required maxlength="48" placeholder="예) 주차 요금"></label>
+   <label>질문 표현 · 한 줄에 하나<textarea id="fxAliases" rows="3" placeholder="주차비 얼마예요?&#10;주차 요금 알려주세요"></textarea></label>
+   <small id="fxBase"></small>
+   <label>고정 답변<textarea id="fxText" rows="3" required maxlength="200" placeholder="예) 두 시간까지 무료입니다."></textarea></label>
+   <label>재생 방식<select id="fxMode"><option value="fixed">고정 음성만 재생</option><option value="hybrid">고정 음성 + AI 추가 설명</option></select></label>
+   <label id="fxExtra" hidden>AI에게 맡길 추가 질문<input id="fxFollow" maxlength="120" placeholder="예) 주차장 위치만 알려주세요."></label>
+   <audio id="fxPlayer" aria-label="저장된 답변 미리 듣기" controls hidden></audio>
+   <div class="fxBar"><button type="button" id="fxDelete">삭제</button><button type="button" id="fxPreview">미리 듣기</button><button type="submit" class="atPrimary" id="fxSave">저장 및 음성 생성</button></div>
+  </form>
+ </div>
+ <small>횟수와 평균 시간은 답변을 사용한 질문 수와 인식 후 첫 음성 전송까지의 시간입니다. 두 답변이 모두 확정되면 AI 없이 이어서 재생합니다.</small>
+ <div id="fxRemoved"></div></section>
+</dialog></body></html>

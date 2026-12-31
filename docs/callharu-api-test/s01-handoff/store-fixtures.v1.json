@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "source": "fixture",
+  "asOf": "2026-12-31T10:00:00+09:00",
+  "timezone": "Asia/Seoul",
+  "stores": [
+    {
+      "storeKey": "fixture-A",
+      "name": "가상 미용실 A",
+      "sector": "미용실",
+      "versions": {
+        "shop": 4,
+        "booking": 7,
+        "salon": 2
+      },
+      "hours": {
+        "0": [
+          [
+            "10:00",
+            "20:00"
+          ]
+        ],
+        "1": [
+          [
+            "10:00",
+            "20:00"
+          ]
+        ],
+        "2": [
+          [
+            "10:00",
+            "13:00"
+          ],
+          [
+            "14:00",
+            "20:00"
+          ]
+        ],
+        "3": [
+          [
+            "10:00",
+            "20:00"
+          ]
+        ],
+        "4": [
+          [
+            "10:00",
+            "20:00"
+          ]
+        ],
+        "5": [
+          [
+            "10:00",
+            "20:00"
+          ]
+        ],
+        "6": []
+      },
+      "closedDates": [
+        "2027-01-01"
+      ],
+      "services": [
+        {
+          "serviceId": "cut-01",
+          "name": "여성 커트",
+          "priceType": "fixed",
+          "amountKRW": 25000,
+          "durationMin": 30,
+          "cleanupMin": 10,
+          "public": true,
+          "aliases": [
+            "여성컷",
+            "여자 커트"
+          ],
+          "origin": "booking"
+        },
+        {
+          "serviceId": "color-01",
+          "name": "전체염색",
+          "priceType": "from",
+          "amountKRW": 80000,
+          "durationMin": 90,
+          "cleanupMin": 10,
+          "public": true,
+          "aliases": [
+            "전체 염색"
+          ],
+          "origin": "salon"
+        },
+        {
+          "serviceId": "consult-01",
+          "name": "모발 상담",
+          "priceType": "unknown",
+          "amountKRW": 0,
+          "durationMin": 15,
+          "cleanupMin": 0,
+          "public": true,
+          "aliases": [],
+          "origin": "booking"
+        }
+      ]
+    },
+    {
+      "storeKey": "fixture-B",
+      "name": "가상 미용실 B",
+      "sector": "미용실",
+      "versions": {
+        "shop": 4,
+        "booking": 7,
+        "salon": 2
+      },
+      "hours": {
+        "0": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "1": [],
+        "2": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "3": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "4": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "5": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ],
+        "6": [
+          [
+            "09:00",
+            "19:00"
+          ]
+        ]
+      },
+      "closedDates": [],
+      "services": [
+        {
+          "serviceId": "cut-01",
+          "name": "여성 커트",
+          "priceType": "fixed",
+          "amountKRW": 35000,
+          "durationMin": 40,
+          "cleanupMin": 10,
+          "public": true,
+          "aliases": [
+            "여성컷",
+            "여자 커트"
+          ],
+          "origin": "booking"
+        },
+        {
+          "serviceId": "color-01",
+          "name": "전체염색",
+          "priceType": "from",
+          "amountKRW": 90000,
+          "durationMin": 90,
+          "cleanupMin": 10,
+          "public": true,
+          "aliases": [
+            "전체 염색"
+          ],
+          "origin": "salon"
+        },
+        {
+          "serviceId": "consult-01",
+          "name": "모발 상담",
+          "priceType": "free",
+          "amountKRW": 0,
+          "durationMin": 15,
+          "cleanupMin": 0,
+          "public": true,
+          "aliases": [],
+          "origin": "booking"
+        }
+      ]
+    }
+  ]
+}

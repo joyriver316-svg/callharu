@@ -95,9 +95,9 @@ def streaming():
         num_threads=2,decoding_method='modified_beam_search',max_active_paths=4,modeling_unit='bpe',bpe_vocab=str(d/'bpe.vocab'))
 
 class Session:
-    def __init__(self,sector,terms_extra=()):
+    def __init__(self,sector,terms_extra=(),*,keywords=None):
         self.model=streaming()
-        terms=HINTS.get(sector,'')
+        terms=HINTS.get(sector,'') if keywords is None else '/'.join(keywords)
         hints=[x+' :1.6' for x in terms.split('/') if x]
         hints.extend(x+' :1.2' for x in terms_extra if x not in terms.split('/') and re.fullmatch('[가-힣]{3,10}',x))
         self.stream=self.model.create_stream('/'.join(hints)) if hints else self.model.create_stream()

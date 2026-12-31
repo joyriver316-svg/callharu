@@ -25,7 +25,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, Request, WebSocket
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 
 from app import api_test, kat_test, store_sms
 from app.store_notifications import Rejected, Temporary
@@ -188,6 +188,55 @@ def reply(messages, timeout=5, by='sllm', trace=None):
     return text
 
 
+def stream_reply(messages,by,timeout=20):
+    """OpenAI-compatible text deltas. Only completed, non-truncated streams succeed."""
+    chosen=MODELS[by]
+    if not key(by):
+        raise Unavailable('model not configured')
+    body=dict(chosen['settings'],model=chosen['name'],messages=messages,stream=True)
+    conn=http.client.HTTPSConnection(chosen['host'],timeout=timeout)
+    try:
+        conn.request('POST','/v1/chat/completions',json.dumps(body).encode(),
+                     {'Authorization':'Bearer '+key(by),'Content-Type':'application/json','Accept':'text/event-stream'})
+        res=conn.getresponse()
+        if res.status!=200:
+            raise Unavailable(f'HTTP {res.status}')
+        raw=sent=''
+        finished=False
+        for line in res:
+            if not line.startswith(b'data:'):
+                continue
+            payload=line[5:].strip()
+            if payload==b'[DONE]':
+                if not finished or not sent:
+                    raise Unavailable('incomplete answer')
+                return
+            event=json.loads(payload)
+            if 'error' in event:
+                raise Unavailable('provider error')
+            if not event.get('choices'):
+                continue
+            item=event['choices'][0]
+            if item.get('finish_reason') not in (None,'stop'):
+                raise Unavailable('incomplete answer')
+            finished=finished or item.get('finish_reason')=='stop'
+            raw+=item.get('delta',{}).get('content') or ''
+            # A thinking tag can straddle SSE chunks. Never speak an unfinished tag.
+            visible=re.sub(r'<think>.*?(</think>|$)','',raw,flags=re.S)
+            visible=re.sub(r'<[^>]*$','',visible)
+            visible=' '.join(re.sub(r'[*#\x60]','',visible).split())
+            if not visible.startswith(sent):
+                raise Unavailable('invalid stream')
+            if visible!=sent:
+                yield visible[len(sent):]
+                sent=visible
+        raise Unavailable('stream disconnected')
+    except (OSError,http.client.HTTPException,ValueError,LookupError,TypeError,AttributeError) as exc:
+        raise Unavailable('unreadable stream') from exc
+    finally:
+        conn.close()
+
+
 class Talk:
     """One conversation: on the test page, or on the phone."""
 
@@ -205,6 +254,7 @@ class Talk:
         self.created = time.time()
         self.state, self.phone, self.call, self.checked, self.claimed = 'talking', '', None, 0, False
         self.engine, self.model = engine(), model()
+        self.reply_lock=threading.Lock()
 
     def heard(self, text, timeout=5):
         """The customer said this. Returns Haru's answer. On Unavailable the language model is not
@@ -225,6 +275,35 @@ class Talk:
         self.messages.append(dict(role='assistant', content=answer))
         self.turns.append(dict(role='haru', text=answer))
         return answer
+
+    def streamed(self,text,brief=False):
+        if not self.reply_lock.acquire(blocking=False):
+            yield {'error':'busy'}
+            return
+        try:
+            if len(self.messages)>2*TURNS:
+                yield {'error':'turn_limit'}
+                return
+            began=time.monotonic()
+            messages=[*self.messages,dict(role='user',content=text)]
+            if brief:
+                instruction='안내 인사는 이미 재생했습니다. 질문에 나온 주어를 반복하지 말고 첫 문장은 10자 안팎으로 핵심 사실 한 가지를 말하세요. 나머지 질문도 빠짐없이 짧게 답하고 가격과 시간, 단위는 자료대로 말하세요.'
+                messages[0]={**messages[0],'content':messages[0]['content']+'\n'+instruction}
+            answer=''
+            try:
+                for delta in stream_reply(messages,self.model):
+                    answer+=delta
+                    yield {'delta':delta}
+            except Unavailable:
+                yield {'error':'generation_failed'}
+                return
+            self.messages.extend([messages[-1],dict(role='assistant',content=answer)])
+            self.turns.extend([dict(role='guest',text=text),dict(role='haru',text=answer)])
+            elapsed=round(time.monotonic()-began,3)
+            self.event('llm',ok=True,stream=True,model=MODELS[self.model]['name'],seconds=elapsed,answer=answer)
+            yield dict(done=True,seconds=elapsed)
+        finally:
+            self.reply_lock.release()
 
     def event(self, kind, **info):
         """One step of the conversation, at its time since the conversation was made."""
@@ -502,7 +581,7 @@ def install(portal):
     @app.get('/api/callback-test/sectors')
     def sectors(request: Request):
         tester(request)
-        return dict(sectors=list(SECTORS), model=MODEL, key=any(models().values()), calls=ready(), models=models(),
+        return dict(streaming=True,sectors=list(SECTORS), model=MODEL, key=any(models().values()), calls=ready(), models=models(),
                     names={name: m['name'] for name, m in MODELS.items()})
 
     @app.post('/api/callback-test/start')
@@ -521,10 +600,30 @@ def install(portal):
         text = portal.field(data, 'text', 300)
         began = time.monotonic()
         try:
-            answer = talk.heard(text, timeout=20)
+            if not talk.reply_lock.acquire(blocking=False):
+                raise HTTPException(409,'답변이 생성 중입니다.')
+            try:
+                answer = talk.heard(text, timeout=20)
+            finally:
+                talk.reply_lock.release()
         except Unavailable as error:
             raise HTTPException(503, f'답변을 받지 못했습니다. ({error})') from None
         return dict(answer=answer, seconds=round(time.monotonic() - began, 2))
+
+    @app.post('/api/callback-test/say-stream')
+    def say_stream(request: Request, data: dict):
+        tester(request)
+        talk=find(data.get('id'))
+        if not talk or talk.phone:
+            raise HTTPException(404,'대화를 찾지 못했습니다.')
+        if data.get('model')!=talk.model:
+            raise HTTPException(409,'상담 모델이 변경됐습니다. 다시 시작하세요.')
+        text=portal.field(data,'text',300)
+        def lines():
+            for item in talk.streamed(text,brief=data.get('brief') is True):
+                yield json.dumps(item,ensure_ascii=False)+'\n'
+        return StreamingResponse(lines(),media_type='application/x-ndjson',
+                                 headers={'Cache-Control':'no-store','X-Accel-Buffering':'no'})
 
     @app.get('/api/callback-test/calls')
     def calls(request: Request):

@@ -1,0 +1,69 @@
+#fixedRoom{width:min(940px,95vw);max-height:92vh;overflow:auto;padding:20px;border:1px solid #d2e2ed;border-radius:16px;color:#12324a;background:white;box-sizing:border-box}
+#fixedRoom::backdrop{background:#0f304669;backdrop-filter:blur(3px)}
+#fixedRoom .fxBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#fixedRoom h2{font-size:19px;margin:0}
+#fixedRoom .fxBar+ .fxBar{margin-top:12px}
+#fixedRoom .fxBar button:last-child{margin-left:auto}
+#fixedRoom .fxGrid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;margin-bottom:10px}
+#fixedRoom :is(button,select,input,textarea){font:inherit;font-size:13px;min-height:32px;height:auto;box-sizing:border-box;border-radius:8px;padding:6px 10px}
+#fixedRoom :is(select,input,textarea){border:1px solid #c0d5e5;background:white;color:#103148}
+#fixedRoom input[type=search]{width:240px}
+#fixedRoom #fxSector{width:142px}
+#fixedRoom #fxStatus{font-size:13px;color:#056b72;margin:4px 0;min-height:18px}
+#fxRows{max-height:min(460px,57vh);overflow:auto;padding-right:5px}
+#fixedRoom .fxCard{display:grid;grid-template-columns:1fr auto;gap:4px;width:100%;text-align:left;margin-bottom:5px;background:white;border:1px solid #dae7ef;padding:10px}
+#fixedRoom .fxCard:hover{background:#f5fafc}
+#fixedRoom .fxCard[aria-pressed=true]{background:#ecf8f7;border-color:#00877c}
+#fixedRoom .fxCard span{grid-column:1/-1;font-weight:400;color:#304e64;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#fixedRoom small{color:#526e84;font-size:12px;font-weight:400}
+#fixedRoom #fxForm{display:grid;align-content:start;gap:7px;min-width:0}
+#fixedRoom label{font-weight:600;font-size:13px}
+#fixedRoom label :is(input,textarea,select){display:block;width:100%;margin-top:3px;resize:vertical;font-weight:400}
+#fixedRoom audio{width:100%;height:34px}
+#fixedRoom [hidden]{display:none!important}
+#fxDelete{color:#b33a33}
+#fxRemoved button{margin:6px 5px 0 0}
+@media(max-width:740px){#fixedRoom .fxGrid{grid-template-columns:100%}#fxRows{max-height:23vh}#fixedRoom .fxCard{grid-template-columns:100%}}
+#fixedRoom .fxBar button[aria-pressed=true]{color:white;background:#096e9d;border-color:#096e9d}
+#fixedRoom .fxScroll{overflow-x:auto}
+#fxAnalytics table{width:100%;min-width:690px;border-collapse:collapse}
+#fxAnalytics :is(th,td){padding:5px 8px;text-align:right;white-space:nowrap;font-size:13px;border-bottom:1px solid #e2ecf2}
+#fxAnalytics :is(th,td):first-child{text-align:left;font-weight:600}
+#fxAnalytics th{background:#f1f6fa;color:#4b6779}
+#fxAnalytics progress{width:70px;height:10px;margin-left:8px;accent-color:#008378}
+#fxAnalytics #fxSummary,#fxDecision,#fxUnlock{background:#eff8f8;padding:12px;border-radius:10px;color:#144d56;font-size:14px}
+#fxAnalytics #fxSummary{margin:10px 0;font-weight:600}
+#fxAnalytics small{display:block;margin-top:12px}
+#fxQuestions{max-height:49vh;overflow:auto}
+#fxInfo{font-size:13px;margin:10px 0;color:#4b6779}
+.fxQuestion{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:9px 4px;border-top:1px solid #deebf2}
+.fxQuestion>div{flex:1 1 240px;overflow-wrap:anywhere;font-size:14px}
+.fxQuestion small{display:block;margin-top:4px}
+#fixedRoom .fxQuestion button:first-of-type{color:#006987;background:#eff8ff}
+#fxQueue .fxBar{margin:8px 0}
+#fxQueue select,#fxUnlock input,#fxDecision select{width:auto;max-width:100%}
+#fxUnlock code{display:block;overflow-wrap:anywhere;user-select:all;margin:10px 0}
+#fxDecision{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+#fxDecision strong{flex:1 1 230px;overflow-wrap:anywhere}
+#fxEditor.fxApproving>:is(.fxBar,#fxRemoved,small),#fxEditor.fxApproving #fxRows{display:none}
+#fixedRoom #fxEditor.fxApproving .fxGrid{grid-template-columns:1fr}
+#fxEditor.fxApproving #fxForm{grid-template-columns:1fr 1fr;gap:10px 18px}
+#fxEditor.fxApproving #fxBase,#fxEditor.fxApproving #fxForm .fxBar{grid-column:1/-1}
+@media(max-width:650px){#fxEditor.fxApproving #fxForm{grid-template-columns:1fr}#fxTitle{width:100%}}
+
+#shopBar:not([hidden]),#shopRoom .shopLine{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+#shopRoom{width:min(760px,95vw);max-height:90vh;border:1px solid #d2e2ed;border-radius:14px;padding:14px 18px;color:#12324a;box-sizing:border-box}
+#shopRoom::backdrop{background:#0f304669;backdrop-filter:blur(3px)}
+#shopControls{border:0;padding:0;margin:0;min-width:0}
+#shopRoom h2{font-size:18px;margin:0 auto 0 0}
+#shopRoom :is(button,select,input),#shopBar :is(button,select){font:inherit;font-size:13px;min-height:32px;height:auto;padding:5px 8px;border:1px solid #bcd3e2;border-radius:7px;box-sizing:border-box;background:white;color:#103148}
+#shopBar select,#shopRoom .shopLine select{width:auto;max-width:100%}
+#shopRoom :is(button:hover,#shopSave){background:#056b88;color:white}
+#shopRoom #shopHelp,#shopStatus{font-size:13px;line-height:1.5;color:#056b72;margin:6px 0}
+#shopStatus.error{color:#b42318}
+#shopFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:6px 12px}
+#shopFields label{font-size:12px;display:grid;gap:3px;min-width:0}
+#shopFields :is(input,select){width:100%;min-width:0}
+#shopPlayer{height:34px;width:100%}
+#shopClips{display:grid;gap:4px}
+#shopClips button{text-align:left;white-space:normal;overflow-wrap:anywhere}

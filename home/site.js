@@ -386,13 +386,27 @@ function wireCall(choose){
 // sound, 8 kHz 16-bit, in the messages KAT uses. Returns what ends it.
 function voiceLine(id,stream,ended){
  const ctx=new (window.AudioContext||window.webkitAudioContext)()
- const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/phone/talk/'+encodeURIComponent(id))
+ let ws
  const src=ctx.createMediaStreamSource(stream),tap=ctx.createScriptProcessor(2048,1,1),mute=ctx.createGain()
  mute.gain.value=0;src.connect(tap);tap.connect(mute);mute.connect(ctx.destination)
  const step=ctx.sampleRate/8000
- let pos=0,sum=0,count=0,next=0,open=true
+ let pos=0,sum=0,count=0,open=true
+ // Wait for the audio device before receiving PCM.
+ const timeout=setTimeout(connect,1500)
+ const playback=haruLiveOutput(ctx,()=>{
+  toast('연속 재생을 사용할 수 없어 기본 재생으로 전환했습니다.')
+  connect()
+ },event=>{if(event==='ready')connect()})
+ ctx.resume().catch(()=>{close();ended()})
+ function connect(){
+  if(!open||ws)return
+  clearTimeout(timeout)
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/phone/talk/'+encodeURIComponent(id))
+  ws.onmessage=receive
+  ws.onclose=()=>{close();ended()}
+ }
  tap.onaudioprocess=e=>{
-  if(ws.readyState!==1)return
+  if(ws?.readyState!==1)return
   const x=e.inputBuffer.getChannelData(0),out=[]
   for(let i=0;i<x.length;i++){
    sum+=x[i];count++;pos++
@@ -403,28 +417,22 @@ function voiceLine(id,stream,ended){
   for(const b of bytes)text+=String.fromCharCode(b)
   ws.send(JSON.stringify({event:'media',media:{payload:btoa(text)}}))
  }
- ws.onmessage=e=>{
+ function receive(e){
   let m
   try{m=JSON.parse(e.data)}catch{return}
   if(m.event!=='media'||!open)return
-  const raw=atob(m.media.payload),n=raw.length>>1
-  if(!n)return
-  const buf=ctx.createBuffer(1,n,8000),ch=buf.getChannelData(0)
-  for(let i=0;i<n;i++){let v=raw.charCodeAt(2*i)|raw.charCodeAt(2*i+1)<<8;if(v>32767)v-=65536;ch[i]=v/32768}
-  const node=ctx.createBufferSource()
-  node.buffer=buf;node.connect(ctx.destination)
-  const at=Math.max(ctx.currentTime+.08,next)
-  node.start(at);next=at+n/8000
+  playback.push(m.media.payload)
  }
  function close(){
   if(!open)return
   open=false
-  try{ws.close()}catch{}
+  clearTimeout(timeout)
+  try{ws?.close()}catch{}
+  playback.close()
   tap.onaudioprocess=null;tap.disconnect();src.disconnect()
   stream.getTracks().forEach(t=>t.stop())
   ctx.close().catch(()=>{})
  }
- ws.onclose=()=>{close();ended()}
  return close
 }
 // The phone rings for real, or this device's microphone is the line. This window shows what is said, as it is said.

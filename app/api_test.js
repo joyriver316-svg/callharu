@@ -381,10 +381,11 @@ async function admin(){
  }
 }
 
+const localSample=document.body.dataset.localSample==='1'
 async function start(){
  const res=await fetch('/api/api-test/catalog')
  if(!res.ok){
-  $('summary').innerHTML='개발 서버에서 테스트 계정으로 로그인했을 때만 열립니다. <a href="/app">매장 화면에서 로그인하기</a>'
+  $('summary').innerHTML='개발 서버에서 테스트 계정으로 로그인했을 때만 열립니다. <a href="/app?id">매장 아이디로 로그인하기</a>'
   document.querySelector('.atTools').hidden=true
   return
  }
@@ -396,6 +397,7 @@ async function start(){
  try{results=JSON.parse(sessionStorage.getItem('apiTestResults'))||{}}catch{results={}}
  await admin()
  draw()
+ if(!localSample)setupVoiceDiagnosis(()=>running)
 }
 const choose=e=>{
  const b=e.target.closest('[data-group],[data-view],[data-service]')
@@ -451,4 +453,14 @@ $('save').onclick=()=>{
  link.click()
  URL.revokeObjectURL(link.href)
 }
-start()
+if(localSample){
+ setupVoiceDiagnosis(()=>running,true)
+ // Do not request the authenticated catalog when only playing the public sample.
+ function openCatalog(){
+  if(location.hash==='#voice')return
+  window.removeEventListener('hashchange',openCatalog)
+  start()
+ }
+ window.addEventListener('hashchange',openCatalog)
+ openCatalog()
+}else start()

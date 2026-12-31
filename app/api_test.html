@@ -5,17 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>콜하루 · API 테스트</title>
+<link rel="icon" href="/portal/haru-logo.png">
 <link rel="stylesheet" href="/portal/api_test.css">
-<script src="/portal/api_test.js" defer></script>
+<link rel="stylesheet" href="/portal/voice_diagnosis.css">
+<script src="/portal/voice_frames.js" defer></script>
+<script src="/portal/voice_diagnosis.js" defer></script>
+<script src="/portal/api_test.js?v=quality1" defer></script>
 </head>
 <body>
 <header class="atTop">
  <a class="atBrand" href="/app"><img src="/portal/haru-logo.png" width="36" height="31" alt="">콜하루</a>
  <b>API 테스트</b><span class="atEnv">개발 서버</span>
+ <a id="voiceLink" hidden href="#voice">음성 품질 진단</a>
  <span class="atGrow"></span>
  <span id="adminState" class="atAdmin"></span>
  <a class="atBack" href="/app">매장 화면으로</a>
 </header>
+<section id="voiceLab" hidden aria-label="음성 품질 진단"></section>
 <div class="atBody">
  <nav id="groups" class="atSide" aria-label="API 묶음"></nav>
  <main>
