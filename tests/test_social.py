@@ -134,8 +134,11 @@ class Social(unittest.TestCase):
         self.assertEqual(self.web.member('link', phone=PHONE, code=code), (200, dict(need='join')))
         shop = dict(name='김하루', shop='하루헤어', sector='미용실')
         self.assertEqual(self.web.member('link', phone=PHONE, code=code, terms=True, privacy=False, **shop)[0], 422)
-        status, state = self.web.member('link', phone=PHONE, code=code, terms=True, privacy=True, **shop)
+        # The business number is optional, but a wrong one is refused and the code stays good.
+        self.assertEqual(self.web.member('link', phone=PHONE, code=code, terms=True, privacy=True, business='123-45-67890', **shop)[0], 422)
+        status, state = self.web.member('link', phone=PHONE, code=code, terms=True, privacy=True, business='220-81-62517', **shop)
         self.assertEqual((status, state['phone'], [s['shop'] for s in state['shops']]), (200, PHONE, ['하루헤어']))
+        self.assertEqual(state['business'], '2208162517')
         self.assertEqual(self.web('GET', '/api/me')[1]['profile']['shop'], '하루헤어')
         self.assertNotIn(members.SOCIAL, self.web.cookies)
         # The code and the sign-in under way are both used up.

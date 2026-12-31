@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS member_shops(uid INTEGER PRIMARY KEY CHECK(uid>0),pho
 CREATE INDEX IF NOT EXISTS member_shops_phone ON member_shops(phone);
 CREATE TABLE IF NOT EXISTS member_codes(phone TEXT PRIMARY KEY,code TEXT,expires INTEGER,tries INTEGER);
 CREATE TABLE IF NOT EXISTS member_texts(id TEXT PRIMARY KEY,phone TEXT,at INTEGER);
+CREATE TABLE IF NOT EXISTS member_business(uid INTEGER PRIMARY KEY CHECK(uid>0),number TEXT NOT NULL);
 """ + social.SCHEMA
 SOCIAL, STATE, PENDING = 'callharu_social', 600, 900   # the cookie of a sign-in under way, and its seconds
 VALID, WAIT, TRIES = 180, 60, 5      # seconds, seconds, wrong answers
@@ -85,7 +86,9 @@ def install(p):
         if phone:
             # Their own name and number, so forms on the same site need not ask again.
             name = db.execute('SELECT name FROM members WHERE phone=?', (phone,)).fetchone()
-            return dict(current=uid, shops=shops(db, phone), phone=phone, name=name[0] if name else '')
+            number = db.execute('SELECT number FROM member_business WHERE uid=?', (uid,)).fetchone()
+            return dict(current=uid, shops=shops(db, phone), phone=phone, name=name[0] if name else '',
+                        business=number[0] if number else '')
         profile = json.loads(db.execute('SELECT profile FROM businesses WHERE id=?', (uid,)).fetchone()[0])
         return dict(current=uid, shops=[dict(id=uid, shop=profile['shop'], sector=profile['sector'])])
 
@@ -106,6 +109,11 @@ def install(p):
                           json.dumps(profile))).lastrowid
         studio_conversion.mark(db, uid, 'join', p.now())
         return uid
+
+    def registered(db, uid, number):
+        """The shop's business number, given at sign-up. Optional, so often there is none."""
+        if number:
+            db.execute('INSERT INTO member_business VALUES(?,?)', (uid, number))
 
     def send_code(phone):
         if testing() and phone.startswith('0100000'):
@@ -234,6 +242,7 @@ def install(p):
                            (phone, new['name'], secrets.token_bytes(16), secrets.token_bytes(32), p.now()))
             uid = open_shop(db, new['shop'], new['sector'], 'm')
             db.execute('INSERT INTO member_shops VALUES(?,?)', (uid, phone))
+            registered(db, uid, new['business'])
         db.execute('DELETE FROM member_codes WHERE phone=?', (phone,))
         db.execute('DELETE FROM member_socials WHERE account=?', (account,))
         db.execute('INSERT INTO member_socials VALUES(?,?,?)', (account, phone, p.now()))
@@ -308,7 +317,7 @@ def install(p):
                 return state(db, uid) if target == uid else enter(db, request, response, target, MONTH)
         if action == 'add':
             # One more shop for the member who is signed in: their session stands for the number.
-            new = dict(shop=p.field(data, 'shop', 50), sector=p.sector(data))
+            new = dict(shop=p.field(data, 'shop', 50), sector=p.sector(data), business=p.business_number(data))
             with p.database(True) as db:
                 phone = owner(db, p.current(db, request)[0])
                 if not phone:
@@ -317,6 +326,7 @@ def install(p):
                     raise HTTPException(409, '이미 등록된 매장입니다.')
                 uid = open_shop(db, new['shop'], new['sector'], 'm')
                 db.execute('INSERT INTO member_shops VALUES(?,?)', (uid, phone))
+                registered(db, uid, new['business'])
                 return enter(db, request, response, uid, MONTH)
         if action == 'trial':
             with p.database(True) as db:
@@ -333,7 +343,8 @@ def install(p):
         if action == 'link':
             code, new = p.field(data, 'code', 6), None
             if 'shop' in data:
-                new = dict(name=p.field(data, 'name', 25), shop=p.field(data, 'shop', 50), sector=p.sector(data))
+                new = dict(name=p.field(data, 'name', 25), shop=p.field(data, 'shop', 50), sector=p.sector(data),
+                           business=p.business_number(data))
                 if data.get('terms') is not True or data.get('privacy') is not True:
                     raise HTTPException(422, '필수 약관에 동의해 주세요.')
             with p.database(True) as db:

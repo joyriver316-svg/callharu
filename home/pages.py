@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi import HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
+from app import social
 from shared import hosts
 
 SITE = Path(__file__).parent
@@ -30,6 +31,8 @@ def install(portal):
         if shop==hosts.address(hosts.HOME):shop=''
         login=f'https://{shop}/login' if shop else '/login'
         join=f' data-join="{login}#join"' if shop else ''
+        # With a key for Kakao, Naver or Google, joining is by their button on the login page.
+        if social.ready():test+=' data-social="1"'
         return HTMLResponse(html.replace('<html lang="ko">',f'<html lang="ko" data-login="{login}"{join}{test}>'))
 
     @app.get('/portal')

@@ -177,8 +177,10 @@ class Members(unittest.TestCase):
     def test_signed_in_member_adds_a_shop(self):
         self.assertEqual(self.web.member('add', shop='둘째', sector='학원')[0], 401)
         self.join()
-        status, state = self.web.member('add', shop='둘째', sector='학원')
-        self.assertEqual((status, [s['shop'] for s in state['shops']]), (200, ['봄날학원', '둘째']))
+        self.assertEqual(self.web.member('add', shop='둘째', sector='학원', business='1234567890')[0], 422)
+        status, state = self.web.member('add', shop='둘째', sector='학원', business='2208162517')
+        self.assertEqual((status, [s['shop'] for s in state['shops']], state['business']), (200, ['봄날학원', '둘째'], '2208162517'))
+        self.assertEqual(self.web.member('switch', shop=state['shops'][0]['id'])[1]['business'], '')
         self.assertEqual(state['current'], state['shops'][1]['id'])
         self.assertEqual(self.web.member('add', shop='둘 째', sector='학원')[0], 409)
         stranger = Browser()

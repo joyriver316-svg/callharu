@@ -111,7 +111,11 @@ function form(id,fn){
 }
 const submit=t=>'<div class="error" role="alert"></div><button class="primary" type=submit>'+t+'</button>'
 const loginPage=document.documentElement.dataset.login
+// Kakao, Naver or Google sign-in is on: joining is by their button on the login page, not by the form here.
+const social=document.documentElement.dataset.social
 let signed=false
+// Settled once it is known whether somebody is signed in.
+let asked=Promise.resolve()
 // What the visitor typed, shared by the reservation and the sign-up in the same window.
 const draft={}
 const shared={shop:'shop',sector:'sector',phone:'phone',contact:'contact',name:'contact',business:'business'}
@@ -123,10 +127,10 @@ function fill(el){for(const f of el.elements){const k=shared[f.name],v=k&&(draft
 async function learn(){
  const r=await fetch('/api/member',{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:'{"action":"shops"}'})
  if(!r.ok)return
- const {current,shops,phone,name}=await r.json(),shop=shops.find(s=>s.id===current)
+ const {current,shops,phone,name,business}=await r.json(),shop=shops.find(s=>s.id===current)
  if(!phone||!shop)return
  const number={value:phone};dashPhone(number)
- Object.assign(own,{shop:shop.shop,sector:shop.sector,contact:name,phone:number.value})
+ Object.assign(own,{shop:shop.shop,sector:shop.sector,contact:name,phone:number.value,business:(business||'').replace(/^(\d{3})(\d{2})(\d{5})$/,'$1-$2-$3')})
 }
 const digits=el=>el.value.replace(/[^0-9]/g,'')
 function dashPhone(el){
@@ -139,7 +143,7 @@ function validBusiness(n){
  return (10-sum%10)%10===d[9]
 }
 function tabs(now){
- return loginPage?`<div class="tabs">${[['join','회원가입'],['apply','사전예약']].map(([k,t])=>`<button type="button" data-tab="${k}" aria-pressed="${k===now}">${t}</button>`).join('')}</div>`:''
+ return loginPage&&!social?`<div class="tabs">${[['join','회원가입'],['apply','사전예약']].map(([k,t])=>`<button type="button" data-tab="${k}" aria-pressed="${k===now}">${t}</button>`).join('')}</div>`:''
 }
 function wireTabs(el){
  for(const b of $('content').querySelectorAll('[data-tab]'))b.onclick=()=>{
@@ -151,6 +155,7 @@ function wireTabs(el){
 function joinForm(){
  // On a server that keeps the shop's pages on their own address, joining happens there.
  if(document.documentElement.dataset.join){location.href=document.documentElement.dataset.join;return}
+ if(social){location.href=loginPage+'#join';return}
  const test=document.documentElement.dataset.test
  show('회원가입',`${tabs('join')}<p class="sub">이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.${signed?' 가입하면 지금 매장 대신 새 매장으로 로그인됩니다.':''}</p>
  <form id="signup" class="stack tight" novalidate>
@@ -205,6 +210,12 @@ function joinForm(){
   $('toApply').onclick=applyForm
  })
 }
+// The reservation is for someone signed in: anyone else signs in (or joins) first and comes back to it.
+async function reserve(){
+ await asked
+ if(loginPage&&!signed){location.href=loginPage+'?next=apply';return}
+ applyForm()
+}
 function applyForm(){
  const live=config.site.live
  show('무료 사전예약',`${tabs('apply')}${live?'':'<div class="preview">사전예약 준비 중 · 입력 화면 미리보기입니다. 정보는 저장되거나 전송되지 않습니다.</div>'}<p class="sub">베타 도입 상담을 신청하세요. 실제 전화 회선 연결은 별도 협의합니다.<span id="filled" hidden><br>가입하신 정보를 채워 두었습니다. 다르면 고쳐 주세요.</span></p>
@@ -216,7 +227,7 @@ function applyForm(){
  ${config.receipts?.length?`<div class="grid2 tight"><label>접수 안내 (선택)<select name="receipt"><option value="">받지 않음</option>${config.receipts.map(c=>'<option value="'+c+'">'+(c==='email'?'이메일':'카카오 알림톡 · 위 연락처')+'</option>').join('')}</select></label><label id="receiptAddr" hidden>수신 이메일<input name="receiptEmail" type="email" disabled maxlength="254" autocomplete="email"></label></div><label class="check" id="followConsent" hidden><input type="checkbox" name="updates" disabled>상담 일정·리마인드 및 도입 진행 안내 받기 (선택)</label><label class="check" hidden id="bothSchedule"><input type="checkbox" name="both" disabled>상담 일정과 리마인드를 카카오톡으로도 받기</label><small>선택한 채널로 접수 안내를 1회 보냅니다. 진행 안내에 동의하면 상태 변경 시 같은 채널로 안내합니다. 수신처와 발송 이력은 신청일부터 90일 보관합니다.</small>`:''}
  <fieldset class="needs"><legend>필요한 기능 · 1개 이상 선택</legend><div class="grid2 tight">${config.needs.map(n=>'<label class="check"><input type="checkbox" name="needs" value="'+esc(n)+'">'+esc(n)+'</label>').join('')}</div></fieldset>
  <input name="website" hidden tabindex="-1" autocomplete="off"><small>${esc(config.site.company)} · 개인정보 문의 및 신청 철회 ${esc(config.site.contact)}<br>도입 상담을 위해 위 항목과 유입 경로를 수집하고 신청일로부터 90일 보관합니다. 동의를 거부하면 신청이 제한됩니다. 동일 상호와 번호는 한 번만 접수합니다.</small>
- <label class="check"><input required type="checkbox" name="consent">개인정보 수집·이용에 동의합니다 (필수)</label>${live?submit('사전예약 신청하기'):'<button type=button class=primary id=previewClose>미리보기 닫기</button>'}</form>${loginPage?'<p class="sub swap">회원가입이 필요하신가요? <button type="button" data-tab="join">회원가입</button></p>':''}`)
+ <label class="check"><input required type="checkbox" name="consent">개인정보 수집·이용에 동의합니다 (필수)</label>${live?submit('사전예약 신청하기'):'<button type=button class=primary id=previewClose>미리보기 닫기</button>'}</form>${loginPage&&!social?'<p class="sub swap">회원가입이 필요하신가요? <button type="button" data-tab="join">회원가입</button></p>':''}`)
  const el=$('apply'),business=el.elements.business
  const prefill=()=>{fill(el);$('filled').hidden=!own.phone}
  prefill();wireTabs(el)
@@ -502,7 +513,7 @@ function account(){
  const link=$('actions').querySelector('.login')
  if(!link)return
  link.style.visibility='hidden'
- fetch('/api/me').then(async r=>{
+ asked=fetch('/api/me').then(async r=>{
   if(!r.ok)return
   const {shop}=(await r.json()).profile
   signed=true
@@ -515,7 +526,8 @@ function account(){
    if((await fetch('/api/logout',{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:'{}'}).catch(()=>null))?.ok)location.reload()
    else out.disabled=false
   }
-  $('actions').querySelector('[data-apply],.logout').replaceWith(out)
+  $('actions').querySelector('.logout')?.remove()
+  $('actions').append(out)
  }).catch(()=>{}).finally(()=>{link.style.visibility=''})
 }
 function landing(){
@@ -552,7 +564,12 @@ function landing(){
  <section data-page="faq" class="wrap questions" hidden><h2>자주 묻는 질문</h2>
  ${[['사전예약을 하면 어떻게 되나요?','신청하신 연락처로 도입 상담을 진행합니다. 자주 받는 문의와 예상 통화량을 바탕으로 적용 방법을 함께 정해요.'],['지금 쓰는 전화번호로 받을 수 있나요?','기존 번호 착신과 직원 연결은 현재 사용 중인 회선에 따라 달라요. 도입 상담에서 확인해 드립니다.'],['사전예약에 비용이 드나요?','사전예약과 상담 체험은 무료입니다. 사전예약만으로 유료 서비스가 시작되지 않아요. 실제 회선 연결과 이용 요금은 별도로 안내합니다.']].map(([t,d])=>'<details name="faq"><summary>'+t+'</summary><p>'+d+'</p></details>').join('')}</section>
  <footer class="wrap between">© CallHaru <span>${esc(config.site.company)} ${config.site.contact?' · 개인정보 문의 '+esc(config.site.contact):''}</span></footer>`
- document.querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{stopAudio();applyForm()})
+ document.querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{stopAudio();reserve()})
+ // Back from signing in for the reservation (app/login.js).
+ if(new URLSearchParams(location.search).has('apply')){
+  try{history.replaceState(null,'',location.pathname)}catch{}
+  reserve()
+ }
  document.querySelectorAll('[data-join]').forEach(b=>{b.onclick=joinForm})
  wireCall(choose)
  const audio=$('player'),scene=document.querySelector('.scene'),host=wake(scene.querySelector('.haru')),guide=wake(document.querySelector('.answer .haru'))

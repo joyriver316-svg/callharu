@@ -19,6 +19,15 @@ const social=offered.length?`<div class="social"><p>간편 로그인</p>${offere
 // waiting: the account that came back from one of them and is not tied to a number yet.
 // A new account signs up in three steps: the terms, the phone number, then the shop (only for a number nobody joined with).
 let waiting=null,step=0,kept={}
+// Optional: a shop may join before it is registered. The last digit checks the others.
+const bizField='<label>사업자번호 <small>(선택)</small><input name="business" inputmode="numeric" maxlength="12" placeholder="000-00-00000" autocomplete="off"></label>'
+function validBusiness(n){
+ if(!/^\d{10}$/.test(n))return false
+ const d=[...n].map(Number),sum=[1,3,7,1,3,7,1,3,5].reduce((t,w,i)=>t+w*d[i],0)+Math.floor(d[8]*5/10)
+ return (10-sum%10)%10===d[9]
+}
+// Sent here by the public page's reservation button (?next=apply): once signed in, back to that form.
+if(new URLSearchParams(location.search).get('next')==='apply')try{sessionStorage.setItem('callharu-next',Date.now())}catch{}
 const stepNames=['약관 동의','휴대폰 확인','매장 정보']
 const steps=()=>`<ol class="steps" aria-label="가입 단계">${stepNames.map((n,i)=>`<li${i===step?' aria-current="step"':i<step?' class="done"':''}><b>${i+1}</b>${n}</li>`).join('')}</ol>`
 const views={
@@ -31,14 +40,14 @@ const views={
   fields:shopFields+verify.replace('새 비밀번호','비밀번호')+agree,
   after:social+'<p class="foot">이미 가입하셨나요? <a href="#">로그인</a></p>'},
  add:{title:'매장 추가',sub:'지금 로그인한 계정에 매장을 하나 더 만듭니다.',action:'add',button:'매장 추가하기',
-  fields:shopFields.replace(/<label>이름.*?<\/label>/,''),after:'<p class="foot"><a href="#">매장 선택으로 돌아가기</a></p>'},
+  fields:shopFields.replace(/<label>이름.*?<\/label>/,'')+bizField,after:'<p class="foot"><a href="#">매장 선택으로 돌아가기</a></p>'},
  link:{action:'link',
   get title(){return ['간편 가입','휴대폰 번호 확인','매장 정보 입력'][step]},
   get button(){return ['동의하고 계속','확인하고 계속하기','가입하고 시작하기'][step]},
   get sub(){return [`${esc(waiting.service)} 계정으로 처음 오셨습니다. 약관에 동의하면 가입을 시작합니다. 이미 콜하루 회원이면 다음 단계에서 휴대폰 번호만 확인하면 기존 매장과 연결됩니다.`,
    `휴대폰 번호를 한 번만 확인하면 다음부터는 ${esc(waiting.service)} 버튼만 눌러 로그인됩니다.`,
    '처음 오신 번호입니다. 매장 정보를 입력하면 가입이 끝나고 바로 시작할 수 있습니다.'][step]},
-  get fields(){return steps()+[agree,hint+phoneField+code,`<div class="preview">휴대폰 번호 <b>${esc(kept.shown)}</b> 확인됨 · <a href="#link" id="again">번호 다시 확인</a></div>`+shopFields][step]},
+  get fields(){return steps()+[agree,hint+phoneField+code,`<div class="preview">휴대폰 번호 <b>${esc(kept.shown)}</b> 확인됨 · <a href="#link" id="again">번호 다시 확인</a></div>`+shopFields+bizField][step]},
   after:'<p class="foot">다른 방법으로 로그인하시겠어요? <a href="#">로그인</a></p>'},
  find:{title:'비밀번호 찾기',sub:'가입한 휴대폰 번호를 확인하고 새 비밀번호를 정합니다.',action:'reset',button:'비밀번호 변경',fields:verify,after:back+(mock?'<p class="foot">비밀번호를 정한 적이 없으신가요? <a href="#first">처음 정하기</a></p>':'')},
  first:{title:'처음 들어오기',sub:'등록된 휴대폰 번호를 확인하고 사용할 비밀번호를 정합니다.',action:'first',button:'비밀번호 정하기',fields:verify,
@@ -57,6 +66,7 @@ function problem(f,only){
   ['code',el=>/^\d{6}$/.test(el.value),'인증번호 6자리를 입력해 주세요.'],
   ['password',el=>f.again?el.value.length>=8:el.value,f.again?'비밀번호는 8자 이상이어야 합니다.':'비밀번호를 입력해 주세요.'],
   ['again',el=>el.value===f.password.value,'비밀번호가 서로 다릅니다.'],
+  ['business',el=>!el.value||validBusiness(digits(el)),'사업자번호 10자리를 다시 확인해 주세요.'],
   ['terms',el=>el.checked,'필수 약관에 동의해 주세요.'],['privacy',el=>el.checked,'필수 약관에 동의해 주세요.']]
  for(const [name,ok,message] of rules){
   if(!f[name]||only&&name!==only)continue
@@ -73,7 +83,9 @@ let signed=null
 function enterApp(){
  // Other open tabs of the app ask again who is signed in.
  try{localStorage.setItem('callharu-owner-change','1');localStorage.removeItem('callharu-owner-change')}catch{}
- location.href='/app'
+ let next=0
+ try{next=Number(sessionStorage.getItem('callharu-next'));sessionStorage.removeItem('callharu-next')}catch{}
+ location.href=Date.now()-next<1800000?new URL('?apply=1',document.querySelector('.brand').href).href:'/app'
 }
 async function open(id){
  await post({action:'switch',shop:signed.shops.find(s=>String(s.id)===id).id})
@@ -133,6 +145,7 @@ function draw(){
   const el=e.target
   if(el.name==='phone')el.value=digits(el).slice(0,11).replace(/^(\d{3})(\d{1,4})(\d{1,4})?$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'))
   if(el.name==='code')el.value=digits(el)
+  if(el.name==='business')el.value=digits(el).slice(0,10).replace(/^(\d{3})(\d{1,2})(\d{1,5})?$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'))
   el.removeAttribute('aria-invalid');error.textContent=''
  }
  const again=box.querySelector('#again')
@@ -171,7 +184,7 @@ function draw(){
   try{
    const linking=view===views.link
    if(linking&&step===0){step=1;draw();box.querySelector('input').focus();return}
-   const state=await post({action:view.action,phone:f.phone?digits(f.phone):kept.phone,password:f.password?.value,code:f.code?f.code.value:kept.code,name:f.name?.value?.trim(),shop:f.shop?.value.trim(),sector:f.sector?.value,terms:linking||f.terms?.checked,privacy:linking||f.privacy?.checked})
+   const state=await post({action:view.action,phone:f.phone?digits(f.phone):kept.phone,password:f.password?.value,code:f.code?f.code.value:kept.code,name:f.name?.value?.trim(),shop:f.shop?.value.trim(),sector:f.sector?.value,business:f.business?digits(f.business):undefined,terms:linking||f.terms?.checked,privacy:linking||f.privacy?.checked})
    if(state.need==='join'){
     // A number nobody joined with: the shop is asked next. The code is still good.
     kept={phone:digits(f.phone),code:f.code.value,shown:f.phone.value}
