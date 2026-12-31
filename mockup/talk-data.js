@@ -24,6 +24,8 @@ const copy = {
   call:'일반 전화|Phone call|店舗に電話|普通电话|一般電話', direct:'AI 전화|Call AI|AIに電話|致电 AI|致電 AI',
   callback:'AI 전화 받기|AI callback|AI折り返し|AI 回电|AI 回電',askBack:'콜백 요청|Request callback|折り返しを依頼|请求回电|請求回電',
   callOptions:'전화 방법 선택|Calling options|通話方法|通话方式|通話方式',
+  staffOnly:'한국어만 가능|Korean only|韓国語のみ|仅限韩语|僅限韓語',
+  supportedOnly:'선택 언어로 AI 상담이 가능한 매장만 표시합니다.|Only places with AI support in English are shown.|日本語でAI相談ができる店舗のみ表示しています。|仅显示支持中文 AI 咨询的店铺。|僅顯示支援中文 AI 諮詢的店家。',
   aiNote:'선택한 언어와 상담 목적을 AI에 전달해요.|The AI receives your language and topic.|言語と相談内容をAIに伝えます。|会将语言和咨询主题发送给 AI。|將語言和諮詢主題傳給 AI。',
   callNote:'매장 직원에게 직접 연결합니다.|Connect to the shop staff.|店舗のスタッフに繋ぎます。|直接联系店员。|直接聯絡店員。',
   backNote:'예시 번호로 AI가 전화를 거는 과정입니다.|Simulate a callback to this sample number.|例の番号への折り返しを体験します。|模拟 AI 回拨示例号码。|模擬 AI 回撥範例號碼。',
@@ -63,6 +65,8 @@ const copy = {
 // Kept in the same order as the last two locales. All labels, including sample dialogue,
 // use the same keys so translated categories also work in search.
 const viTh = {
+  staffOnly:'Chỉ tiếng Hàn|ภาษาเกาหลีเท่านั้น',
+  supportedOnly:'Chỉ hiện các cửa hàng có AI hỗ trợ tiếng Việt.|แสดงเฉพาะร้านที่มี AI ให้คำปรึกษาเป็นภาษาไทย',
   home:'Khám phá|สำรวจ', list:'Danh sách|รายการ', map:'Bản đồ|แผนที่', showMap:'Bản đồ|ดูแผนที่',
   mine:'Lịch hẹn|การจอง', log:'Lịch sử|ประวัติ', mock:'Dùng thử|ทดลอง',
   hint:'Dữ liệu mẫu. Không thực hiện cuộc gọi hay đặt chỗ thật.|ข้อมูลตัวอย่าง ไม่มีการโทรหรือจองจริง',

@@ -32,6 +32,8 @@ def verify(browser):
                                   .every(e=>e.scrollWidth <= e.clientWidth+1)""")
 
     assert page.locator('html').get_attribute('lang') == 'ja'
+    assert page.locator('.brand img').evaluate("e => e.complete && e.naturalWidth === 240")
+    count(5)
     locales = ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'vi', 'th']
     assert page.evaluate("Object.values(copy).every(s=>s.split('|').length===locales.length && s.split('|').every(Boolean))")
     for i, locale in enumerate(locales):
@@ -42,6 +44,17 @@ def verify(browser):
         assert page.locator('html').get_attribute('lang') == locale
         assert page.locator('header .lang svg.flag').count() == 1
         assert page.locator('header .lang span').get_attribute('lang') == locale
+        count(8 if locale == 'ko' else 5)
+        if locale != 'ko':
+            assert not page.locator('.marker:not(.partner), #rows .tag:not(.ai)').count()
+            assert page.locator('.filter-note').is_visible()
+            click('dial:0')
+            warning = page.evaluate("t('staffOnly')")
+            assert warning in page.locator('dialog [data-action="call:0"]').inner_text()
+            assert warning not in page.locator('dialog [data-action="direct:0"]').inner_text()
+            click('call:0')
+            assert warning in page.inner_text('#dialog-title')
+            click('close')
         fits()
         click('page:mine')
         fits()
@@ -49,6 +62,10 @@ def verify(browser):
         fits()
         click('close')
         click('page:home')
+    page.fill('#query', '카페 오브')
+    count(0)
+    click('reset')
+    count(5)
     click('langs')
     click('lang:0')
     page.reload()

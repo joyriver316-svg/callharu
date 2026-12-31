@@ -9,6 +9,8 @@ try{
   if(saved>=0)lang=saved
 }catch{}
 const t=k=>copy[k].split('|')[lang]
+const foreign=()=>locales[lang]!=='ko'
+const staffLabel=()=>t('call')+(foreign()?' · '+t('staffOnly'):'')
 const languageLabel=i=>languageFlag(locales[i])+'<span lang="'+locales[i]+'">'+languageNames[i]+'</span>'
 const iconText=(i,k)=>icon(i,18)+t(k)
 const btn=(act,html,cls='',label='',attr='')=>`<button type="button" data-action="${act}" class="${cls}" ${label?'aria-label="'+label+'"':''} ${attr}>${html}</button>`
@@ -34,14 +36,14 @@ const available = s=>Boolean(s.ai) // The mock uses translated sample replies, n
 const values=k=>copy[k].toLowerCase()
 function results(){
   const query=state.query.toLowerCase().trim().replace(/\s/g,'')
-  return shops.filter(s=>s.area===state.area && (!state.onlyAI||available(s)) && (!state.onlyOpen||!s.closed)
+  return shops.filter(s=>s.area===state.area && (!(foreign()||state.onlyAI)||available(s)) && (!state.onlyOpen||!s.closed)
     && (state.cat==='all'||state.cat===s.cat) && (s.name+s.street+values(s.cat)).replace(/\s/g,'').includes(query))
     .sort((a,b)=>(state.sort?Number(b.ai)-Number(a.ai):0)||a.dist-b.dist)
 }
 function layout(){
   document.documentElement.lang=locales[lang]
   const nav=['home','map','mine','log'].map(k=>toggle('page:'+k,icon(k==='home'?'pin':k,21)+t(k),state.page===k,'nav '+k)).join('')
-  header.innerHTML=`<div class="brand-group">${btn('page:home','<img src="../home/haru-symbol.svg" alt="">Callharu <b>TALK</b>','brand')}${btn('about',t('mock'),'demo')}</div>
+  header.innerHTML=`<div class="brand-group">${btn('page:home','<img src="../home/haru-logo.png" alt="">Callharu <b>TALK</b>','brand')}${btn('about',t('mock'),'demo')}</div>
     <nav>${nav}</nav>${btn('langs',languageLabel(lang)+icon('down',15),'lang',t('language')+' · '+languageNames[lang],'aria-haspopup="dialog"')}`
   if(['home','map'].includes(state.page))explore()
   else records()
@@ -62,7 +64,7 @@ function explore(){
     <div id="map" role="region" aria-label="${t('demoMap')}">
      <div id="paper">${streetPlan(state.area)}${labels()}<div id="markers"></div></div>
      <div id="maptools">${btn('center',icon('target',21),'',t('center'))}<div>${btn('plus',icon('plus'),'',t('zoomIn'))}${btn('minus',icon('minus'),'',t('zoomOut'))}</div></div>
-     <div class="legend"><span>${iconText('wave','aiOn')}</span><span>${iconText('phone','regular')}</span></div>
+     <div class="legend"><span>${iconText('wave','aiOn')}</span>${foreign()?'':'<span>'+iconText('phone','regular')+'</span>'}</div>
      <small class="map-note">${t('demoMap')}</small>
     </div>`
   const input=$('query')
@@ -87,9 +89,9 @@ function labels(){
 function updateResults(){
   const items=results()
   $('filters').innerHTML=`<h2>${t('nearby')} <b>${items.length}</b></h2>
-    ${pressed('ai',icon('wave',15)+t('ai'),state.onlyAI)}
+    ${foreign()?'':pressed('ai',icon('wave',15)+t('ai'),state.onlyAI)}
     ${pressed('open',t('open'),state.onlyOpen)}
-    ${btn('sort',icon('sort',15)+t(state.sort?'orderAI':'distance'),'order')}`
+    ${foreign()?'<span class="filter-note">'+icon('wave',15)+t('supportedOnly')+'</span>':btn('sort',icon('sort',15)+t(state.sort?'orderAI':'distance'),'order')}`
   $('rows').innerHTML=items.map(s=>`<article data-shop="${s.id}">
     ${btn('shop:'+s.id,storefront(s)+`<span class="info">
        <span class="title"><strong>${s.name}</strong>${flag(s)}</span>
@@ -204,19 +206,19 @@ function detail(s){
     ${ai?`<div>${icon('world',17)} <span>${languageNames.join(' · ')}</span></div>`:''}</div>
     ${ai?`<h4>${t('topic')}</h4><div class="topics">${['hours','address','check'].map(k=>pressed('topic:'+k,t(k),state.topic===k)).join('')}</div>
     ${primary('voice:'+s.id,'voice','wave')}
-    <div class="actions">${btn('dial:'+s.id,iconText('phone','phone'),'outline')}${btn('callback:'+s.id,iconText('callback',queued(s.id)?'queued':'callback'),'outline')}</div>`:primary('call:'+s.id,'phone','phone')}
+    <div class="actions">${btn('dial:'+s.id,iconText('phone','phone'),'outline')}${btn('callback:'+s.id,iconText('callback',queued(s.id)?'queued':'callback'),'outline')}</div>`:btn('call:'+s.id,icon('phone',18)+(foreign()?staffLabel():t('phone')),'primary')}
     ${reminder()}`)
 }
 function showCalls(s){
   if(!available(s))return confirmCall(s,'call')
   popup(t('callOptions'),shopInfo(s)+['direct','callback','call'].map(k=>btn(k+':'+s.id,
-    `${icon(k==='direct'?'wave':k==='callback'?'callback':'phone')}${t(k==='callback'&&queued(s.id)?'queued':k)}${icon('right',17)}`,'option')).join('')+reminder(),'shop:'+s.id)
+    `${icon(k==='direct'?'wave':k==='callback'?'callback':'phone')}${k==='call'?staffLabel():t(k==='callback'&&queued(s.id)?'queued':k)}${icon('right',17)}`,'option')).join('')+reminder(),'shop:'+s.id)
 }
 function confirmCall(s,mode){
   if(mode!=='call'&&!available(s))return
   if(mode==='callback'&&queued(s.id))return showQueue(s)
   const back=state.book!=null?'booking:'+state.book:'dial:'+s.id
-  popup(t(mode),shopInfo(s)+(mode==='call'?'':context(s))+
+  popup(mode==='call'?staffLabel():t(mode),shopInfo(s)+(mode==='call'?'':context(s))+
     `<p>${t(({call:'callNote',direct:'aiNote',callback:'backNote'})[mode])}</p>`+
     (mode==='callback'?'<h3>010-••••-1234</h3>'+primary('request','askBack','callback'):primary('simulate:'+mode,'sim','phone'))+
     reminder(),s.ai?back:'shop:'+s.id)
