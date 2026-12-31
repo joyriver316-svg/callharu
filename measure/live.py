@@ -33,14 +33,14 @@ def say(*words):
 
 
 def newest(pid):
-    from admin import policy_center as c
+    from admin.policies import policy_center as c
     with c.connection() as db:
         return db.execute("SELECT coalesce(max(id),0) FROM customer_calls WHERE project=?", (pid,)).fetchone()[0]
 
 
 def saved(pid, before, wait=30):
     """The call saved for this project after `before`: its id, turns and state. None when none came."""
-    from admin import policy_center as c
+    from admin.policies import policy_center as c
     end = time.monotonic() + wait
     while time.monotonic() < end:
         with c.connection() as db:
@@ -60,7 +60,7 @@ def settle(cid, wait=180):
     A saved call is summarized by the language model in the background. On a CPU-only server
     that would slow the next reference call, so the next one waits. None when it did not finish.
     """
-    from admin import policy_center as c
+    from admin.policies import policy_center as c
     began = time.monotonic()
     while time.monotonic() - began < wait:
         with c.connection() as db:
@@ -96,8 +96,9 @@ def host():
 
 
 def run(bundle, repeat=1, allow_naver=False, url=URL):
-    from phone import call_timing, kat_phone
-    from admin import policy_center as c
+    from phone import call_timing
+    from phone.kat import kat_phone
+    from admin.policies import policy_center as c
     suite = bundle["suite"]
     code = suite["code"]
     with c.connection() as db:

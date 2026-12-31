@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {bill,forecast,price}=require('../admin/cost.js')
+const {bill,forecast,price}=require('../admin/billing/cost.js')
 const usage={input_tokens:100,output_tokens:70,
  input_token_details:{text_tokens:70,audio_tokens:30,cached_tokens:20,cached_tokens_details:{text_tokens:5,audio_tokens:15}},
  output_token_details:{text_tokens:50,audio_tokens:20,reasoning_tokens:30}}

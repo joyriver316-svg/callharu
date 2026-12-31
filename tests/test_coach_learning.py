@@ -1,8 +1,8 @@
 import unittest, json, secrets
-from admin import coach_learning as cl
-from admin import policy_center as c
+from admin.operations import coach_learning as cl
+from admin.policies import policy_center as c
 from tests import test_customer_calls as tc
-from admin.advisor import intent
+from admin.operations.advisor import intent
 
 
 class Learning(unittest.TestCase):
@@ -52,7 +52,7 @@ class Learning(unittest.TestCase):
     def test_feedback(self):
         for text in ['해결됐어요?', '감사합니다.', '불편해요', '해결됐다고요?', '']:
             self.assertEqual(cl.response_outcome(text),cl.UNKNOWN)
-        from admin.policy_speech import spoken_korean
+        from admin.policies.policy_speech import spoken_korean
         self.assertIn('약관',spoken_korean('잔금기준은약간어디에서확인할수있을까요'))
         self.assertEqual(spoken_korean('약간 늦었어요'),'약간 늦었어요')
         self.assertEqual(intent('잔금납부일을늦출수있나요'),'연장')

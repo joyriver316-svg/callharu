@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {align,aggregate,evaluate,confusions,quality}=require('../admin/analysis.js')
+const {align,aggregate,evaluate,confusions,quality}=require('../admin/monitoring/analysis.js')
 assert.equal(align("주차장!","주 차장").errors,0)
 assert.equal(align("주차장","주차").counts.del,1)
 assert.equal(align("차","차량").counts.ins,1)

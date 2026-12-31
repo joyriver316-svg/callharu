@@ -2,10 +2,10 @@ from unittest import TestCase
 from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from scripts.local_learning import Shop
-from scripts.local_materials import update
-from scripts.local_candidates import choose
-from scripts import local_stream
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_materials import update
+from scripts.start.local.local_candidates import choose
+from scripts.start.local import local_stream
 
 
 class CandidateTests(TestCase):

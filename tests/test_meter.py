@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import AsyncMock
-from admin.meter import Meter
+from core.usage.meter import Meter
 
 
 class MeterTest(unittest.IsolatedAsyncioTestCase):

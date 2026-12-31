@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.request import Request, build_opener, ProxyHandler
 
 ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT/'scripts'),str(ROOT)]
+sys.path[:0]=[str(ROOT/'scripts/start/local'),str(ROOT)]
 URL='http://127.0.0.1:8030'
 opener=build_opener(ProxyHandler({}))
 

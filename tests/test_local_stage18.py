@@ -1,9 +1,9 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from scripts import local_dialogue, local_candidates, local_attributes, local_asr
-from scripts.local_learning import Shop
-from scripts.local_materials import update
+from scripts.start.local import local_dialogue, local_candidates, local_attributes, local_asr
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_materials import update
 
 
 class DetailTests(TestCase):

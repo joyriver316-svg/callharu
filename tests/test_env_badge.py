@@ -6,7 +6,7 @@ from unittest.mock import patch
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse
 
-from shared import env_badge
+from shared.config import env_badge
 
 
 def site(setting, default=None):

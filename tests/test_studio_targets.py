@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime
 from unittest.mock import patch
 from fastapi import HTTPException
-from app import studio_targets as t
+from app.dashboard import studio_targets as t
 
 
 class Targets(unittest.TestCase):

@@ -4,8 +4,8 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-from admin import diagnosis as d
-from admin import policy_center as c
+from admin.monitoring import diagnosis as d
+from admin.policies import policy_center as c
 from tests import test_customer_calls as fixture
 
 
@@ -75,7 +75,7 @@ class Dashboard(unittest.TestCase):
         self.req(self.urlpath,cookie=cookie,status=403)
 
     def test_paired_history(self):
-        from admin import comparison_history as h
+        from admin.operations import comparison_history as h
         series=secrets.token_hex(16)
         for i,phase in enumerate(("before","after")):
             turns=[dict(role=0,text='안녕하세요',phase=phase,persona='proof'),

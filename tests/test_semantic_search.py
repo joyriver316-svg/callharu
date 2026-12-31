@@ -1,7 +1,9 @@
 import unittest
 from unittest.mock import patch
-from app import callharu_portal as portal, dialogue, studio_questions as sq, studio_knowledge as k
-from app import semantic_search as sem
+from app import callharu_portal as portal
+from app.calls import dialogue
+from app.stores import studio_questions as sq, studio_knowledge as k
+from core.search import semantic_search as sem
 
 
 def document(*lines):

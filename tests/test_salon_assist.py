@@ -2,7 +2,7 @@
 import threading
 import unittest
 from types import SimpleNamespace
-from app.salon import assist_value, polish
+from app.stores.salon import assist_value, polish
 
 
 class AssistantTests(unittest.TestCase):

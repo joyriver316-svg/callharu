@@ -50,7 +50,7 @@ def main(action):
     if not current:
         with (home / 'server.log').open('ab') as log:
             proc = subprocess.Popen(
-                [sys.executable, '-I', '-B', '-u', str(home.parent / 'scripts/local_portal.py')],
+                [sys.executable, '-I', '-B', '-u', str(home.parent / 'scripts/start/local/local_portal.py')],
                 cwd=home.parent, creationflags=subprocess.CREATE_NO_WINDOW,
                 stdout=log, stderr=log, stdin=subprocess.DEVNULL)
         for _ in range(60):

@@ -5,7 +5,8 @@ from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import Mock
 from fastapi import HTTPException
-from app import studio_briefing as b, callharu_portal as app
+from app.dashboard import studio_briefing as b
+from app import callharu_portal as app
 
 
 class Morning(unittest.TestCase):
@@ -30,7 +31,7 @@ class Morning(unittest.TestCase):
     def test_unclear_financial_term(self):
         from unittest.mock import patch
         with patch.object(app.speech,'travel_asr',object()), patch(
-                'shared.voice.replay_complete_zipformer',side_effect=['계약금 가격','위약금 가격']):
+                'voice.stt.voice.replay_complete_zipformer',side_effect=['계약금 가격','위약금 가격']):
             with self.assertRaises(HTTPException) as error:
                 app.speech.listen(bytes([20,10])*4000,'여행사')
             self.assertEqual(error.exception.status_code,422)

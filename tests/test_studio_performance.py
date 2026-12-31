@@ -2,7 +2,9 @@ import sqlite3
 import unittest
 from datetime import datetime
 from fastapi import HTTPException
-from app import callharu_portal as portal, studio_operations as ops, studio_performance as perf
+from app import callharu_portal as portal
+from app.calls import studio_operations as ops
+from app.reports import studio_performance as perf
 
 
 class PerformanceTest(unittest.TestCase):

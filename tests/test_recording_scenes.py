@@ -3,10 +3,10 @@ import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-from admin.parking_live import Call
-from admin import training as tr
-from admin import case_lab as lab
-from admin import recording_scenes as scenes
+from admin.monitoring.parking_live import Call
+from admin.monitoring import training as tr
+from admin.monitoring import case_lab as lab
+from admin.monitoring import recording_scenes as scenes
 
 def profile(topic='upload',**kw):
     return dict(dict(file=1,part=3,topic=topic,tags=['photo'],amount=0,count=1,gaps=[]),**kw)

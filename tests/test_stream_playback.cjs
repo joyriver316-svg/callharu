@@ -1,6 +1,6 @@
 const test=require("node:test")
 const assert=require("node:assert/strict")
-const html=require("node:fs").readFileSync(require("node:path").join(__dirname,"../admin/stream.html"),"utf8")
+const html=require("node:fs").readFileSync(require("node:path").join(__dirname,"../admin/monitoring/stream.html"),"utf8")
 const code=html.slice(html.indexOf("function tick(s)"),html.indexOf("$('priceNote').innerHTML"))+
  html.slice(html.indexOf("function failAfterAudio"),html.indexOf("function handle("))
 function run(s){

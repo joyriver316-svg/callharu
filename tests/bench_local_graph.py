@@ -3,7 +3,7 @@ import json, statistics, subprocess, sys, tempfile
 from time import perf_counter, process_time
 import psutil
 from bench_local_shop import root, fixture, SECTORS, Shop, Path
-from scripts import local_dialogue as dialogue, local_graph as graph
+from scripts.start.local import local_dialogue as dialogue, local_graph as graph
 
 
 def complex_cases():

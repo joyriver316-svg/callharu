@@ -56,9 +56,9 @@ class Operations(unittest.TestCase):
         import asyncio
         from types import SimpleNamespace
         from unittest.mock import AsyncMock, patch
-        from admin.project_calls import ProjectStream
-        from admin import policy_access
-        from admin import policy_center
+        from core.consultation.project_calls import ProjectStream
+        from shared.auth import policy_access
+        from admin.policies import policy_center
         async def run():
             ws=SimpleNamespace(cookies=dict([self.owner.split('=',1)]),app=SimpleNamespace(state=SimpleNamespace()),send_json=AsyncMock())
             policy_access.ws_access(ws,1)
@@ -67,14 +67,14 @@ class Operations(unittest.TestCase):
             session=ProjectStream(ws,cfg)
             session.mic_token=1
             session.reasoner=None
-            with patch('admin.project_calls.voice',return_value=bytes(48000)),patch.object(session.dialogue.call,'recognize',return_value='기본 요금이 얼마인가요?'):
+            with patch('core.consultation.project_calls.voice',return_value=bytes(48000)),patch.object(session.dialogue.call,'recognize',return_value='기본 요금이 얼마인가요?'):
                 await session.reply(0,0,0)
                 session.serial=2
                 session.turns[2]=dict(role=1,heard='기본 요금이 얼마인가요?',parts=[],count=1)
                 await session.reply(0,1,2,bytes(24000),item=True)
                 session.heard_until(3,12000)
                 await session.close()
-                from admin import customer_calls
+                from admin.monitoring import customer_calls
                 await asyncio.gather(*list(customer_calls.tasks))
             self.assertEqual(ws.send_json.call_args.args[0]["type"],"customerSaved")
         asyncio.run(run())

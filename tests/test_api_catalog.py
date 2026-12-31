@@ -117,7 +117,7 @@ class Gate(unittest.TestCase):
 
     def test_the_test_message_goes_only_to_an_allowed_number_and_only_a_few_times(self):
         # docs/callharu-api-test/external.md, section 18.
-        from app import store_sms
+        from app.messages import store_sms
         routes = {}
 
         class App:

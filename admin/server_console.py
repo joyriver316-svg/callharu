@@ -10,9 +10,10 @@ from fastapi import Depends, HTTPException, WebSocketException
 from starlette.requests import HTTPConnection
 from starlette.routing import WebSocketRoute
 
-from admin import compare_calls as lab, policy_access as access
-from scripts import local_admin
-from shared import sqlstore
+from admin.monitoring import compare_calls as lab
+from shared.auth import policy_access as access
+from scripts.start.local import local_admin
+from shared.db import sqlstore
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -106,7 +107,7 @@ def install(app, portal, get_shop):
     app.get('/admin/engines', dependencies=protected)(lab.home)
     if sys.platform == 'win32':
         return  # Server-only speech libraries are unavailable on Windows.
-    from admin import parking_live as parking
+    from admin.monitoring import parking_live as parking
 
     async def engine():
         if hasattr(parking.app.state, 'engine'):

@@ -1,8 +1,8 @@
 import unittest
 from types import SimpleNamespace
 import numpy as np
-from admin.voice_delivery import analyze,acoustic,deliver
-from admin.answer_design import DEFAULT
+from voice.streaming.voice_delivery import analyze, acoustic, deliver
+from core.policies.answer_design import DEFAULT
 
 
 def wave(f,amp=.12,duration=.6):

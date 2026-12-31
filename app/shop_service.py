@@ -2,7 +2,7 @@
 import json
 from functools import lru_cache
 from fastapi import HTTPException
-from scripts import local_learning, local_shop, local_semantic, dev_desk, dev_outbound
+from scripts.start.local import local_learning, local_shop, local_semantic, dev_desk, dev_outbound
 
 
 def install(p):

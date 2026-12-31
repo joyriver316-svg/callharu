@@ -4,9 +4,13 @@ Nothing is stored here. Each item is built from the module that owns the values,
 cannot drift from what customers get. The voices are the one list the server does not hold
 (the customer app names them), so their labels are repeated below.
 """
-from app import callback, lead_receipts, store_guidance, store_templates, studio_billing, studio_conversion, studio_gaps
+from core.calls import callback
+from app.customers import lead_receipts
+from core.stores import store_guidance, store_templates
+from app.reports import studio_billing, studio_conversion
+from app.stores import studio_gaps
 
-VOICES = [['F1', '여성 1'], ['F2', '여성 2'], ['M1', '남성 1']]   # app/settings_desk.js
+VOICES = [['F1', '여성 1'], ['F2', '여성 2'], ['M1', '남성 1']]   # app/settings/settings_desk.js
 
 
 def won(n):

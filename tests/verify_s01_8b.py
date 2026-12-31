@@ -5,7 +5,10 @@ import time
 import wave
 import numpy as np
 from verify_llm_stream import OUT,quality,llm,voice,Output
-from quality_stt import normalize
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s02.stt import normalize
 
 CASES=[
     ('여성 컷은 얼마이고 시간이 얼마나 걸려요? 가격과 시간을 각각 한 문장으로 말해주세요.',('25000원','40분')),

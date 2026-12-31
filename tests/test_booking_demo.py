@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from fastapi import HTTPException
-from app import booking_demo as demo
+from app.bookings import booking_demo as demo
 from app import callharu_portal as portal
 
 

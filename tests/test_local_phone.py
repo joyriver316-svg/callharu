@@ -2,10 +2,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from scripts.local_graph import Graph
-from scripts.local_dialogue import ask
-from scripts.local_learning import Shop
-from scripts.local_understanding import inherit, remember
+from scripts.start.local.local_graph import Graph
+from scripts.start.local.local_dialogue import ask
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_understanding import inherit, remember
 
 
 class PhoneTests(TestCase):

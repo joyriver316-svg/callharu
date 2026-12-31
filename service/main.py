@@ -4,8 +4,8 @@ import logging
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, RedirectResponse
-from shared import env_badge, hosts
-from admin import policy_center
+from shared.config import env_badge, hosts
+from admin.policies import policy_center
 
 ADMIN = Path(__file__).resolve().parents[1] / "admin"
 log = logging.getLogger("uvicorn.error")
@@ -21,7 +21,7 @@ def local_models():
     try:
         from shared.setup_models import ASR_PATH, TTS_PATH
         from shared.setup_policy import SERVER, SMALL_MODEL
-        from admin import stream_calls
+        from admin.monitoring import stream_calls
     except ImportError as error:
         log.info("Local models are not used: %s", error)
         return False
@@ -61,7 +61,7 @@ def feature_help():
 
 @app.get("/PretendardVariable.woff2")
 def font():
-    return FileResponse(ADMIN.parent / "web/fonts/PretendardVariable.woff2", media_type="font/woff2")
+    return FileResponse(ADMIN.parent / "shared/assets/fonts/PretendardVariable.woff2", media_type="font/woff2")
 
 
 def customer_portal():
@@ -82,7 +82,7 @@ def customer_portal():
     app.router.add_event_handler("shutdown", stop)
     app.mount("", portal.app)
     try:
-        from admin import dev_engine
+        from admin.models import dev_engine
         dev_engine.install(portal)   # development server only: lends the models to a local portal
     except Exception:
         log.exception("The development engine socket could not be opened")

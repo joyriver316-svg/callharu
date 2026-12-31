@@ -1,6 +1,6 @@
 import sqlite3
 import unittest
-from app import studio_goal_impact as impact, studio_goal_coach as coach
+from app.dashboard import studio_goal_impact as impact, studio_goal_coach as coach
 from datetime import date
 
 

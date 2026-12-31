@@ -1,6 +1,6 @@
 import unittest
-from admin.turn_pacing import pacing
-from admin.policy_speech import advisor_terms
+from voice.streaming.turn_pacing import pacing
+from admin.policies.policy_speech import advisor_terms
 
 class Pacing(unittest.TestCase):
     def test_emotion(self):
@@ -14,7 +14,7 @@ class Pacing(unittest.TestCase):
         p=lambda n:pacing("잔금을언제내야할까요",bytes([0,4])*n)["target_ms"]
         self.assertLess(p(24000),p(72000))
     def test_articulate(self):
-        from admin.project_calls import articulate
+        from core.consultation.project_calls import articulate
         self.assertEqual(articulate("국내여행 문의를 도와드리겠습니다."),"국내여행, 문의를 도와드리겠습니다.")
         self.assertEqual(articulate("잔금 30%는 변경되지 않습니다."),"잔금 30%는 변경되지 않습니다.")
 

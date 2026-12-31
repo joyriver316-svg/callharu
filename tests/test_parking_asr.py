@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from admin.parking_asr import clean,select_text
+from admin.monitoring.parking_asr import clean, select_text
 
 class ParkingRecognition(unittest.TestCase):
     def test_no_speech(self):

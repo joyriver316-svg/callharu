@@ -15,7 +15,7 @@ import numpy as np
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from shared.setup_policy import LocalModel
-from shared.voice import TTS, TTS_PATH, make_zipformer, replay_complete_zipformer
+from voice.stt.voice import TTS, TTS_PATH, make_zipformer, replay_complete_zipformer
 
 
 class Engine:

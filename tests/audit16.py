@@ -28,9 +28,9 @@ files=list((root/'tests').glob('*16.py'))+[root/'tests'/n for n in ('calls16.jso
 files+=sorted(scratch.glob('input-*.pcm'))
 assert len(list(scratch.glob('input-*.pcm')))==32
 for f in (root/'.home/base16').glob('local_*.py'):
-    files+=[f,root/'scripts'/f.name]
-files+=[root/'.home/base16/local_shop.js',root/'app/local_shop.js']
-files.append(root/'scripts/local_asr.py')
+    files+=[f,root/'scripts/start/local'/f.name]
+files+=[root/'.home/base16/local_shop.js',root/'app/stores/local_shop.js']
+files.append(root/'scripts/start/local/local_asr.py')
 with (out/'manifest.csv').open('w',newline='',encoding='utf-8-sig') as stream:
     writer=csv.writer(stream)
     writer.writerow(['로컬 상대 경로','SHA-256'])

@@ -1,6 +1,6 @@
 # CallGuard AI Lab 생성형 통화
 
-기존 DP Call Windows 환경에서 scripts\start-live.cmd를 실행하고 서버 준비 문구가 표시되면 http://127.0.0.1:8016 을 연다. 기존 대사 선택형은 scripts\start-parking.cmd와 8015 포트를 그대로 쓴다. 종료할 때는 실행 터미널에서 Ctrl+C를 누른다.
+기존 DP Call Windows 환경에서 scripts\start\start-live.cmd를 실행하고 서버 준비 문구가 표시되면 http://127.0.0.1:8016 을 연다. 기존 대사 선택형은 scripts\start\start-parking.cmd와 8015 포트를 그대로 쓴다. 종료할 때는 실행 터미널에서 Ctrl+C를 누른다.
 
 ## 준비
 

@@ -3,8 +3,8 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from scripts.local_dialogue import ask
-from scripts.local_learning import Shop
+from scripts.start.local.local_dialogue import ask
+from scripts.start.local.local_learning import Shop
 
 
 class DialogueTests(TestCase):
@@ -63,7 +63,7 @@ class DialogueTests(TestCase):
         for scope in [(2,'session',1,self.shop.generation),(1,'other',1,self.shop.generation),
                       (1,'session',2,self.shop.generation),(1,'session',1,'new')]:
             self.assertEqual('질문 확인',ask(self.shop,'그럼 얼마예요?',scope,self.token)['topic'])
-        with patch('scripts.local_dialogue.monotonic',return_value=10**12):
+        with patch('scripts.start.local.local_dialogue.monotonic',return_value=10**12):
             self.assertEqual('질문 확인',self.send('그럼 얼마예요?')['topic'])
 
     def test_end(self):

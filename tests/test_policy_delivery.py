@@ -3,7 +3,7 @@ import json
 import os
 import unittest
 from unittest.mock import patch
-from admin import policy_delivery as d
+from admin.policies import policy_delivery as d
 
 class Transport(unittest.TestCase):
     @patch.dict(os.environ,{"CG_SMTP_HOST":"example.invalid","CG_SMTP_PORT":"587",

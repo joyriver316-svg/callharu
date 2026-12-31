@@ -6,7 +6,10 @@ import wave
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / 'app'
+import sys
+sys.path.insert(0,str(ROOT))
+from app.assets import FILES as portal_files
+APP = ROOT / 'app/tools'
 BASE = 'http://127.0.0.1:8032'
 
 
@@ -42,7 +45,7 @@ def check(page):
                 return route.fulfill(body=blank(),content_type='audio/wav')
             return route.fulfill(path=ROOT/'home/audio/haru-00.mp3', content_type='audio/mpeg')
         if path.startswith('/portal/') and path.endswith(('.css','.js')):
-            return route.fulfill(path=APP/Path(path).name)
+            return route.fulfill(path=portal_files[Path(path).name])
         route.fulfill(status=404)
 
     page.route('**/*',serve)

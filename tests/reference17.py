@@ -16,7 +16,7 @@ class Reference:
             if key=='미용실':
                 lines=[w+' :2' for w in '커트,남자 커트,여자 커트,남성 커트,여성 커트,전체 염색,뿌리 염색,기장 추가금,다운펌,일반펌,재시술,디자이너,구분이'.split(',')]
             elif key=='여행사':
-                lines=(root/'shared/travel_hotwords.txt').read_text('utf8').splitlines()
+                lines=(root/'voice/stt/travel_hotwords.txt').read_text('utf8').splitlines()
                 base={v.split(' :')[0] for v in lines}
                 lines.extend(w+' :1.5' for w in '여행 계약금,계약금은,위약금은,계약금 관련,위약금 관련,여행 요금의,주차 요금,조식,조식은,예약이 필수,예약이,이용료,이용료가'.split(',') if w not in base)
                 lines+=['위약금과 계약금 :3','계약금과 위약금 :3','여행 약관 :3','여행자 보험료 :3','보험료가 :3','보험료와 :3','납부 기한은 :4','잔금 납부 :3','취소 수수료 :3']

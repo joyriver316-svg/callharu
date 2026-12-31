@@ -2,7 +2,7 @@
 from pathlib import Path
 import csv,json,sys,re
 root=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(root/'scripts'))
+sys.path.insert(0,str(root/'scripts/start/local'))
 import local_materials as m
 lines=Path(__file__).with_name('holdout13.txt').read_text('utf8').splitlines()
 norm=lambda s:re.sub('[^가-힣0-9]','',s)

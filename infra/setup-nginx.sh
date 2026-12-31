@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run as knowlearn on 175.126.146.186 (scripts\Setup-Callharu-HTTPS.cmd). Installs the callharu.kr
+# Run as knowlearn on 175.126.146.186 (scripts\setup\Setup-Callharu-HTTPS.cmd). Installs the callharu.kr
 # certificate from ~/callharu-cert into conf.d/callharu-ssl (this account's own folder: the nginx
 # ssl folder belongs to root, so no sudo is needed this way) and adds one file of its own to
 # conf.d. No other site's file is touched.

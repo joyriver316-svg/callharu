@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
-from admin import practice_train as training
+from admin.operations import practice_train as training
 
 
 class Retraining(unittest.TestCase):

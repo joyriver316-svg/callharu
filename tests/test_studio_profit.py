@@ -4,8 +4,9 @@ from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest import TestCase
 from fastapi import FastAPI,HTTPException
-from app import callharu_portal as portal, studio_monthly as monthly, studio_profit as profit
-from app import studio_operations as ops
+from app import callharu_portal as portal
+from app.reports import studio_monthly as monthly, studio_profit as profit
+from app.calls import studio_operations as ops
 
 
 class ProfitTest(TestCase):

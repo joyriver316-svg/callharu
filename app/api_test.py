@@ -7,8 +7,8 @@ and the test account is signed in.
 One address does more: /api/api-test/sms sends a single text through the booking message
 provider, because no other address reaches it within a request (docs/callharu-api-test/external.md,
 section 18).
-The addresses under /api/api-test/kat reach KAT Cloud with the server's key: app/kat_test.py.
-/api/api-test/email sends one e-mail through Resend: app/resend_test.py.
+The addresses under /api/api-test/kat reach KAT Cloud with the server's key: app/tools/kat_test.py.
+/api/api-test/email sends one e-mail through Resend: app/tools/resend_test.py.
 """
 import json
 import logging
@@ -114,7 +114,7 @@ def install(portal):
     def page():
         if not enabled():
             raise HTTPException(404)
-        return FileResponse(portal.WEB / 'api_test.html', headers={'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store'})
+        return FileResponse(portal.WEB / 'tools/api_test.html', headers={'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store'})
 
     @portal.app.get('/api/api-test/catalog')
     def groups(request: Request):
@@ -128,7 +128,7 @@ def install(portal):
     def sms(request: Request, data: dict):
         """One text to a number the server's CG_SMS_ALLOW names. Neither is written to the log."""
         global sms_sent
-        from app import store_sms
+        from app.messages import store_sms
         with portal.database() as db:
             uid, _ = portal.current(db, request)
             if not allowed(db, uid):
@@ -166,6 +166,6 @@ def install(portal):
             raise HTTPException(502, '보냈는지 알 수 없습니다. 다시 누르기 전에 문자가 왔는지 확인하세요.') from None
         return dict(provider=provider, id=ident, text=text)
 
-    from app import kat_test, resend_test
+    from app.tools import kat_test, resend_test
     kat_test.install(portal, allowed)
     resend_test.install(portal, allowed)

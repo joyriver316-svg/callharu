@@ -18,7 +18,10 @@ docker run -d --name callharu-private-voice --restart unless-stopped --pull=neve
     -v "$PWD/app/.home/private-voice:/run/private-voice:rw" \
     -v "$PWD/app/scripts:/srv/callharu/scripts:ro" \
     -v "$PWD/app/admin:/srv/callharu/admin:ro" \
-    -v "$PWD/app/portal:/srv/callharu/portal:ro" \
+    -v "$PWD/app/app:/srv/callharu/app:ro" \
+    -v "$PWD/app/core:/srv/callharu/core:ro" \
+    -v "$PWD/app/voice:/srv/callharu/voice:ro" \
+    -v "$PWD/app/phone:/srv/callharu/phone:ro" \
     -v "$PWD/app/shared:/srv/callharu/shared:ro" \
     -v "$PWD/app/labs:/srv/callharu/labs:ro" \
-    -w /srv/callharu --entrypoint python callharu-private-voice:dev -B -u scripts/private_voice.py
+    -w /srv/callharu --entrypoint python callharu-private-voice:dev -B -u scripts/start/local/private_voice.py

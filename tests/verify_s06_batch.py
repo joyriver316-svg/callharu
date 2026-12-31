@@ -9,8 +9,9 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import local_mic as server
-import quality_intent_batch as batch
-import quality_intents as s
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s06 import intent_batch as batch
+from quality.s06 import intents as s
 
 
 def unit():

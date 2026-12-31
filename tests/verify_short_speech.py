@@ -14,8 +14,9 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import local_mic as server
-import quality_mic_asr as asr
-import quality_mic_voice as voice
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s01 import mic_asr as asr
+from quality.s01 import mic_voice as voice
 
 WORDS=asr.DEFAULTS['미용실']
 

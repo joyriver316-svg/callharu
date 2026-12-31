@@ -4,7 +4,9 @@ from pathlib import Path
 import tempfile
 from unittest.mock import patch
 from verify_s01_guide import voice, Output
-import quality_mic_asr as asr
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s01 import mic_asr as asr
 
 
 async def check():

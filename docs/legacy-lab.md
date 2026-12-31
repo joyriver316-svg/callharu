@@ -6,11 +6,11 @@
 
 ## Windows에서 실행
 
-1. Python 3.11이 설치된 PC에서 `scripts\start-demo.cmd`를 실행합니다.
+1. Python 3.11이 설치된 PC에서 `scripts\start\start-demo.cmd`를 실행합니다.
 2. 터미널에 `Uvicorn running`이 표시되면 Chrome 또는 Edge에서 [http://127.0.0.1:8000](http://127.0.0.1:8000)을 엽니다.
 3. **음성 통화 시작**을 누르고 이 사이트의 마이크 접근을 허용합니다. 스피커 소리가 마이크로 섞이는 환경에서는 이어폰을 사용하세요.
 
-사무실 PC처럼 기존 `.venv`가 다른 PC에서 복사되어 실행되지 않는 환경에서는 `scripts\start-office-demo.cmd`를 실행하세요. 이 스크립트는 별도 `.venv-office` 환경을 만들고 `http://127.0.0.1:8001`에서 시작하므로, 다른 로컬 프로젝트의 기본 8000번 포트와 충돌하지 않습니다.
+사무실 PC처럼 기존 `.venv`가 다른 PC에서 복사되어 실행되지 않는 환경에서는 `scripts\start\start-office-demo.cmd`를 실행하세요. 이 스크립트는 별도 `.venv-office` 환경을 만들고 `http://127.0.0.1:8001`에서 시작하므로, 다른 로컬 프로젝트의 기본 8000번 포트와 충돌하지 않습니다.
 
 처음 실행할 때만 Python 패키지와 음성·약관 상담 모델을 내려받습니다. 약관 상담 모델은 약 1.2GB가 추가됩니다. 모델이 준비된 뒤 음성 입출력과 예약 처리는 로컬에서 이뤄집니다. 화면의 **텍스트로 체험** 버튼도 같은 예약 로직을 사용합니다.
 
@@ -30,7 +30,7 @@ $env:HF_HUB_DOWNLOAD_TIMEOUT = '60'
 
 ### 네이버 음성 API 비교
 
-네이버 클라우드에서 CLOVA Voice 애플리케이션의 Client ID와 Client Secret, CLOVA Speech 장문 인식 Basic 도메인의 Secret Key를 발급받습니다. PowerShell에서 아래 환경 변수를 설정하고 같은 창에서 `scripts\start-office-demo.cmd`를 실행하세요. 실제 키는 채팅이나 파일에 기록하지 마세요.
+네이버 클라우드에서 CLOVA Voice 애플리케이션의 Client ID와 Client Secret, CLOVA Speech 장문 인식 Basic 도메인의 Secret Key를 발급받습니다. PowerShell에서 아래 환경 변수를 설정하고 같은 창에서 `scripts\start\start-office-demo.cmd`를 실행하세요. 실제 키는 채팅이나 파일에 기록하지 마세요.
 
 ```powershell
 $env:NAVER_CLOVA_CLIENT_ID = '발급받은 Client ID'

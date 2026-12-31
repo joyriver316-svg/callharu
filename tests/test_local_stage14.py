@@ -2,11 +2,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from fastapi import HTTPException
-from scripts import local_clauses as parser
-from scripts.local_learning import Shop
-from scripts.local_materials import update
-from scripts.local_dialogue import ask
-from scripts.local_voice import VoiceBank, key
+from scripts.start.local import local_clauses as parser
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_materials import update
+from scripts.start.local.local_dialogue import ask
+from scripts.start.local.local_voice import VoiceBank, key
 from unittest.mock import patch
 
 
@@ -66,7 +66,7 @@ class Stage14Tests(unittest.TestCase):
             keeper.observe(11,self.shop,dict(answer=answer,review=False))
         data=(self.root/'voice-bank/11/frequency.json').read_text()
         self.assertNotIn('보유',data)
-        with patch('scripts.local_voice.threading.Thread'):
+        with patch('scripts.start.local.local_voice.threading.Thread'):
             keeper.prepare(11,self.shop)
             keeper.prepare(12,self.shop)
             self.assertIn(key('F1',answer),keeper.plans[11]['items'])

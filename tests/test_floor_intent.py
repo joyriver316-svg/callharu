@@ -1,8 +1,8 @@
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
-from admin.floor_intent import classify, corrected_request
-from admin.stream_calls import Session
+from core.consultation.floor_intent import classify, corrected_request
+from admin.monitoring.stream_calls import Session
 
 
 class TestFloor(unittest.IsolatedAsyncioTestCase):

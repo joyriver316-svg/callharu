@@ -1,5 +1,8 @@
 # 콜하루 품질관리 센터 · 사무실 PC 인수인계
 
+> [소스 경로 안내](docs/callharu-source-layout/README.md) · [품질관리 S01~S06](quality/README.md) · [TALK](docs/Callharu-TALK.md)
+> 아래 기록의 이전 모듈 경로는 현재 폴더 안내를 참고한다.
+
 **최신 기준 2026-12-31 · 집 PC → 사무실 PC · 다음 작업은 S01 기존 매장 기준정보 연동**
 
 이 파일의 첫 번째 구역을 먼저 읽는다. 아래 ‘이전 작업 기록’의 S05 시작 지시, 예전 메뉴 위치, 예전 실행 경로는 과거 기록이다. 현재 사용자의 요청 범위를 우선한다. 이 인계는 개발 준비까지이며 포털 실매장 연동은 아직 구현하지 않았다.
@@ -74,13 +77,13 @@ Get-NetTCPConnection -LocalPort 8033 -State Listen -ErrorAction SilentlyContinue
 
 브라우저는 http://127.0.0.1:8033/?mode=practice&model=qwen8_live&buffer=intent#s01 로 연다. 8033은 루프백 전용이다. 포트가 사용 중이면 기존 프로세스와 작업을 확인하고 임의 종료하지 않는다. 고정 음성이 없으면 로컬 합성·재인식 모델 준비 후 별도 창에서 `& $py -B scripts/quality_mic_voice.py`로 공개 예시 음성을 준비할 수 있다.
 
-**연결 경계** — scripts/local_portal.py는 개발 MariaDB 및 원격 음성 환경과 관련된다. 첫 작업에서 이를 실행하거나 8030, 개발 DB, 외부 API를 호출할 필요가 없다. 파일 기반 단위 시험은 음성 모델과 계정이 없어도 진행하도록 분리한다. GPT 등 외부 모델 시험은 기존 요청에 따라 모의 응답을 쓴다.
+**연결 경계** — scripts/start/local/local_portal.py는 개발 MariaDB 및 원격 음성 환경과 관련된다. 첫 작업에서 이를 실행하거나 8030, 개발 DB, 외부 API를 호출할 필요가 없다. 파일 기반 단위 시험은 음성 모델과 계정이 없어도 진행하도록 분리한다. GPT 등 외부 모델 시험은 기존 요청에 따라 모의 응답을 쓴다.
 
 ## 4. 다음 개발자가 읽을 코드
 
 | 역할 | 파일·진입점 |
 |---|---|
-| 매장 설정·자료 | app/shop_setup.js의 rules, items, app/shop_service.py의 get_shop, scripts/local_shop.py의 load·materials, scripts/local_materials.py의 indexed·menu_entry |
+| 매장 설정·자료 | app/shop_setup.js의 rules, items, app/shop_service.py의 get_shop, scripts/start/local/local_shop.py의 load·materials, scripts/start/local/local_materials.py의 indexed·menu_entry |
 | 원본과 버전 | app/callharu_portal.py의 SCHEMA·current·consult, shared/sqlstore.py, app/store_booking.py의 config·save_config, app/salon.py의 active·respond, app/studio_knowledge.py의 sources |
 | 기존 안내·예약 | app/store_guidance.py의 guidance·bind·lookup·shop_reply, app/store_schedule.py의 Policy·windows·available, app/store_booking_settings.js |
 | S01 답변 경로 | scripts/local_mic.py → quality_mic_asr.py → quality_fixed.reply·resolve → quality_shops.parts → quality_mic_voice.play 또는 generated. 매장 미선택 시 기존 예시 경로를 유지한다. |

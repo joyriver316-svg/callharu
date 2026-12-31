@@ -2,8 +2,8 @@ import unittest
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from unittest.mock import patch
-from admin import case_lab as lab
-from admin.parking_live import Call
+from admin.monitoring import case_lab as lab
+from admin.monitoring.parking_live import Call
 
 class CaseLabTests(unittest.TestCase):
     def setUp(self):

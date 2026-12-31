@@ -1,7 +1,7 @@
 import unittest
-from admin import policy_center as c
-from admin import policy_travel as t
-from admin.policy_terms import Index,features
+from admin.policies import policy_center as c
+from admin.policies import policy_travel as t
+from admin.policies.policy_terms import Index, features
 
 
 class Snow(unittest.TestCase):
@@ -22,8 +22,8 @@ class Snow(unittest.TestCase):
         self.q="폭설로 눈이 와서 여행이 어렵게 됐다고 연락 받았어요"
 
     def test_refund_follow_up(self):
-        from admin.advisor import Advisor
-        from admin.answer_design import DEFAULT
+        from admin.operations.advisor import Advisor
+        from core.policies.answer_design import DEFAULT
         self.p["design"]=dict(DEFAULT,required=["취소 사유","취소 시점","여행 유형"])
         a=Advisor()
         d={}

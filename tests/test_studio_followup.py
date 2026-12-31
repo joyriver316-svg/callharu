@@ -1,7 +1,9 @@
 import json
 import sqlite3
 from unittest import TestCase
-from app import callharu_portal as portal, studio_followup as follow, studio_conversion as cv
+from app import callharu_portal as portal
+from app.customers import studio_followup as follow
+from app.reports import studio_conversion as cv
 
 DAY=follow.DAY
 

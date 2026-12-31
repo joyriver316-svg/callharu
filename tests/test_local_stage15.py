@@ -2,10 +2,10 @@
 from tempfile import TemporaryDirectory
 from pathlib import Path
 import unittest
-from scripts import local_voice as voice,local_experience
-from scripts.local_materials import update
-from scripts.local_learning import Shop
-from scripts.local_dialogue import ask
+from scripts.start.local import local_voice as voice,local_experience
+from scripts.start.local.local_materials import update
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_dialogue import ask
 
 
 class Local15(unittest.TestCase):

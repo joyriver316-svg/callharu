@@ -1,5 +1,5 @@
 """Use the existing noise test transcripts without changing the production dictionary."""
-from admin.asr_learning import Dictionary, norm
+from admin.operations.asr_learning import Dictionary, norm
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import hashlib,json

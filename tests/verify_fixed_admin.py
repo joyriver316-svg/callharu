@@ -11,7 +11,9 @@ from unittest.mock import patch
 from playwright.sync_api import sync_playwright
 from verify_s01_guide import Output,voice,OUT
 import local_mic as server
-import quality_fixed as fixed
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s01 import fixed
 
 BASE='http://127.0.0.1:18058'
 

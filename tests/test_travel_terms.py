@@ -2,7 +2,7 @@ import unittest
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
-from admin import policy_center as c
+from admin.policies import policy_center as c
 
 class Travel(unittest.TestCase):
     def setUp(self):

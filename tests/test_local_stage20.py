@@ -2,9 +2,9 @@ import numpy as np
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
-from scripts import local_terms,local_relevance,local_stream,local_asr,local_dialogue
-from scripts.local_learning import Shop
-from scripts.local_materials import update
+from scripts.start.local import local_terms,local_relevance,local_stream,local_asr,local_dialogue
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_materials import update
 
 class MultiVoiceTests(TestCase):
     def setUp(self):
@@ -17,8 +17,8 @@ class MultiVoiceTests(TestCase):
             dict(question='조식은 어디에서 먹나요?',answer='일층 식당입니다.')]))
 
     def test_reschedule_inflections(self):
-        from scripts.local_intents import _RULES
-        from scripts.local_relevance import intent_checks
+        from scripts.start.local.local_intents import _RULES
+        from scripts.start.local.local_relevance import intent_checks
         key='예약 시간 변경'
         for verb in ('앞당겨','미뤄','늦춰'):
             q='예약시간을'+verb+'주세요'
@@ -26,7 +26,7 @@ class MultiVoiceTests(TestCase):
             self.assertRegex(q,intent_checks()[key])
 
     def test_lost_item_order(self):
-        from scripts.local_intents import _RULES
+        from scripts.start.local.local_intents import _RULES
         rule=_RULES['음식점']['분실물 문의']
         for q in ('깜빡한가방찾으러갈게요','가방을깜빡했어요'):
             self.assertRegex(q,rule)

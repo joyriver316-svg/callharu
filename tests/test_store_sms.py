@@ -6,8 +6,9 @@ import unittest
 from contextlib import contextmanager
 from unittest import mock
 
-from app import store_booking, store_sms
-from app.store_notifications import Rejected, Temporary
+from core.bookings import store_booking
+from app.messages import store_sms
+from app.messages.store_notifications import Rejected, Temporary
 
 PHONE = '01055550000'
 KEYS = {'CG_SMS_PROVIDER': 'solapi', 'CG_SOLAPI_KEY': 'k', 'CG_SOLAPI_SECRET': 's', 'CG_SOLAPI_SENDER': '02-000-0000',
@@ -20,7 +21,7 @@ class Sending(unittest.TestCase):
         for name in ('CG_SMS_ALLOW', 'CG_SMS_DAILY_LIMIT'):
             os.environ.pop(name, None)
         for patch in (mock.patch.dict(os.environ, KEYS), mock.patch.object(store_sms, 'sent_today', return_value=0),
-                      mock.patch('app.store_sms.http.client.HTTPSConnection')):
+                      mock.patch('app.messages.store_sms.http.client.HTTPSConnection')):
             self.http = patch.start()
             self.addCleanup(patch.stop)
         self.conn = self.http.return_value

@@ -14,7 +14,7 @@ import numpy as np
 from pypdf import PdfReader
 
 from labs.booking import Reply
-from admin.policy_ontology import PolicyOntology, key
+from admin.policies.policy_ontology import PolicyOntology, key
 
 FILENAME = "NOL_국내여행약관.pdf"
 DOCUMENT = Path(__file__).resolve().parents[1] / "data" / FILENAME

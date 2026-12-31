@@ -3,10 +3,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock,patch
 
-from scripts.local_experience import AudioCache,meaning,voice_text,clarification
-from scripts.local_learning import Shop
-from scripts.local_dialogue import ask
-from scripts.local_semantic import Router
+from scripts.start.local.local_experience import AudioCache,meaning,voice_text,clarification
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_dialogue import ask
+from scripts.start.local.local_semantic import Router
 
 
 class Experience(unittest.TestCase):
@@ -67,5 +67,5 @@ class Experience(unittest.TestCase):
         c.put((1,2,'F2'),'b'*4)
         self.assertIsNone(c.get((1,1,'F1')))
         self.assertEqual(c.get((1,2,'F2')),'bbbb')
-        with patch('scripts.local_experience.time.monotonic',return_value=10**12):
+        with patch('scripts.start.local.local_experience.time.monotonic',return_value=10**12):
             self.assertIsNone(c.get((1,2,'F2')))

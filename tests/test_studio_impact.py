@@ -1,6 +1,8 @@
 import sqlite3
 import unittest
-from app import callharu_portal as portal, studio_conversion as cv, studio_impact as impact
+from app import callharu_portal as portal
+from app.reports import studio_conversion as cv
+from app.dashboard import studio_impact as impact
 from tests import test_studio_activation as activation
 
 

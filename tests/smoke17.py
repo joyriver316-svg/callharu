@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from fastapi import FastAPI,Request
 root=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(root/'scripts'),str(root)]
+sys.path[:0]=[str(root/'scripts/start/local'),str(root)]
 import local_shop,local_learning,local_graph,local_voice
 from unittest.mock import patch
 import atexit

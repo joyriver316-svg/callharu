@@ -1,5 +1,5 @@
 import unittest
-from app.studio_risk_learning import METHODS,learn,prioritize
+from app.reports.studio_risk_learning import METHODS, learn, prioritize
 
 
 def sample(day,sales=50,churn=-1,kind='sales',index=0,windows=(30,),customers=20):

@@ -1,7 +1,7 @@
 """Local offline Korean CER / exact keyword recall. See PARKING_NOISE.md."""
 from pathlib import Path
 import numpy as np, wave,av,re,sys,time
-from shared.voice import make_zipformer
+from voice.stt.voice import make_zipformer
 root=Path(__file__).resolve().parents[1]/'parking_noise_samples'
 def noise(file):
  with av.open(str(root/file)) as a:
@@ -27,9 +27,9 @@ def run(m,x):
  while m.is_ready(s):m.decode_stream(s)
  return re.sub('[^가-힣0-9]','',m.get_result(s))
 
-from admin.parking_asr import decode_extra,select_text
+from admin.monitoring.parking_asr import decode_extra, select_text
 import json
-from admin.parking_asr import secondary
+from admin.monitoring.parking_asr import secondary
 REF=['일요일새벽세시에도들어갈수있을까요','차단기가올라가질않아서차를못빼고있어요','구매영수증사진은어디에보내면되나요','전기차충전기는몇층에있습니까','주차비가너무많이나왔는데돌려받고싶어요']
 NEED=[['일요일','새벽','세시'],['차단기','올라가','못빼'],['구매','영수증','어디'],['전기차','충전기','몇층'],['주차비','많이','돌려받']]
 def distance(a,b):

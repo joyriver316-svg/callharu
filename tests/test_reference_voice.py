@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from shared.reference_voice import RATE, audio_22k, spectrogram
+from voice.tts.reference_voice import RATE, audio_22k, spectrogram
 
 
 class ReferenceVoiceTest(unittest.TestCase):

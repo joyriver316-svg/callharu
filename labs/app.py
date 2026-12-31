@@ -13,7 +13,7 @@ import logging
 from typing import Literal
 import os
 import re
-from shared import naver_voice
+from voice.tts import naver_voice
 from labs import naver_stt
 from time import perf_counter
 
@@ -33,7 +33,7 @@ from labs.policy import (
 from shared.setup_policy import EMBED_PATH, LocalModel
 from shared.setup_models import ASR_PATH, TTS_PATH, WHISPER_PATH
 
-from shared.travel_stt import choose_travel_transcript, needs_zip_retry, prefer_first_pass, travel_hotwords, verified_zip_retry
+from voice.stt.travel_stt import choose_travel_transcript, needs_zip_retry, prefer_first_pass, travel_hotwords, verified_zip_retry
 
 ROOT = Path(__file__).resolve().parents[1]
 LOGGER = logging.getLogger("uvicorn.error")
@@ -84,7 +84,7 @@ async def lifespan(app):
     app.state.policy_ready = bool(app.state.generator and app.state.documents.list())
     if ASR_PATH.is_dir() and TTS_PATH.is_dir() and (WHISPER_PATH / 'model.bin').is_file():
         try:
-            from shared.voice import Voice
+            from voice.stt.voice import Voice
             ontology = app.state.policy[0].ontology if app.state.policy else None
             voice = await asyncio.to_thread(Voice, policy_words=ontology.hotwords() if ontology else ())
             greeting = GREETING + (' ' + POLICY_GREETING + ' ' + POLICY_NOTICE if app.state.policy_ready else '')
@@ -292,7 +292,7 @@ class Call:
         self.bot_text = ''
         self.zipformer_hints = False
         if self.voice:
-            from shared.voice import Listener
+            from voice.stt.voice import Listener
             if recognizers:
                 recognizer, self.retry_recognizer = recognizers
             else:
@@ -514,7 +514,7 @@ class Call:
         zip_retry = zip_candidate = None
         zip_retry_ms = whisper_ms = 0.0
         if self.policy_mode and self.zipformer_hints and self.retry_recognizer and needs_zip_retry(first):
-            from shared.voice import replay_complete_zipformer
+            from voice.stt.voice import replay_complete_zipformer
 
             started = perf_counter()
             zip_candidate = await asyncio.to_thread(replay_complete_zipformer, self.retry_recognizer, result.pcm)
@@ -580,7 +580,7 @@ class Call:
         await self.utterance(text, recognition)
 
     async def frame(self, frame):
-        from shared.voice import FRAME_BYTES
+        from voice.stt.voice import FRAME_BYTES
 
         capture_ms = None
         if self.measurement and len(frame) == FRAME_BYTES + 8:
@@ -715,5 +715,6 @@ async def websocket(socket: WebSocket):
         await call.run()
 
 
-app.mount("/", StaticFiles(directory=ROOT / "web", html=True), name="web")
+app.mount("/fonts", StaticFiles(directory=ROOT / "shared/assets/fonts"), name="fonts")
+app.mount("/", StaticFiles(directory=ROOT / "labs/browser", html=True), name="web")
 

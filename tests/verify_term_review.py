@@ -12,9 +12,10 @@ from websockets.sync.client import connect
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
 import local_mic as server
-import quality_mic_asr as asr
-import quality_auth as auth
-import quality_terms as terms
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s01 import mic_asr as asr
+from quality import auth
+from quality.s01 import terms
 
 HOST='127.0.0.1:18038'
 URL='http://'+HOST

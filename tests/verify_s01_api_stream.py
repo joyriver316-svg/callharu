@@ -19,10 +19,10 @@ from fastapi import FastAPI,HTTPException
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from verify_s01_8b import CASES
 from verify_llm_stream import voice,Output,OUT,quality
-import quality_live as client
-import quality_auth as auth
-from quality_stt import normalize
-from app import callback as cb
+from quality.s01 import live as client
+from quality import auth
+from quality.s02.stt import normalize
+from core.calls import callback as cb
 
 ANSWERS=[
     '여성 컷은 25,000원입니다. 시간은 약 40분 정도 걸립니다.',
@@ -67,7 +67,7 @@ class Provider:
 
 
 async def bridge():
-    import quality_mic_asr as asr
+    from quality.s01 import mic_asr as asr
     import tempfile
     class Mic(Output):
         cookies={auth.COOKIE:'fixture'}

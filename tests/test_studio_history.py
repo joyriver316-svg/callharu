@@ -2,9 +2,9 @@ import sqlite3
 import unittest
 from types import SimpleNamespace
 from fastapi import HTTPException,FastAPI
-from app import studio_history as hist
-from app import studio_knowledge as knowledge
-from app import studio_learning as learn
+from app.calls import studio_history as hist
+from app.stores import studio_knowledge as knowledge
+from app.stores import studio_learning as learn
 from app import callharu_portal as portal
 
 

@@ -11,8 +11,9 @@ from statistics import median
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-import quality_fixed as f
-import quality_shops as q
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s01 import fixed as f
+from quality.s01 import shops as q
 from fastapi import HTTPException
 
 SECTOR='미용실'

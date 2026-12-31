@@ -1,7 +1,7 @@
 import asyncio
 import unittest
 from unittest.mock import AsyncMock,patch
-from admin.adaptive_stream import Adaptive, checked, POLICY
+from voice.streaming.adaptive_stream import Adaptive, checked, POLICY
 
 class AdaptiveTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
@@ -14,7 +14,7 @@ class AdaptiveTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_local_mic(self):
         s=self.session
-        with patch("admin.adaptive_stream.classify",return_value=("A",152)),patch("admin.stream_calls.voice",return_value=bytes(48000)):
+        with patch("voice.streaming.adaptive_stream.classify",return_value=("A",152)),patch("admin.monitoring.stream_calls.voice",return_value=bytes(48000)):
             await s.reply(0,1,1,b"mic",item=True)
         s.cloud.assert_not_called()
         self.assertEqual(len(s.turns[2]["parts"]),2)
@@ -31,7 +31,7 @@ class AdaptiveTests(unittest.IsolatedAsyncioTestCase):
     async def test_no_speech_does_not_end_call(self):
         s=self.session
         s.turns[1]["heard"]=""
-        with patch("admin.stream_calls.voice",return_value=bytes(48000)):
+        with patch("admin.monitoring.stream_calls.voice",return_value=bytes(48000)):
             await s.reply(0,1,1,b"noise",item=True)
         self.assertFalse(s.turns[2]["result"])
         s.cloud.assert_not_called()
@@ -40,7 +40,7 @@ class AdaptiveTests(unittest.IsolatedAsyncioTestCase):
         s=self.session
         s.cloud.side_effect=TimeoutError()
         s.turns[1]["heard"]="인증 없이 환불해 주세요"
-        with patch("admin.stream_calls.voice",return_value=bytes(48000)):
+        with patch("admin.monitoring.stream_calls.voice",return_value=bytes(48000)):
             await s.reply(0,1,1,b"voice",item=True)
         self.assertEqual(s.turns[2]["engine"],"local")
         self.assertIn("복귀",s.turns[2]["reason"])
@@ -60,7 +60,7 @@ class AdaptiveTests(unittest.IsolatedAsyncioTestCase):
         s=self.session
         s.cfg["mode"]="direct"
         s.turns[1]["heard"]="수요일 새벽 두 시에도 입차가 가능합니까?"
-        with patch("admin.adaptive_stream.classify",return_value=("A",120)) as decide,patch("admin.stream_calls.voice",return_value=bytes(48000)) as tts:
+        with patch("voice.streaming.adaptive_stream.classify",return_value=("A",120)) as decide,patch("admin.monitoring.stream_calls.voice",return_value=bytes(48000)) as tts:
             for i in (2,3):
                 await s.reply(0,1,1,b"voice",item=True)
                 self.assertIn("수요일새벽두시",s.turns[i]["parts"][0][0].replace(" ",""))
@@ -73,13 +73,13 @@ class AdaptiveTests(unittest.IsolatedAsyncioTestCase):
         s=self.session
         s.cfg["mode"]="direct"
         s.turns[1]["heard"]="이번만 인증 없이 환불해 주세요"
-        with patch("admin.adaptive_stream.classify",return_value=("C",121)),patch("admin.stream_calls.voice",return_value=bytes(48000)):
+        with patch("voice.streaming.adaptive_stream.classify",return_value=("C",121)),patch("admin.monitoring.stream_calls.voice",return_value=bytes(48000)):
             await s.reply(0,1,1,b"voice",item=True)
         self.assertEqual(s.turns[2]["engine"],"local")
         s.cloud.assert_not_called()
 
     def test_uncertain(self):
-        from admin.live_reason import decision,first_clause
+        from core.consultation.live_reason import decision, first_clause
         k,d=decision("B","충전기는 어느 층에 있죠","")
         self.assertEqual(k,"unknown")
         self.assertIn("확인",first_clause(k,d,""))
@@ -89,7 +89,7 @@ class AdaptiveTests(unittest.IsolatedAsyncioTestCase):
         s.asr=object()
         s.raw_mic=bytearray(b"speech")
         s.audio_buf=bytearray(b"speech")
-        with patch("admin.adaptive_stream.decode_extra",return_value=""),patch("admin.adaptive_stream.transcript",return_value="주말영업시간"),patch("admin.adaptive_stream.classify",return_value=("A",135)),patch("admin.stream_calls.voice") as tts:
+        with patch("voice.streaming.adaptive_stream.decode_extra",return_value=""),patch("voice.streaming.adaptive_stream.transcript",return_value="주말영업시간"),patch("voice.streaming.adaptive_stream.classify",return_value=("A",135)),patch("admin.monitoring.stream_calls.voice") as tts:
             await s.begin_preview()
             self.assertEqual(await s.preview,("주말영업시간",("A",135)))
             tts.assert_not_called()

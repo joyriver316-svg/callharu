@@ -1,4 +1,4 @@
-from admin.parking_live import *
+from admin.monitoring.parking_live import *
 logging.basicConfig(level=logging.INFO)
 e=Engine()
 try:

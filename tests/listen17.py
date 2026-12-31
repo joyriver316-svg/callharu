@@ -2,7 +2,7 @@ from pathlib import Path
 import sys,base64,json,psutil,time,wave,audioop,numpy as np
 root=Path(__file__).resolve().parents[1]
 folder=root/'.home/run17'
-sys.path[:0]=[str(root/'.home/voicebase17'),str(root/'scripts'),str(root)]
+sys.path[:0]=[str(root/'.home/voicebase17'),str(root/'scripts/start/local'),str(root)]
 def pcm(x):
     i=x['index']
     f=folder/f'input-{i}.pcm'

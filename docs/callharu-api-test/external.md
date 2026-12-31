@@ -24,7 +24,7 @@ API 테스트 화면에 "외부 서비스별" 보기를 더한다. 음성 인식
 ## 3. 지금 상태 (코드 확인 결과)
 
 - 목록: `portal/api_catalog/`에 그룹 29개, 항목 599개. 그룹은 기능 기준이다.
-- 화면: `portal/api_test.html`, `portal/api_test.js`(254줄). 명령줄 실행기: `scripts/api_test.py`. 둘 다 같은 목록을 읽는다.
+- 화면: `portal/api_test.html`, `portal/api_test.js`(254줄). 명령줄 실행기: `scripts/diagnostics/api_test.py`. 둘 다 같은 목록을 읽는다.
 - 항목에는 "어느 외부 서비스를 쓰는지" 정보가 없다. 그래서 문구 다듬기 503 때 AI 모델 문제인지 알기까지 여러 단계를 거쳤다.
 - 외부를 부르는 코드는 여러 파일에 흩어져 있다. 예: AI 모델을 부르는 파일이 14개, 음성 합성을 쓰는 파일이 20개.
 
@@ -98,7 +98,7 @@ API 테스트 화면에 "외부 서비스별" 보기를 더한다. 음성 인식
 - 한 항목이 두 서비스를 쓰면 두 서비스에 모두 보인다. 결과는 한 번 실행한 것을 함께 쓴다.
 - 기능별 보기의 각 카드에는 작은 표시를 붙인다. 예: `외부: AI 모델 · 음성 합성`.
 - "이 서비스 테스트" 버튼은 그 서비스의 자동 항목만 실행한다.
-- 명령줄 실행기에도 같은 기능을 넣는다. 예: `scripts/api_test.py --uses model`.
+- 명령줄 실행기에도 같은 기능을 넣는다. 예: `scripts/diagnostics/api_test.py --uses model`.
 
 ## 7. 서비스 상태를 정하는 기준
 
@@ -138,7 +138,7 @@ API 테스트 화면에 "외부 서비스별" 보기를 더한다. 음성 인식
 | `portal/api_catalog/README.md` | `uses` 칸 설명 |
 | `portal/api_test.py` | 목록을 내려줄 때 서비스 목록도 함께 내려줌. 형식 검사에 `uses` 추가 |
 | `portal/api_test.html`, `api_test.js`, `api_test.css` | 보기 전환, 서비스 상태 요약, 서비스별 묶음, 카드의 외부 표시 |
-| `scripts/api_test.py` | `--uses` 선택, 끝에 서비스별 요약 출력 |
+| `scripts/diagnostics/api_test.py` | `--uses` 선택, 끝에 서비스별 요약 출력 |
 | `tests/test_api_catalog.py` | `uses` 값이 서비스 목록에 있는지, 상태 확인 항목이 실제로 있는지 검사 |
 
 운영 코드(`portal/`의 API 처리 코드, `admin/`)는 고치지 않는다.
@@ -188,7 +188,7 @@ API 테스트 화면에 "외부 서비스별" 보기를 더한다. 음성 인식
 - 화면 `https://admin-dev.callharu.kr/api-test` 왼쪽 위에 "기능별 / 외부 서비스별" 전환이 생겼다.
 - 외부 서비스별 보기: 맨 위에 서비스 상태 표, 왼쪽에 서비스 목록, 아래에 그 서비스에 닿는 API.
 - 기능별 보기의 항목에도 "외부" 표시와 "외부: AI 모델, 음성 합성" 같은 줄이 붙는다.
-- 명령줄 실행기: `scripts/api_test.py --uses model` 처럼 서비스를 골라 실행하고, 끝에 서비스 상태를 적는다.
+- 명령줄 실행기: `scripts/diagnostics/api_test.py --uses model` 처럼 서비스를 골라 실행하고, 끝에 서비스 상태를 적는다.
 - 테스트 전용 주소는 만들지 않았고, 운영 코드(API 처리 코드)는 고치지 않았다.
 
 ### 분류 결과
@@ -423,7 +423,7 @@ AI 모델을 부르는 기능을 코드에서 다시 찾아, 기능마다 외부
 - 확인하지 못한 것: 로컬과 개발 서버에 키가 없어 KAT Cloud에 한 번도 닿지 않았다. KAT의 실제 응답 모양, 실제 문자와 전화, 건 전화가 `tel-dev`의 전화 응대로 이어지는지는 키를 넣은 뒤 확인해야 한다.
 
 ### 로컬에서 키로 확인한 결과 (2026-12-28)
-- 로컬 서버는 이 PC 전용 파일 `.home/kat-test.env`(커밋 안 됨)에서 KAT 키와 번호를 읽는다(`scripts/local_portal.py`).
+- 로컬 서버는 이 PC 전용 파일 `.home/kat-test.env`(커밋 안 됨)에서 KAT 키와 번호를 읽는다(`scripts/start/local/local_portal.py`).
 - KAT는 답을 `{code, message, result}`로 싸서 준다. 처음에는 값이 비어 나와 `result`를 꺼내도록 고쳤다.
 - 읽기 항목이 모두 200이다: 키 확인(프로젝트 1개), 전화번호 목록(1개), 통화 기록(28건), 잔액 확인.
 - "전화번호 연결 방식" 항목을 더했다(`GET /api/api-test/kat/routing`). 070 번호는 `WEBSOCKET`(실시간 연결) 방식이고 SIP 트렁크는 없다. KAT가 걸려 온 전화를 넘기는 서버는 지금 옛 환경(`옛이름.dplab.co.kr`)이다. 이 설정은 건드리지 않았다.

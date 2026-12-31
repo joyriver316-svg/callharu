@@ -1,11 +1,11 @@
-"""Each address serves its own pages only (shared/hosts.py, docs/callharu-domain/stage3-host-split.md)."""
+"""Each address serves its own pages only (shared/config/hosts.py, docs/callharu-domain/stage3-host-split.md)."""
 import asyncio
 import os
 import re
 import unittest
 from unittest.mock import patch
 
-from shared import hosts
+from shared.config import hosts
 
 NAMES = dict(CG_HOST_HOME='home.test', CG_HOST_APP='app.test', CG_HOST_ADMIN='admin.test', CG_HOST_TEL='tel.test')
 
@@ -63,7 +63,7 @@ class Routes(unittest.TestCase):
         literal = re.compile(r'''["'`(]((?:/[A-Za-z0-9_.-]+)+)''')
         blocked = set()
         for role in (hosts.HOME, hosts.APP, hosts.ADMIN):
-            for file in (root / role).iterdir():
+            for file in (root / role).rglob('*'):
                 if file.suffix not in ('.js', '.html', '.css') or file.name == 'api_test.js':   # the API test page: the tunnel only
                     continue
                 for path in literal.findall(file.read_text(encoding='utf8')):
@@ -134,7 +134,7 @@ class Split(unittest.TestCase):
         self.assertEqual(ask('home.test', '/operator/1/key', kind='websocket'), ('websocket.close', None))
 
     def test_other_addresses_are_left_alone(self):
-        # A developer's PC, the SSH tunnel and the program calling itself (app/lead_desk.py).
+        # A developer's PC, the SSH tunnel and the program calling itself (app/customers/lead_desk.py).
         for host in ('127.0.0.1:8027', '127.0.0.1:8017', 'localhost:8030', 'testserver', ''):
             for path in ('/', '/app', '/admin', '/policy-auth/login', '/api/me', '/phone/stream'):
                 self.assertEqual(ask(host, path), (200, None))

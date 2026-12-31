@@ -11,7 +11,8 @@ import numpy as np
 import soxr
 from verify_s01_guide import TimedOutput, CASES, OUT, voice, llm, quality, stt
 
-import quality_fixed
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s01 import fixed as quality_fixed
 MANAGED='--fixed' in sys.argv
 REPORT=OUT/('fixed' if MANAGED else 'intent')
 QUESTIONS=CASES+[

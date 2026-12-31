@@ -3,8 +3,8 @@ from contextlib import closing
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
-from admin import case_lab as lab
-from admin import training as tr
+from admin.monitoring import case_lab as lab
+from admin.monitoring import training as tr
 
 def turns(good=False):
     return [

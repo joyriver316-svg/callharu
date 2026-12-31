@@ -4,9 +4,9 @@ from unittest import TestCase
 from unittest.mock import Mock
 import json
 
-from scripts.local_learning import Shop
-from scripts.local_dialogue import ask
-from scripts.local_semantic import Router
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_dialogue import ask
+from scripts.start.local.local_semantic import Router
 
 
 class FallbackTest(TestCase):

@@ -1,5 +1,5 @@
 import unittest
-from admin import policy_center as c
+from admin.policies import policy_center as c
 from tests import test_customer_calls as fixture
 
 

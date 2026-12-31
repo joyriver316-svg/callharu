@@ -1,7 +1,7 @@
 import unittest
 import wave
 from pathlib import Path
-from admin.recordings import infer_role,regions
+from admin.monitoring.recordings import infer_role, regions
 
 class RecordingTests(unittest.TestCase):
     def test_empty(self):

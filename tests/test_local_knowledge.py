@@ -1,5 +1,5 @@
 import unittest
-from scripts.local_knowledge import answer, triples
+from scripts.start.local.local_knowledge import answer, triples
 
 
 def fixture(sector='음식점', **entries):

@@ -6,8 +6,8 @@ from contextlib import nullcontext
 from fastapi import FastAPI,Request
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root))
-from scripts import local_shop, local_learning, local_materials as m
-from scripts.local_learning import Shop
+from scripts.start.local import local_shop, local_learning, local_materials as m
+from scripts.start.local.local_learning import Shop
 run=root/'.home/run17'
 data=json.loads((root/'tests/calls17.json').read_text('utf8'))
 p=SimpleNamespace(app=FastAPI(),database=nullcontext,current=lambda *_:(uid,{}),COOKIE='c',digest=str,

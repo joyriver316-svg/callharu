@@ -1,8 +1,11 @@
 """Offline local Chrome, isolated database, no real account or microphone."""
 from verify_fixed_admin import launch, BASE, OUT
 from unittest.mock import patch
-import quality_fixed as fixed
-import quality_shops
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s01 import fixed
+from quality.s01 import shops as quality_shops
 
 
 def check(p):

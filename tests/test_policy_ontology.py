@@ -2,7 +2,7 @@ import json
 from unittest import TestCase
 
 from labs.policy import DOCUMENT, PolicyIndex, PolicyGenerator, TravelPolicy, streamed_objects
-from shared.voice import policy_hotword_lines
+from voice.stt.voice import policy_hotword_lines
 
 
 def sse(fragment):

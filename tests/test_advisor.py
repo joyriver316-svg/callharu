@@ -1,8 +1,8 @@
 import unittest
 from tests import test_travel_terms
-from admin import policy_center as c
-from admin.advisor import Advisor
-from admin.customer_memory import polish
+from admin.policies import policy_center as c
+from admin.operations.advisor import Advisor
+from core.consultation.customer_memory import polish
 
 
 class Dialog(unittest.TestCase):

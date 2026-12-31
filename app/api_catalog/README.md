@@ -1,7 +1,7 @@
 # API 목록 (API 테스트 화면의 원본)
 
 파일 하나가 그룹 하나다. 파일 이름 순서가 화면 순서이고 실행 순서다(`10-account.json`, `20-shop.json` …).
-화면(`/api-test`)과 명령줄 실행기(`scripts/api_test.py`)가 같은 파일을 같은 규칙으로 읽는다.
+화면(`/api-test`)과 명령줄 실행기(`scripts/diagnostics/api_test.py`)가 같은 파일을 같은 규칙으로 읽는다.
 서버에 등록된 주소가 빠짐없이 들어 있는지는 `tests/test_api_catalog.py`가 검사한다.
 
 ```json

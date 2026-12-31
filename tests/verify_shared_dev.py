@@ -5,7 +5,7 @@ import secrets
 import subprocess
 import sys
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts/start/local'))
 import local_portal as app
 import dev_maria as m
 import local_admin

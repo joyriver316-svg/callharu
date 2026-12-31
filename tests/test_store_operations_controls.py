@@ -4,7 +4,8 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
-from app import store_booking, store_commands, store_operations as ops
+from core.bookings import store_booking
+from core.stores import store_commands, store_operations as ops
 
 
 class BookingControls(unittest.TestCase):

@@ -14,7 +14,7 @@
 프로젝트 가상 환경에서 실행합니다.
 
 ```powershell
-.venv\Scripts\python.exe -I -B scripts/local_portal.py --check-db
+.venv\Scripts\python.exe -I -B scripts/start/local/local_portal.py --check-db
 .venv\Scripts\python.exe -I -B tests/verify_shared_dev.py
 .venv\Scripts\python.exe -I -B tests/verify_local_routes.py
 .venv\Scripts\python.exe -I -B tests/verify_dev_admin.py

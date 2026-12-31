@@ -21,8 +21,8 @@
 2. **내 PC에 접속 키가 없다.**
    엔진에 요청을 보낼 때 쓰는 `.home/private-voice/access.key`가 없어서, 엔진이 있어도 요청을 보낼 수 없다.
 3. **예비 경로도 막혀 있다.**
-   `scripts/model_link.py`에는 SSH로 엔진을 잠깐 띄우는 다른 경로가 있지만,
-   `scripts/local_portal.py`가 터널 방식을 고정으로 켜 두어 이 경로는 실행되지 않는다.
+   `scripts/start/local/model_link.py`에는 SSH로 엔진을 잠깐 띄우는 다른 경로가 있지만,
+   `scripts/start/local/local_portal.py`가 터널 방식을 고정으로 켜 두어 이 경로는 실행되지 않는다.
    실행돼도 서버에 없는 폴더(`~/callharu/models`)와 없는 이미지(`callharu-phone:server`)를 찾아서 실패한다.
 
 터널 자체(33312)는 정상으로 열려 있다. 터널 끝에 받아 줄 프로그램이 없는 것이 원인이다.
@@ -132,10 +132,10 @@
 
 ### 내 PC 쪽
 
-- `scripts/dev_maria.py`: 엔진 전용 터널을 따로 연다. 내 PC `127.0.0.1:33313` → 서버 소켓 파일. 키도 SSH로 받아 `.home/private-voice/access.key`에 둔다(git에 안 들어가는 폴더).
+- `scripts/start/local/dev_maria.py`: 엔진 전용 터널을 따로 연다. 내 PC `127.0.0.1:33313` → 서버 소켓 파일. 키도 SSH로 받아 `.home/private-voice/access.key`에 둔다(git에 안 들어가는 폴더).
   - 포트를 33312에서 33313으로 바꾼 이유: 어제 열린 옛 터널이 33312를 계속 잡고 있어서(로컬 서버를 꺼도 남는다), 그것을 죽이지 않고도 되게 하려고.
   - DB 터널에서 옛 음성 소켓 연결은 뺐다.
-- `scripts/model_link.py`: 로컬 서버가 스스로 터널을 열고, 키가 없으면 받아 오고, 연결을 확인한다. 실패하면 10초마다 다시 시도한다. 따로 실행할 것이 없다.
+- `scripts/start/local/model_link.py`: 로컬 서버가 스스로 터널을 열고, 키가 없으면 받아 오고, 연결을 확인한다. 실패하면 10초마다 다시 시도한다. 따로 실행할 것이 없다.
 
 ### 테스트
 
@@ -146,13 +146,13 @@
 ### 남은 순서
 
 1. 커밋 (배포 스크립트가 마지막 커밋만 올린다. 푸시는 하지 않는다)
-2. 개발 배포 (`scripts/Setup-Callharu-Server.cmd`와 같은 절차. `callharu-dev-phone`이 1~2분 다시 뜬다)
+2. 개발 배포 (`scripts/setup/Setup-Callharu-Server.cmd`와 같은 절차. `callharu-dev-phone`이 1~2분 다시 뜬다)
 3. 로컬 서버 다시 시작 → `/__models`가 `private`·연결됨인지 확인
 4. `/api-test`에서 `knowledge.practice` 하나만 실행해 200 확인
 
 ### 이번에 안 건드린 것
 
-- 서버 안에서 8030을 띄우는 옛 방식(`scripts/deploy_private_app.py`, `infra/start-private-voice.sh`)은 옛 소켓 경로를 그대로 가리킨다. 지금 쓰지 않는 경로라 두었다.
+- 서버 안에서 8030을 띄우는 옛 방식(`scripts/deploy/deploy_private_app.py`, `infra/start-private-voice.sh`)은 옛 소켓 경로를 그대로 가리킨다. 지금 쓰지 않는 경로라 두었다.
 - `docs/development-mariadb.md`, `docs/windows-new-pc.md`의 33312 설명은 확인 뒤에 33313으로 고친다.
 
 ## 8. 결과

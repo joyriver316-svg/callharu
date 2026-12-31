@@ -3,8 +3,8 @@ from unittest.mock import patch
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts import local_vectors
-from scripts.local_learning import Shop
+from scripts.start.local import local_vectors
+from scripts.start.local.local_learning import Shop
 
 
 class VectorTests(unittest.TestCase):

@@ -1,7 +1,7 @@
 import sqlite3
 import unittest
 from datetime import datetime,timezone
-from app.studio_growth import SCHEMA,migrate,record,summarize
+from app.dashboard.studio_growth import SCHEMA, migrate, record, summarize
 
 
 class GrowthTests(unittest.TestCase):
@@ -62,13 +62,13 @@ class GrowthTests(unittest.TestCase):
         self.assertEqual(self.summary()['daily'][0]['trials'],1)
 
     def test_mariadb_column_rename_keeps_the_names(self):
-        from shared import sqlstore
+        from shared.db import sqlstore
         query=sqlstore.translate(sqlstore.rename(
             'ALTER TABLE studio_growth RENAME COLUMN `portal_trials` TO `trials`','portal_',{'trials','studio_growth'}))
         self.assertEqual(query,'ALTER TABLE portal_studio_growth RENAME COLUMN `portal_trials` TO `trials`')
 
     def test_mariadb_growth_column_is_not_a_table(self):
-        from shared import sqlstore
+        from shared.db import sqlstore
         from app import callharu_portal as portal
         from unittest.mock import Mock
         schema=portal.SCHEMA+portal.lead_alerts.SCHEMA

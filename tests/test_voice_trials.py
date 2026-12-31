@@ -2,9 +2,9 @@ import unittest
 from unittest.mock import patch
 from fastapi import HTTPException
 from tests import test_travel_terms
-from admin import policy_center as c
-from admin import supervisor
-from admin import voice_trials as v
+from admin.policies import policy_center as c
+from admin.operations import supervisor
+from admin.models import voice_trials as v
 
 
 class Trials(unittest.TestCase):
@@ -37,8 +37,8 @@ class Trials(unittest.TestCase):
     def test_pairs(self):
         self.learn()
         job=v.claim()
-        from admin import compare_calls
-        with patch("admin.stream_calls.voice",return_value=bytes(2400)),patch("admin.adaptive_stream.decode",return_value=self.q) as decode,patch.object(c.ProjectCall,"recognize",return_value=self.q),patch("shared.voice_numbers.Guard.listen"):
+        from admin.monitoring import compare_calls
+        with patch("admin.monitoring.stream_calls.voice",return_value=bytes(2400)),patch("voice.streaming.adaptive_stream.decode",return_value=self.q) as decode,patch.object(c.ProjectCall,"recognize",return_value=self.q),patch("voice.languages.voice_numbers.Guard.listen"):
             data,wavs=v.pair(job,self.q)
         self.assertEqual(decode.call_count,1)
         self.assertTrue(data["valid"])

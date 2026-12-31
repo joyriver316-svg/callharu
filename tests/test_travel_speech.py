@@ -1,7 +1,7 @@
 import unittest
 
-from shared.travel_stt import repair_travel
-from admin.customer_memory import polish
+from voice.stt.travel_stt import repair_travel
+from core.consultation.customer_memory import polish
 
 
 class Speech(unittest.TestCase):

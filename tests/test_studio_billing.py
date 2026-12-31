@@ -8,7 +8,8 @@ from unittest import TestCase
 from unittest.mock import Mock
 import wave
 from fastapi import FastAPI,HTTPException
-from app import callharu_portal as portal, studio_billing as b
+from app import callharu_portal as portal
+from app.reports import studio_billing as b
 
 
 class Billing(TestCase):

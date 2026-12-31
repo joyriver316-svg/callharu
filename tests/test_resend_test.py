@@ -5,7 +5,7 @@ from unittest import mock
 
 from fastapi import HTTPException
 
-from app import resend_test
+from app.tools import resend_test
 
 
 class Mail(unittest.TestCase):

@@ -2,9 +2,9 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from scripts.local_graph import Graph, OWNER, PARK, SCHEDULE, read
-from scripts.local_learning import Shop
-from scripts.local_dialogue import ask
+from scripts.start.local.local_graph import Graph, OWNER, PARK, SCHEDULE, read
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_dialogue import ask
 
 
 class GraphTest(unittest.TestCase):

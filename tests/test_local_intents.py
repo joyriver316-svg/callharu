@@ -2,10 +2,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.local_learning import Shop
-from scripts.local_materials import update
-from scripts.local_dialogue import ask
-from scripts.local_semantic import Router
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_materials import update
+from scripts.start.local.local_dialogue import ask
+from scripts.start.local.local_semantic import Router
 
 
 class Classifier:

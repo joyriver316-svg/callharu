@@ -1,7 +1,7 @@
 import unittest
 import uuid
-from admin import policy_center as c
-from admin import comparison_history as history
+from admin.policies import policy_center as c
+from admin.operations import comparison_history as history
 from tests.test_customer_calls import Operations
 from fastapi import HTTPException
 
@@ -39,7 +39,7 @@ class History(unittest.TestCase):
         from unittest.mock import patch
         bot=c.ProjectCall(dict(cfg,resume=ref,autonomous=True,question="고객 AI 자동 질문"))
         bot.index=1
-        with patch("admin.project_calls.opening_question",return_value="주차비 할인도 받을 수 있나요?") as generate:
+        with patch("core.consultation.project_calls.opening_question",return_value="주차비 할인도 받을 수 있나요?") as generate:
             self.assertEqual(bot.generate(None),"주차비 할인도 받을 수 있나요?")
             self.assertIn(turns[1]["text"],generate.call_args.args[2])
         history.save(cfg,next_test,"local",turns)

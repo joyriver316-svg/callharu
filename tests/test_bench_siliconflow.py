@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import MagicMock, patch
 
-from scripts import bench_siliconflow as bench
+from scripts.diagnostics import bench_siliconflow as bench
 
 
 class BenchmarkTest(unittest.TestCase):

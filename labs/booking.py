@@ -2,7 +2,7 @@ from contextlib import closing
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 import re
-from shared import sqlstore
+from shared.db import sqlstore
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 

@@ -9,9 +9,9 @@ if any(run.glob('before-*.json')) or any(run.glob('after-*.json')) or any(run.gl
 run.mkdir(exist_ok=True,parents=True)
 archive=subprocess.check_output(['git','archive','--format=zip',baseline,'scripts'],cwd=root)
 with zipfile.ZipFile(io.BytesIO(archive)) as z:z.extractall(run/'before')
-for path in [*(root/'scripts').glob('*.py'),*(root/'scripts/local_samples').glob('*')]:
-    dest=run/'after'/path.relative_to(root)
+for path in [*(root/'scripts/start/local').glob('*.py'),*(root/'scripts/start/local/local_samples').glob('*')]:
+    dest=run/'after/scripts'/path.relative_to(root/'scripts/start/local')
     dest.parent.mkdir(parents=True,exist_ok=True)
     shutil.copyfile(path,dest)
 for v in ['before','after']:
-    assert (run/v/'scripts/local_stream.py').read_text('utf8')==(root/'scripts/local_stream.py').read_text('utf8')
+    assert (run/v/'scripts/local_stream.py').read_text('utf8')==(root/'scripts/start/local/local_stream.py').read_text('utf8')

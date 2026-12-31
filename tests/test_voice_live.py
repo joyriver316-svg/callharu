@@ -12,7 +12,7 @@ import numpy as np
 from websockets.asyncio.client import connect
 
 from labs.booking import HOURS, SEOUL
-from shared.voice import Voice
+from voice.stt.voice import Voice
 
 URL = "127.0.0.1:8765"
 

@@ -9,8 +9,8 @@ from uuid import uuid4
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fastapi.testclient import TestClient
 from app import callharu_portal as p, shop_service
-from scripts import local_vectors
-from shared import sqlstore
+from scripts.start.local import local_vectors
+from shared.db import sqlstore
 
 
 def verify(folder):

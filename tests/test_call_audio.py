@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from labs.app import Call
 from labs.booking import BookingStore, Reply
-from shared.voice import FRAME_BYTES, Recognition
+from voice.stt.voice import FRAME_BYTES, Recognition
 
 
 class Connection:
@@ -203,7 +203,7 @@ class CallAudioTest(IsolatedAsyncioTestCase):
             self.call.policy_mode = self.call.zipformer_hints = True
             self.call.retry_recognizer = object()
             self.call.utterance = AsyncMock()
-            with patch("shared.voice.replay_complete_zipformer", return_value=recovered) as retry:
+            with patch("voice.stt.voice.replay_complete_zipformer", return_value=recovered) as retry:
                 await self.call.accept_recognition(Recognition(first, b"pcm", 80))
             retry.assert_called_once_with(self.call.retry_recognizer, b"pcm")
             transcribe.assert_not_called()

@@ -11,7 +11,7 @@ START="""
 import sys, base64, uuid
 sys.path.insert(0,'scripts')
 import local_mic as m
-import quality_stt as q
+from quality.s02 import stt as q
 m.HOST='127.0.0.1:18034'
 m.store.DATABASE=m.Path(sys.argv[1])
 m.callback=lambda **kwargs: {'mic':False,'models':{},'engines':{}}

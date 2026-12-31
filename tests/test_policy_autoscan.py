@@ -3,8 +3,8 @@ import secrets
 import time
 from unittest.mock import patch
 from tests import test_policy_access as harness
-from admin import policy_center as c
-from admin import policy_autoscan as auto
+from admin.policies import policy_center as c
+from admin.policies import policy_autoscan as auto
 
 import unittest
 
@@ -35,7 +35,7 @@ class Automation(unittest.TestCase):
         self.assertEqual(status[str(first)]["total"],0)
         self.assertEqual(status[str(second)]["total"],1)
         path=self.base+"docs/"+str(second)+"/analysis"
-        with patch("admin.policy_review.compare",side_effect=AssertionError):
+        with patch("admin.policies.policy_review.compare",side_effect=AssertionError):
             issue=self.req(path,cookie=self.owner)["alerts"][0]
             self.assertEqual(issue["status"],"충돌 의심")
             self.assertIn("proposal",issue)
@@ -58,7 +58,7 @@ class Automation(unittest.TestCase):
             e=json.loads(db.execute("SELECT entries FROM search_terms WHERE document=?",(did,)).fetchone()[0])[0]
             self.assertIn("짐값",e["words"]["보관료"])
             self.assertEqual(e["relations"][0],["보관료","문서 기재 내용","3000원입니다."])
-        with patch("admin.policy_terms.dictionary_entry",side_effect=AssertionError):
+        with patch("admin.policies.policy_terms.dictionary_entry",side_effect=AssertionError):
             answer=c.answer(*c.snapshot(1),"짐값은 얼마인가요?")
             self.assertIn("3000원",answer["policyText"])
             self.assertEqual(answer["evidence"][0]["dictionaryMatch"],["보관료","짐값"])

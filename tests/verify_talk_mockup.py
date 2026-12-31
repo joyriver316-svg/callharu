@@ -5,7 +5,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 target = (Path(sys.argv[1]) if len(sys.argv) > 1 else
-          Path(__file__).resolve().parents[1] / 'mockup/talk.html').resolve()
+          Path(__file__).resolve().parents[1] / 'talk/index.html').resolve()
 
 
 def verify(browser):
@@ -33,6 +33,7 @@ def verify(browser):
 
     assert page.locator('html').get_attribute('lang') == 'ja'
     assert page.locator('.brand img').evaluate("e => e.complete && e.naturalWidth === 240")
+    assert page.evaluate("document.fonts.ready.then(()=>[...document.fonts].some(f=>f.family==='Pretendard' && f.status==='loaded'))")
     count(5)
     locales = ['ko', 'en', 'ja', 'zh-Hans', 'zh-Hant', 'vi', 'th']
     assert page.evaluate("Object.values(copy).every(s=>s.split('|').length===locales.length && s.split('|').every(Boolean))")
@@ -46,6 +47,21 @@ def verify(browser):
         assert page.locator('html').get_attribute('lang') == locale
         assert page.locator('header .lang svg.flag').count() == 1
         assert page.locator('header .lang span').get_attribute('lang') == locale
+        click('help')
+        assert page.locator('.help-row').count() == 5
+        assert page.inner_text('#dialog-title') == page.evaluate('helpSteps[locales[lang]][0]')
+        fits()
+        click('close')
+        if locale == 'en':
+            assert page.locator('article .channels').first.locator('button').all_text_contents() == ['AI Chat','AI Voice','AI Call']
+            click('chat:0')
+            page.fill('#message', 'Where are you?')
+            page.press('#message', 'Enter')
+            assert '402, Gangnam-daero' in page.inner_text('#transcript')
+            click('end')
+            page.reload()
+        if locale == 'ko':
+            assert page.locator('article[data-shop="2"] .channels button').count() == 1
         count(8 if locale == 'ko' else 5)
         if locale != 'ko':
             name, address = page.evaluate("[shopName(shops[0]),streetName(shops[0])]")

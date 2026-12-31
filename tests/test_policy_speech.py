@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from admin import policy_center as c
-from admin import policy_speech as speech
+from admin.policies import policy_center as c
+from admin.policies import policy_speech as speech
 
 
 class PolicySpeech(unittest.TestCase):
@@ -45,13 +45,13 @@ class PolicySpeech(unittest.TestCase):
 
     def test_project_input(self):
         import asyncio
-        from admin.project_calls import Dialogue
+        from core.consultation.project_calls import Dialogue
         pid,_=self.create("가","노을주차권")
         p,refs=c.snapshot(pid)
         cfg=dict(projectId=pid,revision=p["revision"],limit=1,question="직접 질문",fixedFirst=True)
         session=Dialogue(cfg,"direct",None)
         session.from_mic=True
-        with patch("shared.voice.replay_complete_zipformer",return_value="노을주차권은 언제 쓰나요"),patch("admin.policy_speech.decoder",return_value=object()) as model,patch.object(session.call.numbers,"listen"):
+        with patch("voice.stt.voice.replay_complete_zipformer",return_value="노을주차권은 언제 쓰나요"),patch("admin.policies.policy_speech.decoder",return_value=object()) as model,patch.object(session.call.numbers,"listen"):
             m,_=asyncio.run(session.prepare(0,1,2,bytes(2400),None,heard="노울주차권은언제쓰나요"))
         self.assertIn("노을주차권",model.call_args.args[1])
         self.assertIn("노을주차권",m["input_used"])
@@ -60,7 +60,7 @@ class PolicySpeech(unittest.TestCase):
 
     def test_repeated_mic_only(self):
         import asyncio
-        from admin.project_calls import Dialogue
+        from core.consultation.project_calls import Dialogue
         pid,_=self.create("가","노을주차권")
         other,_=self.create("나","노을주차권")
         p,refs=c.snapshot(pid)
@@ -69,7 +69,7 @@ class PolicySpeech(unittest.TestCase):
         def turn(session,mic,other):
             session.from_mic=mic
             session.call.numbers.alternate=other
-            with patch("shared.voice.replay_complete_zipformer",return_value=good),patch("admin.policy_speech.decoder",return_value=object()),patch.object(session.call.numbers,"listen"):
+            with patch("voice.stt.voice.replay_complete_zipformer",return_value=good),patch("admin.policies.policy_speech.decoder",return_value=object()),patch.object(session.call.numbers,"listen"):
                 asyncio.run(session.prepare(0,1,2,bytes(2400),None,heard="노울주차권은언제쓰나요"))
         turn(Dialogue(cfg,"direct",None),False,good)
         turn(Dialogue(cfg,"direct",None),True,"다른 말")
@@ -99,7 +99,7 @@ class PolicySpeech(unittest.TestCase):
         self.assertEqual(c.snapshot(pid)[1].learning,{"노을주차권":1})
 
     def test_speech_safety(self):
-        from admin.speech_learning import candidates
+        from admin.policies.speech_learning import candidates
         for prefix in ("아니라","3일", "삼만원", "정정"):
             good=prefix+"폭설로취소됐어요"
             self.assertFalse(candidates(good.replace("폭설","복설"),good,good,["폭설"]))

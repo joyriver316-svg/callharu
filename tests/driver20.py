@@ -12,7 +12,7 @@ def write(path,obj):
     tmp=path.with_suffix('.tmp')
     tmp.write_text(json.dumps(obj,ensure_ascii=False),'utf8')
     tmp.replace(path)
-sys.path.insert(0,str(root/'scripts'))
+sys.path.insert(0,str(root/'scripts/start/local'))
 import model_link as ml
 ml.STATE=run/'ssh.state'
 ml.LOG=run/'ssh.log'

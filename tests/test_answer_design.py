@@ -3,8 +3,8 @@ import secrets
 import time
 from unittest.mock import patch
 from tests import test_policy_access as harness
-from admin import policy_center as c
-from admin import answer_design as design
+from admin.policies import policy_center as c
+from core.policies import answer_design as design
 
 import unittest
 
@@ -76,7 +76,7 @@ class Design(unittest.TestCase):
 class Engines(unittest.IsolatedAsyncioTestCase):
     async def test_all(self):
         from unittest.mock import AsyncMock
-        from admin.project_calls import Dialogue
+        from core.consultation.project_calls import Dialogue
         cfg=dict(projectId=1,revision=1,question="기본 요금",limit=0,fixedFirst=True,native=True)
         p=dict(category="주차장",profile=c.DEFAULT_PROFILE,revision=1,
                design=dict(design.DEFAULT,banned=["천원"],required=["이용 요일"]))

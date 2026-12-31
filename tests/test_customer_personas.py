@@ -1,9 +1,9 @@
 import unittest
 from types import SimpleNamespace
-from admin.customer_personas import LABELS,opening,assess,probe
-from admin.customer_outcome import ACCEPT,STAFF,MORE,evaluate
-from admin.customer_memory import Memory
-from admin.comparison_history import capture
+from core.consultation.customer_personas import LABELS, opening, assess, probe
+from core.consultation.customer_outcome import ACCEPT, STAFF, MORE, evaluate
+from core.consultation.customer_memory import Memory
+from admin.operations.comparison_history import capture
 
 
 class ProfileTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(c.verdict['action'],STAFF)
 
     def test_transfer_request(self):
-        from admin.customer_outcome import acknowledge_transfer
+        from core.consultation.customer_outcome import acknowledge_transfer
         c=self.call("human")
         c.heard="이 통화에서는 직원 연결이 어렵습니다."
         self.assertIn("직접 담당자에게",evaluate(c))

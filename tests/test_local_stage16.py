@@ -3,11 +3,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
-from scripts.local_learning import Shop
-from scripts.local_materials import update
-from scripts.local_dialogue import ask
-from scripts.local_voice import VoiceBank,sentences
-from scripts.local_asr import question,SOFT
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_materials import update
+from scripts.start.local.local_dialogue import ask
+from scripts.start.local.local_voice import VoiceBank,sentences
+from scripts.start.local.local_asr import question,SOFT
 
 
 class Stage16(unittest.TestCase):

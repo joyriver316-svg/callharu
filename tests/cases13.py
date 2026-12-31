@@ -44,7 +44,7 @@ def cases(i,sector,prices):
 
 def freeze():
     import sys,csv
-    sys.path.insert(0,str(ROOT/'scripts'))
+    sys.path.insert(0,str(ROOT/'scripts/start/local'))
     import local_materials as m
     key=lambda s:re.sub('[^가-힣0-9]','',s)
     old={key(x['질문']) for x in csv.DictReader(OLD.open(encoding='utf-8-sig'))}

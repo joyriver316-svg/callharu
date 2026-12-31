@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),q=require('../admin/quality.js')
+const test=require('node:test'),assert=require('node:assert/strict'),q=require('../admin/monitoring/quality.js')
 
 function audit(persona,question,answer,evidence=[],action='해결 수용'){
  return q.evaluateDrill({persona,outcome:{action},turns:[{role:0,text:'안녕하세요'},{role:1,text:question},{role:0,text:answer,evidence},{role:0,text:'모의 통화에서는 연결이 어렵습니다.',terminal:true}]})

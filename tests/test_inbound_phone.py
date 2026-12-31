@@ -7,8 +7,8 @@ import uuid
 from unittest.mock import patch
 from urllib.request import Request,urlopen
 from tests import test_customer_calls as base
-from admin import call_privacy as privacy
-from admin import policy_center as c
+from core.calls import call_privacy as privacy
+from admin.policies import policy_center as c
 
 class Phone(unittest.TestCase):
     setUp=base.Operations.setUp
@@ -84,7 +84,7 @@ class Phone(unittest.TestCase):
             row['text']='제 연락처는 010-1234-5678입니다'
             return '확인하겠습니다.'
         tone=b''.join(struct.pack('<h',int(10000*math.sin(i*.31))) for i in range(9600))
-        with patch('phone.inbound_phone.synth',return_value=tone[:960]),patch('phone.inbound_phone.respond',answer):
+        with patch('phone.inbound.inbound_phone.synth',return_value=tone[:960]),patch('phone.inbound.inbound_phone.respond',answer):
             d=self.exchange(port,tone)
         self.assertEqual(d['origin'],'수신 전화')
         self.assertNotIn('1234',json.dumps(d,ensure_ascii=False))
@@ -120,7 +120,7 @@ class Phone(unittest.TestCase):
                 self.assertEqual(kind,16)
                 s.read(n)
         keys=[uuid.uuid4() for _ in range(4)]
-        with patch("phone.inbound_phone.synth",return_value=bytes(640)),contextlib.ExitStack() as stack:
+        with patch("phone.inbound.inbound_phone.synth",return_value=bytes(640)),contextlib.ExitStack() as stack:
             streams=[]
             for i,key in enumerate(keys):
                 sock=stack.enter_context(socket.create_connection(("127.0.0.1",port),timeout=8))
@@ -148,7 +148,7 @@ class Phone(unittest.TestCase):
 
     def test_decisions(self):
         from types import SimpleNamespace
-        from phone.phone_handoff import decision
+        from phone.handoff.phone_handoff import decision
         call=SimpleNamespace(result="",plan="",confirming=False,numbers=SimpleNamespace(pending=False),evidence=[])
         self.assertTrue(decision("직원과 통화하고 싶어요","",call,0))
         self.assertFalse(decision("직원 연결하지 마세요","",call,0))

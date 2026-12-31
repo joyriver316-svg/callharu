@@ -4,8 +4,8 @@ import unittest
 from unittest.mock import patch
 from tests import test_travel_terms
 from tests import test_policy_access
-from admin import policy_center as c
-from admin import supervisor as sv
+from admin.policies import policy_center as c
+from admin.operations import supervisor as sv
 
 class Review(unittest.TestCase):
     def setUp(self):

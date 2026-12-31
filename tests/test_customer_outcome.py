@@ -1,9 +1,9 @@
 import unittest
 from types import SimpleNamespace
 import numpy as np
-from admin.customer_outcome import judge, evaluate, ACCEPT, MORE, STAFF
-from admin.voice_delivery import level_pcm
-from admin import comparison_history
+from core.consultation.customer_outcome import judge, evaluate, ACCEPT, MORE, STAFF
+from voice.streaming.voice_delivery import level_pcm
+from admin.operations import comparison_history
 
 
 class CustomerOutcome(unittest.TestCase):
@@ -16,7 +16,7 @@ class CustomerOutcome(unittest.TestCase):
             self.assertEqual(judge(q,a,0)[0],STAFF)
 
     def test_homophone(self):
-        from admin.policy_speech import heard_advisor
+        from admin.policies.policy_speech import heard_advisor
         for term in ("장금","참금"):
             spoken=term+"은출발전날까지내시면됩니다"
             self.assertEqual(heard_advisor(spoken,"잔금은 언제 내나요?"),"잔금은출발전날까지내시면됩니다")

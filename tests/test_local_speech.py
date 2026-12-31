@@ -1,6 +1,6 @@
 import unittest
 
-from scripts.local_speech import spoken
+from scripts.start.local.local_speech import spoken
 
 
 class LocalSpeechTests(unittest.TestCase):

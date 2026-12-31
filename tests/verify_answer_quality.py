@@ -12,7 +12,7 @@ import sys
 sys.path.insert(0,'scripts')
 import local_mic as m
 import http.server, threading, json, secrets
-import quality_auth
+from quality import auth as quality_auth
 from fastapi import HTTPException
 issued={}
 class TestApp(http.server.BaseHTTPRequestHandler):
@@ -63,7 +63,7 @@ quality_auth.HTTPSConnection=stub(quality_auth.DEV)
 quality_auth.HTTPConnection=stub(quality_auth.LOCAL)
 real_call=m.quality_live.call
 attempts=set()
-from quality_diagnostics import decode_failure, failure
+from quality.diagnostics import decode_failure, failure
 def wrapped(reason):
     exc=HTTPException(503)
     exc.provider_status,exc.signal=decode_failure(json.dumps(dict(detail='답변을 받지 못했습니다. ('+reason+')')).encode())
@@ -105,7 +105,7 @@ m.uvicorn.run(m.app,host='127.0.0.1',port=18035,access_log=False)
 if '--mock-embedding' in sys.argv:
     print('S03 UI only: using fixture retrieval for the semantic engine')
     START=START.replace("m.HOST=", """
-import quality_answers as qa
+from quality.s03 import answers as qa
 original_lookup=qa.lookup
 def fixture_lookup(engine, question):
     if engine!='semantic':

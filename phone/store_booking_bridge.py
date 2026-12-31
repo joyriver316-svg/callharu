@@ -7,12 +7,13 @@ import time
 
 from fastapi import HTTPException, Request
 
-from app import store_templates, store_booking, store_commands, store_intake, store_schedule
+from core.stores import store_templates, store_commands, store_intake
+from core.bookings import store_booking, store_schedule
 
 
 def local_owner(project, revision):
-    from admin import policy_center as center
-    from shared import sqlstore
+    from admin.policies import policy_center as center
+    from shared.db import sqlstore
     with center.connection() as db:
         if not sqlstore.has(db,'shop_lines'):
             return None

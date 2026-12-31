@@ -5,9 +5,9 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from scripts.local_learning import Shop
-from scripts.local_materials import preview, sample, update
-from scripts.local_dialogue import ask
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_materials import preview, sample, update
+from scripts.start.local.local_dialogue import ask
 
 
 class MaterialsTest(unittest.TestCase):

@@ -4,8 +4,8 @@ import json
 import unittest
 from unittest.mock import patch
 from app import callharu_portal as portal
-from app import lead_booking
-from app import lead_routing
+from app.customers import lead_booking
+from app.customers import lead_routing
 from tests import test_lead_routing
 
 

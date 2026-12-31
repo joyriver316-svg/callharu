@@ -12,23 +12,30 @@ import threading
 import time
 import wave
 from collections import defaultdict, deque
-from shared import sqlstore, hosts
-from app import studio_knowledge, studio_lexicon, salon
-from app import studio_questions, dialogue, semantic_search
-from app import studio_learning
-from app import studio_growth
-from app import studio_automation, studio_monthly, studio_coach, studio_profit, studio_billing, studio_conversion, studio_activation, studio_retention, studio_followup, studio_executive, studio_targets, studio_briefing, studio_advisor, studio_watch
-from app import studio_weekly
-from app import studio_history, studio_service, studio_operations, studio_performance
-from app import store_booking, lead_alerts
+from shared.db import sqlstore
+from shared.config import hosts
+from app.stores import studio_knowledge, studio_lexicon, salon
+from app.stores import studio_questions
+from app.calls import dialogue
+from core.search import semantic_search
+from app.stores import studio_learning
+from app.dashboard import studio_growth
+from app.dashboard import studio_automation, studio_coach, studio_activation, studio_executive, studio_targets, studio_briefing, studio_advisor, studio_watch
+from app.reports import studio_monthly, studio_profit, studio_billing, studio_conversion
+from app.customers import studio_retention, studio_followup
+from app.reports import studio_weekly
+from app.calls import studio_history, studio_service, studio_operations
+from app.reports import studio_performance
+from core.bookings import store_booking
+from app.customers import lead_alerts
 from app import api_test
-from app import callback
-from app import members
-from app import lead_follow
-from app import lead_desk
-from app import lead_routing
-from app import lead_calendar
-from app import lead_appointments
+from core.calls import callback
+from app.settings import members
+from app.customers import lead_follow
+from app.customers import lead_desk
+from app.customers import lead_routing
+from app.customers import lead_calendar
+from app.customers import lead_appointments
 from home import pages as home_pages
 from datetime import date
 import sys
@@ -41,7 +48,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-ROOT = Path(__file__).resolve().parents[1]   # the repository: data/, web/ and this folder
+ROOT = Path(__file__).resolve().parents[1]   # the repository: data/, shared/assets/ and this folder
 WEB = ROOT / 'app'
 DB = ROOT / 'data' / 'callharu-beta.sqlite'
 ADMIN = ROOT / 'data' / 'policy_center.sqlite'
@@ -139,7 +146,7 @@ async def lifespan(app):
     followups=threading.Thread(target=studio_followup.worker,args=(sys.modules[__name__],stop),daemon=True)
     briefings=threading.Thread(target=studio_briefing.worker,args=(sys.modules[__name__],stop),daemon=True)
     # Booking messages. Paid sending needs CALLHARU_SMS_LIVE=1, otherwise the queue is only rehearsed.
-    from app import store_sms
+    from app.messages import store_sms
     texting=store_booking.store_notifications
     texts=threading.Thread(target=texting.worker,daemon=True,
         args=(sys.modules[__name__],stop,store_sms.send if texting.live_mode() else texting.simulate))
@@ -251,12 +258,12 @@ def business_app():
 
 @app.get('/portal/{file}')
 def asset(file:str):
-    if file=='font.woff2':return FileResponse(ROOT/'web/fonts/PretendardVariable.woff2',media_type='font/woff2')
-    if file=='haru-logo.png':return FileResponse(ROOT/'home/haru-logo.png',media_type='image/png')
-    if file not in ('local_materials.js','local_shop.js','local_shop.css','shop_setup.js','shop_setup.css','booking_desk.css','phone_desk.css','report_desk.css','settings_desk.js','settings_desk.css','dev_desk.js','dev_desk.css',
-                    'dev_outbound.js','dev_outbound.css','readiness.js','readiness.css','store_report.js','store_report.css','store_messages.js','store_industry.js','store_intake.js','store_booking.js','store_booking_actions.js','store_booking_settings.js',
-                    'api_test.js','api_test.css','voice_frames.js','haru_playback.js','voice_diagnosis.js','voice_diagnosis.css','callback_test.js','callback_test.css','login.js','login.css','store_messages.css','store_booking.css','store_booking_settings.css','builder.css','builder.js','site.css','site.js','salon.js','work.js','appointment.js','studio.js','growth.js','weekly.js','history.js','simulation.js','rehearsal.js','service.js','operations.js','performance.js','monthly.js','billing.js','conversion.js','activation.js','retention.js','executive.js','forecast.js','goals.js','progress.js','briefing.js','advisor.js','advisor_voice.js','management_watch.js'):raise HTTPException(404)
-    return FileResponse(WEB/file,media_type='text/css' if file.endswith('css') else 'text/javascript')
+    if file=='font.woff2':return FileResponse(ROOT/'shared/assets/fonts/PretendardVariable.woff2',media_type='font/woff2')
+    if file=='haru-logo.png':return FileResponse(ROOT/'shared/assets/logos/haru-logo.png',media_type='image/png')
+    from app.assets import FILES
+    if file not in FILES:
+        raise HTTPException(404)
+    return FileResponse(FILES[file],media_type='text/css' if file.endswith('css') else 'text/javascript')
 
 
 def field(d,k,maxlen,optional=False,choices=None):
@@ -601,7 +608,7 @@ class Speech:
         return choices.get(self._complete(payload))
 
     def audio(self,text,voice,speed):
-        from shared.voice import TTS,TTS_PATH
+        from voice.stt.voice import TTS, TTS_PATH
         import numpy as np
         if self.tts is None:self.tts=TTS(model_dir=TTS_PATH,auto_download=False,intra_op_num_threads=3)
         text=re.sub(r'(?<=\d),(?=\d{3}(?:,|\D|$))','',text)
@@ -615,7 +622,7 @@ class Speech:
         return base64.b64encode(buf.getvalue()).decode()
 
     def listen(self,pcm,kind):
-        from shared.voice import make_zipformer,replay_complete_zipformer
+        from voice.stt.voice import make_zipformer, replay_complete_zipformer
         if kind=="미용실":
             if getattr(self,'salon_asr',None) is None:
                 import tempfile
@@ -637,7 +644,7 @@ class Speech:
         if kind=="여행사":
             if self.travel_asr is None:
                 import tempfile
-                from shared.voice import policy_hotword_lines
+                from voice.stt.voice import policy_hotword_lines
                 with tempfile.TemporaryDirectory() as directory:
                     hints=Path(directory)/'words.txt'
                     hints.write_text('\n'.join(policy_hotword_lines(['여행 계약금','계약금은','위약금은','계약금 관련','위약금 관련','여행 요금의','주차 요금','조식','조식은','예약이 필수','예약이','이용료','이용료가'])+['위약금과 계약금 :3','계약금과 위약금 :3','여행 약관 :3','여행자 보험료 :3','보험료가 :3','보험료와 :3','납부 기한은 :4','잔금 납부 :3','취소 수수료 :3']),'utf8')
@@ -759,7 +766,7 @@ def recognize(data:dict,terms=()):
         text=speech.listen(pcm,sector(data))
         reason=''
         if verify and text and terms:
-            from shared.voice import replay_complete_zipformer
+            from voice.stt.voice import replay_complete_zipformer
             kind=sector(data)
             model=speech.travel_asr if kind=='여행사' else speech.salon_asr if kind=='미용실' else speech.asr
             # Use a fresh stream per utterance. For sensitive terms compare against
@@ -836,7 +843,7 @@ def consult(p,docs,expected,q,rules=None,kind=None):
     if rules is None:rules=p['rules']
     guarded=studio_questions.blocked(kind,q)
     if not guarded and p.get('bookingGuidance'):
-        from app.store_guidance import lookup
+        from core.stores.store_guidance import lookup
         linked=lookup(p,q)
         if linked:return linked
     if kind=='미용실' and docs:
@@ -877,7 +884,7 @@ def consult(p,docs,expected,q,rules=None,kind=None):
     return dict(topic=topic,answer=a,source=source,review=not selected)
 
 
-from app import studio_practice
+from app.calls import studio_practice
 studio_practice.install(sys.modules[__name__])
 studio_growth.install(sys.modules[__name__])
 studio_activation.install(sys.modules[__name__])
@@ -895,9 +902,9 @@ studio_monthly.install(sys.modules[__name__])
 studio_automation.install(sys.modules[__name__])
 studio_weekly.install(sys.modules[__name__])
 studio_history.install(sys.modules[__name__])
-from app import studio_simulation
+from app.calls import studio_simulation
 studio_simulation.install(sys.modules[__name__])
-from app import studio_rehearsal
+from app.calls import studio_rehearsal
 studio_rehearsal.install(sys.modules[__name__])
 studio_service.install(sys.modules[__name__])
 store_booking.install(sys.modules[__name__])
@@ -921,7 +928,7 @@ def speak(request:Request,data:dict):
         with database() as db:
             uid,p=current(db,request)
             docs=studio_knowledge.sources(db,uid)
-            from app.store_guidance import bind
+            from core.stores.store_guidance import bind
             p=bind(db,uid,p)
             revision=studio_learning.version(p,docs)
             scope=(uid,digest(request.cookies[COOKIE]),revision)

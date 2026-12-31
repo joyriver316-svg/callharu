@@ -2,7 +2,7 @@
 import sys,json,csv,re
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(root/'scripts'))
+sys.path.insert(0,str(root/'scripts/start/local'))
 import local_stream
 def norm(t):return re.sub('[^가-힣0-9a-z]','',t.lower())
 def errors(a,b):

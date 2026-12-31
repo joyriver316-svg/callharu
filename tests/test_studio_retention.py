@@ -1,7 +1,9 @@
 import json
 import sqlite3
 from unittest import TestCase
-from app import callharu_portal as portal, studio_retention as rt, studio_conversion as cv
+from app import callharu_portal as portal
+from app.customers import studio_retention as rt
+from app.reports import studio_conversion as cv
 
 class Retention(TestCase):
     def setUp(self):

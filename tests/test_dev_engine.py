@@ -1,6 +1,6 @@
 """Run offline with .venv/Scripts/python -I -B tests/test_dev_engine.py.
 
-The development engine socket (admin/dev_engine.py) with a stand-in portal: what it answers, what
+The development engine socket (admin/models/dev_engine.py) with a stand-in portal: what it answers, what
 it refuses, and that it stays shut unless the server says it is the development one."""
 from contextlib import contextmanager
 import http.client
@@ -15,9 +15,9 @@ import time
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / 'scripts')]
+sys.path[:0] = [str(ROOT), str(ROOT / 'scripts/start/local')]
 from fastapi import HTTPException
-from admin import dev_engine
+from admin.models import dev_engine
 from model_api import handler, signature, PREFIX, VERSION
 
 seen = []

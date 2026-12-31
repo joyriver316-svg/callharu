@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 from fastapi import HTTPException
-from scripts.local_learning import get, Shop
+from scripts.start.local.local_learning import get, Shop
 
 
 class ShopLearningTests(unittest.TestCase):

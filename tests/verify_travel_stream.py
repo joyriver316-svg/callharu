@@ -9,10 +9,10 @@ import time
 from types import SimpleNamespace
 import wave
 
-from admin import compare_calls
-from admin import policy_center as center
-from admin.project_calls import ProjectStream, opening_question
-from admin.adaptive_stream import decode
+from admin.monitoring import compare_calls
+from admin.policies import policy_center as center
+from core.consultation.project_calls import ProjectStream, opening_question
+from voice.streaming.adaptive_stream import decode
 from shared.setup_policy import LocalModel
 from unittest.mock import patch
 
@@ -57,7 +57,7 @@ async def run(model,out,i,topic):
         await session.run()
     finally:
         await session.close()
-    from admin import supervisor
+    from admin.operations import supervisor
     if supervisor.tasks:
         await asyncio.gather(*list(supervisor.tasks))
     print("SUPERVISOR",session.dialogue.call.audit_id,flush=True)

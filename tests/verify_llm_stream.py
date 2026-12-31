@@ -10,8 +10,9 @@ import wave
 import numpy as np
 import soxr
 from verify_s01_sentences import Output,voice
-import quality_mic_llm as llm
-import quality_stt as stt
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s01 import mic_llm as llm
+from quality.s02 import stt
 
 OUT=Path(__file__).resolve().parents[1]/'docs/local-reports/s01-stream'
 

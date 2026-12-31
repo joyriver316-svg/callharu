@@ -37,9 +37,9 @@ def owner(db, code):
 
 def add(code, store):
     """Returns the project id. Storing the same rules again changes nothing."""
-    from admin import policy_access as access
-    from admin import policy_center as c
-    from phone import service_codes as codes
+    from shared.auth import policy_access as access
+    from admin.policies import policy_center as c
+    from phone.inbound import service_codes as codes
     if not codes.valid(code):
         raise ValueError("the service code is four digits")
     if not store.get("rules") or not store.get("shop") or not store.get("sector"):
@@ -74,7 +74,7 @@ def add(code, store):
 
 
 def remove(code):
-    from admin import policy_center as c
+    from admin.policies import policy_center as c
     with c.connection(True) as db:
         found = owner(db, code)
         if not found:
@@ -87,7 +87,7 @@ def remove(code):
 
 
 def show():
-    from admin import policy_center as c
+    from admin.policies import policy_center as c
     with c.connection() as db:
         return [dict(row) for row in db.execute(
             """SELECT p.id,p.company,p.category,p.active,s.code,

@@ -1,7 +1,7 @@
 import unittest
 import threading
 from types import SimpleNamespace
-from app.studio_practice import judge, variants, same_intent
+from app.calls.studio_practice import judge, variants, same_intent
 
 
 class VoiceChecks(unittest.TestCase):

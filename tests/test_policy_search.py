@@ -1,5 +1,5 @@
 import unittest
-from app import studio_knowledge as k, studio_questions as sq
+from app.stores import studio_knowledge as k, studio_questions as sq
 
 
 def source(*texts):

@@ -28,8 +28,8 @@ files=list((root/'tests').glob('*15.py'))+[root/'tests'/n for n in ('calls15.jso
 files+=sorted(scratch.glob('input-*.pcm'))
 assert len(list(scratch.glob('input-*.pcm')))==24
 for f in (root/'.home/base15').glob('local_*.py'):
-    files+=[f,root/'scripts'/f.name]
-files+=[root/'.home/base15/local_shop.js',root/'app/local_shop.js']
+    files+=[f,root/'scripts/start/local'/f.name]
+files+=[root/'.home/base15/local_shop.js',root/'app/stores/local_shop.js']
 with (out/'manifest.csv').open('w',newline='',encoding='utf-8-sig') as stream:
     writer=csv.writer(stream)
     writer.writerow(['로컬 상대 경로','SHA-256'])

@@ -209,11 +209,11 @@ Invoke-CallharuModel 'complete' @{
 
 상태 확인은 `{"value":"callharu-models-v1"}`, 상담 응답은 `{"value":"..."}` 형식입니다. 401이면 키와 PC 시각을 확인하고, 409이면 새 서명으로 다시 실행합니다. 429이면 진행 중인 요청이 끝난 뒤 재시도합니다.
 
-**적용 범위** — [model_worker.py](scripts/model_worker.py#L38)는 `messages`, `grammar`, `temperature`, `max_tokens`만 전달하고 Thinking은 끕니다. 이 경로에서는 Top-P, Top-K, MinP, Frequency Penalty 변경 효과를 비교할 수 없습니다.
+**적용 범위** — [model_worker.py](scripts/start/local/model_worker.py#L38)는 `messages`, `grammar`, `temperature`, `max_tokens`만 전달하고 Thinking은 끕니다. 이 경로에서는 Top-P, Top-K, MinP, Frequency Penalty 변경 효과를 비교할 수 없습니다.
 
 ### 5.3 Callharu 자체 모델 API를 Python으로 호출하기
 
-5.2의 curl은 연결 확인용입니다. 실제 연동에는 요청 서명과 응답 검증을 모두 수행하는 [model_client.py](scripts/model_client.py)를 사용합니다. 프로젝트 루트에서 실행하며 개발 터널 모드는 Python 실행 전에 PowerShell에서 `$env:CALLHARU_DEV_VOICE = '1'`을 설정합니다. 기본 HTTPS 모드에서는 이 변수를 해제합니다.
+5.2의 curl은 연결 확인용입니다. 실제 연동에는 요청 서명과 응답 검증을 모두 수행하는 [model_client.py](scripts/start/local/model_client.py)를 사용합니다. 프로젝트 루트에서 실행하며 개발 터널 모드는 Python 실행 전에 PowerShell에서 `$env:CALLHARU_DEV_VOICE = '1'`을 설정합니다. 기본 HTTPS 모드에서는 이 변수를 해제합니다.
 
 ```python
 import sys

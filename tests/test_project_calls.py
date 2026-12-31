@@ -1,14 +1,14 @@
 import unittest
 from unittest.mock import patch, AsyncMock
-from admin.policy_center import DEFAULT_PROFILE
-from admin.project_calls import Dialogue, LabError, validate
+from admin.policies.policy_center import DEFAULT_PROFILE
+from core.consultation.project_calls import Dialogue, LabError, validate
 
 class Projects(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.p=dict(id=1,category="주차장",revision=7,greeting="주차장입니다.",
                     profile=dict(DEFAULT_PROFILE,voice="M1",tone="해요체",speed=.86))
         refs=[dict(kind="요금",text="기본 요금 천 원입니다.",place="1행")]
-        snap=patch("admin.policy_center.snapshot",return_value=(self.p,refs))
+        snap=patch("admin.policies.policy_center.snapshot",return_value=(self.p,refs))
         snap.start()
         self.addCleanup(snap.stop)
         self.cfg=dict(projectId=1,revision=7,limit=0,question="기본 요금은?",fixedFirst=True)
@@ -21,7 +21,7 @@ class Projects(unittest.IsolatedAsyncioTestCase):
     async def test_parallel_opening(self):
         import asyncio,json
         from types import SimpleNamespace
-        from admin.compare_calls import local
+        from admin.monitoring.compare_calls import local
         ws=AsyncMock()
         ws.cookies={}
         ws.app.state.reasoner=asyncio.create_task(asyncio.sleep(0,result=object()))
@@ -35,7 +35,7 @@ class Projects(unittest.IsolatedAsyncioTestCase):
             if 'opening' in json.loads(data):dispatched.set()
         socket.send.side_effect=send
         caller=validate(dict(self.cfg,autonomous=True,question="고객 AI 자동 질문"))
-        with patch("admin.compare_calls.connect",return_value=socket),patch("admin.project_calls.opening_question",return_value="주차 비용이 얼마인가요?") as model:
+        with patch("admin.monitoring.compare_calls.connect",return_value=socket),patch("core.consultation.project_calls.opening_question",return_value="주차 비용이 얼마인가요?") as model:
             turns=local(self.cfg,meter=SimpleNamespace(ws=ws),caller=caller)
             self.assertEqual((await anext(turns))["role"],0)
             await asyncio.wait_for(dispatched.wait(),2)

@@ -6,8 +6,11 @@ from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 from fastapi import FastAPI, HTTPException
-from app import callharu_portal as portal, studio_monthly as monthly, studio_automation as auto
-from app import studio_operations as ops, studio_performance as perf
+from app import callharu_portal as portal
+from app.reports import studio_monthly as monthly
+from app.dashboard import studio_automation as auto
+from app.calls import studio_operations as ops
+from app.reports import studio_performance as perf
 
 
 class Monthly(unittest.TestCase):

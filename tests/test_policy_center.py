@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from docx import Document
 from openpyxl import Workbook
-from admin import policy_center as c
+from admin.policies import policy_center as c
 
 
 class Policies(unittest.TestCase):

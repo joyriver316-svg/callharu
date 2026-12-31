@@ -5,11 +5,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
-from scripts.local_dialogue import ask
-from scripts.local_graph import Graph
-from scripts.local_learning import Shop
-from scripts.local_materials import preview, sample, update
-from scripts.local_semantic import Router
+from scripts.start.local.local_dialogue import ask
+from scripts.start.local.local_graph import Graph
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_materials import preview, sample, update
+from scripts.start.local.local_semantic import Router
 
 
 # References point to items (starting at 1) in each workbook, excluding headers.

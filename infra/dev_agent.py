@@ -1,4 +1,4 @@
-"""Runs on a developer's PC (scripts\Open-Callharu-DevPhone.cmd): receives the phone calls KAT sends to
+"""Runs on a developer's PC (scripts\start\Open-Callharu-DevPhone.cmd): receives the phone calls KAT sends to
 the server's /phone-dev/stream and hands them to the Callharu running here.
 
 It opens one SSH connection to the server and, through it, keeps a few connections waiting at

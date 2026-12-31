@@ -5,7 +5,7 @@ import queue
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs
 
-from shared import naver_voice
+from voice.tts import naver_voice
 from labs.naver_stt import SpeechStream
 
 
@@ -13,7 +13,7 @@ class NaverVoiceTests(unittest.TestCase):
     def test_wav_request_and_authentication(self):
         response = MagicMock()
         response.__enter__.return_value.read.return_value = b"RIFF\x00\x00\x00\x00WAVEaudio"
-        with patch.dict(os.environ, {"NAVER_CLOVA_CLIENT_ID": "id", "NAVER_CLOVA_CLIENT_SECRET": "secret"}), patch("shared.naver_voice.urlopen", return_value=response) as open_url:
+        with patch.dict(os.environ, {"NAVER_CLOVA_CLIENT_ID": "id", "NAVER_CLOVA_CLIENT_SECRET": "secret"}), patch("voice.tts.naver_voice.urlopen", return_value=response) as open_url:
             result = naver_voice.speak("안녕하세요", 1.05)
         request = open_url.call_args.args[0]
         self.assertEqual(base64.b64decode(result), b"RIFF\x00\x00\x00\x00WAVEaudio")
@@ -21,7 +21,7 @@ class NaverVoiceTests(unittest.TestCase):
         self.assertEqual(request.get_header("X-ncp-apigw-api-key"), "secret")
 
     def test_missing_credentials_do_not_send_request(self):
-        with patch.dict(os.environ, {}, clear=True), patch("shared.naver_voice.urlopen") as open_url:
+        with patch.dict(os.environ, {}, clear=True), patch("voice.tts.naver_voice.urlopen") as open_url:
             with self.assertRaises(RuntimeError):
                 naver_voice.speak("안녕하세요")
             open_url.assert_not_called()

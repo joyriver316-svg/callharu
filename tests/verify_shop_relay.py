@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fastapi.testclient import TestClient
-from scripts import local_portal as local
+from scripts.start.local import local_portal as local
 
 
 def verify():

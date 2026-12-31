@@ -2,10 +2,10 @@ import json
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
-from admin import policy_center as c
+from admin.policies import policy_center as c
 from tests import test_travel_terms
-from admin.live_coach import Coach,focus
-from admin.policy_speech import spoken_korean
+from admin.operations.live_coach import Coach, focus
+from admin.policies.policy_speech import spoken_korean
 
 class Coaching(unittest.TestCase):
     setUp=test_travel_terms.Travel.setUp
@@ -50,20 +50,20 @@ class Coaching(unittest.TestCase):
 
     def test_focus(self):
         history=[dict(who="고객",text=t) for t in ("납부일 연장","직원 연결")]
-        with patch("admin.live_coach.urlopen") as http:
+        with patch("admin.operations.live_coach.urlopen") as http:
             response=http.return_value.__enter__.return_value
             for choice,expected in (("1","납부일 연장"),("9",""),("환불 승인","")):
                 response.read.return_value=json.dumps(dict(choices=[dict(message=dict(content=choice))]))
                 self.assertEqual(focus(SimpleNamespace(url="http://127.0.0.1",token=""),history),expected)
 
     def test_retry(self):
-        from admin.project_calls import recover_tail
+        from core.consultation.project_calls import recover_tail
         pcm=b"\x01\x02"*9000+bytes(4800)+b"\x01\x02"*9000
         text="어렵습니다원하시는납정의담당권에"
-        with patch("admin.project_calls.decode",return_value="원하시는납부일을정해담당직원에게문의해주세요"):
+        with patch("core.consultation.project_calls.decode",return_value="원하시는납부일을정해담당직원에게문의해주세요"):
             self.assertTrue(recover_tail(pcm,text).endswith("문의해주세요"))
             self.assertEqual(recover_tail(pcm,text+"3만원"),text+"3만원")
-        with patch("admin.project_calls.decode",return_value="원하시는납부일을승인합니다"):
+        with patch("core.consultation.project_calls.decode",return_value="원하시는납부일을승인합니다"):
             self.assertEqual(recover_tail(pcm,text),text)
 
     def test_asr(self):

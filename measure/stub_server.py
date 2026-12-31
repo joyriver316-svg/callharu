@@ -63,8 +63,8 @@ class Server:
     def __enter__(self):
         import uvicorn
         from fastapi import FastAPI
-        from phone import kat_phone
-        from admin import policy_center as c
+        from phone.kat import kat_phone
+        from admin.policies import policy_center as c
         folder = tempfile.TemporaryDirectory()
         patches = [patch.object(c, "DB", Path(folder.name) / "measure.sqlite"),
                    patch.dict(os.environ, CG_KAT_SECRET=SECRET, CG_KAT_SECRET_FILE="", CG_KAT_PROJECT="1",

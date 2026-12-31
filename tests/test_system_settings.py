@@ -1,8 +1,8 @@
 import unittest
 from tests import test_policy_access
-from admin import policy_center as c
-from admin import call_privacy
-from admin.routing import route
+from admin.policies import policy_center as c
+from core.calls import call_privacy
+from core.consultation.routing import route
 from unittest.mock import patch
 
 class Settings(unittest.TestCase):
@@ -39,13 +39,13 @@ class Settings(unittest.TestCase):
         with c.connection() as db:self.assertEqual(call_privacy.days(db,"테스트"),45)
 
     def test_phone_voice(self):
-        from phone import kat_phone
+        from phone.kat import kat_phone
         owner=self.owner()
         cfg=self.req(self.root,cookie=owner)
         self.assertEqual(cfg["values"]["speech"],"naver")
         cfg["values"]["speech"]="local"
         self.req(self.root,cfg,owner,422)  # the server's speech models are not loaded here
-        with patch("admin.system_settings.status",return_value=dict(naver=True,voice="준비 완료")):
+        with patch("admin.operations.system_settings.status",return_value=dict(naver=True,voice="준비 완료")):
             saved=self.req(self.root,cfg,owner)
         keys=dict(NAVER_CLOVA_CLIENT_ID="id",NAVER_CLOVA_CLIENT_SECRET="secret")
         with patch.dict("os.environ",keys),patch.dict(kat_phone.CHOICE,at=0.0):

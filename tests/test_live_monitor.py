@@ -5,9 +5,9 @@ import unittest
 from unittest.mock import patch
 from websockets.sync.client import connect
 from websockets.exceptions import ConnectionClosed
-from admin import live_monitor as monitor
-from admin import policy_speech
-from admin import supervisor
+from admin.monitoring import live_monitor as monitor
+from admin.policies import policy_speech
+from admin.operations import supervisor
 from tests import test_customer_calls
 
 
@@ -61,7 +61,7 @@ class Controls(unittest.TestCase):
                            additional_headers={"Cookie":cookie},close_timeout=2)
         with socket(auth) as denied,self.assertRaises(ConnectionClosed):
             denied.recv(timeout=2)
-        with patch("admin.adaptive_stream.decode",return_value="안녕하세요"):
+        with patch("voice.streaming.adaptive_stream.decode",return_value="안녕하세요"):
             with socket(self.owner) as ws:
                 self.assertEqual(json.loads(ws.recv(timeout=2))["type"],"joined")
                 self.req(previous,{"id":cid+100},self.owner,status=404)

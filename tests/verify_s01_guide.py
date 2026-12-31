@@ -10,9 +10,11 @@ import wave
 import numpy as np
 from verify_s01_8b import CASES
 from verify_llm_stream import OUT, quality, llm, voice, Output
-import quality_stt as stt
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s02 import stt
 import soxr
-from quality_stt import normalize
+from quality.s02.stt import normalize
 
 REPORT=OUT/'guide'
 

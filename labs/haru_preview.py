@@ -42,7 +42,7 @@ def build(target=None, registration=False):
     config = dict(examples=with_voice(data['EXAMPLES'], offline=True), needs=data['NEEDS'],
                   volumes=data['VOLUME'], receipts=[], site=dict(live=False, company='콜하루', contact=''))
     css = (SITE / 'haru.css').read_text(encoding='utf8').replace(
-        '/portal/font.woff2', uri(ROOT / 'web/fonts/PretendardVariable.woff2', 'font/woff2'))
+        '/portal/font.woff2', uri(ROOT / 'shared/assets/fonts/PretendardVariable.woff2', 'font/woff2'))
     js = (SITE / 'site.js').read_text(encoding='utf8')
     settings = json.dumps(config, ensure_ascii=False).replace('<', r'\u003c')
     if registration:
@@ -61,16 +61,16 @@ def build(target=None, registration=False):
 registrationOptions().then'''.replace('SETTINGS', settings)
         js = js.replace("api('options').then", loader)
         js = js.replace("data.channel=(", "data.channel=('콜하루 · '+(").replace("||'직접 방문').slice", "||'직접 방문')).slice")
-        appointment = (ROOT/'app/appointment.js').read_text(encoding='utf8')
+        appointment = (ROOT/'app/bookings/appointment.js').read_text(encoding='utf8')
         js += '\n;\n' + appointment.replace("['/','/features','/demo','/faq']", "['/','/features','/demo','/faq','/portal','/registration']")
     else:
         js = js.replace("api('options').then", "Promise.resolve(" + settings + ").then")
-    js = js.replace('/haru.png', uri(SITE / 'haru.png', 'image/png'))
+    js = js.replace('/haru.png', uri(ROOT / 'shared/assets/logos/haru.png', 'image/png'))
     html = (SITE / 'index.html').read_text(encoding='utf8')
     html = html.replace('<link rel="stylesheet" href="/haru.css">', '<style>' + css + '</style>')
     html = html.replace('<script src="/site.js" defer></script>', '')
     html = html.replace('<script src="/portal/appointment.js" defer></script>', '')
-    html = html.replace('/haru-logo.png', uri(SITE / 'haru-logo.png', 'image/png'))
+    html = html.replace('/haru-logo.png', uri(ROOT / 'shared/assets/logos/haru-logo.png', 'image/png'))
     target = target or ROOT / 'outputs/callharu/CallHaru.html'
     target.parent.mkdir(exist_ok=True, parents=True)
     target.write_text(html.replace('</body>', '<script>' + js + '</script></body>'), encoding='utf8')

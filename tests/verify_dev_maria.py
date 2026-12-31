@@ -12,10 +12,10 @@ import pymysql
 import verify_console
 
 ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT/'scripts'),str(ROOT)]
+sys.path[:0]=[str(ROOT/'scripts/start/local'),str(ROOT)]
 import local_portal as dev
 import dev_maria
-from check_dev_login import request
+from scripts.diagnostics.check_dev_login import request
 
 docker=['docker','--context','desktop-linux']
 

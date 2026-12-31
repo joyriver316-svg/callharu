@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 import uvicorn
 from fastapi import FastAPI
-from admin import policy_center as center
+from admin.policies import policy_center as center
 from app import callharu_portal as portal
 
 
@@ -47,7 +47,7 @@ def run():
               patch.object(portal,'DB',folder/'app.sqlite'),patch.object(portal,'ADMIN',admin),
               patch.object(portal.lead_alerts.delivery,'mail') as mail,
               patch.object(portal.lead_alerts.delivery,'kakao') as kakao,
-              patch('admin.policy_providers.secrets.randbelow',return_value=123456)):
+              patch('admin.models.policy_providers.secrets.randbelow',return_value=123456)):
 
             server=uvicorn.Server(uvicorn.Config(portal.app,log_level='warning'))
             thread=threading.Thread(target=server.run,kwargs={'sockets':[sock]},daemon=True)
@@ -68,8 +68,8 @@ def run():
                 assert kakao.call_args.args[3]['SOLAPI_TEMPLATE_ID']=='stage01'
                 assert kakao.call_args.kwargs['receipt'] is True
                 assert mail.call_args.args[0]=='guest@example.org'
-                from app.studio_automation import tick
-                from app.studio_growth import local_day
+                from app.dashboard.studio_automation import tick
+                from app.dashboard.studio_growth import local_day
                 now=portal.now()
                 stop=threading.Event()
                 with portal.database(True) as db:

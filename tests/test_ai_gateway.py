@@ -3,10 +3,10 @@ import json
 import os
 import unittest
 from unittest.mock import AsyncMock,patch
-from admin import ai_gateway as g
-from admin import policy_center as c
+from admin.models import ai_gateway as g
+from admin.policies import policy_center as c
 from tests import test_system_settings
-from admin.meter import Meter
+from core.usage.meter import Meter
 
 
 class Connections(unittest.TestCase):
@@ -36,12 +36,12 @@ class Connections(unittest.TestCase):
                     self.assertNotIn(secret,str(db.execute("SELECT detail FROM events ORDER BY rowid DESC").fetchone()[0]))
                 self.assertNotIn(secret,json.dumps(self.req(self.root,cookie=owner)))
                 if name=='openai':
-                    with patch('admin.stream_calls.open_peer',new_callable=AsyncMock) as connect:
+                    with patch('admin.monitoring.stream_calls.open_peer',new_callable=AsyncMock) as connect:
                         self.req(url,dict(data,key='',action='test'),owner)
                         connect.assert_awaited_once_with(secret)
                 else:
                     self.req(url,dict(data,model='../url'),owner,422)
-                    with patch('admin.ai_gateway.metadata') as probe:
+                    with patch('admin.models.ai_gateway.metadata') as probe:
                         self.req(url,dict(data,key='',action='test'),owner)
                         probe.assert_called_once_with(name,'model-v1',secret)
                 self.assertFalse(self.req(url,dict(data,action='remove',version=1),owner)['configured'])
@@ -64,7 +64,7 @@ class Connections(unittest.TestCase):
         g.record(dict(response_id='same',usage=usage))
         s=self.req(self.root,cookie=owner)
         self.assertEqual(s['status']['spend']['spent'],6.4)
-        with patch('admin.ai_gateway.month',return_value='2040-03'):
+        with patch('admin.models.ai_gateway.month',return_value='2040-03'):
             self.assertFalse(g.blocked())
         s["values"]["budget"]=0
         self.req(self.root,s,owner)
@@ -84,11 +84,11 @@ class Connections(unittest.TestCase):
 
 class Switch(unittest.IsolatedAsyncioTestCase):
     async def test_over_budget_project(self):
-        from admin.project_calls import Dialogue
+        from core.consultation.project_calls import Dialogue
         project=dict(id=1,category="주차장",revision=7,greeting="주차장입니다.",profile=c.DEFAULT_PROFILE)
         cfg=dict(projectId=1,revision=7,limit=0,question="기본 요금은?",fixedFirst=True)
         refs=[dict(kind="요금",text="기본 요금 천 원입니다.",place="1행")]
-        with patch("admin.policy_center.snapshot",return_value=(project,refs)):
+        with patch("admin.policies.policy_center.snapshot",return_value=(project,refs)):
             for mode in ("hybrid","openai","auto"):
                 meter=Meter(None)
                 meter.exhausted=True

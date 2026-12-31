@@ -1,5 +1,5 @@
 import unittest
-from shared.voice_numbers import Guard, check, gap, parse, repeat_question
+from voice.languages.voice_numbers import Guard, check, gap, parse, repeat_question
 
 
 class NumbersTest(unittest.TestCase):

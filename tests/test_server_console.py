@@ -18,7 +18,8 @@ def main():
     host = 'console.example.test'
     os.environ['CG_PUBLIC_HOST'] = host
     from service import main as phone_server
-    from admin import policy_center, policy_access
+    from admin.policies import policy_center
+    from shared.auth import policy_access
     from app import callharu_portal as portal
 
     with tempfile.TemporaryDirectory() as folder, socket.socket() as sock:

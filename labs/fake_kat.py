@@ -54,9 +54,9 @@ def sandbox(port=8019):
     from unittest.mock import patch
     import uvicorn
     from fastapi import FastAPI
-    from admin import policy_center as c
-    from phone import service_codes
-    from phone import kat_phone
+    from admin.policies import policy_center as c
+    from phone.inbound import service_codes
+    from phone.kat import kat_phone
     url = "http://127.0.0.1:%d" % port
 
     def post(path, body, cookie=""):
@@ -84,7 +84,7 @@ def sandbox(port=8019):
         app = FastAPI()
         c.install(app, True)
         tone = b"".join(struct.pack("<h", int(8000 * math.sin(i * .35))) for i in range(12000))
-        with patch("phone.inbound_phone.synth", return_value=tone) if not kat_phone.cloud() else patch.dict(os.environ):
+        with patch("phone.inbound.inbound_phone.synth", return_value=tone) if not kat_phone.cloud() else patch.dict(os.environ):
             threading.Thread(target=prepare, daemon=True).start()
             uvicorn.run(app, host="127.0.0.1", port=port)
 

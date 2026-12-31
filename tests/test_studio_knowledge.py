@@ -1,8 +1,8 @@
 import io
 import unittest
 from openpyxl import Workbook
-from admin.policy_center import extract
-from app.studio_knowledge import build, lookup
+from admin.policies.policy_center import extract
+from app.stores.studio_knowledge import build, lookup
 
 
 class KnowledgeTests(unittest.TestCase):

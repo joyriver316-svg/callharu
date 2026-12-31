@@ -5,8 +5,11 @@ import numpy as np
 import soxr
 from websockets.sync.client import connect
 from verify_fixed_admin import launch, BASE
-import quality_shops as q
-import quality_fixed as f
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s01 import shops as q
+from quality.s01 import fixed as f
 
 
 def check(page):

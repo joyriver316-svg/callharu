@@ -6,7 +6,8 @@ from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 from app import callharu_portal as portal
-from app import lead_alerts
+from app.customers import lead_alerts
+from app.assets import FILES as portal_files
 from labs.haru_preview import with_voice, CLIPS
 
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None,redirect_slashes=False)
@@ -91,6 +92,8 @@ def static(request:Request,asset:str):
     if request.url.path not in ASSETS:raise HTTPException(404)
     name,mime=ASSETS[request.url.path]
     f=ROOT/'home'/name
-    if name=='font.woff2':f=ROOT/'web/fonts/PretendardVariable.woff2'
-    if name in ('site.css','appointment.js'):f=ROOT/'app'/name
+    if name in ('haru.png', 'haru-logo.png'):f=ROOT/'shared/assets/logos'/name
+    if name=='haru-symbol.svg':f=ROOT/'shared/assets/icons'/name
+    if name=='font.woff2':f=ROOT/'shared/assets/fonts/PretendardVariable.woff2'
+    if name in ('site.css','appointment.js'):f=portal_files[name]
     return FileResponse(f,media_type=mime)

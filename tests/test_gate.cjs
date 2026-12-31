@@ -3,7 +3,7 @@ let Gate
 global.currentTime=0
 global.AudioWorkletProcessor=class{constructor(){this.port={postMessage:()=>{}}}}
 global.registerProcessor=(_,C)=>{Gate=C}
-require("../admin/mic.js")
+require("../admin/monitoring/mic.js")
 function check(x){
  const events=[]
  const g=new Gate({processorOptions:{fast:true,rapid:true}})

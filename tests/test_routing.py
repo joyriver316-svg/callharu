@@ -1,5 +1,5 @@
 import unittest
-from admin.routing import route
+from core.consultation.routing import route
 
 
 class RoutingTest(unittest.TestCase):

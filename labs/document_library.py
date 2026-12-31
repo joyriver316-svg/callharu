@@ -8,7 +8,7 @@ from threading import RLock
 from uuid import uuid4
 
 from labs.policy import DOCUMENT, FILENAME, PolicyIndex
-from admin.policy_ontology import Concept, Relation, key
+from admin.policies.policy_ontology import Concept, Relation, key
 
 MAX_PDF_BYTES = 20 * 1024 * 1024
 

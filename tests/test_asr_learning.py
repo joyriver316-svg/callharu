@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from admin.asr_learning import Dictionary,evidence
+from admin.operations.asr_learning import Dictionary, evidence
 
 class LearningTests(unittest.TestCase):
     def setUp(self):

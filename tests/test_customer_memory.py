@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
-from admin.customer_memory import Memory, detail
-from shared.travel_stt import repair_travel
+from core.consultation.customer_memory import Memory, detail
+from voice.stt.travel_stt import repair_travel
 
 
 class CustomerTests(unittest.TestCase):
@@ -44,7 +44,7 @@ class CustomerTests(unittest.TestCase):
         self.assertEqual(repair_travel("기안을 3일 연장","기한을 5일 연장"),"기안을 3일 연장")
 
     def test_payment_particles(self):
-        from admin.policy_speech import spoken_korean
+        from admin.policies.policy_speech import spoken_korean
         self.assertEqual(spoken_korean("잔금 납부일를 연장할 수 있는가요?"),"잔금 납부일을 연장할 수 있나요?")
         self.assertEqual(spoken_korean("국내 여행 무늬를 도와드리겠습니다."),"국내 여행 문의를 도와드리겠습니다.")
         self.assertEqual(spoken_korean("분할 납부가 가능한지 무늬 해주세요."),"분할 납부가 가능한지 문의해주세요.")

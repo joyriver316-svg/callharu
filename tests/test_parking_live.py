@@ -1,5 +1,5 @@
 import unittest
-from admin.parking_live import unsafe_support, Call, BANNED, compact
+from admin.monitoring.parking_live import unsafe_support, Call, BANNED, compact
 
 class PolicyTests(unittest.TestCase):
     def test_private_context(self):

@@ -8,8 +8,8 @@ import re
 import numpy as np
 
 from tests.test_voice_live import fixture
-from shared.travel_stt import choose_travel_transcript, needs_zip_retry, prefer_first_pass, travel_hotwords, verified_zip_retry
-from shared.voice import Voice, make_zipformer, make_zipformer_retry, replay_zipformer as replay
+from voice.stt.travel_stt import choose_travel_transcript, needs_zip_retry, prefer_first_pass, travel_hotwords, verified_zip_retry
+from voice.stt.voice import Voice, make_zipformer, make_zipformer_retry, replay_zipformer as replay
 
 
 SAMPLES = (

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {extract,description}=require('../admin/replay.js')
+const {extract,description}=require('../admin/monitoring/replay.js')
 const caller=(text,ref='')=>({role:'caller',text,ref})
 const agent=text=>({role:'agent',text})
 const rows=[

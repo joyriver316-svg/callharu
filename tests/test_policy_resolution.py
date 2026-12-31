@@ -2,9 +2,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
-from admin import policy_center as c
-from admin import policy_review as review
-from admin import policy_resolution as r
+from admin.policies import policy_center as c
+from admin.policies import policy_review as review
+from core.policies import policy_resolution as r
 
 
 class Resolution(unittest.TestCase):

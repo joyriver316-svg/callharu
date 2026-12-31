@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 
 import uvicorn
 from fastapi import FastAPI
-from admin import policy_center as c
+from admin.policies import policy_center as c
 
 
 class Accounts(unittest.TestCase):
@@ -119,7 +119,7 @@ class Accounts(unittest.TestCase):
 
     @patch.object(c.access,"immediate",new=lambda:False)
     def test_legacy_delivery(self):
-        from admin import policy_delivery as delivery
+        from admin.policies import policy_delivery as delivery
         auth="/policy-auth/"
         path=auth+"notifications"
         root="/project-options"
@@ -182,8 +182,8 @@ class Accounts(unittest.TestCase):
             self.assertEqual(history(approver)[0]["state"],"서버 미설정")
 
     def test_providers(self):
-        from admin import policy_delivery as d
-        from admin.policy_providers import protect
+        from admin.policies import policy_delivery as d
+        from admin.models.policy_providers import protect
         self.assertEqual(protect(protect(b"hello"),True),b"hello")
         auth="/policy-auth/"
         url=auth+"providers"
@@ -302,8 +302,8 @@ class Accounts(unittest.TestCase):
         self.assertTrue(self.req(auth+"login",user))
 
     def test_password_recovery(self):
-        from admin import policy_delivery as d
-        from admin import policy_recovery as recovery
+        from admin.policies import policy_delivery as d
+        from admin.policies import policy_recovery as recovery
         import os
         auth="/policy-auth/"
         start=auth+"recovery/request"
@@ -365,7 +365,7 @@ class Accounts(unittest.TestCase):
                 self.req(finish,data,status=400)
 
     def test_dictionary(self):
-        from admin import policy_terms as t
+        from admin.policies import policy_terms as t
         concepts,relations=t.dictionary_entry("기본 요금은 30분에 1,000원입니다.",{"기본요금":["최초요금"]},"요금")
         self.assertEqual(concepts["기본요금"],["최초요금"])
         self.assertEqual(relations,[["기본요금","문서 기재 내용","30분에 1,000원입니다."]])

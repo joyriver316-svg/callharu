@@ -12,7 +12,10 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
-from app import callback as cb, callharu_portal as p, kat_test, lead_alerts
+from core.calls import callback as cb
+from app import callharu_portal as p
+from app.tools import kat_test
+from app.customers import lead_alerts
 from tests.test_members import Browser
 
 KAT = {'CG_KAT_API_KEY': 'k', 'CG_KAT_SENDER': '07052776402', 'CG_KAT_STREAM_URL': 'wss://tel.test/phone/stream',
@@ -390,7 +393,7 @@ class Phone(Base):
 
     def call(self, heard, wait=0.05):
         """Run talk() for a caller who says these things (None: stays silent). Returns (what Haru said, the conversation)."""
-        from phone import callback_call as line
+        from phone.callback import callback_call as line
         talk = cb.Talk('미용실', '0001', MONDAY)
         said, script = [], list(heard)
 
@@ -435,26 +438,26 @@ class Phone(Base):
         self.assertEqual(len(Answered.asked), 1)
 
     def test_silence_is_spoken_into_once_then_the_call_ends(self):
-        from phone import callback_call as line
+        from phone.callback import callback_call as line
         said, talk, _ = self.call([])
         self.assertEqual(said[1:], [talk.silence, line.QUIET])
         self.assertEqual(Answered.asked, [])
 
     def test_what_was_not_heard_is_asked_again_without_the_model(self):
-        from phone import callback_call as line
+        from phone.callback import callback_call as line
         said, talk, _ = self.call(['', '커트 얼마예요'])
         self.assertEqual(said[1], line.AGAIN)
         self.assertEqual(len(Answered.asked), 1)
 
     def test_a_short_noise_that_is_not_words_is_let_pass(self):
-        from phone import callback_call as line
+        from phone.callback import callback_call as line
         with patch.object(line, 'UNCLEAR', 64000):
             said, talk, call = self.call(['', '커트 얼마예요'])
         self.assertNotIn(line.AGAIN, said)
         self.assertEqual((len(Answered.asked), call.thinking), (1, False))
 
     def test_a_model_that_does_not_answer_twice_ends_the_call(self):
-        from phone import callback_call as line
+        from phone.callback import callback_call as line
         Answered.status = 500
         said, talk, _ = self.call(['커트 얼마예요', '여보세요', '아직 있어요'])
         self.assertEqual(said[1:], [line.RETRY, line.SORRY])
@@ -465,7 +468,7 @@ class Phone(Base):
         import struct
         import sys
         import types
-        from phone import callback_call as line
+        from phone.callback import callback_call as line
 
         class Vad:
             def __init__(self, mode):
@@ -507,7 +510,7 @@ class Phone(Base):
         self.assertEqual((call.interrupted, call.queue.qsize()), (False, 0))
 
     def test_an_interrupted_answer_stops_at_once(self):
-        from phone import callback_call as line
+        from phone.callback import callback_call as line
         talk = cb.Talk('미용실', '0001', MONDAY)
         sent = []
 
@@ -534,7 +537,8 @@ class Phone(Base):
         self.assertEqual((call.speaking, call.thinking, call.turns[-1]['cut']), (False, False, True))
 
     def test_the_conversation_chooses_naver_or_the_servers_own_speech(self):
-        from phone import callback_call as line, kat_phone
+        from phone.callback import callback_call as line
+        from phone.kat import kat_phone
 
         class Own:
             def recognize(self, pcm, sector):
@@ -559,8 +563,8 @@ class Phone(Base):
             self.assertEqual((cb.engine('api'), cb.Talk('미용실', '0001', MONDAY).engine), ('own', 'own'))   # no keys: the server's own
 
     def test_openai_hears_and_speaks_when_the_conversation_chose_it(self):
-        from phone import callback_call as line
-        from shared import openai_voice
+        from phone.callback import callback_call as line
+        from voice.providers import openai_voice
         asked = []
 
         def ask(path, body, kind, timeout=15):
@@ -581,7 +585,7 @@ class Phone(Base):
         self.assertEqual(json.loads(body)['response_format'], 'pcm')
 
     def test_every_step_of_a_conversation_is_logged_and_kept(self):
-        from admin import trial_calls
+        from admin.monitoring import trial_calls
         talk = cb.Talk('미용실', '0000', MONDAY)
         talk.state, talk.phone = 'calling', cb.MIC
         cb.keep(talk)
@@ -622,7 +626,7 @@ class Phone(Base):
 
     def microphone(self, talk, origin='http://dev.test', frames=()):
         """Open the page's socket for this conversation. Returns (how it was closed or None, what was sent)."""
-        from phone import callback_call as line
+        from phone.callback import callback_call as line
         import base64
         sent, inbox, closed = [], [json.dumps(dict(event='media', media=dict(payload=base64.b64encode(f).decode()))) for f in frames], []
 
@@ -650,7 +654,7 @@ class Phone(Base):
         return closed, sent
 
     def test_the_pages_microphone_is_a_call_like_any_other(self):
-        from phone import callback_call as line
+        from phone.callback import callback_call as line
         talk = cb.Talk('미용실', '0000', MONDAY)
         talk.state, talk.phone = 'calling', cb.MIC
         cb.keep(talk)
@@ -675,7 +679,7 @@ class Phone(Base):
 
     def test_the_stream_start_message_leads_to_this_call(self):
         import inspect
-        from phone import kat_phone
+        from phone.kat import kat_phone
         source = inspect.getsource(kat_phone.stream)
         self.assertLess(source.index('callback_call.answer'), source.index('Gate('))   # before any service code is asked
 

@@ -1,4 +1,4 @@
-"""Sign-in with Kakao, Naver or Google, tied to a member's mobile number once (app/social.py, app/members.py)."""
+"""Sign-in with Kakao, Naver or Google, tied to a member's mobile number once (app/settings/social.py, app/settings/members.py)."""
 import asyncio
 import json
 import os
@@ -9,7 +9,10 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from app import callharu_portal as p, lead_alerts, members, social, store_sms
+from app import callharu_portal as p
+from app.customers import lead_alerts
+from app.settings import members, social
+from app.messages import store_sms
 
 KEYS = {'CALLHARU_CODE_SOLAPI_KEY': 'k', 'CALLHARU_CODE_SOLAPI_SECRET': 's', 'CALLHARU_CODE_SOLAPI_SENDER': '0212345678',
         'CALLHARU_SOCIAL_KAKAO_ID': 'kakao-id', 'CALLHARU_SOCIAL_GOOGLE_ID': 'google-id',

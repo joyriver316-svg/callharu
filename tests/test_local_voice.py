@@ -6,8 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from scripts.local_voice import VoiceBank, sentences
-from scripts.local_experience import clarification
+from scripts.start.local.local_voice import VoiceBank, sentences
+from scripts.start.local.local_experience import clarification
 
 
 class VoiceTest(unittest.TestCase):

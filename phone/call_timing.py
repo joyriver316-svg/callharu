@@ -149,7 +149,7 @@ class Timing:
 def save(cid, record):
     """After the call record is saved. A failure here never reaches the call."""
     try:
-        from admin import policy_center as c
+        from admin.policies import policy_center as c
         with c.connection(True) as db:
             db.executescript(SCHEMA)
             db.execute("INSERT OR REPLACE INTO call_timings(call_id,made,data) VALUES(?,?,?)",
@@ -160,7 +160,7 @@ def save(cid, record):
 
 def load(cids=None):
     """Saved records by call id: all of them, or the given ones."""
-    from admin import policy_center as c
+    from admin.policies import policy_center as c
     wanted = sorted({int(i) for i in cids}) if cids is not None else None
     if wanted == []:
         return {}

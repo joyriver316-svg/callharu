@@ -2,9 +2,9 @@ import asyncio,json,unittest,tempfile
 from types import SimpleNamespace
 from unittest.mock import patch,AsyncMock
 from pathlib import Path
-from admin import model_trials as m
-from admin import policy_center as c
-from admin.meter import Meter
+from admin.models import model_trials as m
+from admin.policies import policy_center as c
+from core.usage.meter import Meter
 
 class Trial(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
@@ -36,7 +36,7 @@ class Trial(unittest.IsolatedAsyncioTestCase):
         async def realtime(prompt,key):return generate(None,prompt),1000
         def profile(db,k,unlock=False):
             return "mock" if unlock else dict(configured=True,model=k,version=1,rates=[1,2])
-        with patch("admin.ai_gateway.profile",profile),patch.object(m,"external",external),patch.object(m,"realtime",realtime),patch.object(m,"generate_local",generate):
+        with patch("admin.models.ai_gateway.profile",profile),patch.object(m,"external",external),patch.object(m,"realtime",realtime),patch.object(m,"generate_local",generate):
             actual,report=await m.trial(self.d,self.q,self.line,None)
             self.assertEqual(actual,self.line)
             self.assertEqual(len(prompts),4)

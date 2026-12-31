@@ -1,5 +1,5 @@
 import unittest
-from admin.stream_calls import Session, split_phrase, topic
+from admin.monitoring.stream_calls import Session, split_phrase, topic
 
 
 class StreamTests(unittest.TestCase):

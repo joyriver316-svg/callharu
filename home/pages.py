@@ -8,8 +8,8 @@ from pathlib import Path
 from fastapi import HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
-from app import social
-from shared import hosts
+from app.settings import social
+from shared.config import hosts
 
 SITE = Path(__file__).parent
 
@@ -50,7 +50,8 @@ def install(portal):
     @app.get('/haru.png')
     @app.get('/haru-logo.png')
     def landing_asset(req:Request):
-        return FileResponse(SITE/req.url.path[1:])
+        name = req.url.path[1:]
+        return FileResponse(SITE / name if name == 'haru.css' else SITE.parent / 'shared/assets/logos' / name)
 
     @app.get('/haru-audio/{file}')
     def landing_audio(file:str):

@@ -9,7 +9,8 @@ from unittest.mock import patch
 
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-import quality_mic_voice as voice
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s01 import mic_voice as voice
 
 
 TEXT='네, 염색 예약을 도와드릴게요. 전체 염색은 50,000원이고, 머리 길이에 따라 추가 요금이 있을 수 있습니다. 원하시는 날짜와 시간을 알려 주세요.'

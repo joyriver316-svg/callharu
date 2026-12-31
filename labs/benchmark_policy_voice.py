@@ -13,7 +13,7 @@ from labs.benchmark_zipformer import SAMPLES, clean, edits
 from labs.policy import DOCUMENT, Embedder, PolicyGenerator, PolicyIndex
 from shared.setup_policy import EMBED_PATH, LocalModel
 from tests.test_voice_live import fixture
-from shared.voice import Voice, FRAME_BYTES
+from voice.stt.voice import Voice, FRAME_BYTES
 
 
 class Receiver:
@@ -89,7 +89,7 @@ async def compare(quick=False):
         voice.reference = reference
         from tempfile import TemporaryDirectory
         from pathlib import Path
-        from shared.voice import make_zipformer, make_zipformer_retry, policy_hotword_lines
+        from voice.stt.voice import make_zipformer, make_zipformer_retry, policy_hotword_lines
         with TemporaryDirectory() as directory:
             hints = Path(directory) / "travel_hotwords.txt"
             hints.write_text("\n".join(policy_hotword_lines(updated.ontology.hotwords())) + "\n", encoding="utf-8")

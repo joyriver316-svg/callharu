@@ -294,7 +294,7 @@ function callCard(){
 function wireCall(choose){
  const phone=$('mobile'),kind=$('callKind'),engine=$('callEngine'),model=$('callModel'),ways=$('callWay')
  const go=$('callGo'),code=$('callCode'),consent=$('callback').elements.consent
- // asked: the number a code was texted to. proof: a number already proved, and its pass (app/callback.py).
+ // asked: the number a code was texted to. proof: a number already proved, and its pass (core/calls/callback.py).
  let way='phone',asked='',proof=null
  try{proof=JSON.parse(sessionStorage.getItem('callProof'))}catch{}
  const number=()=>phone.value.replaceAll('-','')
@@ -328,7 +328,7 @@ function wireCall(choose){
  }
  ways.onchange=()=>pick(ways.value)
  pick(way)
- // What this server can do (app/callback.py): a way or a speech it lacks is shown but cannot be picked.
+ // What this server can do (core/calls/callback.py): a way or a speech it lacks is shown but cannot be picked.
  fetch('/api/callback').then(r=>r.ok?r.json():null).then(can=>{
   if(!can)return
   for(const [box,have] of [[engine,can.engines],[model,can.models]]){
@@ -366,7 +366,7 @@ function wireCall(choose){
   }
   const n=number()
   if(!/^010[0-9]{8}$/.test(n))throw Error('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.')
-  // A real call, only to a number proved by the code texted to it (app/callback.py).
+  // A real call, only to a number proved by the code texted to it (core/calls/callback.py).
   if(!asked&&!known(n))return text(n)
   let made
   try{made=await api('callback',{sector:kind.value,phone:n,engine:engine.value,model:model.value,consent:true,...(asked?{code:code.value}:{pass:proof.pass})})}
@@ -382,7 +382,7 @@ function wireCall(choose){
   calling(kind.value,n.slice(-4),made.id)
  }
 }
-// This device's microphone and speaker as the line (phone/callback_call.py, mic): the line's own
+// This device's microphone and speaker as the line (phone/callback/callback_call.py, mic): the line's own
 // sound, 8 kHz 16-bit, in the messages KAT uses. Returns what ends it.
 function voiceLine(id,stream,ended){
  const ctx=new (window.AudioContext||window.webkitAudioContext)()
@@ -573,7 +573,7 @@ function landing(){
  ${[['사전예약을 하면 어떻게 되나요?','신청하신 연락처로 도입 상담을 진행합니다. 자주 받는 문의와 예상 통화량을 바탕으로 적용 방법을 함께 정해요.'],['지금 쓰는 전화번호로 받을 수 있나요?','기존 번호 착신과 직원 연결은 현재 사용 중인 회선에 따라 달라요. 도입 상담에서 확인해 드립니다.'],['사전예약에 비용이 드나요?','사전예약과 상담 체험은 무료입니다. 사전예약만으로 유료 서비스가 시작되지 않아요. 실제 회선 연결과 이용 요금은 별도로 안내합니다.']].map(([t,d])=>'<details name="faq"><summary>'+t+'</summary><p>'+d+'</p></details>').join('')}</section>
  <footer class="wrap between">© CallHaru <span>${esc(config.site.company)} ${config.site.contact?' · 개인정보 문의 '+esc(config.site.contact):''}</span></footer>`
  document.querySelectorAll('[data-apply]').forEach(b=>b.onclick=()=>{stopAudio();reserve()})
- // Back from signing in for the reservation (app/login.js).
+ // Back from signing in for the reservation (app/settings/login.js).
  if(new URLSearchParams(location.search).has('apply')){
   try{history.replaceState(null,'',location.pathname)}catch{}
   reserve()

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run as knowlearn on 175.126.146.186 whenever the code or its keys change (scripts\Setup-Callharu-Server.cmd).
+# Run as knowlearn on 175.126.146.186 whenever the code or its keys change (scripts\setup\Setup-Callharu-Server.cmd).
 # Builds and starts the phone container. Touches only its own folder; no sudo.
 #   install.sh dev    development: ~/callharu-dev, container callharu-dev-phone, local port 8027
 # The production service is set up later. Nothing outside its own folder is touched.
@@ -21,7 +21,7 @@ flock -n 9
 # Tests, documents and the 21 MB sample call are not needed to answer the phone.
 tar -C "$src" --exclude='./test_*' --exclude='./*.pdf' --exclude='./*.md' --exclude='./*.cmd' \
   --exclude='./parking-four.json' -cf - . | tar -C "$rel" -xf -
-# One document is needed: the trial call reads its prompts from it (app/callback.py).
+# One document is needed: the trial call reads its prompts from it (core/calls/callback.py).
 mkdir -p "$rel/docs/callback"
 cp "$src"/docs/callback/*.md "$rel/docs/callback/"
 cp "$rel/infra/$file" "$rel/compose.yaml"
@@ -42,7 +42,7 @@ os.close(fd)
 os.replace(path + ".new", path)' "$secrets/env" "$1"
 }
 has() { grep -q "^$1=." "$secrets/env" 2>/dev/null; }
-sent=$base/deploy/naver.env   # written by scripts\Setup-Callharu-Server.cmd from the PC's own key file
+sent=$base/deploy/naver.env   # written by scripts\setup\Setup-Callharu-Server.cmd from the PC's own key file
 trap 'rm -f "$sent"' EXIT
 
 if [ $mode = dev ]; then
@@ -158,11 +158,11 @@ if [ -f "$HOME/project/config/nginx/conf.d/$conf" ]; then
   echo "https://$tel/phone/stream answers $(code $tel /phone/stream) through nginx (426 is correct)."
   echo "https://$pages/api/options answers $(code $pages /api/options) through nginx (200 is correct)."
 else
-  echo "nginx is not connected yet. Run scripts\Setup-Callharu-HTTPS.cmd once."
+  echo "nginx is not connected yet. Run scripts\setup\Setup-Callharu-HTTPS.cmd once."
 fi
 setup=$(docker exec "$(compose "$rel" ps -q $svc)" python -c "import json,urllib.request; print(json.load(urllib.request.urlopen('http://127.0.0.1:8017/policy-auth/status',timeout=5))['setup'])" 2>/dev/null || true)
 if [ "$setup" = True ]; then
-  echo "$svc is running. No administrator yet: run scripts\Open-Callharu-Admin.cmd to register one."
+  echo "$svc is running. No administrator yet: run scripts\start\Open-Callharu-Admin.cmd to register one."
 else
   echo "$svc is running."
 fi

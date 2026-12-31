@@ -5,11 +5,11 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def run(cfg=None):
-    sys.path.insert(0,str(ROOT/'scripts'))
+    sys.path.insert(0,str(ROOT/'scripts/start/local'))
     import local_portal as dev
     import dev_desk, local_learning, uvicorn
-    from admin import policy_center
-    from phone import kat_phone
+    from admin.policies import policy_center
+    from phone.kat import kat_phone
     p=dev.p
     with tempfile.TemporaryDirectory() as tmp, socket.socket() as sock:
         folder=Path(tmp)
@@ -71,7 +71,7 @@ def test_call(portal,port):
     from unittest.mock import patch
     from tests.test_kat_phone import Kat, TONE, SECRET, wav
     import base64, audioop
-    from phone import kat_gate
+    from phone.kat import kat_gate
     fixture=Kat()
     fixture.url=f'http://127.0.0.1:{port}'
     audio=base64.b64encode(wav(TONE[:960])).decode()

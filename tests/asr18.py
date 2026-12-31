@@ -13,7 +13,7 @@ def write(path,obj):
     tmp.write_text(json.dumps(obj,ensure_ascii=False),'utf8')
     tmp.replace(path)
 sys.path.insert(0,str(root))
-from scripts import local_stream as ls
+from scripts.start.local import local_stream as ls
 assert (run/'before/scripts/local_stream.py').read_text('utf8')==(run/'after/scripts/local_stream.py').read_text('utf8')
 for sector,items in data.items():
     for x in items:

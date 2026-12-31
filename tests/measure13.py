@@ -1,7 +1,7 @@
 from pathlib import Path
 import json,sys,time,atexit
 root=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(root/'scripts'),str(root)]
+sys.path[:0]=[str(root/'scripts/start/local'),str(root)]
 import local_semantic,model_link
 link=model_link.link
 for _ in range(3):

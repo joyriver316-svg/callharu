@@ -5,7 +5,8 @@ import sys
 import time
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-import quality_mic_voice as voice
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from quality.s01 import mic_voice as voice
 
 
 async def measure(mode):

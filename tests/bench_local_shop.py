@@ -4,8 +4,8 @@ from time import perf_counter
 from pathlib import Path
 from local_shop_cases import COMMON, SECTORS
 root=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(root),str(root/'scripts')]
-from scripts.local_learning import Shop
+sys.path[:0]=[str(root),str(root/'scripts/start/local')]
+from scripts.start.local.local_learning import Shop
 
 def fixture(i,sector):
     values=dict(shop='가상매장',sector=sector,first='안녕하세요',last='감사합니다',open='10:00',close='21:00')

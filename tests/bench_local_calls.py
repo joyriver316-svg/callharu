@@ -4,7 +4,7 @@ from time import perf_counter, process_time
 import psutil
 from local_call_grading import score
 from bench_local_shop import root, fixture, SECTORS, Shop, Path
-sys.path.insert(0,str(root/'.home/stage7' if sys.argv[1]=='off' else root/'scripts'))
+sys.path.insert(0,str(root/'.home/stage7' if sys.argv[1]=='off' else root/'scripts/start/local'))
 import local_dialogue as dialogue, local_graph as graph
 from local_learning import Shop
 import local_vectors

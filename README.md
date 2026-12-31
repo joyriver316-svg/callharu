@@ -7,11 +7,12 @@
 | 역할 | 개발 주소 | 운영 주소 | 폴더 |
 |---|---|---|---|
 | 홈페이지 | `dev.callharu.kr` | `callharu.kr` | `home/` |
-| 고객(매장) 화면 | `dev.callharu.kr` (홈페이지와 같은 주소) | `callharu.kr` | `app/` |
+| 일반 고객 TALK | `talk-dev.callharu.kr` | `talk.callharu.kr` (예정) | `talk/` |
+| 점주 화면 | `dev.callharu.kr` (홈페이지와 같은 주소) | `callharu.kr` | `app/` |
 | 관리자 화면 | `admin-dev.callharu.kr` | `admin.callharu.kr` | `admin/` |
 | 전화 연결 | `tel-dev.callharu.kr` | `tel.callharu.kr` | `phone/` |
 
-네 역할은 프로그램 하나(`service/main.py`, 포트 8017)가 함께 띄웁니다. 주소는 셋입니다. 홈페이지와 고객 화면은 한 주소를 함께 쓰고(로그인 전에는 홈페이지, 로그인하면 `/app`), 관리자와 전화는 따로입니다. 주소마다 맞는 화면만 열립니다([주소 나누기](docs/callharu-domain/stage3-host-split.md)).
+TALK는 [별도 정적 목업](talk/index.html)으로 제공한다. 나머지 네 역할은 프로그램 하나(`service/main.py`, 포트 8017)가 함께 띄웁니다. 주소는 셋입니다. 홈페이지와 고객 화면은 한 주소를 함께 쓰고(로그인 전에는 홈페이지, 로그인하면 `/app`), 관리자와 전화는 따로입니다. 주소마다 맞는 화면만 열립니다([주소 나누기](docs/callharu-domain/stage3-host-split.md)).
 
 새 컴퓨터에서는 [Windows 설치·실행 및 7개 주소 점검 안내](docs/windows-new-pc.md)를 먼저 확인하세요.
 
@@ -32,17 +33,24 @@ Windows에서 `Callharu-start.cmd`를 실행합니다. [고객 앱](http://127.0
 
 ## 폴더 구성
 
+[현재 소스 위치와 변경 기준](docs/callharu-source-layout/README.md) · [품질관리 실행 방법](quality/README.md)
+
 | 폴더 | 내용 |
 |---|---|
 | `home/` | 홈페이지 화면(`/`, `/features`, `/demo`, `/faq`)과 그것을 여는 코드(`home/pages.py`) |
-| `app/` | 고객(매장) 화면과 서버 코드: `/app`, `/login`, `/leads`, `/api` |
+| `app/` | 점주 화면과 서버 코드: `/app`, `/login`, `/leads`, `/api` |
 | `admin/` | 관리자 화면과 그 화면이 다루는 정책·통화 이력·통화 중 판단·음성 코드 |
 | `phone/` | 전화 연결: KAT 전화 받기(`/phone/stream`), 서비스 코드, 상담원 연결, 통화 시각 기록 |
-| `service/` | 위 넷을 한 프로그램으로 묶어 시작하는 파일 (`service.main`, 8017) |
-| `shared/` | 함께 쓰는 것: DB 연결(`sqlstore`), 음성, 모델 준비 |
+| `talk/` | 일반 고객의 검색, 예약, AI 채팅·음성·전화와 다국어 도움말 |
+| `core/` | 점포, 검색, 상담, 예약, 통화, 정책, 사용량에 관한 공통 업무 |
+| `voice/` | 음성 인식, 합성, 발화 감지, 스트리밍, 언어와 음성 공급자 |
+| `quality/` | 독립 품질관리 도구와 S01~S06 평가 |
+| `api/v1/` | 향후 외부 연동용 경로 설계 |
+| `service/` | 홈페이지, 점주, 관리자, 전화를 한 프로그램으로 묶어 시작하는 파일 (`service.main`, 8017) |
+| `shared/` | 공통 DB 연결, 인증, 주소 설정과 모델 준비 |
 | `labs/` | 예약 데모, 주차 모의 통화, 캠페인, 벤치마크 등 실험용 |
 | `tests/` | 서버 테스트 (`python -B -m unittest`, 한 모듈은 `-m unittest tests.test_meter`) |
-| `scripts/` | Windows 실행 파일(`.cmd`, `.ps1`)과 실행 보조 스크립트 |
+| `scripts/` | [실행, 배포, 설치, 유지보수 및 진단 도구](scripts/README.md) |
 | `infra/` | 서버 배포: 컨테이너 구성, 설치, nginx |
 | `docs/` | 문서와 설계 자료 |
 
@@ -50,8 +58,8 @@ Windows에서 `Callharu-start.cmd`를 실행합니다. [고객 앱](http://127.0
 
 | 폴더 | 내용 |
 |---|---|
-| `web/` | 화면들이 함께 쓰는 글꼴(`web/fonts`)과 실험실(`labs`)의 브라우저 통화 화면. 홈페이지가 아닙니다 |
-| `mockup/` | 서버 없이 예시 자료로 화면을 보여 주는 목업 (`mockup/server.py`) |
+| `shared/assets/` | 공용 글꼴, 아이콘, 로고. 브라우저 통화 실험 화면은 `labs/browser/`에서 관리합니다 |
+| `labs/mockup/` | 예시 데이터로 점주 앱과 관리자 화면을 확인하는 목업 (`python -B labs/mockup/server.py`) |
 | `measure/` | 통화 응답 속도 측정 도구 |
 | `outputs/` | 예전에 만든 산출물(엑셀, 문서). 코드가 쓰지 않습니다 |
 | `.home/` | 개발 PC 전용 실행 보조 파일 |

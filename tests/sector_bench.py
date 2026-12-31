@@ -2,7 +2,7 @@
 import sys,json,tempfile,contextlib,time,atexit,random
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(root/'scripts'),str(root)]
+sys.path[:0]=[str(root/'scripts/start/local'),str(root)]
 import psutil,model_link
 before='before' in sys.argv
 if before:sys.path.insert(0,str(root/'.home/base17'))

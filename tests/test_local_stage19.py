@@ -2,9 +2,9 @@ from unittest import TestCase
 from tempfile import TemporaryDirectory
 from pathlib import Path
 import numpy as np
-from scripts import local_evidence as ev, local_stream, local_candidates, local_graph, local_dialogue
-from scripts.local_learning import Shop
-from scripts.local_materials import update
+from scripts.start.local import local_evidence as ev, local_stream, local_candidates, local_graph, local_dialogue
+from scripts.start.local.local_learning import Shop
+from scripts.start.local.local_materials import update
 
 class Voice19(TestCase):
     def setUp(self):

@@ -1,6 +1,6 @@
 import unittest
 
-from shared.travel_stt import choose_travel_transcript, prefer_first_pass, travel_hotwords, verified_zip_retry
+from voice.stt.travel_stt import choose_travel_transcript, prefer_first_pass, travel_hotwords, verified_zip_retry
 
 
 class TravelSttTest(unittest.TestCase):
