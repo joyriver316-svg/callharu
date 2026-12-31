@@ -1,0 +1,24 @@
+@font-face{font-family:Quality;src:url('/portal/font.woff2') format('woff2');font-weight:100 900;font-display:swap}
+.qualityLogin{display:grid;place-items:center;min-height:100vh;min-height:100dvh;margin:0;background:radial-gradient(ellipse at 50% 10%,#e4f3ff,transparent 65%),#f5f8fd;color:#102b50;font:16px/1.5 Quality,sans-serif;letter-spacing:-.02em}
+.qualityLogin main{box-sizing:border-box;width:min(425px,calc(100vw - 32px));margin:28px auto;padding:clamp(24px,6vw,40px);border:1px solid #dce8f6;border-radius:24px;background:white;box-shadow:0 18px 54px #19478010}
+.qualityLogin header{display:flex;gap:8px;align-items:center;font-size:23px;font-weight:850;letter-spacing:-.06em}
+.qualityLogin header span{margin-left:auto;color:#165ac5;background:#edf5ff;padding:4px 10px;border-radius:7px;font-size:13px;letter-spacing:normal;font-weight:650}
+.qualityLogin h1{font-size:26px;letter-spacing:-.045em;margin:30px 0 6px}
+.qualityLogin p,.qualityLogin footer{font-size:14px;margin:0;color:#566982;word-break:keep-all}
+.qualityLogin form{margin:26px 0 22px}
+.qualityLogin label{display:block;font-size:14px;margin:16px 0 6px;font-weight:650}
+.qualityLogin input,.qualityLogin button{width:100%;box-sizing:border-box;border-radius:10px;font:inherit;height:48px}
+.qualityLogin input{color:inherit;border:1px solid #cdd8e7;padding:0 12px}
+.qualityLogin input:focus{outline:3px solid #dfecff;border-color:#2470de}
+.qualityLogin button{border:none;color:white;background:#1762df;cursor:pointer;font-weight:700;margin-top:22px}
+.qualityLogin button:hover{background:#1554be}
+.qualityLogin button:disabled{opacity:.7}
+.qualityLogin [role=alert]:not(:empty){margin-top:12px;color:#b82c31}
+.qualityLogin footer{border-top:1px solid #e6ecf4;padding-top:18px;font-size:13px}
+#pcAudio{border-radius:18px;padding:24px;width:min(410px,calc(100vw - 76px));color:#172e49;border:1px solid #dce5f3}
+#pcAudio::backdrop{background:#112d515c}
+#pcAudio h2{margin:4px 0 22px;font-size:20px}
+#pcAudio button{float:right}
+#pcAudio select,#pcAudio audio{display:block;width:100%;margin:10px 0 12px}
+#pcAudio p{line-height:1.6;color:#546780;font-size:14px}
+#pcAudioButton{white-space:nowrap}

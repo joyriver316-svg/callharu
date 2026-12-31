@@ -79,7 +79,7 @@ function voiceOptions(){
  voice('Terms').textContent=dev?'dev.callharu.kr에 업종과 엔진 선택을 전송합니다. 체험 기록과 합성 음성이 서버에 저장되고 외부 API 비용이 발생할 수 있음에 동의합니다.':direct?'선택한 외부 제공자에게 비교 문장이 전송되고 API 비용이 발생할 수 있음에 동의합니다.':
   '기존 개발 앱에 체험 기록과 합성 음성이 저장되고 외부 API 비용이 발생할 수 있음에 동의합니다.'
  voice('Tip').textContent=file?'같은 문장을 읽은 파일을 엔진별로 선택하세요. 각 0.5~20초, WAV 권장. 문장 일치는 직접 확인하세요.':
-  dev?'AI 합성 음성으로 녹음 안내와 업종별 첫 인사만 비교합니다. 자체 음성은 이 PC에서 합성합니다. 마이크와 전화는 사용하지 않습니다. 개발 서버 체험 요청 '+pending.filter(k=>k!=='own').length+'건 예정.':
+  dev?'AI 합성 음성으로 녹음 안내와 업종별 첫 인사만 비교합니다. 자체 음성은 '+qualityHostLabel+'에서 합성합니다. 마이크와 전화는 사용하지 않습니다. 개발 서버 체험 요청 '+pending.filter(k=>k!=='own').length+'건 예정.':
   direct?'AI 합성 음성입니다. 자체 모델만 들어보거나 여러 엔진을 비교하세요. 같은 문장과 설정은 자동 재사용합니다. 외부 요청 '+pending.filter(k=>k!=='own').length+'건 예정.':
   '8030 연결이 필요합니다. 선택한 엔진마다 체험 요청 1건이 발생합니다. 마이크나 전화 연결 없이 녹음 안내와 첫 인사만 받습니다.'
  const missing=pending.filter(k=>(direct||k==='own')&&!voiceConfig.available[k])

@@ -232,7 +232,7 @@ if __name__=='__main__':
         server.HOST='127.0.0.1:18037'
         clips_fixed={text:voice.clip_path(text).read_bytes() if voice.clip_path(text).exists() else asr.quality_direct.synthesize('own',text)
                      for text in [voice.PRACTICE,voice.RETRY,*voice.GUIDES,voice.intent.CLARIFY['염색'],voice.intent.catalog()['미용실']['영업시간'],voice.intent.catalog()['미용실']['휴무일'],'안녕하세요. 무엇을 도와드릴까요?']}
-        server.store.DATABASE=Path(tmp)/'test.sqlite'
+        server.store.DATA_DIR=Path(tmp)
         for text,pcm in clips_fixed.items():
             path=voice.clip_path(text)
             path.parent.mkdir(exist_ok=True)

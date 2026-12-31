@@ -83,7 +83,7 @@
     stop()
     const controls=[...$('cacheRows').querySelectorAll('button:not(:disabled)')]
     controls.forEach(b=>b.disabled=true)
-    status.textContent=item.name+' · 이 PC에서 합성 중…'
+    status.textContent=item.name+' · '+qualityHostLabel+'에서 합성 중…'
     try{
      await api('/cache',{sector,shop,id:item.id,version:item.version})
      if(ticket===cacheSeq)await cache(shop,item.name+' 재합성 완료 · ')

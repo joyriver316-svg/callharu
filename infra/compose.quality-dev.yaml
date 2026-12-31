@@ -1,0 +1,42 @@
+name: callharu-quality-dev
+services:
+  quality:
+    image: callharu-quality:${QUALITY_RELEASE:?}
+    container_name: callharu-quality-dev
+    restart: unless-stopped
+    user: "${CALLHARU_USER:?}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 12g
+    cpus: 4
+    pids_limit: 512
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    environment:
+      HOME: /tmp
+      LOCALAPPDATA: /var/lib
+    volumes:
+      - ${DEV_ROOT:?}/quality/data:/var/lib/Callharu/quality
+      - ${DEV_ROOT:?}/quality/private/providers.json:/run/secrets/providers.json:ro
+      - ${DEV_ROOT:?}/quality/private/mariadb.json:/run/secrets/mariadb.json:ro
+      - ${DEV_ROOT:?}/models/zipformer-ko:/srv/callharu/.models/zipformer-ko:ro
+      - ${DEV_ROOT:?}/models/sensevoice-ko:/srv/callharu/.models/sensevoice-ko:ro
+      - ${DEV_ROOT:?}/models/supertonic-3:/srv/callharu/.models/supertonic-3:ro
+      - ${DEV_ROOT:?}/models/policy-embed:/srv/callharu/.models/policy-embed:ro
+      - ${DEV_ROOT:?}/quality/models/qwen3-0.6b:/srv/callharu/.models/qwen3-0.6b:ro
+      - ${DEV_ROOT:?}/quality/models/qwen3-8b:/srv/callharu/.models/qwen3-8b:ro
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "from quality.mariadb import database; import http.client as h; db=database(); db.execute('SELECT id FROM runs LIMIT 1'); db.close(); c=h.HTTPConnection('127.0.0.1',8033,timeout=4); c.request('GET','/',headers={'Host':'quality-dev.callharu.kr'}); assert c.getresponse().status == 200"]
+      interval: 30s
+      timeout: 6s
+      start_period: 20s
+      retries: 3
+    networks: [proxy, private]
+networks:
+  private:
+    external: true
+    name: callharu-dev-private
+  proxy:
+    external: true
+    name: project_net-common

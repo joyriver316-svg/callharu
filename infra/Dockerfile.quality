@@ -1,0 +1,17 @@
+ARG BASE_IMAGE=callharu-phone:dev
+FROM ${BASE_IMAGE} AS build
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake ninja-build \
+ && CMAKE_BUILD_PARALLEL_LEVEL=3 CMAKE_ARGS="-DGGML_NATIVE=OFF -DGGML_OPENMP=ON" \
+    pip wheel --disable-pip-version-check --no-cache-dir --no-deps --wheel-dir=/wheels llama-cpp-python==0.3.38
+
+FROM ${BASE_IMAGE}
+USER root
+COPY --from=build /wheels /wheels
+RUN pip install --disable-pip-version-check --no-cache-dir --only-binary=:all: soxr==1.2.0 /wheels/llama_cpp_python-*.whl \
+ && python -c "import soxr, llama_cpp"
+WORKDIR /srv/callharu
+COPY quality/ quality/
+ENV CALLHARU_QUALITY_DEV=1 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 HF_HUB_OFFLINE=1
+USER 10002:10002
+CMD ["python","-B","-m","uvicorn","quality.server:app","--host","0.0.0.0","--port","8033","--no-proxy-headers","--no-access-log","--ws-max-size","8192"]

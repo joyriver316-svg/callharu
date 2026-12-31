@@ -143,7 +143,7 @@ iq('Form').onsubmit=async e=>{
   const {id}=await api('/intents',body)
   await refreshHistory()
   iq('Result').innerHTML=intentDescribe(db.runs.find(r=>r.id===id))
-  iq('Status').textContent=num(id)+' · 이 PC에 자동 저장했습니다.'
+  iq('Status').textContent=num(id)+' · '+qualityHostLabel+'에 자동 저장했습니다.'
   iq('Status').scrollIntoView({block:'center'})
  }catch(error){iq('Status').textContent=error.message}
  finally{clearInterval(tick);window.intentBusy=false;el('batchStart').disabled=!!window.batchRunning;iq('Consent').checked=false;iq('Fields').disabled=false;iUpdate()}

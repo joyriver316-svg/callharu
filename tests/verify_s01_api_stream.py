@@ -78,7 +78,7 @@ async def bridge():
             return bytes(640)
         async def receive(self):
             return {'type':'websocket.receive','text':'paused'}
-    with tempfile.TemporaryDirectory() as directory,patch.object(asr.quality_store,'DATABASE',Path(directory)/'runs.db'), \
+    with tempfile.TemporaryDirectory() as directory,patch.object(asr.quality_store,'DATA_DIR',Path(directory)), \
          patch.object(asr,'Detector') as detector,patch.object(asr,'recognize',return_value=(CASES[0][0],'ok')), \
          patch.object(voice,'generate',return_value=(bytes(320),0)), \
          patch.dict(auth._sessions,fixture=('test',SESSION,time.monotonic()+60)):

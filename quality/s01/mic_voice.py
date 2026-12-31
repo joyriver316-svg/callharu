@@ -34,7 +34,7 @@ def clip_path(text):
     key='pcm8k-v1|'+quality_direct.PROFILES['own']+'|'+text
     if price_of(text):
         key+='|checked-price-v1'
-    return quality_store.DATABASE.parent/'s01-fixed'/(sha256(key.encode()).hexdigest()+'.pcm')
+    return quality_store.DATA_DIR/'s01-fixed'/(sha256(key.encode()).hexdigest()+'.pcm')
 
 
 def prepare_clip(text):

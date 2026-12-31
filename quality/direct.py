@@ -1,10 +1,9 @@
-"""S05 standalone voices. Never import server credentials or initialize the 8030 client."""
+"""S05 voices use Windows Credential Manager or a dedicated read-only dev secret."""
 from contextlib import closing
 from functools import lru_cache
 from http.client import HTTPSConnection
 import io
 import json
-import os
 from pathlib import Path
 from urllib.parse import urlencode
 import wave
@@ -12,15 +11,26 @@ import wave
 from fastapi import HTTPException
 import numpy as np
 from quality import store
+from quality.environment import HOSTED, MODEL_ROOT
 
-MODEL = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'Callharu/models/supertonic-3'
+MODEL = MODEL_ROOT / 'supertonic-3'
 PREFIX = 'Callharu/S05/'
 PROFILES = {'own':'Supertonic 3 · F1 · 1.05x', 'api':'CLOVA · nara', 'llm':'gpt-4o-mini-tts · coral'}
 DEV_PROFILES={'api':'개발 서버 · CLOVA','llm':'개발 서버 · OpenAI','own':PROFILES['own']}
 FIELDS = {'api':{'clientId','secret'}, 'llm':{'key'}}
+PROVIDERS = Path('/run/secrets/providers.json')
 
 
 def credentials(engine, update=None):
+    if HOSTED:
+        if update is not None:
+            raise HTTPException(403,'개발 서버에서는 브라우저로 API 키를 등록할 수 없습니다.')
+        if engine not in FIELDS or not PROVIDERS.is_file():
+            return None
+        values = json.loads(PROVIDERS.read_text('utf8')).get(engine)
+        if isinstance(values,dict) and all(isinstance(values.get(k),str) and values[k] for k in FIELDS[engine]):
+            return {k:values[k] for k in FIELDS[engine]}
+        return None
     import win32cred as wc, pywintypes
     target = PREFIX + engine
     try:
@@ -58,6 +68,8 @@ def state():
 
 def install(app):
     app.get('/quality/direct')(state)
+    if HOSTED:
+        return
 
     @app.post('/quality/direct')
     def register(data:dict):
@@ -139,8 +151,8 @@ def cached(text,keys,mode,profiles):
     # Reuse only clips from the same synthesis path with identical voice settings.
     with closing(store.database()) as db:
         rows=db.execute("""SELECT s.engine,s.pcm,r.id,r.data FROM synthesis s
-            JOIN runs r ON r.id=s.run_id WHERE json_extract(r.data,'$.mode')=?
-            AND json_extract(r.data,'$.text')=? ORDER BY r.id DESC""",(mode,text))
+            JOIN runs r ON r.id=s.run_id WHERE JSON_VALUE(r.data,'$.mode')=%s
+            AND JSON_VALUE(r.data,'$.text')=%s ORDER BY r.id DESC""",(mode,text))
         found={}
         for key,pcm,ident,data in rows:
             if key in keys and key not in found and any(

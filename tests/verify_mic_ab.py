@@ -142,7 +142,7 @@ def check(page):
 
 if __name__=='__main__':
     temp=tempfile.TemporaryDirectory()
-    server.store.DATABASE=Path(temp.name)/'test.sqlite3'
+    server.store.DATA_DIR=Path(temp.name)
     server.HOST='127.0.0.1:18033'
     server.callback=callback
     server.connect=fake

@@ -93,8 +93,8 @@ def check(p):
 
 def launch(test):
     with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
-        shutil.copytree(server.store.DATABASE.parent/'s01-fixed',Path(tmp)/'s01-fixed')
-        server.store.DATABASE=Path(tmp)/'test.db'
+        shutil.copytree(server.store.DATA_DIR/'s01-fixed',Path(tmp)/'s01-fixed')
+        server.store.DATA_DIR=Path(tmp)
         server.HOST=BASE.split('//')[1]
         web=server.uvicorn.Server(server.uvicorn.Config(server.app,host='127.0.0.1',port=18058,log_level='warning'))
         thread=threading.Thread(target=web.run,daemon=True)

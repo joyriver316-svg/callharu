@@ -118,6 +118,6 @@ def browser():
 
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
-        s.store.DATABASE=Path(tmp)/'isolated.sqlite'
+        s.store.DATA_DIR=Path(tmp)
         check()
         browser()

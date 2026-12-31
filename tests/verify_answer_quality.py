@@ -97,7 +97,7 @@ def trial(session,path,data=None):
 m.quality_live.call=trial
 
 m.HOST='127.0.0.1:18035'
-m.store.DATABASE=m.Path(sys.argv[1])
+m.store.DATA_DIR=m.Path(sys.argv[1])
 m.callback=lambda **kwargs: {'mic':False,'models':{},'engines':{}}
 m.uvicorn.run(m.app,host='127.0.0.1',port=18035,access_log=False)
 """
@@ -114,7 +114,7 @@ def fixture_lookup(engine, question):
 qa.lookup=fixture_lookup
 m.HOST=""")
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
-    proc=subprocess.Popen([sys.executable,'-B','-c',START,str(Path(tmp)/'test.sqlite')],cwd=ROOT)
+    proc=subprocess.Popen([sys.executable,'-B','-c',START,str(Path(tmp))],cwd=ROOT)
     try:
         b=pw.chromium.launch(channel='chrome')
         p=b.new_page()

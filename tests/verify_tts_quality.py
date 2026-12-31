@@ -352,7 +352,7 @@ def check_development(p):
 with tempfile.TemporaryDirectory() as tmp, socket.socket() as sock, sync_playwright() as pw:
     sock.bind(('127.0.0.1',0))
     m.HOST='127.0.0.1:'+str(sock.getsockname()[1])
-    m.store.DATABASE=Path(tmp)/'test.sqlite'
+    m.store.DATA_DIR=Path(tmp)
     m.HTTPConnection=Callback
     tts.connect=connect
     server=uvicorn.Server(uvicorn.Config(m.app,log_level='warning'))

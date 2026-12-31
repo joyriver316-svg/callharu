@@ -90,7 +90,7 @@
   if(action==='save')Object.assign(payload,{name:$('Name').value,text:$('Text').value,
    aliases:$('Aliases').value.split('\n').map(s=>s.trim()).filter(Boolean),follow:$('Extra').hidden?'':$('Follow').value})
   run(async()=>{
-   status(action==='save'?'이 PC에서 음성 생성 및 검증 중…':'처리 중…')
+   status(action==='save'?qualityHostLabel+'에서 음성 생성 및 검증 중…':'처리 중…')
    const result=await request('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
    if(review){
     await queue(page)

@@ -35,7 +35,7 @@ async def check():
     assert route('미용실','여성 커트 가격이랑 소요 시간 알려주세요')[1]
     assert route('미용실','영업시간이랑 휴무일 알려주세요')[1]
     assert route('네일아트','영업시간')[0]!=route('미용실','영업시간')[0]
-    with tempfile.TemporaryDirectory() as tmp,patch.object(voice.quality_store,'DATABASE',Path(tmp)/'db'), \
+    with tempfile.TemporaryDirectory() as tmp,patch.object(voice.quality_store,'DATA_DIR',Path(tmp)), \
          patch.object(asr,'Detector') as detector,patch.object(asr,'recognize') as recognize, \
          patch.object(asr,'prepare_recognition'),patch.object(asr.llm,'prepare'), patch.object(asr.llm,'available',return_value=True), \
          patch.object(voice,'generate',return_value=(bytes(320),1)):

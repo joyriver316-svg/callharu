@@ -1,19 +1,22 @@
-"""Local-only A/B listening room. Only the existing Callharu microphone trial is relayed."""
+"""Loopback quality center, or a separately authenticated development deployment."""
 import asyncio
 import base64
 import json
+import os
 import re
 from http.client import HTTPConnection, HTTPSConnection, HTTPException as TransportError
 from pathlib import Path
 
 import uvicorn
+import pymysql
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, HTMLResponse, RedirectResponse
 from websockets.asyncio.client import connect
 
 ROOT = Path(__file__).resolve().parents[1]
 
-from quality import store
+from quality import auth, store
+from quality.environment import HOST, HOSTED
 from quality.s02 import stt as quality_stt
 from quality.s03 import answers as quality_answers
 from quality.s01 import live as quality_live
@@ -25,7 +28,6 @@ from quality.s01 import mic_asr as enhanced
 from quality.s01 import terms as quality_terms
 from quality.s01 import fixed as quality_fixed
 from quality.s01 import term_excel as quality_term_excel
-HOST = "127.0.0.1:8033"
 UPSTREAM = "127.0.0.1:8030"
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 from app.assets import FILES as portal_files
@@ -33,6 +35,10 @@ FILES = {name: portal_files[name] for name in ("voice_frames.js", "haru_playback
 FILES.update({name: ROOT / "quality" / "web" / name for name in ("mic.js", "workspace.js", "workspace.css", "shops.js", "fixed.js", "fixed.css", "terms.js", "mic.css", "center.js", "center.css", "stt.js", "stt.css", "speech_capture.js", "answers.js", "speed.js", "voices.js", "intents.js", "intents.css", "intent_batch.js")})
 FILES["font.woff2"] = ROOT / "shared/assets/fonts/PretendardVariable.woff2"
 FILES["haru-logo.png"] = ROOT / "shared/assets/logos/haru-logo.png"
+if HOSTED:
+    FILES.update({name: ROOT / "quality/web" / name for name in ("login.js", "login.css", "hosted.js")})
+    from quality import recordings
+    recordings.install(app)
 store.install(app)
 quality_fixed.install(app)
 quality_terms.install(app,enhanced.DEFAULTS)
@@ -46,18 +52,48 @@ quality_intent_batch.install(app)
 active = False
 
 
+@app.exception_handler(pymysql.MySQLError)
+async def database_error(request, exc):
+    return JSONResponse({"detail":"품질관리 MariaDB 연결 또는 처리에 실패했습니다."},503,
+                        headers={"Cache-Control":"no-store"})
+
+
+def expected_origin():
+    return ("https://" if HOSTED else "http://") + HOST
+
+
+def signed_in(request):
+    try:
+        return auth.current(request)[1].host == auth.DEV
+    except HTTPException:
+        return False
+
+
 @app.middleware("http")
-async def local_only(request, call_next):
+async def guard(request, call_next):
     if request.headers.get("host") != HOST:
         return JSONResponse({}, 403)
-    if request.method=="POST" and (request.headers.get("origin")!="http://"+HOST or
-            request.headers.get("content-type")!="application/json" or
-            int(request.headers.get("content-length","999999"))>{"/quality/runs":64000,"/quality/terms/excel":1420000,"/quality/voices":1300000,"/stt/compare":520000}.get(request.url.path,16384)):
-        return JSONResponse({},403)
-    response = await call_next(request)
+    path=request.url.path
+    if request.method=="POST":
+        limit={"/quality/runs":64000,"/quality/terms/excel":1420000,"/quality/voices":1300000,
+               "/stt/compare":520000}.get(path,16384)
+        length=request.headers.get("content-length","")
+        if (request.headers.get("origin")!=expected_origin() or request.headers.get("content-type")!="application/json"
+                or not re.fullmatch(r"[0-9]{1,9}",length) or int(length)>limit):
+            return JSONResponse({},403)
+    public = path in ("/portal/login.css","/portal/login.js","/portal/haru-logo.png","/portal/font.woff2",
+                      "/quality/login","/quality/logout")
+    if HOSTED and not public and not signed_in(request):
+        if path=="/" and request.method=="GET":
+            response=FileResponse(ROOT/"quality/web/login.html")
+        else:
+            response=JSONResponse({"detail":"품질관리 로그인이 필요합니다."},401)
+    else:
+        response=await call_next(request)
+    socket = ("wss://" if HOSTED else "ws://") + HOST
     response.headers.update({
         "Cache-Control": "no-store",
-        "Content-Security-Policy": f"default-src 'self'; media-src 'self' blob:; connect-src 'self' ws://{HOST}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "Content-Security-Policy": f"default-src 'self'; media-src 'self' blob:; connect-src 'self' {socket}; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
         "Permissions-Policy": "microphone=(self), camera=()",
         "Referrer-Policy": "no-referrer",
     })
@@ -66,6 +102,11 @@ async def local_only(request, call_next):
 
 @app.get("/")
 def index():
+    if HOSTED:
+        html=(ROOT/"quality/web/index.html").read_text("utf-8")
+        return HTMLResponse(html.replace('<head>', '<head><script defer src="/portal/hosted.js"></script><link rel="stylesheet" href="/portal/login.css">',1))
+    if not os.getenv('QUALITY_TEST_DB_CONFIG'):
+        return RedirectResponse("https://quality-dev.callharu.kr/", status_code=307)
     return FileResponse(ROOT / "quality/web/index.html")
 
 
@@ -86,6 +127,8 @@ DEV_HOST = "dev.callharu.kr"
 
 def callback(token="", *, start=False, model="sllm", engine="api", sector="미용실", development=False):
     # Only fixed destinations, never a host or headers supplied by a browser.
+    if HOSTED and not development:
+        raise HTTPException(422,"개발 서버를 선택하세요.")
     if development:
         conn = HTTPSConnection(DEV_HOST, timeout=10)
         origin = "https://" + DEV_HOST
@@ -117,8 +160,8 @@ def local_models():
 
 
 @app.get("/status")
-def status(target:str="local"):
-    if target not in ("dev","local"):
+def status(target:str="dev" if HOSTED else "local"):
+    if target not in ("dev","local") or (HOSTED and target!="dev"):
         raise HTTPException(422,"상담 서버를 선택하세요.")
     try:
         data=development_callback() if target=="dev" else callback()
@@ -181,7 +224,8 @@ async def relay(ws, upstream, token, request):
 @app.websocket("/mic")
 async def talk(ws: WebSocket):
     global active
-    if ws.headers.get("host") != HOST or ws.headers.get("origin") != "http://"+HOST:
+    if (ws.headers.get("host") != HOST or ws.headers.get("origin") != expected_origin()
+            or (HOSTED and not signed_in(ws))):
         return await ws.close(1008)
     await ws.accept()
     if active:
@@ -193,7 +237,9 @@ async def talk(ws: WebSocket):
         sector=choice.get("sector","미용실")
         if choice.get("consent") is not True or sector not in store.SECTORS:
             return await ws.close(1008)
-        target=choice.get("target","local")
+        target=choice.get("target","dev" if HOSTED else "local")
+        if HOSTED and target not in ("dev","practice"):
+            return await ws.close(1008)
         if ws.url.path=="/quality/mic":
             if model not in store.MODELS and not (target=="practice" and model in ("echo",*enhanced.llm.OPTIONS)):
                 return await ws.close(1008)

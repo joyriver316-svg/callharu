@@ -6,7 +6,7 @@ import threading
 import io
 import json
 import re
-import sqlite3
+import pymysql
 import time
 import uuid
 import wave
@@ -18,20 +18,7 @@ from quality.s01 import mic_voice as voice
 from quality import store
 
 
-def database():
-    from quality.s01 import shops as quality_shops
-    db=store.database()
-    db.executescript(review.SCHEMA+quality_shops.SCHEMA+"""
-      CREATE TABLE IF NOT EXISTS fixed_answers(
-        sector TEXT, id TEXT, version TEXT, data TEXT, pcm BLOB,
-        PRIMARY KEY(sector,id));
-      CREATE TABLE IF NOT EXISTS s01_base_audio(
-        sector TEXT, id TEXT, text TEXT, pcm BLOB, PRIMARY KEY(sector,id));
-      CREATE TABLE IF NOT EXISTS fixed_counts(
-        sector TEXT, id TEXT, hits INTEGER, elapsed INTEGER,
-        PRIMARY KEY(sector,id));
-    """)
-    return db
+database = store.database
 
 
 def defaults(sector):
@@ -54,7 +41,7 @@ def defaults(sector):
 
 def entries(db,sector):
     rows=defaults(sector)
-    for row in db.execute('SELECT id,version,data FROM fixed_answers WHERE sector=?',(sector,)):
+    for row in db.execute('SELECT id,version,data FROM fixed_answers WHERE sector=%s',(sector,)):
         key=row['id']
         if row['data'] is None:
             rows.pop(key,None)
@@ -92,7 +79,7 @@ def builtin(sector,question):
 
 def audio(db,sector,row):
     if row['version']=='0':
-        override=db.execute('SELECT pcm FROM s01_base_audio WHERE sector=? AND id=? AND text=?',
+        override=db.execute('SELECT pcm FROM s01_base_audio WHERE sector=%s AND id=%s AND text=%s',
                             (sector,row['id'],row['text'])).fetchone()
         if override:
             return override[0]
@@ -100,7 +87,7 @@ def audio(db,sector,row):
             return voice.clip_path(row['text']).read_bytes()
         except OSError:
             return None
-    return db.execute('SELECT pcm FROM fixed_answers WHERE sector=? AND id=? AND version=?',
+    return db.execute('SELECT pcm FROM fixed_answers WHERE sector=%s AND id=%s AND version=%s',
                       (sector,row['id'],row['version'])).fetchone()[0]
 
 
@@ -125,7 +112,8 @@ def match(sector,rows,question):
 def resolve(sector,question,collect=None,shop=None,context=None):
     # A read-only lookup (previews/tests) never changes coverage.
     with closing(database()) as db,db:
-        db.execute('BEGIN IMMEDIATE' if collect is not None else 'BEGIN')
+        if collect is not None:
+            db.lock_write()
         rows=entries(db,sector)
         if shop:
             from quality.s01 import shops as quality_shops
@@ -154,8 +142,8 @@ def resolve(sector,question,collect=None,shop=None,context=None):
 
 def record(sector,parts,ms):
     with closing(database()) as db,db:
-        db.executemany("""INSERT INTO fixed_counts VALUES(?,?,1,?)
-            ON CONFLICT(sector,id) DO UPDATE SET hits=hits+1,elapsed=elapsed+excluded.elapsed""",
+        db.executemany("""INSERT INTO fixed_counts VALUES(%s,%s,1,%s)
+            ON DUPLICATE KEY UPDATE hits=hits+1,elapsed=elapsed+VALUES(elapsed)""",
             [(sector,r['id'],ms) for r,_ in parts])
 
 
@@ -164,8 +152,8 @@ async def reply(ws,sector,heard,timing,source,guide,collect=False,shop=None):
     start=time.monotonic()
     try:
         parts=await asyncio.to_thread(resolve,sector,heard,collect,shop,context)
-    except sqlite3.Error:
-        await ws.send_json(dict(diagnostic='질문 통계 저장 실패 · 로컬 DB를 확인하세요.'))
+    except pymysql.MySQLError:
+        await ws.send_json(dict(diagnostic='질문 통계 저장 실패 · 품질 MariaDB를 확인하세요.'))
         parts=await asyncio.to_thread(resolve,sector,heard,None,shop,context)
     if not parts:
         timing['route']='fallback'
@@ -199,7 +187,7 @@ async def reply(ws,sector,heard,timing,source,guide,collect=False,shop=None):
         return answer
     try:
         await asyncio.to_thread(record,sector,parts,output.elapsed)
-    except sqlite3.Error:
+    except pymysql.MySQLError:
         pass
     return answer
 
@@ -292,23 +280,21 @@ def install(app):
     def listing(sector:str):
         require(sector in store.SECTORS,'업종을 확인하세요.')
         with closing(database()) as db:
-            db.execute('BEGIN')
             rows=entries(db,sector)
             for row in rows.values():
                 row.update(hits=0,avg=None)
                 row['ready']=bool(audio(db,sector,row))
-            for stat in db.execute('SELECT * FROM fixed_counts WHERE sector=?',(sector,)):
+            for stat in db.execute('SELECT * FROM fixed_counts WHERE sector=%s',(sector,)):
                 if stat['id'] in rows:
                     rows[stat['id']].update(hits=stat['hits'],avg=round(stat['elapsed']/stat['hits']))
             deleted=[dict(id=r['id'],version=r['version']) for r in db.execute(
-                'SELECT id,version FROM fixed_answers WHERE sector=? AND data IS NULL',(sector,))]
+                'SELECT id,version FROM fixed_answers WHERE sector=%s AND data IS NULL',(sector,))]
             return dict(rows=list(rows.values()),sectors=store.SECTORS,deleted=deleted)
 
     @app.get('/quality/fixed/audio')
     def preview(sector:str,key:str):
         require(sector in store.SECTORS,'업종을 확인하세요.')
         with closing(database()) as db:
-            db.execute('BEGIN')
             row=entries(db,sector).get(key)
             pcm=audio(db,sector,row) if row else None
         require(pcm,'저장된 음성이 없습니다.',404)
@@ -340,7 +326,6 @@ def install(app):
         pcm=None
         if fields:
             with closing(database()) as db:
-                db.execute('BEGIN')
                 validate(db,sector,key,version,fields)
                 if item is not None:
                     review.checked(db,sector,item)
@@ -351,9 +336,9 @@ def install(app):
                 with render_lock:
                     pcm=render(fields['text'])
         with closing(database()) as db,db:
-            db.execute('BEGIN IMMEDIATE')
+            db.lock_write()
             if action=='restore':
-                result=db.execute('DELETE FROM fixed_answers WHERE sector=? AND id=? AND version=? AND data IS NULL',
+                result=db.execute('DELETE FROM fixed_answers WHERE sector=%s AND id=%s AND version=%s AND data IS NULL',
                                   (sector,key,version))
                 require(result.rowcount==1,'이미 변경된 항목입니다.',409)
             else:
@@ -361,9 +346,9 @@ def install(app):
                 if item is not None:
                     review.approve(db,sector,item,key,fields['aliases'],normalize)
                 if action=='delete' and key not in defaults(sector):
-                    db.execute('DELETE FROM fixed_answers WHERE sector=? AND id=?',(sector,key))
-                    db.execute('DELETE FROM fixed_counts WHERE sector=? AND id=?',(sector,key))
+                    db.execute('DELETE FROM fixed_answers WHERE sector=%s AND id=%s',(sector,key))
+                    db.execute('DELETE FROM fixed_counts WHERE sector=%s AND id=%s',(sector,key))
                 else:
-                    db.execute('INSERT OR REPLACE INTO fixed_answers VALUES(?,?,?,?,?)',
+                    db.execute('REPLACE INTO fixed_answers VALUES(%s,%s,%s,%s,%s)',
                                (sector,key,uuid.uuid4().hex,json.dumps(fields,ensure_ascii=False) if fields else None,pcm))
         return dict(id=key)

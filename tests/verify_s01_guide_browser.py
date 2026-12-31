@@ -72,7 +72,7 @@ if __name__=='__main__':
     rows=json.loads((REPORT/'metrics.json').read_text('utf8'))
     with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         server.HOST=HOST
-        server.store.DATABASE=Path(tmp)/'test.sqlite'
+        server.store.DATA_DIR=Path(tmp)
         web=server.uvicorn.Server(server.uvicorn.Config(server.app,host='127.0.0.1',port=18049,log_level='warning'))
         thread=threading.Thread(target=web.run,daemon=True)
         thread.start()

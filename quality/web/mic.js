@@ -1,4 +1,5 @@
 'use strict'
+const qualityHostLabel=window.qualityHosted?'품질 서버':'이 PC'
 const el=id=>document.getElementById(id)
 let active=null, ready=false, improved=true, recent=[], sampleCount=0
 const practiceMic=()=>el('micTarget').value==='practice'
@@ -20,7 +21,7 @@ let approvedWords={}
 function showApproved(){
  const {count,examples}=approvedWords[el('sector').value]||{count:0,examples:[]}
  const more=count>examples.length?' 외 '+(count-examples.length)+'개':''
- el('approvedWords').textContent=count?'이 PC 추가 용어 '+count+'개 · '+examples.join(', ')+more+' (다음 대화부터 전체 사전 대조)':'이 업종에 추가로 등록된 용어가 없습니다.'
+ el('approvedWords').textContent=count?qualityHostLabel+' 추가 용어 '+count+'개 · '+examples.join(', ')+more+' (다음 대화부터 전체 사전 대조)':'이 업종에 추가로 등록된 용어가 없습니다.'
 }
 async function refreshApproved(){
  if(location.hash!=='#s01')return
@@ -88,6 +89,16 @@ function micOptions(){
  el('micPrivacy').textContent=localLLM?'이 PC에서만 음성 인식과 답변 생성, 합성을 처리합니다. 로컬 모델의 실험용 답변으로 실제 예약은 진행되지 않습니다.':practice?'마이크 음성과 인식 문장은 외부로 보내지 않습니다. 인식한 내용을 읽어 드립니다.':assisted?'이 PC에서 인식과 합성을 처리합니다. 인식된 문장만 선택한 서버의 답변 모델로 전송하며 API 비용이 발생할 수 있습니다. 개인정보를 말하지 마세요.':originalPrivacy
  el('micHint').textContent=localLLM?(el('model').value.endsWith('_live')?'첫 문장이 완성되면 합성하고 다음 답변을 생성하면서 재생합니다.':'답변 전체 생성이 끝난 뒤 첫 구간을 합성해 재생합니다.'):practice?'입력할 준비가 되면 ‘지금 말씀하세요’가 표시됩니다. 비용과 로그인 없이 인식 결과를 확인하세요.':assisted?'선택한 상담 서버의 테스트 계정으로 로그인하세요. 음성만 확인하려면 상담 서버에서 ‘이 PC · 인식 연습’을 선택하세요.':'사용 가능한 모델만 표시됩니다. 고정 예시는 모델을 호출하지 않습니다.'
  el('start').textContent=localLLM?'로컬 상담 시작':practice?'인식 연습 시작':'대화 시작'
+ if(window.qualityHosted&&practice){
+  if(localLLM)el('start').textContent='자체 모델 상담 시작'
+  el('micConsent').textContent='마이크 음성을 품질 서버로 전송해 처리하는 데 동의합니다.'
+  el('micPrivacy').textContent='품질 서버에서 음성을 인식하고 합성합니다. 실제 예약은 진행되지 않습니다. 개인정보를 말하지 마세요.'
+  if(!localLLM)el('micHint').textContent='‘지금 말씀하세요’가 표시되면 한 단어씩 말해 보세요.'
+ }
+ if(window.qualityHosted&&!practice&&assisted){
+  el('micPrivacy').textContent='품질 서버에서 마이크 음성을 인식하고 합성합니다. 인식된 문장을 상담 서버로 전송하며 API 비용이 발생할 수 있습니다. 개인정보를 말하지 마세요.'
+  el('micHint').textContent='음성만 확인하려면 상담 환경에서 품질 서버를 선택하세요.'
+ }
 }
 if(location.hash==='#s01'&&new URLSearchParams(location.search).get('mode')==='practice')el('micTarget').value='practice'
 el('sector').addEventListener('change',()=>{loadWords();controls()})
@@ -118,7 +129,7 @@ async function check(){
  clearTimeout(check.timer)
  if(active||location.hash!=='#s01')return
  const ticket=check.ticket=Symbol(),target=el('micTarget').value
- const label=practiceMic()?'이 PC':target==='dev'?'개발 서버':'8030 로컬 앱'
+ const label=practiceMic()?qualityHostLabel:target==='dev'?'개발 서버':'8030 로컬 앱'
  ready=false
  controls()
  el('status').textContent=label+' 모델 확인 중…'
@@ -298,7 +309,7 @@ function playbackStarted(s,delay=0){
  showTiming(s)
 }
 function connect(s){
- const socket=s.ws=new WebSocket('ws://'+location.host+(s.enhanced?'/quality/mic':'/mic'))
+ const socket=s.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+(s.enhanced?'/quality/mic':'/mic'))
  el('status').textContent='AI 상담 연결 중…'
  socket.onopen=()=>{if(active===s)socket.send(JSON.stringify({consent:true,qwenMode:s.qwenMode,shop:s.shop,collect:s.collect,collectQuestions:s.collectQuestions,streaming:s.streaming,adaptive:s.adaptive,guided:s.guided,intent:s.intent,words:s.enhanced?s.words:undefined,target:s.target,sector:s.sector,model:s.model,engine:s.engine}))}
  socket.onclose=e=>stop(s,e.reason||(e.code===1000&&s.connected?'':'상담 연결에 실패했습니다. 다시 시작해 주세요.'))
@@ -381,7 +392,7 @@ async function begin(live){
  if(live){
   if(saving||pending||!el('model').value||!el('engine').value)return
   if(assistedMic()&&!practiceMic()&&(centerAuth.state!=='signedIn'||centerAuth.target!==el('micTarget').value)){
-   el('notice').textContent='상담 서버와 같은 대상으로 로그인하세요. 로그인 없이 사용하려면 이 PC · 인식 연습을 선택하세요.'
+   el('notice').textContent=window.qualityHosted?'개발 서버 계정을 확인하세요.':'상담 서버와 같은 대상으로 로그인하세요. 로그인 없이 사용하려면 이 PC · 인식 연습을 선택하세요.'
    openAccount()
    el('accountTarget').value=el('micTarget').value
    return

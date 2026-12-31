@@ -17,7 +17,7 @@ from quality.s01 import live as quality_live
 from quality import store as quality_store
 from quality.s02 import stt as quality_stt
 from quality.s01 import terms as quality_terms
-import sqlite3
+import pymysql
 
 DEFAULTS={s:local_stream.HINTS.get(s,'예약/변경/취소').replace(' ','').split('/') for s in quality_store.SECTORS}
 DEFAULTS['미용실']=['염색','커트','펌','예약','뿌리염색','전체염색','앞머리','디자이너','샴푸','시술','기장','변경','취소']
@@ -325,7 +325,7 @@ async def conversation(ws,choice):
             try:
                 if await asyncio.to_thread(quality_terms.record,sector,evidence,lexicon.all):
                     detail+=' · 전문용어 검토 대기'
-            except sqlite3.Error:
+            except pymysql.MySQLError:
                 detail+=' · 검토 후보 저장 실패'
         if profile:
             timing['qwenMode']=profile

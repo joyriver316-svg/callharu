@@ -75,8 +75,8 @@ def check_pcm(pcm,seconds=20):
 
 def save(ref,item,clips):
     with closing(store.database()) as db, db:
-        cur=db.execute('INSERT INTO runs(ref,data) VALUES(?,?)',(ref,json.dumps(item)))
-        db.executemany('INSERT INTO synthesis(run_id,engine,pcm) VALUES(?,?,?)',
+        cur=db.execute('INSERT INTO runs(ref,data) VALUES(%s,%s)',(ref,json.dumps(item)))
+        db.executemany('INSERT INTO synthesis(run_id,engine,pcm) VALUES(%s,%s,%s)',
                        [(cur.lastrowid,key,pcm) for key,pcm in clips.items()])
         return dict(id=cur.lastrowid)
 
@@ -104,6 +104,8 @@ def install(app,callback,status,host,dev_callback,dev_host):
         try:
             ref=str(UUID(data['ref']))
             sector,keys,mode=data['sector'],data['engines'],data['mode']
+            if direct.HOSTED and mode=='trial':
+                raise ValueError()
             if sector not in store.SECTORS or mode not in ('trial','file','direct','dev'):
                 raise ValueError()
             if not isinstance(keys,list) or not (1 if mode=='direct' else 2)<=len(keys)<=3 or len(set(keys))!=len(keys) or not set(keys)<=set(store.ENGINES):
@@ -121,7 +123,7 @@ def install(app,callback,status,host,dev_callback,dev_host):
             raise HTTPException(409,'다른 음성을 준비하고 있습니다.')
         async with BUSY:
             with closing(store.database()) as db:
-                existing=db.execute('SELECT id FROM runs WHERE ref=?',(ref,)).fetchone()
+                existing=db.execute('SELECT id FROM runs WHERE ref=%s',(ref,)).fetchone()
                 if existing:
                     return dict(id=existing[0])
             rows=[]
@@ -195,7 +197,7 @@ def install(app,callback,status,host,dev_callback,dev_host):
     @app.get('/quality/voices/{run_id}/{engine}')
     def audio(run_id:int,engine:str):
         with closing(store.database()) as db:
-            found=db.execute('SELECT pcm FROM synthesis WHERE run_id=? AND engine=?',(run_id,engine)).fetchone()
+            found=db.execute('SELECT pcm FROM synthesis WHERE run_id=%s AND engine=%s',(run_id,engine)).fetchone()
         if not found:
             raise HTTPException(404)
         out=io.BytesIO()
@@ -208,8 +210,8 @@ def install(app,callback,status,host,dev_callback,dev_host):
     def rate(data:dict):
         ident=data.get('run')
         with closing(store.database()) as db, db:
-            db.execute('BEGIN IMMEDIATE')
-            row=db.execute('SELECT data FROM runs WHERE id=?',(ident,)).fetchone() if type(ident) is int else None
+            db.lock_write()
+            row=db.execute('SELECT data FROM runs WHERE id=%s',(ident,)).fetchone() if type(ident) is int else None
             if not row:
                 raise HTTPException(404)
             item=json.loads(row[0])
@@ -225,5 +227,5 @@ def install(app,callback,status,host,dev_callback,dev_host):
                     raise HTTPException(422)
                 sample.update(scores=values,mean=round(sum(values.values())/3,2))
             item['result']='보류' if len(valid)<len(item['rows']) else ('통과' if all(x['mean']>=4 for x in valid) else '실패')
-            db.execute('UPDATE runs SET data=? WHERE id=?',(json.dumps(item),ident))
+            db.execute('UPDATE runs SET data=%s WHERE id=%s',(json.dumps(item),ident))
             return dict(ok=True)

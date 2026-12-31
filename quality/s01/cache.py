@@ -24,14 +24,13 @@ def install(app):
     def listing(sector: str, shop: str = ''):
         require(sector in fixed.store.SECTORS, '업종을 확인하세요.')
         with closing(fixed.database()) as db:
-            db.execute('BEGIN')
             stores = shops.shops(db, sector)
             if shop:
                 facts = shops.get_shop(db, sector, shop)
                 revision, templates = shops.config(db, sector)
                 texts = shops.sentences(sector, templates, facts)
                 existing = {k:(text,n) for k,text,n in db.execute(
-                    'SELECT item,text,length(pcm) FROM s01_clips WHERE sector=? AND shop=?',(sector,shop))}
+                    'SELECT item,text,length(pcm) FROM s01_clips WHERE sector=%s AND shop=%s',(sector,shop))}
                 rows = []
                 for key,text in texts.items():
                     prior,size = existing.get(key,(None,0))
@@ -51,7 +50,6 @@ def install(app):
         require(sector in fixed.store.SECTORS and all(isinstance(x,str) for x in (shop,key,version)),
                 '음성 항목을 확인하세요.')
         with closing(fixed.database()) as db:
-            db.execute('BEGIN')
             text, current = lookup(db,sector,shop,key)
             require(version==current,'정보가 변경되었습니다. 새로고침하세요.',409)
         with fixed.render_lock:
@@ -59,13 +57,13 @@ def install(app):
             require(pcm and len(pcm)%2==0,'음성이 비어 있습니다.')
             fixed.render.cache_clear()
             with closing(fixed.database()) as db,db:
-                db.execute('BEGIN IMMEDIATE')
+                db.lock_write()
                 require(lookup(db,sector,shop,key)==(text,version),'합성 중 변경되었습니다. 새로고침하세요.',409)
                 if shop:
-                    db.execute('INSERT OR REPLACE INTO s01_clips VALUES(?,?,?,?,?)',(sector,shop,key,text,pcm))
+                    db.execute('REPLACE INTO s01_clips VALUES(%s,%s,%s,%s,%s)',(sector,shop,key,text,pcm))
                 elif version=='0':
-                    db.execute('INSERT OR REPLACE INTO s01_base_audio VALUES(?,?,?,?)',(sector,key,text,pcm))
+                    db.execute('REPLACE INTO s01_base_audio VALUES(%s,%s,%s,%s)',(sector,key,text,pcm))
                 else:
-                    db.execute('UPDATE fixed_answers SET pcm=? WHERE sector=? AND id=? AND version=?',
+                    db.execute('UPDATE fixed_answers SET pcm=%s WHERE sector=%s AND id=%s AND version=%s',
                                (pcm,sector,key,version))
         return dict(ok=True)

@@ -89,5 +89,5 @@ def browser():
 if __name__=='__main__':
     unit()
     with tempfile.TemporaryDirectory() as d,patch.object(s,'vectors'),patch.object(s,'semantic',return_value=(1,dict(similarity=.6,margin=.09,runnerUp=3))),patch.object(s,'key',return_value=None):
-        s.store.DATABASE=Path(d)/'batch.sqlite'
+        s.store.DATA_DIR=Path(d)
         browser()

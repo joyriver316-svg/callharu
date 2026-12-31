@@ -208,7 +208,7 @@ async function stRun(){
  stBusy=true
  stControls()
  st('Play').pause()
- st('State').textContent='이 PC에서 인식하고 있습니다. 첫 실행은 모델을 불러옵니다.'
+ st('State').textContent=qualityHostLabel+'에서 인식하고 있습니다. 첫 실행은 모델을 불러옵니다.'
  st('Result').replaceChildren()
  try{
   const body={sector:st('Sector').value,source:stInput,example:Number(st('Prompt').value),models:stModels(),ref:crypto.randomUUID(),

@@ -274,7 +274,7 @@ async function persist(item){
   const panel=el('panel-s01').hidden?el('detail'):el('current')
   const other=row.qwenMode&&db.runs.find(x=>x.qwenMode&&x.qwenMode!==row.qwenMode&&x.sector===row.sector&&x.shop===row.shop&&x.reason==='ok')
   panel.innerHTML=describe(row)+(other&&row.reason==='ok'?compare8([row,other]):row.qwenMode?'<p>같은 업종과 매장에서 반대 모드로 상담을 완료하면 최근 결과와 함께 비교합니다.</p>':'')
-  message(num(id)+' · '+row.result+' · 이 PC에 저장했습니다.')
+  message(num(id)+' · '+row.result+' · '+qualityHostLabel+'에 저장했습니다.')
   panel.scrollIntoView({block:'start'})
  }catch(err){
   message('결과 저장 실패 · '+err.message,true)
@@ -367,13 +367,14 @@ function openAccount(){
  const change=!!centerAuth.login
  el('accountTitle').textContent=change?'테스트 계정 변경':'테스트 계정 로그인'
  el('accountSubmit').textContent=change?'계정 변경':'로그인'
- el('accountCancel').textContent=change?'기존 계정 유지':'로그인 없이 로컬 테스트'
+ el('accountCancel').textContent=change?'기존 계정 유지':window.qualityHosted?'닫기':'로그인 없이 로컬 테스트'
  el('accountForm').reset()
  el('accountTarget').value=centerAuth.target||'dev'
  el('accountError').textContent=''
  accountDialog.showModal()
 }
 function displayAuth(state,info={}){
+ if(window.qualityHosted&&['guest','expired','denied'].includes(state)){location.reload();return}
  const first=initialCheck
  initialCheck=false
  if(info.target)centerAuth.target=info.target
@@ -393,7 +394,8 @@ function displayAuth(state,info={}){
  el('authHint').hidden=['signedIn','local'].includes(state)
  el('authHint').textContent=state==='offline'?'로그인 서버 연결을 확인한 뒤 상태 확인을 누르세요. 로컬 테스트는 계속 사용할 수 있습니다.':
   state==='denied'?'테스트 계정 권한을 확인하세요.':'실제 AI 답변 비교는 상단에서 로그인하세요. 로컬 테스트는 로그인 없이 가능합니다.'
- if(first&&!logged&&state!=='local')openAccount()
+ if(window.qualityHosted&&state==='offline')el('authHint').textContent='개발 서버 연결을 확인한 뒤 상태 확인을 누르세요.'
+ if(first&&!logged&&state!=='local'&&!window.qualityHosted)openAccount()
  if(state==='signedIn'&&accountDialog.open&&!centerAuth.busy)accountDialog.close()
  window.dispatchEvent(new Event('center-auth'))
 }
@@ -462,6 +464,10 @@ async function checkCenterAuth(){
 let authTimer
 function scheduleAuth(){
  clearTimeout(authTimer)
+ if(window.qualityHosted){
+  if(!document.hidden)authTimer=setTimeout(checkCenterAuth,150)
+  return
+ }
  if(['#shops','#templates','#fixed','#cache','#coverage','#questions','#latency','#s06'].includes(location.hash)||location.hash==='#s05'||(location.hash==='#s01'&&el('micTarget').value==='practice')){
   if(initialCheck)displayAuth('local')
   return

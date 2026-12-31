@@ -49,7 +49,7 @@ async def policy_checks():
         yield '25,000원입니다.'
         yield '오후 8시까지입니다.'
 
-    with tempfile.TemporaryDirectory() as tmp, patch.object(voice.quality_store,'DATABASE',Path(tmp)/'test.db'), \
+    with tempfile.TemporaryDirectory() as tmp, patch.object(voice.quality_store,'DATA_DIR',Path(tmp)), \
          patch.object(voice,'generate',return_value=(bytes(320),0)) as synth:
         guide=voice.GUIDES[0]
         ws=Probe()

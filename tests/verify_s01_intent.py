@@ -77,6 +77,6 @@ async def compare():
 
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
-        shutil.copytree(voice.quality_store.DATABASE.parent/'s01-fixed',Path(tmp)/'s01-fixed')
-        voice.quality_store.DATABASE=Path(tmp)/'test.db'
+        shutil.copytree(voice.quality_store.DATA_DIR/'s01-fixed',Path(tmp)/'s01-fixed')
+        voice.quality_store.DATA_DIR=Path(tmp)
         asyncio.run(compare())

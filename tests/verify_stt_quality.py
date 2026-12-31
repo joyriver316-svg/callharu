@@ -13,7 +13,7 @@ sys.path.insert(0,'scripts')
 import local_mic as m
 from quality.s02 import stt as q
 m.HOST='127.0.0.1:18034'
-m.store.DATABASE=m.Path(sys.argv[1])
+m.store.DATA_DIR=m.Path(sys.argv[1])
 m.callback=lambda **kwargs: {'mic':False,'models':{},'engines':{}}
 assert q.score('가격이 이만 오천 원','가격이 25,000원')['cer']==0
 assert q.score('세 시에 두 명','3시에 2명')['cer']==0
@@ -24,7 +24,7 @@ m.uvicorn.run(m.app,host='127.0.0.1',port=18034,access_log=False)
 """
 
 with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
-    proc=subprocess.Popen([sys.executable,'-B','-c',START,str(Path(tmp)/'test.sqlite')],cwd=ROOT)
+    proc=subprocess.Popen([sys.executable,'-B','-c',START,str(Path(tmp))],cwd=ROOT)
     try:
         b=pw.chromium.launch(channel='chrome',args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--mute-audio'])
         p=b.new_page()

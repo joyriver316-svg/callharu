@@ -112,7 +112,6 @@ def install(app,defaults):
         rows=[]
         if not template:
             with closing(store.database()) as db:
-                db.execute('BEGIN')
                 rows=list(db.execute("""SELECT sector,term,'manual' FROM mic_manual ORDER BY id DESC"""))
                 rows.extend(db.execute("SELECT sector,term,'candidate' FROM mic_candidates WHERE state='approved'"))
                 rows.extend((r['sector'],r['term'],'default') for r in terms.base_rows(db,defaults) if r['term'])
@@ -131,7 +130,8 @@ def install(app,defaults):
         rows=parse(data.get('file'))
         with closing(store.database()) as db,db:
             commit=data.get('commit') is True
-            db.execute('BEGIN IMMEDIATE' if commit else 'BEGIN')
+            if commit:
+                db.lock_write()
             preview=plan(db,defaults,rows,sector)
             new=[(r['sector'],r['term']) for r in preview if r['reason']=='신규']
             if not commit:
@@ -140,7 +140,7 @@ def install(app,defaults):
                 raise HTTPException(409,'사전이 변경됐습니다. 파일을 다시 선택하세요.')
             if not new or any(r['reason'] not in ('신규','중복') for r in preview):
                 raise HTTPException(422,'오류를 수정하고 등록할 새 용어를 확인하세요.')
-            db.executemany('INSERT INTO mic_manual(sector,term) VALUES(?,?)',new)
-            db.executemany("INSERT INTO mic_edits(sector,word,action,term,reviewer) VALUES(?,?,'add',?,?)",
+            db.executemany('INSERT INTO mic_manual(sector,term) VALUES(%s,%s)',new)
+            db.executemany("INSERT INTO mic_edits(sector,word,action,term,reviewer) VALUES(%s,%s,'add',%s,%s)",
                            [(s,w,w,name) for s,w in new])
         return dict(count=len(new))

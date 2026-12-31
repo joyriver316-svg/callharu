@@ -1,18 +1,18 @@
-"""Local S01 and S02 results. S02 can also retain the exact recognition input."""
+"""Quality results in MariaDB. S02 can also retain the exact recognition input."""
 import json
 import math
 import io
 import wave
 from fastapi.responses import Response
 import os
-import sqlite3
+from quality.mariadb import database
 from contextlib import closing
 from pathlib import Path
 from uuid import UUID
 
 from fastapi import HTTPException
 
-DATABASE = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Callharu" / "quality" / "runs.sqlite3"
+DATA_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Callharu" / "quality"
 SECTORS = tuple(dict.fromkeys(x["sector"] for x in json.loads((Path(__file__).resolve().parents[1]/"home/voices.json").read_text("utf8"))))
 MODELS = ("sllm","llm")
 ENGINES = ("api","own","llm")
@@ -23,44 +23,6 @@ SPEED_CHANGES = ("응답 시간 점검","503 원인 확인","타임아웃 점검
 QA_CHANGES = ("질문 동의어 추가","검색 근거 검토","금액·조건 보완","답변 수정","판정 기준 검토","동일 조건 재검증")
 STT_CHANGES = ("정답 문장 대조","금액·수량 표기 검토","업종 용어 검토","마이크 거리 조정","발화 구간 조정","모델 변경","동일 조건 재검증","추가 검토")
 CHANGES = ("경계 잡음 확인","연속 버퍼 적용","장치 준비 후 재생","버퍼 설정 조정","헤드셋 비교","동일 조건 재검증","추가 검토")
-
-def database():
-    DATABASE.parent.mkdir(parents=True,exist_ok=True)
-    db=sqlite3.connect(DATABASE,timeout=5)
-    db.row_factory=sqlite3.Row
-    db.executescript("""
-    CREATE TABLE IF NOT EXISTS runs(
-      id INTEGER PRIMARY KEY, ref TEXT UNIQUE NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP,
-      data TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS synthesis(
-      run_id INTEGER NOT NULL REFERENCES runs(id),engine TEXT NOT NULL,pcm BLOB NOT NULL,
-      PRIMARY KEY(run_id,engine));
-    CREATE TABLE IF NOT EXISTS recordings(
-      run_id INTEGER PRIMARY KEY REFERENCES runs(id), pcm BLOB NOT NULL);
-    CREATE TABLE IF NOT EXISTS mic_candidates(
-      id INTEGER PRIMARY KEY AUTOINCREMENT, sector TEXT NOT NULL,word TEXT NOT NULL,
-      hits INTEGER NOT NULL DEFAULT 1,zip_hits INTEGER NOT NULL,sense_hits INTEGER NOT NULL,
-      first_seen TEXT DEFAULT CURRENT_TIMESTAMP,last_seen TEXT DEFAULT CURRENT_TIMESTAMP,
-      state TEXT NOT NULL DEFAULT 'pending',term TEXT,version INTEGER NOT NULL DEFAULT 0,
-      UNIQUE(sector,word),UNIQUE(sector,term));
-    CREATE TABLE IF NOT EXISTS mic_defaults(
-      sector TEXT NOT NULL, original TEXT NOT NULL, term TEXT,
-      version INTEGER NOT NULL, PRIMARY KEY(sector,original));
-    CREATE TABLE IF NOT EXISTS mic_manual(
-      id INTEGER PRIMARY KEY AUTOINCREMENT, sector TEXT NOT NULL,term TEXT NOT NULL,
-      version INTEGER NOT NULL DEFAULT 0, UNIQUE(sector,term));
-    CREATE TABLE IF NOT EXISTS mic_edits(
-      id INTEGER PRIMARY KEY, sector TEXT NOT NULL,word TEXT NOT NULL,action TEXT NOT NULL,
-      term TEXT, reviewer TEXT NOT NULL,created TEXT DEFAULT CURRENT_TIMESTAMP);
-    CREATE TABLE IF NOT EXISTS mic_reviews(
-      id INTEGER PRIMARY KEY,candidate INTEGER NOT NULL REFERENCES mic_candidates(id),
-      action TEXT NOT NULL,term TEXT,reviewer TEXT NOT NULL,created TEXT DEFAULT CURRENT_TIMESTAMP);
-    CREATE TABLE IF NOT EXISTS improvements(
-      id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES runs(id),
-      created TEXT DEFAULT CURRENT_TIMESTAMP, stage TEXT NOT NULL, change TEXT NOT NULL);
-    """)
-    return db
-
 
 def check(value):
     if not value:
@@ -168,10 +130,10 @@ def save(data:dict):
 
 def insert(ref,item,pcm=None):
     with closing(database()) as db, db:
-        written=db.execute("INSERT OR IGNORE INTO runs(ref,data) VALUES(?,?)",(ref,json.dumps(item)))
-        row=db.execute("SELECT id FROM runs WHERE ref=?",(ref,)).fetchone()
+        written=db.execute("INSERT INTO runs(ref,data) VALUES(%s,%s) ON DUPLICATE KEY UPDATE ref=VALUES(ref)",(ref,json.dumps(item)))
+        row=db.execute("SELECT id FROM runs WHERE ref=%s",(ref,)).fetchone()
         if written.rowcount and pcm is not None:
-            db.execute("INSERT INTO recordings(run_id,pcm) VALUES(?,?)",(row[0],pcm))
+            db.execute("INSERT INTO recordings(run_id,pcm) VALUES(%s,%s)",(row[0],pcm))
         return {"id":row[0]}
 
 
@@ -179,7 +141,7 @@ def install(app):
     @app.get("/quality/audio/{run_id}")
     def audio(run_id:int):
         with closing(database()) as db:
-            row=db.execute("SELECT pcm FROM recordings WHERE run_id=?",(run_id,)).fetchone()
+            row=db.execute("SELECT pcm FROM recordings WHERE run_id=%s",(run_id,)).fetchone()
         if not row:
             raise HTTPException(404)
         out=io.BytesIO()
@@ -192,7 +154,7 @@ def install(app):
     @app.post("/quality/audio/{run_id}/remove")
     def remove_audio(run_id:int):
         with closing(database()) as db, db:
-            db.execute("DELETE FROM recordings WHERE run_id=?",(run_id,))
+            db.execute("DELETE FROM recordings WHERE run_id=%s",(run_id,))
         return {"ok":True}
 
     @app.get("/quality")
@@ -210,10 +172,10 @@ def install(app):
         stage,change,run=data.get("stage"),data.get("change"),data.get("run")
         check(stage in ACTIONS and type(run) is int)
         with closing(database()) as db, db:
-            row=db.execute("SELECT data FROM runs WHERE id=?",(run,)).fetchone()
+            row=db.execute("SELECT data FROM runs WHERE id=%s",(run,)).fetchone()
             check(row)
             check(change in {"S01":CHANGES,"S02":STT_CHANGES,"S03":QA_CHANGES,"S04":SPEED_CHANGES,"S05":VOICE_CHANGES,"S06":INTENT_CHANGES}[json.loads(row[0])["scenario"]])
             if stage=="로컬 검증 완료":
                 check(json.loads(row[0])["result"]=="통과" and json.loads(row[0])["source"]!="import")
-            db.execute("INSERT INTO improvements(run_id,stage,change) VALUES(?,?,?)",(run,stage,change))
+            db.execute("INSERT INTO improvements(run_id,stage,`change`) VALUES(%s,%s,%s)",(run,stage,change))
         return {"ok":True}

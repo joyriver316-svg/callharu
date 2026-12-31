@@ -130,6 +130,6 @@ def main():
 
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp:
-        shutil.copytree(f.store.DATABASE.parent/'s01-fixed',Path(tmp)/'s01-fixed')
-        f.store.DATABASE=Path(tmp)/'test.db'
+        shutil.copytree(f.store.DATA_DIR/'s01-fixed',Path(tmp)/'s01-fixed')
+        f.store.DATA_DIR=Path(tmp)
         main()

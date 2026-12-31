@@ -9,10 +9,12 @@ import threading
 import time
 
 from fastapi import HTTPException, Request, Response
+from quality.environment import HOSTED
 
 DEV='dev.callharu.kr'
 LOCAL='127.0.0.1:8030'
-COOKIE='callharu_center'
+COOKIE='__Host-callharu_quality' if HOSTED else 'callharu_center'
+COOKIE_OPTIONS=dict(path='/' if HOSTED else '/quality',secure=HOSTED,httponly=True,samesite='strict')
 LIFETIME=28800
 _sessions={}
 _lock=threading.Lock()
@@ -28,7 +30,7 @@ class Session:
 def connection(host,timeout):
     if host==DEV:
         return HTTPSConnection(host,timeout=timeout),'https://'+host
-    if host==LOCAL:
+    if not HOSTED and host==LOCAL:
         return HTTPConnection(host,timeout=timeout),'http://'+host
     raise HTTPException(422,'로그인 서버를 확인하세요.')
 
@@ -95,8 +97,8 @@ def revoke(token):
 def install(app,availability):
     @app.post('/quality/login')
     def login(request:Request,response:Response,data:dict):
-        target=data.get('target','local')
-        if target not in ('dev','local'):
+        target=data.get('target','dev' if HOSTED else 'local')
+        if target not in ('dev','local') or (HOSTED and target!='dev'):
             raise HTTPException(422,'로그인 대상을 선택하세요.')
         host=DEV if target=='dev' else LOCAL
         name=data.get('login')
@@ -116,7 +118,7 @@ def install(app,availability):
         old=remove(request)
         with _lock:
             _sessions[key]=(name,token,time.monotonic()+ttl)
-        response.set_cookie(COOKIE,key,max_age=ttl,httponly=True,samesite='strict',path='/quality')
+        response.set_cookie(COOKIE,key,max_age=ttl,**COOKIE_OPTIONS)
         if old:
             revoke(old[1])
         return dict(login=name,target=target,**info)
@@ -124,7 +126,7 @@ def install(app,availability):
     @app.post('/quality/logout')
     def logout(request:Request,response:Response):
         old=remove(request)
-        response.delete_cookie(COOKIE,path='/quality',httponly=True,samesite='strict')
+        response.delete_cookie(COOKIE,**COOKIE_OPTIONS)
         return dict(revoked=not old or revoke(old[1]))
 
     @app.get('/quality/live-status')
@@ -133,6 +135,6 @@ def install(app,availability):
         try:
             return dict(login=name,target='dev' if token.host==DEV else 'local',**availability(token))
         except HTTPException as exc:
-            if exc.status_code==401:
+            if exc.status_code in (401,403,404):
                 remove(request)
             raise

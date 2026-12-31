@@ -9,16 +9,6 @@ from quality.s01 import fixed
 from quality.s01 import mic_intent as intent
 from quality.s01.fixed import require
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS s01_templates(
- sector TEXT PRIMARY KEY, revision TEXT NOT NULL, data TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS s01_shops(
- sector TEXT, shop TEXT, revision TEXT NOT NULL, name TEXT NOT NULL, facts TEXT NOT NULL,
- PRIMARY KEY(sector,shop), UNIQUE(sector,name));
-CREATE TABLE IF NOT EXISTS s01_clips(
- sector TEXT, shop TEXT, item TEXT, text TEXT NOT NULL, pcm BLOB NOT NULL,
- PRIMARY KEY(sector,shop,item));
-"""
 KST = timezone(timedelta(hours=9))
 DAYS = '월화수목금토일'
 UNKNOWN = '등록된 정보가 없어 매장 확인이 필요합니다.'
@@ -43,7 +33,7 @@ def definitions(sector):
 
 
 def config(db, sector):
-    row = db.execute('SELECT * FROM s01_templates WHERE sector=?',(sector,)).fetchone()
+    row = db.execute('SELECT * FROM s01_templates WHERE sector=%s',(sector,)).fetchone()
     templates = {k:v[0] for k,v in definitions(sector).items()}
     if row:
         templates.update(json.loads(row['data']))
@@ -52,7 +42,7 @@ def config(db, sector):
 
 def shops(db, sector):
     return {r['shop']:dict(id=r['shop'],name=r['name'],version=r['revision'],facts=json.loads(r['facts']))
-            for r in db.execute('SELECT * FROM s01_shops WHERE sector=? ORDER BY name',(sector,))}
+            for r in db.execute('SELECT * FROM s01_shops WHERE sector=%s ORDER BY name',(sector,))}
 
 
 def string(value, limit=80):
@@ -140,7 +130,6 @@ def save(data):
     require(sector in fixed.store.SECTORS,'업종을 확인하세요.')
     editing = 'templates' in data
     with closing(fixed.database()) as db,db:
-        db.execute('BEGIN')
         revision,templates = config(db,sector)
         stores = shops(db,sector)
         if editing:
@@ -158,7 +147,7 @@ def save(data):
             targets = {key:dict(facts=facts)}
         changed,removed = [],[]
         for sid,shop in targets.items():
-            prior = dict(db.execute('SELECT item,text FROM s01_clips WHERE sector=? AND shop=?',(sector,sid)))
+            prior = dict(db.execute('SELECT item,text FROM s01_clips WHERE sector=%s AND shop=%s',(sector,sid)))
             current = sentences(sector,templates,shop['facts'])
             removed.extend((sector,sid,k) for k in prior.keys()-current.keys())
             changed.extend((sector,sid,k,v) for k,v in current.items() if prior.get(k)!=v)
@@ -167,23 +156,23 @@ def save(data):
         clips = [(*row,fixed.render(row[-1])) for row in changed]
     require(all(r[-1] and len(r[-1])%2==0 for r in clips),'음성 합성에 실패했습니다.')
     with closing(fixed.database()) as db,db:
-        db.execute('BEGIN IMMEDIATE')
+        db.lock_write()
         latest = shops(db,sector)
         require(config(db,sector)[0]==revision and (latest==stores if editing else
                 latest.get(key)==stores.get(key) and all(s==key or x['name']!=name for s,x in latest.items())),
                 '합성 중 정보가 변경되었습니다. 다시 열어 주세요.',409)
         version = uuid.uuid4().hex
         if editing:
-            db.execute('INSERT OR REPLACE INTO s01_templates VALUES(?,?,?)',(sector,version,json.dumps(templates)))
+            db.execute('REPLACE INTO s01_templates VALUES(%s,%s,%s)',(sector,version,json.dumps(templates)))
         else:
-            db.execute('INSERT OR REPLACE INTO s01_shops VALUES(?,?,?,?,?)',(sector,key,version,name,json.dumps(facts)))
-        db.executemany('DELETE FROM s01_clips WHERE sector=? AND shop=? AND item=?',removed)
-        db.executemany('INSERT OR REPLACE INTO s01_clips VALUES(?,?,?,?,?)',clips)
+            db.execute('REPLACE INTO s01_shops VALUES(%s,%s,%s,%s,%s)',(sector,key,version,name,json.dumps(facts)))
+        db.executemany('DELETE FROM s01_clips WHERE sector=%s AND shop=%s AND item=%s',removed)
+        db.executemany('REPLACE INTO s01_clips VALUES(%s,%s,%s,%s,%s)',clips)
     return dict(id=None if editing else key,version=version,updated=[r[2] for r in changed],removed=len(removed))
 
 
 def get_shop(db,sector,sid):
-    row = db.execute('SELECT facts FROM s01_shops WHERE sector=? AND shop=?',(sector,sid)).fetchone()
+    row = db.execute('SELECT facts FROM s01_shops WHERE sector=%s AND shop=%s',(sector,sid)).fetchone()
     require(row,'선택한 매장을 찾지 못했습니다.',404)
     return json.loads(row[0])
 
@@ -230,7 +219,7 @@ def parts(db,sector,sid,question,rows,context):
             keys = ['확인']
         else:
             context.extend(r[0] for r in db.execute(
-                "SELECT text FROM s01_clips WHERE sector=? AND shop=? AND item NOT IN ('확인','임시휴무','정기휴무')",(sector,sid)))
+                "SELECT text FROM s01_clips WHERE sector=%s AND shop=%s AND item NOT IN ('확인','임시휴무','정기휴무')",(sector,sid)))
             return []
     templates = config(db,sector)[1]
     result = []
@@ -242,9 +231,9 @@ def parts(db,sector,sid,question,rows,context):
             if pcm:
                 result.append((row,pcm))
                 continue
-        clip = db.execute('SELECT text,pcm FROM s01_clips WHERE sector=? AND shop=? AND item=?',(sector,sid,key)).fetchone()
+        clip = db.execute('SELECT text,pcm FROM s01_clips WHERE sector=%s AND shop=%s AND item=%s',(sector,sid,key)).fetchone()
         if not clip:
-            clip = db.execute("SELECT text,pcm FROM s01_clips WHERE sector=? AND shop=? AND item='확인'",(sector,sid)).fetchone()
+            clip = db.execute("SELECT text,pcm FROM s01_clips WHERE sector=%s AND shop=%s AND item='확인'",(sector,sid)).fetchone()
             require(clip,'매장 음성을 확인하세요.',409)
             return [(dict(id='확인',text=clip[0],follow=''),clip[1])]
         result.append((dict(id=key,text=clip[0],follow='',template=templates.get(key)),clip[1]))
@@ -256,11 +245,10 @@ def install(app):
     def listing(sector:str):
         require(sector in fixed.store.SECTORS,'업종을 확인하세요.')
         with closing(fixed.database()) as db:
-            db.execute('BEGIN')
             version,templates = config(db,sector)
             stores = shops(db,sector)
             for shop in stores.values():
-                shop['answers'] = dict(db.execute('SELECT item,text FROM s01_clips WHERE sector=? AND shop=?',(sector,shop['id'])))
+                shop['answers'] = dict(db.execute('SELECT item,text FROM s01_clips WHERE sector=%s AND shop=%s',(sector,shop['id'])))
             return dict(version=version,templates=templates,services=list(intent.SERVICES.get(sector,{})),shops=list(stores.values()))
 
     @app.post('/quality/shops')
@@ -270,6 +258,6 @@ def install(app):
     @app.get('/quality/shops/audio')
     def audio(sector:str,shop:str,item:str):
         with closing(fixed.database()) as db:
-            row = db.execute('SELECT pcm FROM s01_clips WHERE sector=? AND shop=? AND item=?',(sector,shop,item)).fetchone()
+            row = db.execute('SELECT pcm FROM s01_clips WHERE sector=%s AND shop=%s AND item=%s',(sector,shop,item)).fetchone()
             require(row,'저장된 음성이 없습니다.',404)
             return fixed.wav_response(row[0])
