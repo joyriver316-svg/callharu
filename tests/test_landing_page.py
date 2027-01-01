@@ -30,13 +30,24 @@ class LandingPage(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn('data-login="/login"', page.decode())
         self.assertIn('콜하루', page.decode())
+        self.assertIn('/talk/main.js', page.decode())
+        self.assertNotIn('src="/site.js"', page.decode())
+        self.assertIn('/talk/assets/roles.js', page.decode())
+        for path in ('/talk/main.js', '/talk/assets/roles.js', '/talk/assets/talk.css',
+                     '/talk/assets/roles.css', '/talk/stores/shops.js'):
+            self.assertEqual(get(path)[0], 200, path)
+        for path in ('/talk/../app/settings/members.py', '/talk/unknown.js', '/talk/index.html'):
+            self.assertEqual(get(path)[0], 404)
         for path in ('/site.js', '/haru.css', '/haru.png', '/haru-logo.png', '/portal/appointment.js', '/portal/font.woff2'):
             self.assertEqual(get(path)[0], 200, path)
         self.assertIn(b"api('haru-options')", get('/site.js')[1])
 
     def test_each_subject_has_its_own_address(self):
+        status, business = get('/business')
+        self.assertEqual(status, 200)
+        self.assertIn(b'src="/site.js"', business)
         for path in ('/features', '/demo', '/faq'):
-            self.assertEqual(get(path), get('/'))
+            self.assertEqual(get(path), (status, business))
 
     def test_earlier_addresses_lead_here(self):
         for path in ('/portal', '/registration'):

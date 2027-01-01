@@ -1415,6 +1415,13 @@ body.owner{background:#f3f8fa;--rail:192px;--bar:56px}
 .owner #links{display:none}
 .owner #actions{margin-left:auto;gap:6px;flex-wrap:nowrap}
 .owner #actions button{font-size:13px;padding:6px 10px;min-height:34px}
+.owner #actions #toCaller{background:#e9f5ff;color:#075b96;border:1px solid #badcf6;white-space:nowrap}
+@media(max-width:480px){
+ .owner header:has(#toCaller) .brand svg{display:none}
+ .owner header:has(#toCaller) #actions{min-width:0;gap:4px}
+ .owner header:has(#toCaller) #actions #ownerAccount{max-width:24vw;min-width:0}
+ .owner header:has(#toCaller) #logout{white-space:nowrap}
+}
 .owner #ownerAccount{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:18vw;background:var(--faint);border:0;color:#105a85}
 .owner #root{max-width:none;outline:none;padding:0 0 0 var(--rail)}
 .ownerPage{margin:auto;max-width:1170px;padding:16px 3% 40px;min-width:0}

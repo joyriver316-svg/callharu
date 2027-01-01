@@ -28,7 +28,8 @@ RULES = [(re.compile(pattern), frozenset(roles), page) for pattern, roles, page 
     # Files every page loads: the font, the logo and the shared styles and scripts.
     (r'/portal/[^/]+|/PretendardVariable\.woff2', PAGES, False),
     # The public page and its earlier addresses.
-    (r'/|/features|/demo|/faq|/portal|/registration', (HOME,), True),
+    (r'/|/business|/features|/demo|/faq|/portal|/registration', (HOME,), True),
+    (r'/talk/.+|/shared/assets/fonts/PretendardVariable\.woff2|/shared/assets/logos/haru-logo\.png', (HOME,), False),
     (r'/site\.js|/haru-audio/[^/]+', (HOME,), False),
     # Its styles and pictures, which the sign-in page (app/settings/login.html) wears too.
     (r'/haru\.css|/haru\.png|/haru-logo\.png', (HOME, APP), False),

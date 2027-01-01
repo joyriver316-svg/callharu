@@ -24,6 +24,12 @@ nav{height:76px}
 #links{gap:40px;font-weight:600;color:#31516b}
 #links a:hover{color:var(--blue)}
 #actions{display:flex;align-items:center;gap:8px}
+#actions .toCaller{font-size:14px;font-weight:650;color:#145b91;margin-right:8px;white-space:nowrap}
+@media(max-width:610px){
+ #actions:has(.toCaller) button[data-apply]{display:none}
+ #actions .toCaller{margin-right:3px;font-size:13px}
+ nav:has(.toCaller) .brand svg{display:none}
+}
 #actions :is(.login,button){display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:10px;font-size:15px;font-weight:650;line-height:1;white-space:nowrap;box-shadow:none}
 #actions .login{border:1px solid #bcd9ea;background:#fff;color:#0b3056}#actions .login:hover{border-color:var(--blue);color:var(--blue)}
 #actions .shop{display:block;max-width:220px;line-height:38px;overflow:hidden;text-overflow:ellipsis;border-color:transparent;background:#e2f3fe;color:#075b8e}#actions .logout{border:1px solid #bcd9ea;background:#fff;color:#0b3056}
