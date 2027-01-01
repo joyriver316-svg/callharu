@@ -190,6 +190,47 @@ class Members(unittest.TestCase):
         self.assertEqual(stranger.member('trial')[0], 200)
         self.assertEqual(stranger.member('add', shop='셋째', sector='학원')[0], 403)
 
+    def test_find_store_page_and_direct_registration(self):
+        self.assertEqual(self.web('GET', '/connect')[0], 200)
+        status, state = self.join('별빛 학원', address='서울 강남구 도산대로 10', business='220-81-62517')
+        self.assertEqual(status, 200)
+        self.assertEqual(state['business'], '2208162517')
+        self.assertEqual(state['shops'][0]['address'], '서울 강남구 도산대로 10')
+        first = state['current']
+        details = dict(shop='LUNA 강남점', sector='미용실', address='서울 강남구 강남대로 100')
+        status, state = self.web.member('add', **details)
+        self.assertEqual(status, 200)
+        second = state['current']
+        self.assertNotEqual(first, second)
+        self.assertEqual(self.web('GET', '/api/me')[1]['profile']['rules'], [['위치', details['address']]])
+        self.assertEqual(self.web.member('add', shop='luna강남점', sector='미용실')[0], 409)
+        self.web('POST', '/api/logout')
+        login = self.web.member('login', phone=PHONE, password='first-pass')[1]
+        self.assertEqual([(s['id'], s['address']) for s in login['shops']],
+                         [(first, '서울 강남구 도산대로 10'), (second, details['address'])])
+        other = Browser()
+        self.assertEqual(self.join('다른 학원', other, '01055550002')[0], 200)
+        self.assertEqual(other.member('switch', shop=second)[0], 404)
+        self.assertEqual(len(other.member('shops')[1]['shops']), 1)
+
+    def test_direct_registration_never_resets_an_existing_members_password(self):
+        original = self.join()[1]['current']
+        another = Browser()
+        status, _ = another.member('register', phone=PHONE, code=self.code(), password='different-pass',
+                                   name='둘째', shop='2호점', sector='학원', terms=True, privacy=True)
+        self.assertEqual(status, 409)
+        self.assertEqual(self.web.member('shops')[1]['current'], original)
+        status, state = another.member('login', phone=PHONE, password='first-pass')
+        self.assertEqual((status, len(state['shops'])), (200, 1))
+
+    def test_invalid_shop_details_do_not_create_or_change_shop(self):
+        self.assertEqual(self.join(business='1234567890')[0], 422)
+        self.assertEqual(self.web.member('shops')[0], 401)
+        first = self.join()[1]['current']
+        self.assertEqual(self.web.member('add', shop='지점', sector='학원', address='가' * 301)[0], 422)
+        state = self.web.member('shops')[1]
+        self.assertEqual((state['current'], len(state['shops'])), (first, 1))
+
     def test_test_numbers(self):
         test = '01000000001'
         with patch.dict(os.environ, {'CALLHARU_CODE_SOLAPI_KEY': ''}):

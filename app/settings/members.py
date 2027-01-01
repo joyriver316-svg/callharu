@@ -14,12 +14,12 @@ import logging
 import os
 import re
 import secrets
-import sqlite3
+import unicodedata
 
 from fastapi import HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from app.settings import social
+from app.settings import shop_claims, social
 from app.messages import store_sms
 from app.reports import studio_conversion
 from app.messages.store_notifications import Rejected, Temporary
@@ -33,7 +33,7 @@ CREATE INDEX IF NOT EXISTS member_shops_phone ON member_shops(phone);
 CREATE TABLE IF NOT EXISTS member_codes(phone TEXT PRIMARY KEY,code TEXT,expires INTEGER,tries INTEGER);
 CREATE TABLE IF NOT EXISTS member_texts(id TEXT PRIMARY KEY,phone TEXT,at INTEGER);
 CREATE TABLE IF NOT EXISTS member_business(uid INTEGER PRIMARY KEY CHECK(uid>0),number TEXT NOT NULL);
-""" + social.SCHEMA
+""" + social.SCHEMA + shop_claims.SCHEMA
 SOCIAL, STATE, PENDING = 'callharu_social', 600, 900   # the cookie of a sign-in under way, and its seconds
 VALID, WAIT, TRIES = 180, 60, 5      # seconds, seconds, wrong answers
 LOCK, MONTH, DAY = 900, 30 * 86400, 86400
@@ -75,47 +75,89 @@ def install(p):
         return p.digest(f'member-code:{phone}:{code}')
 
     def shops(db, phone):
-        rows = db.execute("""SELECT b.id,b.profile FROM member_shops m JOIN businesses b ON b.id=m.uid
+        rows = db.execute("""SELECT b.id,b.profile,l.address FROM member_shops m JOIN businesses b ON b.id=m.uid
+                             LEFT JOIN shop_listings l ON l.uid=b.id
                              WHERE m.phone=? ORDER BY b.id""", (phone,)).fetchall()
-        return [dict(id=r[0], **{k: json.loads(r[1])[k] for k in ('shop', 'sector')}) for r in rows]
+        result = []
+        for uid, raw, published_address in rows:
+            profile = json.loads(raw)
+            address = next((r[1] for r in profile.get('rules', []) if r[0] == '위치'), '')
+            result.append(dict(id=uid, shop=profile['shop'], sector=profile['sector'],
+                               address=address or published_address or ''))
+        return result
 
     def owner(db, uid):
         row = db.execute('SELECT phone FROM member_shops WHERE uid=?', (uid,)).fetchone()
         return row[0] if row else None
 
-    def state(db, uid):
-        phone = owner(db, uid)
+    def applicant(db, request):
+        row = db.execute('SELECT phone FROM member_waiting WHERE token=? AND expires>?',
+                         (p.digest(request.cookies.get(p.COOKIE, '')), p.now())).fetchone()
+        return row[0] if row else None
+
+    def member_phone(db, request):
+        phone = applicant(db, request) or owner(db, p.current(db, request)[0])
+        if not phone:
+            raise HTTPException(403, '휴대폰으로 가입한 계정에서 매장을 연결해 주세요.')
+        return phone
+
+    def state(db, uid, phone=None):
+        phone = phone or owner(db, uid)
         if phone:
             # Their own name and number, so forms on the same site need not ask again.
             name = db.execute('SELECT name FROM members WHERE phone=?', (phone,)).fetchone()
             number = db.execute('SELECT number FROM member_business WHERE uid=?', (uid,)).fetchone()
             return dict(current=uid, shops=shops(db, phone), phone=phone, name=name[0] if name else '',
                         business=number[0] if number else '')
-        profile = json.loads(db.execute('SELECT profile FROM businesses WHERE id=?', (uid,)).fetchone()[0])
-        return dict(current=uid, shops=[dict(id=uid, shop=profile['shop'], sector=profile['sector'])])
+        login, raw = db.execute('SELECT login,profile FROM businesses WHERE id=?', (uid,)).fetchone()
+        profile = json.loads(raw)
+        info = dict(current=uid, shops=[dict(id=uid, shop=profile['shop'], sector=profile['sector'])])
+        if ':' not in login:
+            listing = db.execute('SELECT address,number FROM shop_listings WHERE uid=?', (uid,)).fetchone()
+            info['listing'] = dict(listing) if listing else {}
+        return info
 
-    def enter(db, request, response, uid, seconds):
+    def enter(db, request, response, uid, seconds=MONTH, phone=None):
         """A new session for this shop. The browser's earlier one ends."""
-        db.execute('DELETE FROM sessions WHERE `key`=?', (p.digest(request.cookies.get(p.COOKIE, '')),))
+        previous = p.digest(request.cookies.get(p.COOKIE, ''))
+        db.execute('DELETE FROM sessions WHERE `key`=?', (previous,))
+        db.execute('DELETE FROM member_waiting WHERE token=? OR expires<=?', (previous, p.now()))
         token = secrets.token_urlsafe(32)
-        studio_conversion.mark(db, uid, 'visit', p.now())
-        db.execute('INSERT INTO sessions VALUES(?,?,?)', (p.digest(token), uid, p.now() + seconds))
+        if uid is None:
+            # This session can only look up or connect a shop. No fictional business ID.
+            db.execute('INSERT INTO member_waiting VALUES(?,?,?)', (p.digest(token), phone, p.now() + seconds))
+        else:
+            studio_conversion.mark(db, uid, 'visit', p.now())
+            db.execute('INSERT INTO sessions VALUES(?,?,?)', (p.digest(token), uid, p.now() + seconds))
         response.set_cookie(p.COOKIE, token, max_age=seconds, httponly=True, samesite='strict',
                             secure=p.online(request) or request.url.scheme == 'https')
-        return state(db, uid)
+        return state(db, uid, phone)
 
-    def open_shop(db, shop, sector, kind):
-        profile = dict(shop=shop, sector=sector, rules=[], voice='F1', speed=1.0)
+    def open_shop(db, shop, sector, kind, address=''):
+        rules = [['위치', address]] if address else []
+        profile = dict(shop=shop, sector=sector, rules=rules, voice='F1', speed=1.0)
         uid = db.execute('INSERT INTO businesses(login,salt,pw,profile) VALUES(?,?,?,?)',
                          (f'{kind}:{secrets.token_hex(12)}', secrets.token_bytes(16), secrets.token_bytes(32),
                           json.dumps(profile))).lastrowid
         studio_conversion.mark(db, uid, 'join', p.now())
         return uid
 
-    def registered(db, uid, number):
-        """The shop's business number, given at sign-up. Optional, so often there is none."""
-        if number:
-            db.execute('INSERT INTO member_business VALUES(?,?)', (uid, number))
+    def shop_fields(data):
+        return dict(shop=p.field(data, 'shop', 50), sector=p.sector(data),
+                    address=p.field(data, 'address', 160, optional=True), business=p.business_number(data))
+
+    def register_shop(db, phone, details):
+        # Only allocate a fresh workspace. A name or business number never grants access
+        # to an existing workspace. The caller holds the write lock until enter() commits.
+        def key(name):
+            return ''.join(unicodedata.normalize('NFKC', name).casefold().split())
+        if any(key(s['shop']) == key(details['shop']) for s in shops(db, phone)):
+            raise HTTPException(409, '이 계정에 이미 등록된 매장입니다. 다른 지점이라면 지점명을 함께 입력해 주세요.')
+        uid = open_shop(db, details['shop'], details['sector'], 'm', details['address'])
+        db.execute('INSERT INTO member_shops VALUES(?,?)', (uid, phone))
+        if details['business']:
+            db.execute('INSERT INTO member_business VALUES(?,?)', (uid, details['business']))
+        return uid
 
     def send_code(phone):
         if testing() and phone.startswith('0100000'):
@@ -180,34 +222,37 @@ def install(p):
                     return HTTPException(429, '로그인에 5회 실패해 계정이 15분간 잠겼습니다.')
             return HTTPException(401, '휴대폰 번호 또는 비밀번호가 맞지 않습니다.')
         db.execute('UPDATE members SET fails=0,locked=0 WHERE phone=?', (phone,))
-        return enter(db, request, response, shops(db, phone)[-1]['id'], MONTH)
+        mine = shops(db, phone)
+        return enter(db, request, response, mine[-1]['id'] if mine else None, phone=phone)
 
     def verified(db, request, response, action, phone, pw, data):
         problem = check_code(db, phone, data['code'])
         if problem:
             return problem
         mine = shops(db, phone)
-        if action == 'reset' and not mine:
+        exists = db.execute('SELECT 1 FROM members WHERE phone=?', (phone,)).fetchone()
+        if action in ('register', 'enroll') and exists:
+            db.execute('DELETE FROM member_codes WHERE phone=?', (phone,))
+            return HTTPException(409, '이미 가입된 번호입니다. 로그인 후 내 매장 찾기에서 신규 매장을 등록해 주세요.')
+        if action == 'reset' and not exists:
             return HTTPException(404, '등록된 번호가 아닙니다. 회원가입을 해 주세요.')
-        if action == 'join' and any(s['shop'].replace(' ', '') == data['shop'].replace(' ', '') for s in mine):
-            return HTTPException(409, '이 번호로 이미 등록된 매장입니다. 로그인해 주세요.')
         salt = secrets.token_bytes(16)
         key = p.password(pw, salt)
-        if mine:
+        if exists:
             db.execute('UPDATE members SET salt=?,pw=?,fails=0,locked=0 WHERE phone=?', (salt, key, phone))
             if action == 'join':
                 db.execute('UPDATE members SET name=? WHERE phone=?', (data['name'], phone))
         else:
             db.execute('INSERT INTO members(phone,name,salt,pw,agreed) VALUES(?,?,?,?,?)', (phone, data['name'], salt, key, p.now()))
         # A new password signs every other browser out.
+        db.execute('DELETE FROM member_waiting WHERE phone=?', (phone,))
         db.execute('DELETE FROM sessions WHERE uid IN (SELECT uid FROM member_shops WHERE phone=?)', (phone,))
         db.execute('DELETE FROM member_codes WHERE phone=?', (phone,))
-        if action == 'join':
-            uid = open_shop(db, data['shop'], data['sector'], 'm')
-            db.execute('INSERT INTO member_shops VALUES(?,?)', (uid, phone))
+        if action in ('join', 'register'):
+            uid = register_shop(db, phone, data)
         else:
-            uid = mine[-1]['id']
-        return enter(db, request, response, uid, MONTH)
+            uid = mine[-1]['id'] if mine else None
+        return enter(db, request, response, uid, phone=phone)
 
     # ---- sign-in with Kakao, Naver or Google (app/settings/social.py) ----
 
@@ -233,24 +278,21 @@ def install(p):
         if problem:
             return problem
         mine = shops(db, phone)
-        if not mine and not new:
+        exists = db.execute('SELECT 1 FROM members WHERE phone=?', (phone,)).fetchone()
+        if not exists and not new:
             return dict(need='join')   # the code stays good for the form that asks the shop
-        if mine:
-            uid = mine[-1]['id']
+        if exists:
+            uid = mine[-1]['id'] if mine else None
         else:
-            if not db.execute('SELECT 1 FROM members WHERE phone=?', (phone,)).fetchone():
-                # No password yet: "비밀번호 찾기" sets one, should they want to sign in by number too.
-                db.execute('INSERT INTO members(phone,name,salt,pw,agreed) VALUES(?,?,?,?,?)',
-                           (phone, new['name'], secrets.token_bytes(16), secrets.token_bytes(32), p.now()))
-            uid = open_shop(db, new['shop'], new['sector'], 'm')
-            db.execute('INSERT INTO member_shops VALUES(?,?)', (uid, phone))
-            registered(db, uid, new['business'])
+            db.execute('INSERT INTO members(phone,name,salt,pw,agreed) VALUES(?,?,?,?,?)',
+                       (phone, new['name'], secrets.token_bytes(16), secrets.token_bytes(32), p.now()))
+            uid = register_shop(db, phone, new) if 'shop' in new else None
         db.execute('DELETE FROM member_codes WHERE phone=?', (phone,))
         db.execute('DELETE FROM member_socials WHERE account=?', (account,))
         db.execute('INSERT INTO member_socials VALUES(?,?,?)', (account, phone, p.now()))
         db.execute('DELETE FROM member_social_waits WHERE account=?', (account,))
         response.delete_cookie(SOCIAL)
-        return enter(db, request, response, uid, MONTH)
+        return enter(db, request, response, uid, phone=phone)
 
     @app.get('/api/social/{service}/start')
     def social_start(service: str, request: Request):
@@ -279,11 +321,11 @@ def install(p):
         with p.database(True) as db:
             row = db.execute('SELECT phone FROM member_socials WHERE account=?', (account,)).fetchone()
             mine = shops(db, row[0]) if row else []
-            if mine:
+            if row:
                 # The page opens the shop: the session cookie is Strict, so only a request of our own page carries it.
                 res = RedirectResponse('/login#social', 303)
                 res.delete_cookie(SOCIAL)
-                enter(db, request, res, mine[-1]['id'], MONTH)
+                enter(db, request, res, mine[-1]['id'] if mine else None, phone=row[0])
                 return res
             token = secrets.token_urlsafe(32)
             db.execute('DELETE FROM member_social_waits WHERE expires<=?', (p.now(),))
@@ -292,6 +334,7 @@ def install(p):
         res.set_cookie(SOCIAL, token, max_age=PENDING, httponly=True, samesite='lax', secure=secure(request))
         return res
 
+    @app.get('/connect')
     @app.get('/login')
     def login_page():
         html = (p.WEB / 'settings/login.html').read_text(encoding='utf8')
@@ -302,33 +345,35 @@ def install(p):
 
     @app.post('/api/member')
     def member(request: Request, response: Response, data: dict):
-        action = p.field(data, 'action', 10, choices=['shops', 'switch', 'trial', 'code', 'login', 'join', 'reset', 'social', 'link', 'add'])
+        action = p.field(data, 'action', 10, choices=['shops', 'switch', 'trial', 'code', 'login', 'join',
+                                                     'register', 'reset', 'social', 'link', 'add', 'enroll',
+                                                     *shop_claims.ACTIONS])
+        if action in shop_claims.ACTIONS:
+            return shop_claims.handle(p, action, data, request, response, member_phone, register_shop, enter, texter)
         if action == 'social':
             with p.database() as db:
                 account, name = waiting(db, request)
             return dict(service=social.SERVICES[account.split(':')[0]]['label'], name=name)
         if action == 'shops':
             with p.database() as db:
+                phone = applicant(db, request)
+                if phone:
+                    return state(db, None, phone)
                 return state(db, p.current(db, request)[0])
         if action == 'switch':
             with p.database(True) as db:
-                uid, _ = p.current(db, request)
-                target, phone = data.get('shop'), owner(db, uid)
+                phone = applicant(db, request)
+                uid = None if phone else p.current(db, request)[0]
+                target, phone = data.get('shop'), phone or owner(db, uid)
                 if type(target) is not int or target != uid and (not phone or owner(db, target) != phone):
                     raise HTTPException(404, '등록된 매장이 아닙니다.')
                 return state(db, uid) if target == uid else enter(db, request, response, target, MONTH)
         if action == 'add':
             # One more shop for the member who is signed in: their session stands for the number.
-            new = dict(shop=p.field(data, 'shop', 50), sector=p.sector(data), business=p.business_number(data))
+            new = shop_fields(data)
             with p.database(True) as db:
-                phone = owner(db, p.current(db, request)[0])
-                if not phone:
-                    raise HTTPException(403, '회원가입을 한 뒤 매장을 추가할 수 있습니다.')
-                if any(s['shop'].replace(' ', '') == new['shop'].replace(' ', '') for s in shops(db, phone)):
-                    raise HTTPException(409, '이미 등록된 매장입니다.')
-                uid = open_shop(db, new['shop'], new['sector'], 'm')
-                db.execute('INSERT INTO member_shops VALUES(?,?)', (uid, phone))
-                registered(db, uid, new['business'])
+                phone = member_phone(db, request)
+                uid = register_shop(db, phone, new)
                 return enter(db, request, response, uid, MONTH)
         if action == 'trial':
             with p.database(True) as db:
@@ -344,9 +389,10 @@ def install(p):
             return send_code(phone)
         if action == 'link':
             code, new = p.field(data, 'code', 6), None
-            if 'shop' in data:
-                new = dict(name=p.field(data, 'name', 25), shop=p.field(data, 'shop', 50), sector=p.sector(data),
-                           business=p.business_number(data))
+            if 'shop' in data or data.get('enroll') is True:
+                new = dict(name=p.field(data, 'name', 25))
+                if 'shop' in data:
+                    new.update(shop_fields(data))
                 if data.get('terms') is not True or data.get('privacy') is not True:
                     raise HTTPException(422, '필수 약관에 동의해 주세요.')
             with p.database(True) as db:
@@ -361,8 +407,10 @@ def install(p):
             if len(pw) < 8:
                 raise HTTPException(422, '비밀번호는 8자 이상이어야 합니다.')
             fields = dict(code=p.field(data, 'code', 6))
-            if action == 'join':
-                fields.update(name=p.field(data, 'name', 25), shop=p.field(data, 'shop', 50), sector=p.sector(data))
+            if action in ('join', 'register', 'enroll'):
+                fields.update(name=p.field(data, 'name', 25))
+                if action != 'enroll':
+                    fields.update(shop_fields(data))
                 if data.get('terms') is not True or data.get('privacy') is not True:
                     raise HTTPException(422, '필수 약관에 동의해 주세요.')
         with p.database(True) as db:

@@ -455,7 +455,7 @@ def login(request:Request,response:Response,data:dict):
                 raise HTTPException(409,'이미 사용 중인 아이디입니다.')
             studio_conversion.mark(db,uid,'join',now())
         else:
-            r=db.execute('SELECT * FROM businesses WHERE login=?',(name,)).fetchone()
+            r=db.execute('SELECT * FROM businesses WHERE login=? AND id NOT IN (SELECT uid FROM member_shops)',(name,)).fetchone()
             key=password(pw,r['salt'] if r else bytes(16))
             if not r or not hmac.compare_digest(key,r['pw']):raise HTTPException(401,'아이디와 비밀번호를 확인해 주세요.')
             uid=r['id']
@@ -470,6 +470,7 @@ def login(request:Request,response:Response,data:dict):
 def logout(request:Request,response:Response):
     with database(True) as db:
         db.execute('DELETE FROM sessions WHERE `key`=?',(digest(request.cookies.get(COOKIE,'')),))
+        db.execute('DELETE FROM member_waiting WHERE token=?',(digest(request.cookies.get(COOKIE,'')),))
     response.delete_cookie(COOKIE)
     return {'ok':True}
 

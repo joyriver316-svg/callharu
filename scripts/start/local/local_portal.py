@@ -73,7 +73,7 @@ def prepare():
         for line in kat.read_text('utf-8').splitlines():
             name, _, value = line.strip().partition('=')
             if name in ('CG_KAT_API_KEY', 'CG_KAT_SENDER', 'CG_KAT_GROUP', 'CG_KAT_STREAM_URL', 'CG_CALL_ALLOW', 'CG_SMS_ALLOW',
-                        'CG_RESEND_API_KEY', 'CG_RESEND_FROM', 'CG_MAIL_ALLOW',
+                        'CG_RESEND_API_KEY', 'CG_RESEND_FROM', 'CG_MAIL_ALLOW', 'CALLHARU_KAKAO_LOCAL_KEY',
                         'SILICONFLOW_API_KEY', 'OPENAI_API_KEY', 'NAVER_CLOVA_CLIENT_ID', 'NAVER_CLOVA_CLIENT_SECRET') and value.strip():   # the last one: the trial call's answers (core/calls/callback.py)
                 os.environ[name] = value.strip()
 

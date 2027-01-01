@@ -42,6 +42,7 @@ export async function overview(body,p){
  body.innerHTML=`<div id="settingsDesk" class="rp">
   <section class="rpHero"><div><h2>${done===list.length?'설정을 모두 마쳤습니다':`설정 ${list.length}개 중 <em>${done}개</em>를 마쳤습니다`}</h2><small>${esc(p.shop)} · ${esc(p.sector)}</small></div>
   ${next?`<button type="button" class="primary" data-view="${next.tab}">다음: ${esc(next.title)}</button>`:''}</section>
+  ${document.documentElement.dataset.mock?'':'<section class="rpCard">'+row({title:'내 매장',text:'연결된 매장을 찾거나 새 매장을 등록합니다.',action:'<a class="btn" href="/connect">매장 찾기·등록</a>'})+'</section>'}
   <section class="rpCard"><h3>가게 설정</h3>${list.map(x=>row({title:x.title,text:x.text,on:x.ok,tag:x.ok?'완료':'설정 필요',action:go(x.tab,x.ok?'바꾸기':'설정하기')})).join('')}</section>
   <div class="rpPair"><section class="rpCard"><h3>알림 받기</h3>
    ${row({title:'주간 리포트',text:weekly?channels(weekly.settings):failed,action:'<button type="button" data-report="weekly">설정</button>'})}

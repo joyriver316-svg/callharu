@@ -153,6 +153,7 @@ function wireTabs(el){
  }
 }
 function joinForm(){
+ if(signed&&!document.documentElement.dataset.mock){location.href='/connect';return}
  // On a server that keeps the shop's pages on their own address, joining happens there.
  if(document.documentElement.dataset.join){location.href=document.documentElement.dataset.join;return}
  if(social){location.href=loginPage+'#join';return}
@@ -526,6 +527,8 @@ function account(){
   const {shop}=(await r.json()).profile
   signed=true
   known=learn().catch(()=>{})
+  const join=root.querySelector('[data-join]')
+  if(join&&!document.documentElement.dataset.mock)join.innerHTML='매장 찾기·등록 '+svg('arrow')
   link.href='/app';link.classList.add('shop');link.textContent=link.title=shop
   const out=document.createElement('button')
   out.type='button';out.className='logout';out.textContent='로그아웃'
@@ -578,7 +581,10 @@ function landing(){
   try{history.replaceState(null,'',location.pathname)}catch{}
   reserve()
  }
- document.querySelectorAll('[data-join]').forEach(b=>{b.onclick=joinForm})
+ document.querySelectorAll('[data-join]').forEach(b=>{b.onclick=()=>{
+  if(document.documentElement.dataset.mock||document.documentElement.dataset.join||signed)return joinForm()
+  location.href='/connect#enroll'
+ }})
  wireCall(choose)
  const audio=$('player'),scene=document.querySelector('.scene'),host=wake(scene.querySelector('.haru')),guide=wake(document.querySelector('.answer .haru'))
  // On the first screen Haru says the line in the bubble from time to time.

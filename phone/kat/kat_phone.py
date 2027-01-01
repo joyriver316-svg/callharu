@@ -267,6 +267,28 @@ async def answer_locally(ws, start, sid, service):
 HANDLERS = {"local": answer_locally}
 
 
+async def claim_announcement(ws, start, sid, token):
+    """Only a signed outbound leg gets the code. Never enter the conversation recorder."""
+    from app import callharu_portal as portal
+    from app.settings.shop_claims import voice_code
+    from phone.kat.kat_gate import Player
+    call_id = ws.headers.get('x-kat-call-id')
+    code = await asyncio.to_thread(voice_code, portal, token, call_id)
+    if not code:
+        return
+    digits = ', '.join('공일이삼사오육칠팔구'[int(d)] for d in code)
+    text = ('콜하루 매장 관리 권한 연결입니다. 직접 요청하지 않았다면 전화를 끊어 주세요. '
+            f'인증번호는 {digits} 입니다. 다시 안내합니다. {digits} 입니다. 다른 사람에게 알려주지 마세요.')
+    speech = getattr(ws.app.state, 'portal_speech', None)
+    try:
+        pcm = await asyncio.to_thread(speech.synthesize if speech else announce, text)
+    except Exception:
+        log.warning('Shop verification announcement unavailable')
+        return
+    alaw = 'alaw' in (start.get('mediaFormat') or {}).get('encoding', '')
+    await Player(ws, sid, alaw).play(audioop.lin2ulaw(pcm, 2))
+
+
 async def stream(ws: WebSocket):
     if not signed(secret(), ws.headers):
         return await ws.close(1008)
@@ -288,6 +310,8 @@ async def stream(ws: WebSocket):
                     pass
             return
         trial = (start.get("customParameters") or {}).get("cb")
+        if isinstance(trial, str) and trial.startswith('claim.'):
+            return await claim_announcement(ws, start, sid, trial)
         if trial:
             # A call this server placed for the public page's trial (core/calls/callback.py): the
             # industry is known, so no service code is asked.

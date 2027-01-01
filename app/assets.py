@@ -31,7 +31,7 @@ GROUPS = {
         'forecast.js',
     ),
     'app/settings': (
-        'settings_desk.js', 'settings_desk.css', 'login.js', 'login.css',
+        'settings_desk.js', 'settings_desk.css', 'login.js', 'login.css', 'shop_claims.js',
         'builder.css', 'builder.js',
     ),
     'app/stores': (
