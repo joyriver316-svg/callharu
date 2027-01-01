@@ -39,13 +39,13 @@ parking_noise_samples/
 ~$*
 
 /.home/*.key
-!/Callharu-Install-Model-API.cmd
+!/cmd/Callharu-Install-Model-API.cmd
 
 # Keep local portal state and SSH material out of source control.
 /.home/*
 !/.home/control.py
 /Callharu-SSH-register.cmd
-!/Callharu-Models.cmd
+!/cmd/Callharu-Models.cmd
 /docs/local-reports/
 !/home/audio/haru-*.mp3
 

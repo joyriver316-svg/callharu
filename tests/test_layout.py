@@ -54,14 +54,28 @@ class Layout(unittest.TestCase):
             self.assertTrue((mockup / name).is_file(), name)
 
     def test_launcher_paths(self):
-        names = ("Callharu-DEV.cmd", "Callharu-Models.cmd", "Callharu-stop.cmd",
-                 "Callharu-Install-Model-API.cmd", ".home/control.py")
-        for name in names:
-            launcher = ROOT / name
-            for ref in re.findall(r"scripts[/\\][\w./\\-]+[.]py", launcher.read_text("utf-8-sig")):
+        launchers = list((ROOT / "cmd").glob("*.cmd"))
+        names = ("DEV", "Models", "Start", "Stop", "Install-Model-API", "Quality", "Mockup")
+        self.assertTrue({f"Callharu-{name}.cmd" for name in names} <= {p.name for p in launchers})
+        for launcher in [*launchers, ROOT / ".home/control.py"]:
+            text = launcher.read_text("utf-8-sig")
+            if launcher.suffix == ".cmd":
+                self.assertIn('cd /d "%~dp0.."', text)
+            for ref in re.findall(r"(?:scripts|labs|\.home)[/\\][\w./\\-]+[.]py", text):
                 self.assertTrue((ROOT / ref.replace("\\", "/")).is_file(), (launcher.name, ref))
         from scripts.start.local import local_materials
         self.assertTrue((local_materials.ROOT / "sectors.json").is_file())
+
+    def test_dependency_paths(self):
+        for name, dep in [('Dockerfile','server'), ('infra/Dockerfile.dev-db-app','local')]:
+            spec = f'requirements/{dep}.txt'
+            self.assertTrue((ROOT / spec).is_file())
+            docker = (ROOT / name).read_text('utf8')
+            self.assertIn(f'COPY {spec} ./requirements/', docker)
+            self.assertIn(f'-r {spec}', docker)
+        self.assertTrue((ROOT / 'requirements/local-search.txt').is_file())
+        from scripts.deploy.deploy_prod import FILES
+        self.assertIn('requirements/server.txt', FILES)
 
     def test_talk_assets(self):
         entry = ROOT / "talk/index.html"

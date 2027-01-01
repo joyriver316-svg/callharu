@@ -71,7 +71,7 @@ ssh @sshOptions $server 'curl -fsS http://127.0.0.1:8030/__models'
 py -3.11 -V
 uv --version
 uv venv --python 3.11 .venv
-uv pip install --python .venv\Scripts\python.exe -r requirements.txt -r requirements-local-search.txt sherpa-onnx==2.0.4
+uv pip install --python .venv\Scripts\python.exe -r requirements/local.txt -r requirements/local-search.txt sherpa-onnx==2.0.4
 New-Item -ItemType Directory -Force data\development,.models | Out-Null
 ```
 
@@ -102,13 +102,13 @@ foreach ($name in @('policy-embed','zipformer-ko','sensevoice-ko')) {
 ## 4. 새 PC에서 직접 실행
 
 ```powershell
-.\Callharu-start.cmd
+.\cmd\Callharu-Start.cmd
 ```
 
 브라우저에 [고객 앱](http://127.0.0.1:8030/app)이 열립니다. 주소는 `localhost` 대신 `127.0.0.1`을 그대로 사용합니다. [서버 식별 정보](http://127.0.0.1:8030/__home)에 `MariaDB callharu_dev`가 표시되는지 확인합니다.
 
 - DB 연결은 PC의 `127.0.0.1:33309` → SSH → 서버의 `127.0.0.1:33317`입니다.
-- [모델 상태](http://127.0.0.1:8030/__models)에서 `connected`가 `true`이고 `transport`가 `private`인지 확인합니다. 33311 및 33313은 내부 관리자와 개발 음성 전용 SSH 연결에 사용합니다. 종료는 `Callharu-stop.cmd`입니다.
+- [모델 상태](http://127.0.0.1:8030/__models)에서 `connected`가 `true`이고 `transport`가 `private`인지 확인합니다. 33311 및 33313은 내부 관리자와 개발 음성 전용 SSH 연결에 사용합니다. 종료는 `cmd/Callharu-Stop.cmd`입니다.
 
 ## 5. 7개 주소와 음성 확인
 
@@ -159,6 +159,6 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=.home/ca
 | 포트 충돌 | `Get-NetTCPConnection -LocalPort 8030,33309 -State Listen -ErrorAction SilentlyContinue`로 사용 중인 프로세스 확인 |
 | DB 연결 실패 | 개발 키·SSH·서버 컨테이너 상태 확인. 컨테이너 재생성 시 고정된 식별자를 서버 관리자와 확인 |
 | 글만 보이고 소리가 안 남 | `/__models`, 모델 중복 실행, ‘음성으로 듣기’, 브라우저 마이크·오디오 권한 확인 |
-| 일부 검색 또는 인식이 느림 | 3단계 모델 로드 검사와 `requirements-local-search.txt` 설치 확인 |
+| 일부 검색 또는 인식이 느림 | 3단계 모델 로드 검사와 `requirements/local-search.txt` 설치 확인 |
 
-새 PC 설치에는 운영 배포, DB 재이전, Nginx 설정, 전화 라우팅 변경이 필요하지 않습니다. `Callharu-DEV.cmd`, `Callharu-Install-Model-API.cmd`는 이 설치 절차에서 사용하지 않습니다.
+새 PC 설치에는 운영 배포, DB 재이전, Nginx 설정, 전화 라우팅 변경이 필요하지 않습니다. `cmd/Callharu-DEV.cmd`, `cmd/Callharu-Install-Model-API.cmd`는 이 설치 절차에서 사용하지 않습니다.

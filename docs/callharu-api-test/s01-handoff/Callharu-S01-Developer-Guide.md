@@ -983,7 +983,7 @@ A·B·C 가상 매장은 17쪽 예시를 사용한다. 모든 시험은 질문 �
 
 ### 자료 위치와 버전 확인
 
-- 업종 예시 원문은 docs/callback/콜하루_업종별_프롬프트.md, 기능 안내는 CODEX_HANDOFF.md 및 docs/callharu-api-test/quality-center.md에서 확인한다.
+- 업종 예시 원문은 docs/callback/콜하루_업종별_프롬프트.md, 기능 안내는 docs/handoff/CODEX_HANDOFF.md 및 docs/callharu-api-test/quality-center.md에서 확인한다.
 - docs/local-reports/s01-stream/ 아래 comparison.md와 buffer, guide, intent, fixed 하위 보고서를 사용했다. fixed/metrics.json과 browser.json에 원시 시각과 판정값이 있다.
 - 화면 예시는 fixed/editor.png, fixed-review/stats.png, fixed-review/inbox.png에서 가져왔다. 모두 임시 자료다. 로컬 DB, 접근 코드, 운영 자격증명은 문서에 첨부하지 않았다.
 

@@ -9,7 +9,7 @@
 개발 PC(윈도)에서는 로컬 음성 인식·합성이 돌지 않는다. 일부러 그렇게 만들어져 있다.
 
 - 모델 패키지(sherpa-onnx, supertonic)와 모델 파일(`.models/`)이 설치돼 있지 않다.
-- 윈도에서는 모델을 켜지 않게 막혀 있다([phone_server.py:17](../../admin/phone_server.py), `shared/setup_models.py`의 "server-only" 오류). `requirements.txt`에도 "모델 실행은 서버에서"라고 적혀 있다.
+- 윈도에서는 모델을 켜지 않게 막혀 있다([phone_server.py:17](../../admin/phone_server.py), `shared/setup_models.py`의 "server-only" 오류). `requirements/local.txt`에도 "모델 실행은 서버에서"라고 적혀 있다.
 - `D:\Projects\옛이름`도 같은 상태였다(코드와 설정이 같고 모델은 없음).
 
 그래서 이번에는 음성 엔진 두 곳(인식, 합성)만 대역으로 바꾸고 나머지는 실제 코드를 그대로 돌렸다. 대역은 정해진 문장을 돌려주고 길이만 맞춘 소리를 만든다. **인식·합성에 걸리는 시간은 이 표에 들어 있지 않다.**

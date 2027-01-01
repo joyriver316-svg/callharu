@@ -4,7 +4,7 @@
 
 ## 준비
 
-프로젝트의 .venv에 requirements.txt가 설치되어 있어야 한다. 로컬 모델이 없는 경우 기존 setup_models.py를 실행하고 PowerShell에서 아래 명령으로 Qwen3 4B를 준비한다. 모델 초기 다운로드에 네트워크와 수 GB의 공간이 필요하다.
+프로젝트의 .venv에 requirements/local.txt가 설치되어 있어야 한다. 로컬 모델이 없는 경우 기존 setup_models.py를 실행하고 PowerShell에서 아래 명령으로 Qwen3 4B를 준비한다. 모델 초기 다운로드에 네트워크와 수 GB의 공간이 필요하다.
 
     $env:CALLBOT_POLICY_MODEL='large'
     .\.venv\Scripts\python.exe -m shared.setup_policy

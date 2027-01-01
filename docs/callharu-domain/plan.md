@@ -34,12 +34,12 @@
 
 | 항목 | 지금 | 근거 |
 |---|---|---|
-| 주소 | `옛이름.dplab.co.kr` 하나. `/`→`/app`(고객), `/portal`(첫 화면), `/registration`(콜하루 사전예약 페이지), `/admin`(관리자), `/leads`, `/phone/stream`(전화), `/phone-dev/stream`(개발 PC로 전화 넘기기) | [setup-nginx.sh](../../infra/setup-nginx.sh), [작업_1220.md](../작업_1220.md) |
+| 주소 | `옛이름.dplab.co.kr` 하나. `/`→`/app`(고객), `/portal`(첫 화면), `/registration`(콜하루 사전예약 페이지), `/admin`(관리자), `/leads`, `/phone/stream`(전화), `/phone-dev/stream`(개발 PC로 전화 넘기기) | [setup-nginx.sh](../../infra/setup-nginx.sh), [작업_1220.md](../handoff/작업_1220.md) |
 | 프로그램 | 컨테이너 `옛이름-phone` 하나가 전화·관리자·고객 페이지를 모두 처리. CPU 8개, 메모리 8GB 한도 | [compose.yaml](../../infra/compose.yaml) |
 | DB | MariaDB의 `옛이름` 하나. 계정도 `옛이름`. 개발 PC도 같은 DB를 보도록 만들어져 있다 | [sqlstore.py:38-39](../../shared/sqlstore.py) |
 | 공개 주소 검사 | 관리자 페이지는 "공개 주소 하나"만 허용하도록 짜여 있다(`CG_PUBLIC_HOST`). 주소가 여럿이 되면 **코드를 고쳐야 한다** | [policy_access.py:17-19](../../admin/policy_access.py), [옛이름_portal.py:159-160](../../portal/옛이름_portal.py) |
 | DB 이름이 코드에 박힌 곳 | 백업 기능이 DB 이름이 `옛이름`가 아니면 멈춘다 | [server_console.py:23-30](../../admin/server_console.py) |
-| 인증서 | `*.dplab.co.kr` 와일드카드. 문서에는 **만료일이 2026-12-26(오늘)** 로 적혀 있다. 갱신됐는지는 확인하지 못했다 | [작업_1220.md](../작업_1220.md) 29줄 |
+| 인증서 | `*.dplab.co.kr` 와일드카드. 문서에는 **만료일이 2026-12-26(오늘)** 로 적혀 있다. 갱신됐는지는 확인하지 못했다 | [작업_1220.md](../handoff/작업_1220.md) 29줄 |
 | 서버 폴더·스크립트 | `~/옛이름`, `Setup-옛이름-Server.cmd` 등 실행 파일 10여 개, 컨테이너 이름, nginx 설정 파일 이름 | [install.sh](../../infra/install.sh) |
 
 ### 3.1 바로잡음(2026-12-26): 개발용 환경이 이미 있다
@@ -48,11 +48,11 @@
 
 | 항목 | 문서에 적힌 내용 | 근거 |
 |---|---|---|
-| 개발 DB | 컨테이너 `옛이름-dev-mariadb`의 DB `옛이름_dev`. 운영 자료는 복제하지 않는다 | [development-mariadb.md](../development-mariadb.md) |
-| 개발 앱 | 컨테이너 `옛이름-dev-8030`(폴더 `~/옛이름-dev-db/dev8030`). 고객 앱과 통합 관리자가 8030 포트에 있다 | 같은 문서, [dev-unified-admin.md](../dev-unified-admin.md) |
+| 개발 DB | 컨테이너 `옛이름-dev-mariadb`의 DB `옛이름_dev`. 운영 자료는 복제하지 않는다 | [development-mariadb.md](../development/development-mariadb.md) |
+| 개발 앱 | 컨테이너 `옛이름-dev-8030`(폴더 `~/옛이름-dev-db/dev8030`). 고객 앱과 통합 관리자가 8030 포트에 있다 | 같은 문서, [dev-unified-admin.md](../development/dev-unified-admin.md) |
 | 개발 PC | `옛이름-start.cmd`가 SSH로 개발 DB에 연결한다. 계정·DB 이름·컨테이너 이름을 확인하고, 다르면 시작을 멈춘다 | 같은 문서 |
 | 개발용 모델·음성 | `옛이름-dev-model-api`, `옛이름-private-voice` | [install-model-api.sh](../../infra/install-model-api.sh) |
-| 전화 | 운영 프로그램 `옛이름-phone` 하나. 개발 PC로 전화를 넘기는 중계(`옛이름-dev`)만 있다 | [작업_1220.md](../작업_1220.md) |
+| 전화 | 운영 프로그램 `옛이름-phone` 하나. 개발 PC로 전화를 넘기는 중계(`옛이름-dev`)만 있다 | [작업_1220.md](../handoff/작업_1220.md) |
 
 이것으로 달라지는 것:
 
@@ -77,7 +77,7 @@ F까지 모두 바꾸기로 확정했다(결정 5). 새 환경은 처음부터 �
 
 - **이름 바꾸기만 하는 커밋과 동작을 바꾸는 커밋을 섞지 않는다.** 이름만 바꾼 커밋은 시험 결과가 바꾸기 전과 같아야 한다.
 - 묶음별로 나눠 바꾼다: 파일 이름 → 설정 이름(`옛이름_*`) → 쿠키 → 서명 머리말(`X-Callharu-*`, 보내는 쪽과 받는 쪽을 같은 커밋에서) → 남은 글자.
-- 바꾸지 않는 것: 과거 기록 문서(`docs/작업_1220.md` 등)와 `outputs/`의 예전 산출물. 옛 환경을 가리키는 기록이라 그대로 둔다.
+- 바꾸지 않는 것: 과거 기록 문서(`docs/handoff/작업_1220.md` 등)와 `outputs/`의 예전 산출물. 옛 환경을 가리키는 기록이라 그대로 둔다.
 - 저장된 자료 안의 글자(예: 프로젝트의 site 값 `옛이름 매장 N`)는 새 DB가 빈 DB로 시작하므로 코드만 바꾸면 된다.
 - 끝나면 `옛이름`를 검색해 남은 곳이 "바꾸지 않는 것" 목록뿐인지 확인한다.
 

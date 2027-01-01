@@ -1,4 +1,4 @@
-> 이전 실험 환경의 기록입니다. 현재 실행 방법은 [README](../README.md)를 참고하세요. 아래 설치 및 실행 절차는 사용하지 않습니다.
+> 이전 실험 환경의 기록입니다. 현재 실행 방법은 [README](../../README.md)를 참고하세요. 아래 설치 및 실행 절차는 사용하지 않습니다.
 
 # DP Call · 온결 헤어 전화 예약 데모
 
@@ -18,7 +18,7 @@
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements/local.txt
 $env:HF_HUB_DISABLE_XET = '1'
 $env:HF_HUB_DOWNLOAD_TIMEOUT = '60'
 .\.venv\Scripts\python.exe -B -m shared.setup_models

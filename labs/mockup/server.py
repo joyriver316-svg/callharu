@@ -1341,5 +1341,24 @@ if __name__ == '__main__':
         enable_preview()
     else:
         restore(ROOT / 'data' / f'mockup-accounts-{port}.json')
+    class MockupServer(ThreadingHTTPServer):
+        # On Windows SO_REUSEADDR can bind a second listener to the active preview.
+        allow_reuse_address = os.name != 'nt'
+
+    try:
+        server = MockupServer(('127.0.0.1', port), Handler)
+    except OSError as exc:
+        import errno
+        if not args.preview or exc.errno != errno.EADDRINUSE:
+            raise
+        from http.client import HTTPConnection
+        from contextlib import closing
+        with closing(HTTPConnection('127.0.0.1', port, timeout=3)) as client:
+            client.request('GET', '/')
+            response = client.getresponse()
+            if response.status == 200 and b'/mockup/preview.js' in response.read(4096):
+                print(f'목업이 이미 실행 중입니다. http://127.0.0.1:{port}/')
+                sys.exit(0)
+        raise
     print(f'목업 http://127.0.0.1:{port}/{"" if PREVIEW else "app"}  (종료 Ctrl+C)', flush=True)
-    ThreadingHTTPServer(('127.0.0.1', port), Handler).serve_forever()
+    server.serve_forever()

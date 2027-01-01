@@ -30,9 +30,9 @@
 - 오프라인에서는 재접속 안내를 보여 준다. 서비스 워커는 공개 안내 페이지만 저장한다. 로그인 정보, 상담 내용, 전화 요청, 매장 관리 화면은 저장하지 않는다.
 - 앱 설치 파일은 `talk/pwa/`와 `talk/sw.js`에 있다. 아이콘을 다시 만들 때는 Windows에서 `scripts/build-pwa-icons.ps1`을 실행한다. TALK 전용 주소에는 `pwa/entry.js`를 먼저 배포하고 `index.html`과 기존 `talk.html`을 함께 갱신한다. 앱의 시작 주소와 범위는 공용 도메인의 `/`다.
 
-개발 서버는 [전용 nginx 설정](../infra/callharu-talk-dev.conf)으로 정적 화면과 [AI 전화 등록 API](INBOUND.md)를 제공한다. 한국어 가상 매장 13곳에서 AI 채팅으로 답변을 확인하거나 실제 개발 회선으로 전화를 걸 수 있다. `talk/` 안의 파일과 하위 폴더를 웹 루트에 복사한다. 로고와 글꼴은 웹 루트 기준 `shared/assets/logos/haru-logo.png`, `shared/assets/fonts/PretendardVariable.woff2`, `shared/assets/fonts/Pretendard-OFL.txt`에 둔다. 서버 소스와 설정은 웹 루트에 복사하지 않는다.
+개발 서버는 [전용 nginx 설정](../../infra/callharu-talk-dev.conf)으로 정적 화면과 [AI 전화 등록 API](../development/INBOUND.md)를 제공한다. 한국어 가상 매장 13곳에서 AI 채팅으로 답변을 확인하거나 실제 개발 회선으로 전화를 걸 수 있다. `talk/` 안의 파일과 하위 폴더를 웹 루트에 복사한다. 로고와 글꼴은 웹 루트 기준 `shared/assets/logos/haru-logo.png`, `shared/assets/fonts/PretendardVariable.woff2`, `shared/assets/fonts/Pretendard-OFL.txt`에 둔다. 서버 소스와 설정은 웹 루트에 복사하지 않는다.
 
-저장소의 [목업 시작 파일](../talk/index.html)을 브라우저에서 연다. 지도, 점포 정보, 상담, 통화 및 예약은 모두 예시다. 가입, 위치·마이크 권한이나 실제 전화번호가 필요 없다.
+저장소의 [목업 시작 파일](../../talk/index.html)을 브라우저에서 연다. 지도, 점포 정보, 상담, 통화 및 예약은 모두 예시다. 가입, 위치·마이크 권한이나 실제 전화번호가 필요 없다.
 
 ### 화면별 동작
 

@@ -81,7 +81,7 @@
 - **주소**: `https://api.siliconflow.com` (`scripts/bench_siliconflow.py`)
 - **모델**: `Qwen/Qwen3-8B`
 - **키**: `SILICONFLOW_API_KEY` 또는 실행 때 입력 창
-- **쓰는 곳**: 질문 분류 속도·정확도를 재는 **측정 스크립트 하나뿐**이다. 서비스 코드에서는 부르지 않는다. 배경 설명은 `Callharu-Qwen3-parameters.md`.
+- **쓰는 곳**: 질문 분류 속도·정확도를 재는 **측정 스크립트 하나뿐**이다. 서비스 코드에서는 부르지 않는다. 배경 설명은 `docs/models/Callharu-Qwen3-parameters.md`.
 
 ---
 
@@ -154,7 +154,7 @@
 ### 4-5. Asterisk 교환기
 
 - KAT를 쓰지 않을 때 전화를 받는 다른 길이다. 교환기가 AudioSocket·FastAGI로 우리 서버의 로컬 포트에 붙는다(`phone/inbound_phone.py`).
-- 우리가 직접 운영하는 장비이지만, 바깥 전화를 받으려면 통신사 번호와 트렁크가 필요하다. 설명: `docs/INBOUND.md`.
+- 우리가 직접 운영하는 장비이지만, 바깥 전화를 받으려면 통신사 번호와 트렁크가 필요하다. 설명: `docs/development/INBOUND.md`.
 
 ---
 
@@ -240,7 +240,7 @@
 - `docs/callharu-api-test/external.md` — API 테스트 화면의 외부 서비스별 보기 (설계와 결과)
 - `docs/callharu-api-test/local-engine.md` — 로컬 PC가 개발 서버 엔진을 빌려 쓰는 방법
 - `docs/callharu-sms/design.md` — 예약 문자 (KAT·솔라피 비교와 결정)
-- `docs/INBOUND.md` — Asterisk·KAT 전화 수신 설정
-- `docs/POLICY_NOTIFICATIONS.md` — 알림(이메일·알림톡) 설정
-- `docs/COMPARE.md` — OpenAI 통화 비교
+- `docs/development/INBOUND.md` — Asterisk·KAT 전화 수신 설정
+- `docs/development/POLICY_NOTIFICATIONS.md` — 알림(이메일·알림톡) 설정
+- `docs/guides/COMPARE.md` — OpenAI 통화 비교
 - `docs/callharu-domain/plan.md` — 주소 체계

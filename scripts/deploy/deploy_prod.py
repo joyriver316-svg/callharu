@@ -10,7 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 SSH = ['ssh', '-T', '-i', str(Path.home()/'.ssh/callharu_prod'), '-o', 'IdentitiesOnly=yes',
        '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', 'callharu@175.126.123.181']
-FILES = {'Dockerfile', 'requirements-server.txt', 'infra/compose.prod.yaml', 'infra/install.sh',
+FILES = {'Dockerfile', 'requirements/server.txt', 'infra/compose.prod.yaml', 'infra/install.sh',
          'infra/install-prod.sh', 'infra/backup-prod.sh', 'scripts/start/local/local_samples/sectors.json', 'labs/haru_preview.py', 'labs/policy.py', 'labs/booking.py',
          'quality/web/diagnosis/voice_diagnosis.js', 'quality/web/diagnosis/voice_diagnosis.css'}
 

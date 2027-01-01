@@ -38,7 +38,7 @@ cd "$CALLHARU_HOME/secrets" && (
 | 개발 | 기존 번호 | `wss://tel-dev.callharu.kr/phone/stream` |
 | 운영 | 신규 번호 | `wss://tel.callharu.kr/phone/stream` |
 
-1. 운영 DNS가 운영 IP를 가리키는지 확인한다. 해당 호스트를 포함하는 TLS 인증서와 [전화 전용 프록시 예시](../infra/tel.prod.conf.example)를 검토한다. 운영 서버의 네트워크, 인증서 경로와 컨테이너 이름을 맞추고 nginx 설정을 검사한다.
+1. 운영 DNS가 운영 IP를 가리키는지 확인한다. 해당 호스트를 포함하는 TLS 인증서와 [전화 전용 프록시 예시](../../infra/tel.prod.conf.example)를 검토한다. 운영 서버의 네트워크, 인증서 경로와 컨테이너 이름을 맞추고 nginx 설정을 검사한다.
 2. 운영 KAT 서명 비밀은 운영의 `secrets/kat-secret`에서만 읽는다. 운영 번호 발급 후 TALK 발신 대상 `CALLHARU_TALK_NUMBER`와 안내 문자 발신번호 `CG_KAT_SENDER`의 등록 상태를 확인한다. 기존 개발 번호를 운영의 기본값으로 쓰지 않는다.
 3. 인증서 검증을 켠 HTTPS 요청에서 `/phone/stream`이 426을 반환하는지 확인한다. 이 응답은 WebSocket 연결 준비 확인용이다. [KAT 수신 스트림 설정](https://katcloud.kr/docs/api/reference/media-streams/inbound)에서 새 번호의 받는 곳을 운영 주소에 연결한다. [프로젝트의 동시 통화 한도](https://katcloud.kr/docs/api)는 번호를 추가해도 공유될 수 있다.
 4. 운영 시험 단말로 실착신, 서명 검증, 서비스 코드 매칭, 상담 음성, 종료 처리를 확인하고 개발 로그에 운영 통화가 섞이지 않는지 점검한다.

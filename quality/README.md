@@ -16,6 +16,8 @@
 
 ## 로컬 테스트
 
+Windows에서는 [cmd/Callharu-Quality.cmd](../cmd/Callharu-Quality.cmd)를 더블클릭한다. 개발 MariaDB SSH 터널(127.0.0.1:33309)을 열거나 재사용하고 연결을 확인한 뒤 [품질관리 센터](http://127.0.0.1:8033/)를 연다. 이미 실행 중이면 브라우저만 연다. 처음 열린 서버 창에서 Ctrl+C를 누르면 로컬 품질센터가 종료된다. 로컬 앱을 대상으로 상담을 시험할 때는 `cmd/Callharu-DEV.cmd`로 8030도 실행한다.
+
 점주 기능을 바꾸지 않고 음성·상담 품질을 반복 측정하기 위해 로컬 평가 도구를 한 곳에서 관리한다. 저장소 루트에서 기존 실행 명령을 그대로 쓴다.
 
 - `python -B scripts/local_mic.py`로 [품질관리](http://127.0.0.1:8033/)를 PC에서 연다. 개발 서버의 `callharu_dev`에 SSH로 연결하므로 개발 서버 품질센터와 같은 자료를 본다. 테스트 모드에서는 서버의 임시 MariaDB에 연결한다. 진입점은 `quality/server.py`다.
@@ -51,4 +53,4 @@
 
 1. 배포 계정으로 `callharu_dev`에 `quality/schema.sql`을 적용한다. MariaDB 11.4와 `utf8mb4_bin` 기준이다.
 2. 개발 내부망에서만 접근하는 전용 계정에 `quality_` 테이블 각각의 SELECT, INSERT, UPDATE, DELETE 권한을 부여한다. `quality/private/mariadb.json`은 host, port, database(`callharu_dev`), user, password 필드를 포함하고 서비스 계정만 읽도록 설정한다.
-3. PC에서 실행하면 로컬 앱과 같은 SSH 경로와 `callharu_dev` 계정을 쓴다. PC에서 넣은 자료는 개발 서버 품질센터에도 보인다. 자동 테스트는 [MariaDB 테스트 안내](../docs/mariadb.md)대로 서버의 격리 DB에 스키마를 자동으로 준비하고, `tests/verify_quality_tables.py`로 코드와 테이블 이름이 맞는지 확인한다.
+3. PC에서 실행하면 로컬 앱과 같은 SSH 경로와 `callharu_dev` 계정을 쓴다. PC에서 넣은 자료는 개발 서버 품질센터에도 보인다. 자동 테스트는 [MariaDB 테스트 안내](../docs/development/mariadb.md)대로 서버의 격리 DB에 스키마를 자동으로 준비하고, `tests/verify_quality_tables.py`로 코드와 테이블 이름이 맞는지 확인한다.

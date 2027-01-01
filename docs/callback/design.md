@@ -3,7 +3,7 @@
 - 작성일: 2026-12-28
 - 상태: **개발함(2026-12-28). 커밋하지 않았고 개발 서버에 올리지 않았다.** 결정 5가지 모두 확정(9장). 만든 것과 확인한 것은 12장. 동의 문구(결정 4)는 초안대로 넣었고 확인이 필요하다.
 - 기준 코드: `main` (ffff9b8), 개발 서버에 배포된 것과 같다
-- 관련 문서: [업종별 프롬프트](콜하루_업종별_프롬프트.md), [API 테스트의 KAT 항목](../callharu-api-test/external.md), [외부 서비스 정리](../callharu-external-services.md)
+- 관련 문서: [업종별 프롬프트](콜하루_업종별_프롬프트.md), [API 테스트의 KAT 항목](../callharu-api-test/external.md), [외부 서비스 정리](../development/callharu-external-services.md)
 
 ## 1. 무엇을 만드나
 

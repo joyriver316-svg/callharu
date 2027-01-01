@@ -125,7 +125,7 @@
 
 **개발 PC와 개발 서버 앱이 새 개발 DB를 보게 하기(2026-12-26).**
 
-- 코드(미커밋): `scripts/dev_maria.py`의 서버 쪽 포트 33307 → 33317, DB 서버 확인값 `25662051cc49` → `deaf0ef3b947`(`dev_maria.py`, `local_portal.py`, `dev_admin.py`, `deploy_private_app.py`). 문서 `docs/development-mariadb.md`, `docs/windows-new-pc.md`의 포트도 고침.
+- 코드(미커밋): `scripts/dev_maria.py`의 서버 쪽 포트 33307 → 33317, DB 서버 확인값 `25662051cc49` → `deaf0ef3b947`(`dev_maria.py`, `local_portal.py`, `dev_admin.py`, `deploy_private_app.py`). 문서 `docs/development/development-mariadb.md`, `docs/guides/windows-new-pc.md`의 포트도 고침.
 - 개발 PC: `.home/`에 `callharu_known_hosts`, `remote-dev.key`(새 개발 DB 전용), `dev-booking.key`(옛 개발 환경과 같은 예약 연락처 암호화 키. 가져온 자료를 읽으려면 같은 키여야 함)를 둠. 내용은 보지 않고 서버에서 바로 옮김. `.home/`은 git에 올라가지 않음.
 - 개발 PC 확인: `scripts/local_portal.py --check-db` 통과("Development MariaDB ready"). PC → SSH → 서버 33317로 접속되고 DB 이름·계정·확인값이 맞음.
 - 개발 서버: `~/callharu-dev-db/app/.home/`에 같은 키 두 개를 둠. 서버 앱의 코드는 33317을 보도록 고쳐져 있음.
@@ -241,7 +241,7 @@
 
 ### 작업 7. 개발용 고객·관리자 앱(8030)
 
-지금 개발 환경에는 전화 프로그램과 별개로 고객·관리자 앱(`옛이름-dev-8030`)이 있고, 개발 PC의 `Callharu-start.cmd`가 여기에 붙는다. 운영은 전화 프로그램 하나가 화면까지 맡는다. 둘이 다르다.
+지금 개발 환경에는 전화 프로그램과 별개로 고객·관리자 앱(`옛이름-dev-8030`)이 있고, 개발 PC의 `cmd/Callharu-Start.cmd`가 여기에 붙는다. 운영은 전화 프로그램 하나가 화면까지 맡는다. 둘이 다르다.
 
 새 환경에서 이 앱을 어떻게 할지는 작업 6까지 끝난 뒤에 정한다. 그때까지 개발 PC에서 화면을 띄워야 하면 옛 이름의 코드(`main`)로 옛 개발 환경을 쓴다.
 

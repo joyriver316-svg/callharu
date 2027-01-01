@@ -1,1 +1,1 @@
-throw 'Local demo disabled. Use Callharu-start.cmd for the server portal.'
+throw 'Local demo disabled. Use cmd/Callharu-Start.cmd for the server portal.'

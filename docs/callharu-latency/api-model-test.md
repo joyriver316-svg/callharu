@@ -1,7 +1,7 @@
 # 외부 모델 API 시험(SiliconFlow Qwen3-8B)과 지연 작업의 관계
 
 - 날짜: 2026-12-26
-- 원문: [Callharu-Qwen3-parameters.md](../../Callharu-Qwen3-parameters.md)(설정값과 호출 방법), [bench_siliconflow.py](../../scripts/bench_siliconflow.py)(시험 도구), 결과 파일 `outputs/siliconflow-20261226T013654696041Z.json`
+- 원문: [docs/models/Callharu-Qwen3-parameters.md](../models/Callharu-Qwen3-parameters.md)(설정값과 호출 방법), [bench_siliconflow.py](../../scripts/bench_siliconflow.py)(시험 도구), 결과 파일 `outputs/siliconflow-20261226T013654696041Z.json`
 - 이 문서는 위 자료를 통화 응답 속도 작업의 관점에서 정리한 것이다. 자료의 내용 자체는 바꾸지 않았다.
 
 ## 1. 결론

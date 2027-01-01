@@ -52,7 +52,7 @@
 
 커밋에 넣는 것과 빼는 것(제안):
 
-- 넣는다: `admin/call_timing.py`, 통화 코드 5개 파일의 기록 지점, `measure/`, `tests/test_call_timing.py`, `tests/test_measure_store.py`, `scripts/Measure-Callharu-Server.cmd`. 그리고 외부 모델 API 시험 자료(`Callharu-Qwen3-parameters.md`, `scripts/bench_siliconflow.py`, `tests/test_bench_siliconflow.py`). 이 셋은 사용자가 따로 만든 것으로, 내용은 [api-model-test.md](api-model-test.md)에 정리했다.
+- 넣는다: `admin/call_timing.py`, 통화 코드 5개 파일의 기록 지점, `measure/`, `tests/test_call_timing.py`, `tests/test_measure_store.py`, `scripts/Measure-Callharu-Server.cmd`. 그리고 외부 모델 API 시험 자료(`docs/models/Callharu-Qwen3-parameters.md`, `scripts/bench_siliconflow.py`, `tests/test_bench_siliconflow.py`). 이 셋은 사용자가 따로 만든 것으로, 내용은 [api-model-test.md](api-model-test.md)에 정리했다.
 - 뺀다: `docs/callharu-latency/`(문서. `gemini-strategy.md`에 영업 전략이 있어 서버 이미지에 들어가지 않게 한다), `outputs/`의 시험 결과 파일.
 
 언제 돌릴지: 배포와 측정 모두 **고객 전화가 없는 시간**에 한다. 배포는 통화를 끊고, 측정은 CPU를 써서 그 시간의 실제 통화를 느리게 할 수 있다. 측정 36건은 통화 뒤 요약 대기까지 넣어 수십 분이 걸릴 수 있다(요약 시간을 몰라 정확히 말하지 못한다).

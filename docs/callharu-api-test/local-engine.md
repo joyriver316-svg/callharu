@@ -153,7 +153,7 @@
 ### 이번에 안 건드린 것
 
 - 서버 안에서 8030을 띄우는 옛 방식(`scripts/deploy/deploy_private_app.py`, `infra/start-private-voice.sh`)은 옛 소켓 경로를 그대로 가리킨다. 지금 쓰지 않는 경로라 두었다.
-- `docs/development-mariadb.md`, `docs/windows-new-pc.md`의 33312 설명은 확인 뒤에 33313으로 고친다.
+- `docs/development/development-mariadb.md`, `docs/guides/windows-new-pc.md`의 33312 설명은 확인 뒤에 33313으로 고친다.
 
 ## 8. 결과
 

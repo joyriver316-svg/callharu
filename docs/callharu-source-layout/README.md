@@ -33,7 +33,7 @@
 
 ## 변경할 곳 찾기
 
-- 예전 `mockup/talk.html`은 [talk/index.html](../../talk/index.html)로 옮겼다. 정적 파일의 로드 순서와 개발 배포는 [TALK 명세](../Callharu-TALK.md)를 참고한다.
+- 예전 `mockup/talk.html`은 [talk/index.html](../../talk/index.html)로 옮겼다. 정적 파일의 로드 순서와 개발 배포는 [TALK 명세](../guides/Callharu-TALK.md)를 참고한다.
 - 기존 서버는 `service/main.py`로 시작한다. 주소 분기는 `shared/config/hosts.py`에서 처리한다. 점주용 공개 파일 이름과 내부 경로는 `app/assets.py`에서 연결한다.
 - 예전 `admin/quality.js`는 운영 통화 검토에 쓰이므로 `admin/monitoring/quality.js`에 있다. 별도 평가 기능은 `quality/`를 사용한다.
 - `scripts/quality_*.py`와 `scripts/mic/`의 평가 코드와 화면은 `quality/`로 옮겼다. 기존 8032·8033 실행 스크립트는 유지한다.

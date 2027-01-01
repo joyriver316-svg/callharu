@@ -2,7 +2,7 @@
 
 작성: 2027-01-01
 상태: **결정 확인 완료 (2027-01-01, 9장과 10장). 개발하지 않았다. 도로명주소 서비스의 이용 조건 확인이 남았다(10.5).**
-관련 문서: `docs/Callharu-TALK.md` (TALK 개발 명세, 4장 "검색과 상담 데이터")
+관련 문서: `docs/guides/Callharu-TALK.md` (TALK 개발 명세, 4장 "검색과 상담 데이터")
 
 ## 1. 한 줄 요약
 
@@ -281,7 +281,7 @@ TALK 명세에 따라 외국어 화면에는 `ai = 1`인 가입 점포만 나온
 
 ### 10.3 번역과 문장 변환에 쓸 AI
 
-이 저장소가 이미 쓰는 것 두 가지가 후보다(`docs/callharu-external-services.md`).
+이 저장소가 이미 쓰는 것 두 가지가 후보다(`docs/development/callharu-external-services.md`).
 
 | 후보 | 비용 | 특징 |
 |---|---|---|

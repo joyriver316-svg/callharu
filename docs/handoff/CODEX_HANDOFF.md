@@ -1,6 +1,6 @@
 # 콜하루 품질관리 센터 · 사무실 PC 인수인계
 
-> [소스 경로 안내](docs/callharu-source-layout/README.md) · [품질관리 S01~S06](quality/README.md) · [TALK](docs/Callharu-TALK.md)
+> [소스 경로 안내](../callharu-source-layout/README.md) · [품질관리 S01~S06](../../quality/README.md) · [TALK](../guides/Callharu-TALK.md)
 > 아래 기록의 이전 모듈 경로는 현재 폴더 안내를 참고한다.
 
 **최신 기준 2026-12-31 · 집 PC → 사무실 PC · 다음 작업은 S01 기존 매장 기준정보 연동**
@@ -9,15 +9,15 @@
 
 ## 사무실에서 Codex에 전달할 시작 문장
 
-> CODEX_HANDOFF.md의 최신 사무실 인수인계와 docs/callharu-api-test/s01-handoff/Callharu-Store-Integration.md를 읽고 현재 작업본을 확인해줘. 기존 등록 정보를 재사용하는 S01 1차 연동을 가상 매장 두 곳의 파일 입력부터 구현하고 검증해줘. 기존 가상 매장과 업종 예시는 유지하고, 충돌·누락·비공개·만료 항목은 오안내하지 않도록 해줘. 실제 개발·운영 서버와 DB는 접속하거나 변경하지 말고 로컬에서만 작업해줘. 개발 서버에 배포하지 마.
+> docs/handoff/CODEX_HANDOFF.md의 최신 사무실 인수인계와 docs/callharu-api-test/s01-handoff/Callharu-Store-Integration.md를 읽고 현재 작업본을 확인해줘. 기존 등록 정보를 재사용하는 S01 1차 연동을 가상 매장 두 곳의 파일 입력부터 구현하고 검증해줘. 기존 가상 매장과 업종 예시는 유지하고, 충돌·누락·비공개·만료 항목은 오안내하지 않도록 해줘. 실제 개발·운영 서버와 DB는 접속하거나 변경하지 말고 로컬에서만 작업해줘. 개발 서버에 배포하지 마.
 
 ## 1. 외장하드에서 먼저 확인
 
 - 외장하드의 Callharu 폴더가 작업 원본이다. 집에서는 F 드라이브였지만 사무실에서는 문자가 달라도 된다. 이 파일과 scripts, app, tests, docs가 있는 폴더를 워크스페이스로 연다.
 - 집에서 확인한 Git HEAD는 02528a2다. 미커밋 수정과 Git 미추적 파일이 다수이며 실제 기능이 여기에 포함된다. HEAD만 복원하면 작업이 빠진다. 초기화, clean, 강제 체크아웃, 덮어쓰기, 자동 병합을 하지 않는다. 먼저 작업 디렉터리 전체를 보존한다.
-- 최신 설계 [Markdown](docs/callharu-api-test/s01-handoff/Callharu-Store-Integration.md) 및 [16쪽 PDF](docs/callharu-api-test/s01-handoff/Callharu-Store-Integration.pdf). 8~13쪽은 우선순위·입력·캐시 설계, 15~16쪽은 시험과 개발 순서다.
-- [이전 31쪽 가이드](docs/callharu-api-test/s01-handoff/Callharu-S01-Developer-Guide.pdf)는 음성 응답 개선 이력과 실험 참고용이다. 당시 제안 중 가상 매장, 템플릿, 부분 재합성, 메뉴 개편은 이후 구현됐다.
-- [가상 매장 데이터](docs/callharu-api-test/s01-handoff/store-fixtures.v1.json)는 문서용 예시다. 아직 8033에서 직접 읽을 수 없다. [핵심 파일 점검표](docs/callharu-api-test/s01-handoff/office-files.sha256)는 집에서 떠난 시점의 상대경로와 SHA-256이다. 변경 감지용이며 백업은 아니다.
+- 최신 설계 [Markdown](../callharu-api-test/s01-handoff/Callharu-Store-Integration.md) 및 [16쪽 PDF](../callharu-api-test/s01-handoff/Callharu-Store-Integration.pdf). 8~13쪽은 우선순위·입력·캐시 설계, 15~16쪽은 시험과 개발 순서다.
+- [이전 31쪽 가이드](../callharu-api-test/s01-handoff/Callharu-S01-Developer-Guide.pdf)는 음성 응답 개선 이력과 실험 참고용이다. 당시 제안 중 가상 매장, 템플릿, 부분 재합성, 메뉴 개편은 이후 구현됐다.
+- [가상 매장 데이터](../callharu-api-test/s01-handoff/store-fixtures.v1.json)는 문서용 예시다. 아직 8033에서 직접 읽을 수 없다. [핵심 파일 점검표](../callharu-api-test/s01-handoff/office-files.sha256)는 집에서 떠난 시점의 상대경로와 SHA-256이다. 변경 감지용이며 백업은 아니다.
 
 PowerShell에서 저장소 루트에 위치한 뒤 아래처럼 점검한다. Git이 소유권 경고를 내면 해당 경로의 소유권을 확인하고 신뢰한 경로에만 명령별 예외를 적용한다.
 
@@ -55,7 +55,7 @@ Get-Content "$docs/store-fixtures.v1.json" -Raw -Encoding UTF8 | ConvertFrom-Jso
 | 종류 | 집 PC 기준 위치 또는 조건 |
 |---|---|
 | Python | Windows Python 3.11.9, %LOCALAPPDATA%/Callharu/s05-env/Scripts/python.exe. 저장소 .venv는 다른 사용자 경로를 참조할 수 있다. 가상환경 디렉터리를 복사해 사용하지 않는다. |
-| 8033 DB | 개발 서버 MariaDB `callharu_dev`의 `quality_` 테이블. PC 실행도 같은 DB를 쓰고, 자동 테스트만 같은 서버의 격리 스키마를 사용한다. [DB 연결 방식](docs/mariadb.md) |
+| 8033 DB | 개발 서버 MariaDB `callharu_dev`의 `quality_` 테이블. PC 실행도 같은 DB를 쓰고, 자동 테스트만 같은 서버의 격리 스키마를 사용한다. [DB 연결 방식](../development/mariadb.md) |
 | 고정 음성 | 같은 quality 폴더의 s01-fixed. 일부 브라우저 회귀 시험은 이 폴더가 있어야 실행된다. |
 | STT | 프로젝트 .models/zipformer-ko 폴더가 있으면 .models가 기준이다. 없으면 %LOCALAPPDATA%/Callharu/dev-64ec3c6/.models 사용. zipformer-ko와 sensevoice-ko를 같은 기준 폴더에서 확인한다. |
 | TTS | %LOCALAPPDATA%/Callharu/models/supertonic-3 |
@@ -221,7 +221,7 @@ Get-NetTCPConnection -LocalPort 8033 -State Listen -ErrorAction SilentlyContinue
 
 로컬 8033 admin 전용이다. 엑셀 다운로드는 현재 업종, 출처, 검색 조건에 맞는 등록 용어를 내보낸다. 엑셀 일괄 등록에서 빈 양식을 받을 수 있다. 첫 시트 하나에 첫 행 A열 업종, B열 전문용어, C열 출처(참고용)를 사용한다. 일반 .xlsx 파일 1MB 이하, 제목 제외 1,000행 이내만 지원한다. 업종을 선택하면 빈 업종 칸을 자동으로 채우고 다른 업종은 오류로 처리한다. 전체 업종을 선택하면 행별 업종이 필수다.
 
-업로드 미리보기 후 확인해야 저장된다. 기존 단어와 파일 내 중복은 건너뛰며 신규 항목은 직접 등록으로 기록한다. 한글 1~12자 조건은 유지하며 누적 개수 제한은 없다. 오류 행이 있으면 전부 저장하지 않는다. 등록 직전에 재검증하고 같은 트랜잭션으로 이력을 기록한다. 파일은 메모리에서 처리한다. 로컬 환경에 requirements.txt의 openpyxl 및 defusedxml이 필요하다. tests/verify_term_review.py에서 임시 DB와 Chrome으로 확인한다.
+업로드 미리보기 후 확인해야 저장된다. 기존 단어와 파일 내 중복은 건너뛰며 신규 항목은 직접 등록으로 기록한다. 한글 1~12자 조건은 유지하며 누적 개수 제한은 없다. 오류 행이 있으면 전부 저장하지 않는다. 등록 직전에 재검증하고 같은 트랜잭션으로 이력을 기록한다. 파일은 메모리에서 처리한다. 로컬 환경에 requirements/local.txt의 openpyxl 및 defusedxml이 필요하다. tests/verify_term_review.py에서 임시 DB와 Chrome으로 확인한다.
 
 
 ### S01 통합 사전 페이징과 대용량 용어 처리

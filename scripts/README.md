@@ -1,6 +1,6 @@
 # Callharu 실행 및 관리 도구
 
-저장소 루트에서 실행한다. Windows 기본 시작과 종료는 기존 `Callharu-start.cmd`와 `Callharu-stop.cmd`를 사용한다.
+저장소 루트에서 실행한다. Windows 기본 시작과 종료는 기존 `cmd/Callharu-Start.cmd`와 `cmd/Callharu-Stop.cmd`를 사용한다.
 
 | 폴더 | 용도 | 대표 파일 |
 |---|---|---|
@@ -17,7 +17,7 @@
 
 ### 고객과 점주 화면 전환 체험
 
-저장소 루트에서 `python -B labs/mockup/server.py --preview`를 실행하고 [목업 시작 화면](http://127.0.0.1:8043/)을 연다. Windows에서는 [Callharu-Mockup.cmd](../Callharu-Mockup.cmd)로도 실행할 수 있다. 기존 점주 로그인 목업과 별도 포트를 사용한다.
+저장소 루트에서 `python -B labs/mockup/server.py --preview`를 실행하고 [목업 시작 화면](http://127.0.0.1:8043/)을 연다. Windows에서는 [cmd/Callharu-Mockup.cmd](../cmd/Callharu-Mockup.cmd)로도 실행할 수 있다. 기존 점주 로그인 목업과 별도 포트를 사용한다.
 
 - [처음부터 체험](http://127.0.0.1:8043/first)은 이 브라우저의 목업 계정 연결 및 시작 화면 설정을 지우고 [TALK](http://127.0.0.1:8043/talk/)를 연다. 우측 상단 **사장님**에서 **가입 전 체험하기**와 **사장님 로그인** 중 하나를 선택한다.
 - [사장님 소개](http://127.0.0.1:8043/business)에서 업종과 질문을 선택하고 음성 예시를 들어본 뒤 **무료로 시작하기**를 누른다. 휴대폰 인증과 매장 대표번호 인증은 화면에 표시되는 예시 번호를 클릭해 진행한다. 연결을 미룬 경우 TALK의 **매장 연결**에서 이어간다.

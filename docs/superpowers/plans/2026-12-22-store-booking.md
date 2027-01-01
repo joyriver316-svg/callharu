@@ -8,7 +8,7 @@
 
 **Tech Stack** Python 3.11, FastAPI, shared/sqlstore.py, MariaDB, 테스트용 SQLite, 기존 HTML·JS·CSS, unittest.
 
-**Spec** [SALON12 개발지시서 제5~7조](../../Callharu_SALON12_Codex_개발지시서_v1.0.md)와 아래 운영 시나리오. 기준은 2026-12-22 작업본(e6cef58 및 로컬 변경)이다. 일정과 초기 설정값은 제안이다.
+**Spec** [SALON12 개발지시서 제5~7조](../../handoff/Callharu_SALON12_Codex_개발지시서_v1.0.md)와 아래 운영 시나리오. 기준은 2026-12-22 작업본(e6cef58 및 로컬 변경)이다. 일정과 초기 설정값은 제안이다.
 
 ## 공통 제약
 
@@ -142,7 +142,7 @@
 - [ ] tests/test_store_phone.py에 실패 테스트를 작성한다. 기대 결과는 다음과 같다.
   - test_disconnect에서 최종 동의 전 종료 0건, 커밋 후 응답 유실 재시도 1건, 미연결 프로젝트는 기존 응대 유지, 테스트 내선은 실발송 0건
 - [ ] `python -m unittest discover -s tests -p "test_store_phone.py" -v`로 구현 전 실패를 확인한다.
-- [ ] 기존 respond와 Call 경로에서 handle_turn(project_id, call_id, turn_id, fields) -> dict를 호출한다. 서버가 검증한 프로젝트 매핑으로 uid를 결정하고 내부 인증을 거쳐 같은 접수 명령으로 전달한다. 회선 번호만으로 본인 확인하지 않는다. 모호한 인식·시간 초과는 직원 연결로 돌린다. docs/INBOUND.md의 테스트 내선 절차로 운영 전 검증한다.
+- [ ] 기존 respond와 Call 경로에서 handle_turn(project_id, call_id, turn_id, fields) -> dict를 호출한다. 서버가 검증한 프로젝트 매핑으로 uid를 결정하고 내부 인증을 거쳐 같은 접수 명령으로 전달한다. 회선 번호만으로 본인 확인하지 않는다. 모호한 인식·시간 초과는 직원 연결로 돌린다. docs/development/INBOUND.md의 테스트 내선 절차로 운영 전 검증한다.
 - [ ] 같은 명령으로 전체 통과를 확인하고 ‘실제 수신 전화 연결’ 단위로 커밋한다.
 
 ### 8. 문자 발송과 예약 리마인드

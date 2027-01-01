@@ -306,7 +306,7 @@ scripts/mic/workspace.js  ·  scripts/mic/shops.js  ·  scripts/quality_fixed_re
 
 ## 16. 사무실에서 시작할 개발 순서
 
-외장하드 루트의 CODEX_HANDOFF.md를 먼저 읽는다. 개발자가 바뀌더라도 현재 작업본과 미구현 설계를 구분할 수 있도록 작업을 단계별로 나눈다.
+외장하드 루트의 docs/handoff/CODEX_HANDOFF.md를 먼저 읽는다. 개발자가 바뀌더라도 현재 작업본과 미구현 설계를 구분할 수 있도록 작업을 단계별로 나눈다.
 
 |순서|작업|완료 조건|
 |---|---|---|
@@ -323,4 +323,4 @@ scripts/mic/workspace.js  ·  scripts/mic/shops.js  ·  scripts/quality_fixed_re
 
 > **이 문서의 적용 범위**　기존 31쪽 S01 음성 가이드는 음성 처리 이력과 실험 자료로 유지한다. 매장 기준정보의 재사용·우선순위·연동 범위에는 이 문서를 우선 참고한다.
 
-개발자 인계  /  저장소 루트 CODEX_HANDOFF.md  ·  docs/callharu-api-test/s01-handoff/  ·  로컬 검증 우선
+개발자 인계  /  저장소 루트 docs/handoff/CODEX_HANDOFF.md  ·  docs/callharu-api-test/s01-handoff/  ·  로컬 검증 우선
