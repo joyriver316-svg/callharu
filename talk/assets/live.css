@@ -1,0 +1,8 @@
+.live-directory{height:calc(100dvh - var(--bar));overflow:auto;background:linear-gradient(#f1f6ff,white 420px)}
+.live-directory section:first-child{width:min(680px,92vw);margin:clamp(40px,9vh,100px) auto}
+.live-directory h1{text-align:center;font-size:clamp(26px,4vw,38px);margin-bottom:28px}
+.live-directory .field{background:white;border:1px solid #b6cdf3;box-shadow:0 6px 24px #233d6110;padding:14px 20px;border-radius:18px}
+.live-directory #rows{margin-top:24px;overflow:visible}
+.live-directory #realShops{margin:0;background:white}
+.live-directory .empty{display:flex;align-items:center;flex-direction:column;gap:14px;padding:48px 12px;color:#617086}
+.live-directory .empty svg{color:#1568e6}

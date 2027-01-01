@@ -1,0 +1,78 @@
+name: callharu-prod
+services:
+  callharu-prod-mariadb:
+    container_name: callharu-prod-mariadb
+    image: mariadb:11.4
+    env_file: ${CALLHARU_HOME}/secrets/mariadb.env
+    environment:
+      MARIADB_DATABASE: callharu_prod
+      MARIADB_USER: callharu_prod
+    volumes:
+      - database:/var/lib/mysql
+    networks: [database]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+  callharu-prod:
+    container_name: callharu-prod
+    image: callharu-prod:${RELEASE:?missing release}
+    build:
+      context: .
+      target: runtime
+    user: "${CALLHARU_USER}"
+    depends_on:
+      callharu-prod-mariadb:
+        condition: service_healthy
+    env_file: ${CALLHARU_HOME}/secrets/env
+    environment:
+      CALLHARU_ENV: prod
+      CALLHARU_RELEASE_MODE: prod
+      CG_PUBLIC_HOST: callharu.kr,admin.callharu.kr,talk.callharu.kr
+      CG_HOST_HOME: callharu.kr
+      CG_HOST_APP: callharu.kr
+      CG_HOST_ADMIN: admin.callharu.kr
+      CG_HOST_TALK: talk.callharu.kr
+      CG_HOST_TEL: tel.callharu.kr
+      CG_KAT_STREAM_URL: wss://tel.callharu.kr/phone/stream
+      CG_DB_HOST: callharu-prod-mariadb
+      CG_DB_PORT: "3306"
+      CG_DB_NAME: callharu_prod
+      CG_DB_USER: callharu_prod
+      CALLHARU_SMS_LIVE: "0"
+      CALLHARU_TALK_SMS_LIVE: "0"
+      CALLHARU_API_TEST: ""
+      CALLHARU_CODE_TEST: ""
+      CALLHARU_API_TEST_LOGIN: ""
+      CALLHARU_DEV_ENGINE: ""
+      CG_HOST_QUALITY: ""
+    volumes:
+      - ${CALLHARU_HOME}/public-keys:/run/callharu:ro
+      - ${CALLHARU_HOME}/data:/srv/callharu/data
+      - ${CALLHARU_HOME}/models:/srv/callharu/.models
+    networks: [web, database]
+    ports: ["127.0.0.1:8017:8017"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    init: true
+    mem_limit: 8g
+    cpus: 4
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8017/policy-auth/status', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+networks:
+  web: {}
+  database:
+    internal: true
+volumes:
+  database: {}

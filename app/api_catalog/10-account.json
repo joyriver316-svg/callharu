@@ -22,6 +22,16 @@
       "expect": {"has": ["examples", "site"]}
     },
     {
+      "id": "account.talk.phone",
+      "name": "AI 전화 연결 매장",
+      "desc": "공용 번호로 연결할 수 있는 매장과 지원 언어를 조회한다. 인증 문자 요청, 전화 준비, 상태 확인과 취소는 TALK 화면에서 수행한다.",
+      "method": "POST",
+      "path": "/api/talk/phone",
+      "auth": "none",
+      "body": {"action": "list"},
+      "expect": {"has": ["shops", "languages", "suffix", "ttl"]}
+    },
+    {
       "id": "account.member.unknown",
       "name": "휴대폰 회원 (모르는 요청)",
       "desc": "회원가입, 인증번호, 로그인, 비밀번호 찾기를 action으로 나눠 받는다. 모르는 action은 거절한다.",

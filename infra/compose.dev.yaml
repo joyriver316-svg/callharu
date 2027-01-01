@@ -3,17 +3,21 @@
 # its own folder (~/callharu-dev), its own database server and its own local port.
 name: callharu-dev
 services:
-  callharu-dev-phone:
-    container_name: callharu-dev-phone
-    image: callharu-phone:dev
+  callharu-dev:
+    container_name: callharu-dev
+    image: callharu:dev
     build: .
     user: "${CALLHARU_USER}"   # the deploying account, so it can read the mounted folders without sudo
-    env_file: ${CALLHARU_HOME}/secrets/env   # CG_DB_PASSWORD, written by install.sh
+    env_file:
+      - ${CALLHARU_HOME}/secrets/env
+      - path: ${CALLHARU_HOME}/secrets/talk.dev.env
+        required: false
     environment:
       CG_KAT_SECRET_FILE: /run/callharu/kat-secret
       # The addresses nginx serves the pages on (infra/setup-nginx.sh). The first one goes into
       # links sent to customers. tel-dev is for calls only, so the pages refuse it.
-      CG_PUBLIC_HOST: dev.callharu.kr,admin-dev.callharu.kr
+      CG_PUBLIC_HOST: dev.callharu.kr,admin-dev.callharu.kr,talk-dev.callharu.kr
+      CG_HOST_TALK: talk-dev.callharu.kr
       # Each address serves its own pages only (shared/config/hosts.py): the public page and the shop's
       # pages on one, the management pages, phone calls. Remove these four to serve everything on all.
       CG_HOST_HOME: dev.callharu.kr
@@ -32,6 +36,7 @@ services:
       # changes the signed-in shop's data. Only this account sees the menu.
       # Which server this is (admin/models/dev_engine.py asks). Production leaves this unset.
       CALLHARU_ENV: dev
+      CALLHARU_RELEASE_MODE: dev
       CALLHARU_API_TEST: "1"
       # Sign-up with a number starting 010-0000 shows its code on the screen instead of texting it
       # (app/settings/members.py). Never set on a production server.

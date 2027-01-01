@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>운영 반영 관리 · 콜하루 관리자</title>
+<link rel="stylesheet" href="/admin/quality-releases.css">
+<script defer src="/admin/quality-releases.js"></script>
+</head>
+<body>
+<header><a href="/admin">← 콜하루 관리자</a><b id="env"></b></header>
+<main>
+<h1>운영 반영 관리</h1>
+<p id="status" role="status">관리자 로그인 확인 중…</p>
+<section id="sign-in" hidden><a href="/admin" target="_blank" rel="noopener">관리자 로그인 ↗</a> 후 이 화면에서 <button id="retry">다시 확인</button>을 눌러 주세요.</section>
+<section id="import" hidden>
+<h2>승인 버전 가져오기</h2>
+<p>개발 관리자가 내보낸 승인 파일을 선택하세요. 서명과 대상 매장을 확인한 뒤 운영 정책으로 다시 검증합니다.</p>
+<input type="file" id="file" accept=".json,application/json" aria-label="승인 파일">
+<div id="preview"></div>
+</section>
+<div id="content"></div>
+</main>
+</body>
+</html>

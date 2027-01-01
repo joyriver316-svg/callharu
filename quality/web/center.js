@@ -3,7 +3,7 @@ const models={qwen8_live:'Qwen3 8B · 생성 중 재생',qwen8_wait:'Qwen3 8B ·
 const engines={api:'네이버 CLOVA',own:'자체 음성 모델',llm:'OpenAI 음성'}
 const sources={intent:'의도 분류',tts:'음성 합성',speed:'속도·안정성',answer:'답변 비교',mic:'마이크',sample:'고정 예시',import:'JSON 가져오기'}
 const scenarios={S01:'실시간 AI 상담',S02:'음성 인식 정확도',S03:'AI 답변 정확도',S04:'AI 응답 속도 및 호출 안정성',S05:'음성 합성 자연스러움',S06:'질문 의도 분류 정확도'}
-const pages=['tests','runs','fixes','terms','tools',...Object.keys(scenarios).map(k=>k.toLowerCase())]
+const pages=['tests','runs','fixes','terms','tools','releases','prompts','intent-reviews',...Object.keys(scenarios).map(k=>k.toLowerCase())]
 el('scenarioCount').textContent='시나리오 '+Object.keys(scenarios).length+'개'
 let db={runs:[],events:[]}, saving=false, pending=null
 const num=n=>'T-'+String(n).padStart(4,'0')

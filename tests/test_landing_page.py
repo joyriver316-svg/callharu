@@ -33,7 +33,8 @@ class LandingPage(unittest.TestCase):
         self.assertIn('/talk/main.js', page.decode())
         self.assertNotIn('src="/site.js"', page.decode())
         self.assertIn('/talk/assets/roles.js', page.decode())
-        for path in ('/talk/main.js', '/talk/assets/roles.js', '/talk/assets/talk.css',
+        self.assertIn(b'/talk/assets/phone.js', page)
+        for path in ('/talk/main.js', '/talk/assets/phone.js', '/talk/assets/phone.css', '/talk/assets/roles.js', '/talk/assets/talk.css',
                      '/talk/assets/roles.css', '/talk/stores/shops.js'):
             self.assertEqual(get(path)[0], 200, path)
         for path in ('/talk/../app/settings/members.py', '/talk/unknown.js', '/talk/index.html'):

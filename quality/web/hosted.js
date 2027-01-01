@@ -1,5 +1,7 @@
 'use strict'
 window.qualityHosted=true
+// Already signed in: a pass in the address is not needed and must not stay in the history.
+if(location.hash.startsWith('#enter='))history.replaceState(null,'',location.pathname)
 {
  const find=selector=>document.querySelector(selector)
  find('header .atEnv').textContent='개발 서버'

@@ -1,0 +1,76 @@
+#panel-prompts{color:#16374e;line-height:1.5;overflow-wrap:anywhere}
+#panel-prompts [hidden]{display:none!important}
+#panel-prompts :is(h1,h2,h3,p,fieldset){margin:0}
+#panel-prompts h1{font-size:24px;letter-spacing:-.04em}
+#panel-prompts h2{font-size:18px;letter-spacing:-.03em}
+#panel-prompts h3,#panel-prompts strong{font-size:15px}
+#panel-prompts :is(button,textarea,input,select){color:inherit;font:inherit;font-size:14px;min-width:0;min-height:38px;background:white;border:1px solid #c7d8e4;border-radius:9px;padding:8px 12px;box-sizing:border-box}
+#panel-prompts button{font-weight:650;cursor:pointer}
+#panel-prompts button:disabled{cursor:default;opacity:.5}
+#panel-prompts button:not(:disabled):hover{border-color:#008099;background:#eefaff;color:#006982}
+#panel-prompts button.pm-primary{color:white;background:#006e8b;border-color:#006e8b;padding-inline:19px}
+#panel-prompts button.pm-primary:hover:not(:disabled){background:#005975;color:white}
+#panel-prompts :focus-visible{outline:3px solid #41a3dc;outline-offset:1px}
+#panel-prompts :is(.pm-heading,.pm-row,#pm-langs,.pm-toggle){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#panel-prompts .pm-heading{justify-content:space-between;margin-bottom:15px}
+#panel-prompts .pm-heading p,#pm-context,#pm-range,#pm-count,#panel-prompts small{font-size:13px;font-weight:450;color:#536e80}
+#panel-prompts .pm-tag{background:#e0f3f5;color:#00687b;display:inline-block;vertical-align:middle;border-radius:20px;padding:4px 10px;font-size:13px;font-weight:650;letter-spacing:0}
+#pm-controls{border:0;min-width:0;padding:0}
+#panel-prompts :is(.pm-list,.pm-card,.pm-filters){border:1px solid #d5e2eb;background:white;border-radius:16px;min-width:0}
+#panel-prompts .pm-filters{padding:15px 19px 10px;margin-bottom:15px}
+#panel-prompts .pm-toggle{gap:2px;background:#eef4f8;padding:3px;border-radius:10px}
+#panel-prompts :where(.pm-toggle,#pm-langs) button{border:none;min-height:32px;background:none;padding:6px 14px;color:#476678}
+#panel-prompts .pm-toggle button[aria-pressed=true]{background:#103b58;color:white;border-radius:8px}
+#pm-stores{max-width:100%;min-width:200px}
+#panel-prompts #pm-langs{margin-top:12px;border-top:1px solid #e4ecf1;padding-top:10px;gap:5px}
+#panel-prompts #pm-langs button[aria-pressed=true]{background:#e4f6fb;color:#006a86;box-shadow:inset 0 0 0 1px #82c6d7}
+#panel-prompts #pm-status:not(:empty){color:#006277;background:#e9f7fa;border-radius:9px;padding:11px 15px;margin-bottom:14px;font-size:14px}
+#panel-prompts #pm-status.pm-error:not(:empty){color:#a32c25;background:#fff1ec}
+#panel-prompts .pm-columns{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:18px;align-items:start}
+#panel-prompts .pm-list{overflow:hidden}
+#panel-prompts .pm-list-head{padding:17px;border-bottom:1px solid #deebf2}
+#panel-prompts .pm-list-head .pm-row{margin-top:10px;gap:7px}
+#pm-search{flex:1 1 120px;width:100%}
+#pm-items{max-height:clamp(370px,55vh,660px);overflow-y:auto;overscroll-behavior:contain;padding:7px}
+#panel-prompts #pm-items button{display:block;width:100%;padding:11px 13px;border:1px solid transparent;text-align:left;margin:1px 0}
+#panel-prompts #pm-items button[aria-pressed=true]{background:#ebf8fc;border-color:#74bed4;color:#064a65}
+#pm-items span{display:flex;align-items:center;gap:8px;color:#507080;font-size:12px;margin-bottom:3px}
+#panel-prompts #pm-items strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:550;line-height:1.55}
+#panel-prompts #pm-items small{padding:2px 6px;background:#e0f6ef;border-radius:5px;color:#146b58;font-size:11px;font-weight:650}
+#panel-prompts #pm-items .pm-wait{color:#904808;background:#ffefd7}
+#panel-prompts .pm-card{padding:21px 24px;scroll-margin:80px}
+#panel-prompts #pm-context{margin:3px 0 16px}
+#panel-prompts .pm-source{font-size:13px;background:#f2f6fa;padding:11px 14px;color:#456376;border-radius:9px;margin-bottom:14px}
+#panel-prompts :is(#pm-current-text,#pm-draft-text,#pm-base-text){margin:6px 0 10px;white-space:pre-wrap;line-height:1.6}
+#panel-prompts audio{display:block;width:100%;height:42px}
+#panel-prompts label{justify-content:space-between;padding-top:17px;margin-top:17px;border-top:1px solid #e0ebf1}
+#panel-prompts textarea{display:block;width:100%;resize:vertical;font-size:16px;line-height:1.55;margin:8px 0 12px;padding:11px 14px}
+#panel-prompts .pm-actions{justify-content:flex-end}
+#panel-prompts .pm-tip{display:block;margin-top:10px;font-size:12px}
+#panel-prompts #pm-preview{padding:16px;margin-top:15px;background:#eef9f8;border:1px solid #b9dfdd;border-radius:12px}
+#pm-preview .pm-actions,#pm-restore,#pm-base{margin-top:13px}
+#panel-prompts summary{cursor:pointer;color:#096d88;font-size:14px}
+#panel-prompts #pm-progress{background:#f7fafc;border:1px solid #dbe6ef;border-radius:12px;margin:0 0 14px;padding:13px}
+#panel-prompts #pm-summary{margin-left:auto}
+#pm-states{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+#panel-prompts #pm-states button{font-size:13px;line-height:1.45;padding:6px 3px}
+#panel-prompts #pm-states small{display:block;font-size:12px;color:#586d7e}
+#panel-prompts #pm-states [aria-pressed=true]{box-shadow:inset 0 0 0 1px #087297;border-color:#087297;background:#e7f7fd}
+#panel-prompts #pm-states .pm-ready{color:#9b5700}
+#panel-prompts #pm-states .pm-failed{color:#b02c28}
+#panel-prompts #pm-states .pm-applied{color:#037052;font-weight:650}
+#panel-prompts #pm-next{font-size:13px;color:#475f70}
+#panel-prompts #pm-retry{color:#a9381b;border-color:#d9ad9c;margin-top:8px}
+#panel-prompts #pm-review{display:flex;align-items:center;justify-content:flex-start;gap:7px;font-size:14px;font-weight:600;margin-top:12px;padding:0;border:0;cursor:pointer}
+#panel-prompts #pm-confirm{width:17px;height:17px;min-height:17px;accent-color:#006e8b;margin:0}
+#panel-prompts #pm-progress + .pm-source{margin-top:0}
+@media(max-width:760px){
+ #pm-states{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #panel-prompts #pm-summary{margin-left:0}
+ #panel-prompts .pm-columns{grid-template-columns:minmax(0,1fr);gap:12px}
+ #panel-prompts :is(.pm-filters,.pm-card,.pm-list-head){padding:13px}
+ #panel-prompts #pm-langs button{padding:6px 9px;font-size:13px}
+ #pm-items{max-height:195px}
+ #pm-stores{width:100%}
+ #panel-prompts :is(button,select){padding-inline:9px}
+}

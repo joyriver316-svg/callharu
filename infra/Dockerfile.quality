@@ -1,4 +1,4 @@
-ARG BASE_IMAGE=callharu-phone:dev
+ARG BASE_IMAGE=callharu:dev
 FROM ${BASE_IMAGE} AS build
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake ninja-build \

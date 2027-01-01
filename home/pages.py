@@ -13,7 +13,11 @@ from shared.config import hosts
 
 SITE = Path(__file__).parent
 TALK = SITE.parent / 'talk'
-TALK_HTML = (TALK / 'index.html').read_text(encoding='utf8')
+TALK_HTML = (TALK / 'index.html').read_text(encoding='utf8').replace(
+    '<script src="pwa/entry.js"></script>',
+    '<link rel="manifest" href="/pwa/callharu.json">'
+    '<link rel="apple-touch-icon" href="/pwa/haru-180.png">'
+    '<script defer src="/pwa/install.js"></script>')
 TALK_FILES = set(re.findall(r'(?:href|src)="([a-zA-Z0-9_/.-]+\.(?:js|css))"', TALK_HTML))
 TALK_FILES.update(('assets/roles.js', 'assets/roles.css'))
 
@@ -37,16 +41,33 @@ def install(portal):
     def caller_home():
         html = TALK_HTML.replace('<title>Callharu TALK</title>', '<title>콜하루 | Callharu TALK</title>')
         html = html.replace('href="../shared/assets/logos/haru-logo.png"', 'href="/haru-logo.png"')
-        html = html.replace('href="assets/', 'href="/talk/assets/').replace('src="', 'src="/talk/')
+        html = html.replace('href="assets/', 'href="/talk/assets/')
+        html = re.sub(r'src="(?!/)', 'src="/talk/', html)
         html = html.replace('<script defer src="/talk/main.js">',
                             '<link rel="stylesheet" href="/talk/assets/roles.css">'
                             '<script defer src="/talk/assets/roles.js"></script>'
                             '<script defer src="/talk/main.js">')
         return page(html)
 
+    @app.get('/sw.js')
+    def worker():
+        return FileResponse(TALK / 'sw.js', media_type='text/javascript')
+
+    @app.get('/pwa/{file}')
+    def pwa_asset(file: str, request: Request):
+        # Browsers can read the manifest or touch icon before deferred scripts run.
+        if request.url.hostname in ('dev.callharu.kr', 'localhost', '127.0.0.1', '::1'):
+            file = {'callharu.json':'callharu-dev.json', 'haru-180.png':'haru-dev-180.png'}.get(file, file)
+        types = {'js': 'text/javascript', 'png': 'image/png', 'json': 'application/manifest+json',
+                 'css': 'text/css', 'html': 'text/html'}
+        path = TALK / 'pwa' / file
+        if not re.fullmatch(r'[a-z0-9-]+\.(js|css|html|json|png)', file) or not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path, media_type=types[path.suffix[1:]])
+
     @app.get('/talk/{file:path}')
     def talk_file(file: str):
-        if file not in TALK_FILES:
+        if file.startswith('/') or file not in TALK_FILES:
             raise HTTPException(404)
         return FileResponse(TALK / file)
 

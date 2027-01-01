@@ -13,8 +13,9 @@ Signing in still decides who may use what. This only keeps each address to its o
 import os
 import re
 
-HOME, APP, ADMIN, TEL = 'home', 'app', 'admin', 'tel'
-ENV = {HOME: 'CG_HOST_HOME', APP: 'CG_HOST_APP', ADMIN: 'CG_HOST_ADMIN', TEL: 'CG_HOST_TEL'}
+HOME, APP, ADMIN, TEL, TALK = 'home', 'app', 'admin', 'tel', 'talk'
+ENV = {HOME: 'CG_HOST_HOME', APP: 'CG_HOST_APP', ADMIN: 'CG_HOST_ADMIN', TEL: 'CG_HOST_TEL',
+       TALK: 'CG_HOST_TALK'}
 PAGES = frozenset((HOME, APP, ADMIN))
 
 # The first rule that matches a path decides. (pattern, the roles that serve it, whether it is a
@@ -28,8 +29,10 @@ RULES = [(re.compile(pattern), frozenset(roles), page) for pattern, roles, page 
     # Files every page loads: the font, the logo and the shared styles and scripts.
     (r'/portal/[^/]+|/PretendardVariable\.woff2', PAGES, False),
     # The public page and its earlier addresses.
+    (r'/sw\.js|/pwa/[^/]+', (HOME, APP), False),
     (r'/|/business|/features|/demo|/faq|/portal|/registration', (HOME,), True),
     (r'/talk/.+|/shared/assets/fonts/PretendardVariable\.woff2|/shared/assets/logos/haru-logo\.png', (HOME,), False),
+    (r'/api/talk/phone', (HOME, TALK), False),
     (r'/site\.js|/haru-audio/[^/]+', (HOME,), False),
     # Its styles and pictures, which the sign-in page (app/settings/login.html) wears too.
     (r'/haru\.css|/haru\.png|/haru-logo\.png', (HOME, APP), False),

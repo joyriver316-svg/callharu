@@ -23,6 +23,12 @@
 <link rel="stylesheet" href="/portal/intents.css">
 <script defer src="/portal/answers.js"></script>
 <link rel="stylesheet" href="/portal/workspace.css">
+<link rel="stylesheet" href="/portal/releases.css">
+<script defer src="/portal/releases.js"></script>
+<link rel="stylesheet" href="/portal/prompts.css">
+<script defer src="/portal/prompts.js"></script>
+<link rel="stylesheet" href="/portal/intent-reviews.css">
+<script defer src="/portal/intent-reviews.js"></script>
 <script defer src="/portal/workspace.js"></script>
 </head>
 <body>
@@ -55,11 +61,142 @@
 </dialog>
 <main>
 <p id="authHint" hidden></p>
-<nav id="tabs"><a href="#tests">테스트 목록</a><a href="#runs">실행 이력</a><a href="#fixes">개선 이력</a><a href="#shops">기준정보 관리</a><a href="#coverage">AI 품질 분석 <span id="pendingBadge" hidden></span></a></nav>
+<nav id="tabs"><a href="#tests">테스트 목록</a><a href="#runs">실행 이력</a><a href="#fixes">개선 이력</a><a href="#shops">기준정보 관리</a><a href="#prompts">고정 멘트</a><a href="#intent-reviews">생성 답변 검토</a><a href="#coverage">AI 품질 분석 <span id="pendingBadge" hidden></span></a><a href="#releases">운영 반영 관리</a></nav>
 <div id="subnav" hidden>
  <nav id="manageNav" aria-label="기준정보 관리"><a href="#shops">매장 관리</a><a href="#templates">업종별 공통 템플릿</a><a href="#fixed">고정 답변</a><a href="#terms">전문용어 관리</a><a href="#cache">음성 캐시</a></nav>
  <nav id="analysisNav" aria-label="AI 품질 분석"><a href="#coverage">고정 답변 적중률</a><a href="#questions">미등록 질문 <span id="questionCount"></span></a><a href="#failures">인식 실패 검토 <span id="failureCount"></span></a><a href="#latency">응답 속도</a></nav>
  <a class="backCall" href="#s01">상담 테스트로 →</a>
+</div>
+<div id="panel-intent-reviews" hidden>
+ <header><div><h1>생성 답변 검토 <small>개발 전화</small></h1>
+ <p>매장 자료와 답변을 대조하고 음원을 확인하세요. 등록한 답변은 해당 매장과 언어의 다음 문의부터 사용됩니다.</p></div>
+ <button id="ir-refresh">새로고침</button></header>
+ <fieldset id="ir-controls">
+  <div class="ir-bar">
+   <select id="ir-scope" aria-label="매장"><option value="">전체 매장</option></select>
+   <select id="ir-language" aria-label="언어"><option value="">전체 언어</option></select>
+   <select id="ir-status" aria-label="검토 상태"><option value="pending">검토 대기</option><option value="active">등록 완료</option><option value="rejected">반려</option><option value="revoked">등록 해제</option><option value="">모든 상태</option></select>
+   <span id="ir-count"></span><button id="ir-prev" hidden>이전</button><button id="ir-next" hidden>다음</button>
+  </div>
+  <div id="ir-message" role="status"></div>
+  <div id="ir-empty" hidden></div>
+  <div class="ir-grid" id="ir-grid" hidden>
+   <div id="ir-list" aria-label="문의 목록"></div>
+   <article>
+    <div id="ir-info"></div><h2 id="ir-question"></h2>
+    <div class="ir-evidence"><strong>매장 자료</strong><ul id="ir-facts"></ul></div>
+    <div id="ir-source"></div>
+    <label>문의 유형<input id="ir-intent" maxlength="60"></label>
+    <label>같은 답변을 쓸 질문 <span>선택 · 한국어로 한 줄에 하나씩 최대 10개</span>
+     <textarea rows="2" id="ir-aliases" placeholder="비슷한 표현을 추가하세요"></textarea></label>
+    <label><b id="ir-label">답변</b><textarea rows="3" id="ir-text" maxlength="500"></textarea></label>
+    <div class="ir-row"><button id="ir-generate">음원 생성</button>
+     <audio id="ir-audio" controls preload="auto" hidden></audio></div>
+    <div id="ir-note"></div>
+    <div class="ir-row"><button id="ir-close"></button><button id="ir-register">고정 답변 등록</button></div>
+   </article>
+  </div>
+ </fieldset>
+</div>
+<div id="panel-prompts" hidden>
+ <div class="pm-heading">
+  <div><h1>고정 멘트 <span class="pm-tag">개발 전화</span></h1>
+  <p>전화에 쓰이는 음원을 듣고, 선택한 언어의 문구와 음원을 변경합니다.</p></div>
+  <button id="pm-reload" type="button">새로고침</button>
+ </div>
+ <fieldset id="pm-controls">
+  <div class="pm-filters">
+   <div class="pm-row">
+    <div class="pm-toggle" role="group" aria-label="멘트 범위">
+     <button id="pm-common" aria-pressed="true">전체 공통</button>
+     <button id="pm-shop" aria-pressed="false">업체별</button>
+    </div>
+    <select id="pm-stores" aria-label="업체 선택" hidden></select>
+    <span id="pm-range"></span>
+   </div>
+   <div id="pm-langs" role="group" aria-label="음원 언어"></div>
+  </div>
+  <p id="pm-status" role="status"></p>
+  <div class="pm-columns" id="pm-columns" hidden>
+   <div class="pm-list">
+    <div class="pm-list-head">
+     <h2>멘트 목록 <span id="pm-count"></span></h2>
+     <div class="pm-row">
+      <input type="search" id="pm-search" placeholder="원문 또는 번역 문구 검색" aria-label="멘트 검색">
+      <select id="pm-filter" aria-label="멘트 상태">
+       <option value="all">전체 상태</option><option value="draft">적용 대기</option><option value="custom">수정 적용</option>
+      </select>
+     </div>
+    </div>
+    <div id="pm-items"></div>
+   </div>
+   <div id="pm-detail" class="pm-card">
+    <div class="pm-row"><h2 id="pm-title"></h2><span class="pm-tag" id="pm-badge"></span></div>
+    <p id="pm-context"></p>
+    <div id="pm-progress" hidden>
+     <div class="pm-row"><h3>언어별 검토</h3><small id="pm-summary" role="status"></small></div>
+     <div id="pm-states" role="group" aria-label="언어별 생성 및 적용 상태"></div>
+     <p id="pm-next"></p>
+     <button id="pm-retry" hidden>실패한 언어만 다시 생성</button>
+    </div>
+    <div class="pm-source" id="pm-source"><b>한국어 기준 문구</b><p id="pm-original"></p></div>
+    <div class="pm-row"><h3>현재 전화 음원</h3><small id="pm-current-time"></small></div>
+    <p id="pm-current-text"></p>
+    <audio controls id="pm-current" aria-label="현재 전화 음원 듣기" preload="metadata"></audio>
+    <details id="pm-base" hidden>
+     <summary>기본 문구와 음원 확인</summary><p id="pm-base-text"></p>
+     <audio controls id="pm-original-audio" aria-label="기본 음원 듣기" preload="none"></audio>
+     <button id="pm-restore">기본 음원으로 복원</button>
+    </details>
+    <label class="pm-row" for="pm-text"><strong id="pm-edit-label">문구 수정</strong><small id="pm-length"></small></label>
+    <textarea id="pm-text" maxlength="500" rows="3" spellcheck="false"></textarea>
+    <div class="pm-row pm-actions">
+     <button id="pm-undo">입력 취소</button>
+     <button id="pm-generate" class="pm-primary">새 음원 생성</button>
+     <button id="pm-batch" class="pm-primary" hidden>7개 언어 음원 생성</button>
+    </div>
+    <small class="pm-tip" id="pm-tip"></small>
+    <div id="pm-preview" hidden>
+     <div class="pm-row"><h3>수정본 미리 듣기</h3><small id="pm-draft-time"></small></div>
+     <p id="pm-draft-text"></p>
+     <audio controls id="pm-draft" aria-label="수정본 듣기" preload="metadata"></audio>
+     <label id="pm-review" hidden><input type="checkbox" id="pm-confirm"><span id="pm-check-label"></span></label>
+     <div class="pm-row pm-actions"><button id="pm-discard">수정본 삭제</button>
+      <button id="pm-apply" class="pm-primary">개발 전화에 적용</button></div>
+    </div>
+   </div>
+   <p id="pm-empty" hidden>조건에 맞는 멘트가 없습니다. 검색어나 상태를 변경해 보세요.</p>
+  </div>
+ </fieldset>
+</div>
+<div id="panel-releases" hidden>
+ <div class="rel-head"><div><h1>운영 반영 관리</h1><p>개발 상담 엔진에서 답변을 비교하고 관리자에게 승인을 요청합니다.</p></div>
+ <a class="rel-link" target="_blank" rel="noopener" href="https://admin-dev.callharu.kr/admin/quality-releases">관리자 심사 열기 ↗</a></div>
+ <p id="rel-status" role="status"></p>
+ <div class="rel-grid">
+  <section>
+   <h2>새 버전 검증</h2>
+   <form id="rel-form">
+    <fieldset id="rel-fields" disabled>
+     <label>적용할 매장<select id="rel-target" required></select></label>
+     <p id="rel-base"></p>
+     <label>변경 내용<input id="rel-note" required maxlength="100" placeholder="예) 고객 후기 접수 방법 안내"></label>
+     <div class="rel-caption">품질센터에서 불러오기</div>
+     <div id="rel-source"></div>
+     <label>고정 답변 <small>한 줄에 질문 | 답변</small>
+     <textarea id="rel-answers" rows="4" placeholder="칭찬은 어디에 남길까요 | 홈페이지에서 후기를 남겨 주세요."></textarea></label>
+     <label>추가 검증 질문 <small>한 줄에 질문 | 답변에 포함할 문구</small>
+     <textarea id="rel-cases" rows="2" placeholder="커트 가격은 얼마인가요 | 원"></textarea></label>
+     <p>이 매장의 품질 설정 전체를 교체합니다. 전문용어는 자체 음성 인식기에만 적용됩니다. 질문은 한 번에 한 문장씩 검증합니다. 개인정보는 입력하지 마세요.</p>
+     <button id="rel-submit" type="submit">개발 엔진으로 검증</button>
+    </fieldset>
+   </form>
+  </section>
+  <section><div class="rel-head"><h2>검증 및 승인 이력</h2><button id="rel-reload" type="button">새로고침</button></div>
+   <p>검증을 통과하면 승인 대기에 등록됩니다. 개발 적용과 운영 승인은 관리자 화면에서 진행하세요.</p>
+   <div id="rel-history"></div>
+  </section>
+ </div>
 </div>
 <div id="panel-tools" hidden>
  <div id="toolHead" class="row"><h1 id="toolTitle"></h1><label id="toolScope">업종 <select id="toolSector"></select></label></div>

@@ -37,6 +37,13 @@ TRIES = 3
 WAIT = 10       # seconds for the next key
 FRAME = 160     # 20 ms of G.711
 TEXT = dict(
+    talk_menu="안녕하세요. 콜하루 AI입니다. 매장 선택 링크를 문자로 받으시려면 1번, 서비스 코드를 입력하시려면 2번을 눌러 주세요.",
+    talk_sent="문자 발송을 요청했습니다. 문자 속 링크에서 매장을 선택해 주세요. 감사합니다.",
+    talk_limited="이미 요청하신 문자를 확인해 주세요. 지금은 추가 발송이 어렵습니다.",
+    talk_failed="문자 발송에 실패했습니다. 서비스 코드로 연결할 수 있습니다.",
+    talk_unknown="문자 발송 결과를 확인하지 못했습니다. 수신한 문자를 확인해 주세요.",
+    talk_unavailable="지금은 문자 발송이 어렵습니다. 서비스 코드로 연결할 수 있습니다.",
+    talk_busy="지금은 상담 전화가 모두 통화 중입니다. 잠시 뒤에 다시 이용해 주세요.",
     enter_code="안녕하세요. 이용하실 서비스 코드 네 자리를 눌러 주세요.",
     retry="서비스 코드를 확인하지 못했습니다. 서비스 코드 네 자리를 다시 눌러 주세요.",
     bye="서비스 코드를 확인하지 못해 통화를 종료합니다. 이용해 주셔서 감사합니다.",
@@ -51,6 +58,9 @@ def cache():
 
 def prompt(name, tts, voice):
     """Mu-law audio for an announcement. tts(text) returns 8 kHz 16-bit mono PCM."""
+    from phone.kat import prompt_bank
+    if voice != 'portal' and prompt_bank.enabled():
+        return audioop.lin2ulaw(prompt_bank.playback(TEXT[name], 'ko'), 2)
     file = ROOT / "prompts" / (name + ".ulaw")
     if file.exists():
         return file.read_bytes()
@@ -127,12 +137,12 @@ class Gate:
             log.exception("KAT gate call=%s announcement %s unavailable", self.call, name)
             return b""
 
-    async def collect(self, grace):
+    async def collect(self, grace, size=DIGITS):
         """Keys until four digits or '#'. Raises TimeoutError 10 s after the announcement or the last key."""
         self.digits = ""
         loop = asyncio.get_running_loop()
         async with asyncio.timeout(grace + WAIT) as clock:
-            while len(self.digits) < DIGITS:
+            while len(self.digits) < size:
                 msg = json.loads(await self.ws.receive_text())
                 kind = msg.get("event")
                 if kind == "stop":
@@ -150,6 +160,29 @@ class Gate:
                         self.digits += digit
                         self.keyed = timing.now()
         return True
+
+    async def offer_sms(self, send_link):
+        """Return True to continue into the standard four-digit service gate."""
+        audio = await self.audio('talk_menu')
+        if not audio:
+            return True
+        self.player.start(audio)
+        try:
+            if not await self.collect(len(audio) / 8000, 1):
+                return False
+        except TimeoutError:
+            return True
+        finally:
+            await self.player.close()
+        if self.digits != '1':
+            return True
+        try:
+            outcome = await asyncio.to_thread(send_link)
+        except Exception:
+            log.warning("TALK link delivery status unavailable")
+            outcome = 'unknown'
+        await self.player.play(await self.audio('talk_' + outcome))
+        return outcome in ('failed', 'unavailable')
 
     async def run(self):
         """The chosen service, or None when the call ended at the gate."""

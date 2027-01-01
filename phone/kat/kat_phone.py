@@ -1,7 +1,7 @@
 """KAT Cloud media stream: one WebSocket per phone call, G.711 8 kHz in both directions.
 
-The caller first keys in a four-digit service code (kat_gate, service_codes), which chooses the
-project. The stream is then bridged onto inbound_phone.Call, so a call that arrives through KAT is answered,
+A prepared TALK call selects its project and language before the four-digit service gate.
+Direct callers on the shared line may request a text link. The stream is then bridged onto inbound_phone.Call, so a call that arrives through KAT is answered,
 recorded and listed like one that arrives through Asterisk. Settings come from the environment:
 
   CG_KAT_SECRET or CG_KAT_SECRET_FILE   webhook signing secret (whsec_...); unsigned calls are refused
@@ -37,8 +37,9 @@ from phone.inbound import inbound_phone as phone
 from voice.tts import naver_voice
 from phone.handoff import phone_handoff as handoff
 from admin.policies import policy_center as c
-from phone.inbound import service_codes as codes
-from phone.kat.kat_gate import Gate
+from phone.inbound import service_codes as codes, talk_calls
+from phone.kat.kat_gate import Gate, TEXT as GATE_TEXT
+from phone.kat import interpretation, prompt_bank
 
 with warnings.catch_warnings():
     warnings.simplefilter("ignore", DeprecationWarning)
@@ -128,7 +129,46 @@ def cloud():
 
 
 class Call(phone.Call):
+    language = 'ko'
+    prepared = True
+    intent_audio = None
+
+    def fixed(self, text):
+        if self.intent_audio and self.intent_audio[0] == text:
+            return True
+        return self.prepared and prompt_bank.fixed(self.project.p, text)
+
+    async def say(self, text):
+        try:
+            await super().say(text)
+        except interpretation.SpeechUnavailable:
+            # No unverified answer and no Korean fallback on an interpreted call.
+            log.warning('TALK speech interrupted (%s)', self.language)
+            await super().say(interpretation.UNAVAILABLE)
+            raise ConnectionError('Interpretation unavailable') from None
+
     def voice(self, text, profile=None):
+        if self.intent_audio and self.intent_audio[0] == text:
+            _, pcm = self.intent_audio
+            if pcm is not None:
+                timing.mark("tts_engine_chosen", tts_engine="registered")
+                return pcm
+            timing.mark("tts_engine_chosen", tts_engine="intent")
+            try:
+                if self.language == 'ko':
+                    return announce(text)
+                from voice.providers import openai_voice
+                return openai_voice.speak(text, language=self.language)
+            except interpretation.PROVIDER_ERRORS as exc:
+                raise interpretation.SpeechUnavailable('Intent speech unavailable') from exc
+        if self.prepared and prompt_bank.enabled():
+            pcm = prompt_bank.playback(text, self.language, self.project.p)
+            if pcm is not None:
+                timing.mark("tts_engine_chosen", tts_engine="registered")
+                return pcm
+        if self.language != 'ko':
+            timing.mark("tts_engine_chosen", tts_engine="openai")
+            return interpretation.audio(text, self.language, getattr(self.project, 'p', None))
         speech = getattr(self.app.state, 'portal_speech', None)
         if speech:
             timing.mark("tts_engine_chosen", tts_engine="portal")
@@ -138,17 +178,42 @@ class Call(phone.Call):
         timing.mark("tts_engine_chosen", tts_engine="naver")
         return speak(text)
 
+    def policy_answer(self, pcm, row, heard=None):
+        from phone.inbound import demo_shops
+        base = (super().answer(pcm, row) if heard is None
+                else phone.respond(self.project, pcm, row, heard=heard))
+        if self.prepared and prompt_bank.enabled() and demo_shops.development():
+            from phone.kat import intent_engine
+            try:
+                return intent_engine.respond(self, row, base)
+            except (OSError, ValueError, KeyError, TypeError):
+                log.warning('Intent routing unavailable, retaining policy response')
+        return base
+
     def answer(self, pcm, row):
+        self.intent_audio = None
         speech = getattr(self.app.state, 'portal_speech', None)
+        if self.language != 'ko':
+            from voice.providers import openai_voice
+            try:
+                text = openai_voice.transcribe(pcm, language=self.language.split('-')[0])
+                timing.mark("stt_first", stt_engine="openai")
+                heard = openai_voice.interpret(text, talk_calls.LANGUAGES[self.language], 'Korean') if text.strip() else ''
+            except interpretation.PROVIDER_ERRORS:
+                log.warning('TALK recognition unavailable (%s)', self.language)
+                heard = ''
+            if speech:
+                return speech.answer(self.project, heard, row)
+            return self.policy_answer(pcm, row, heard)
         if speech:
             heard = speech.recognize(pcm, self.project.p['category'])
             timing.mark("stt_first", stt_engine="portal")
             return speech.answer(self.project, heard, row)
         if not cloud():
-            return super().answer(pcm, row)
+            return self.policy_answer(pcm, row)
         heard = recognize(pcm)
         timing.mark("stt_first", stt_engine="naver")
-        return phone.respond(self.project, pcm, row, heard=heard)
+        return self.policy_answer(pcm, row, heard)
 
 
 class Line:
@@ -209,6 +274,8 @@ def project(pid):
         # KAT has no dialplan to hand the call back to, so a transfer request is recorded for staff.
         line = dict(handoff.options(db, p), target="")
     call = c.ProjectCall(dict(projectId=pid, revision=p["revision"], question="전화 문의", limit=5))
+    from phone.inbound import demo_shops
+    demo_shops.attach(call)
     call.line = line
     return call
 
@@ -247,6 +314,15 @@ async def answer_locally(ws, start, sid, service):
     call, pid = service["call"], service["project"]
     alaw = "alaw" in (start.get("mediaFormat") or {}).get("encoding", "")
     if len(hub.active) >= handoff.LIMIT or sum(p == pid for p, _ in hub.active.values()) >= call.line["capacity"]:
+        if 'language' in service:
+            gate = make_gate(ws, start, sid, alaw)
+            if service['language'] == 'ko':
+                busy = await gate.audio('talk_busy')
+            else:
+                source = prompt_bank.playback if prompt_bank.enabled() else interpretation.audio
+                pcm = await asyncio.to_thread(source, GATE_TEXT['talk_busy'], service['language'])
+                busy = audioop.lin2ulaw(pcm, 2)
+            await gate.player.play(busy)
         return log.warning("KAT call refused: all lines busy")
     key = uuid.uuid4().hex
     hub.active[task] = (pid, key)
@@ -255,6 +331,8 @@ async def answer_locally(ws, start, sid, service):
     feeder = asyncio.create_task(pump(ws, reader, audioop.alaw2lin if alaw else audioop.ulaw2lin, arrivals))
     try:
         answering = Call(ws.app, reader, Line(ws, sid, audioop.lin2alaw if alaw else audioop.lin2ulaw), call, key)
+        answering.language = service.get('language', 'ko')
+        answering.prepared = 'language' in service or prompt_bank.registered(pid)
         answering.arrivals = arrivals
         if answering.timing.on:
             answering.timing.call.update(line="kat", code=service.get("code"), gate=service.get("gate"), run_start=timing.now())
@@ -289,6 +367,40 @@ async def claim_announcement(ws, start, sid, token):
     await Player(ws, sid, alaw).play(audioop.lin2ulaw(pcm, 2))
 
 
+def make_gate(ws, start, sid, alaw):
+    voice = "naver:" + os.getenv("CG_KAT_SPEAKER", "nara") if cloud() else "local"
+    speech = getattr(ws.app.state, 'portal_speech', None)
+    tts = speech.synthesize if speech else announce
+    return Gate(ws, start, sid, service, tts, 'portal' if speech else voice, alaw)
+
+
+async def incoming_service(ws, start, sid, alaw):
+    number = talk_calls.public_number()
+    if not number or talk_calls.normalize(start.get('to')) != number:
+        return await make_gate(ws, start, sid, alaw).run()
+    call_id = ws.headers.get('x-kat-call-id')
+    if (not call_id or start.get('callId') != call_id or not sid
+            or sid != ws.headers.get('x-kat-stream-id')):
+        return None
+    from app import callharu_portal as portal
+    try:
+        route = await asyncio.to_thread(talk_calls.receive, portal, start.get('from'), number, call_id)
+    except Exception:
+        log.warning('TALK routing unavailable, requesting service code')
+        route = dict(kind='code')
+    if route['kind'] == 'duplicate':
+        return None
+    if route['kind'] == 'match':
+        chosen = await asyncio.to_thread(service, route['code'])
+        if chosen and chosen['handler'] == 'local' and chosen['project'] == route['project']:
+            return dict(chosen, language=route['language'])
+    gate = make_gate(ws, start, sid, alaw)
+    if route['kind'] == 'direct' and talk_calls.sms_enabled():
+        if not await gate.offer_sms(lambda: talk_calls.send_link(portal, route)):
+            return None
+    return await gate.run()
+
+
 async def stream(ws: WebSocket):
     if not signed(secret(), ws.headers):
         return await ws.close(1008)
@@ -318,10 +430,7 @@ async def stream(ws: WebSocket):
             from phone.callback import callback_call
             return await callback_call.answer(ws, start, sid, trial)
         alaw = "alaw" in (start.get("mediaFormat") or {}).get("encoding", "")
-        voice = "naver:" + os.getenv("CG_KAT_SPEAKER", "nara") if cloud() else "local"
-        speech = getattr(ws.app.state, 'portal_speech', None)
-        tts = speech.synthesize if speech else announce
-        chosen = await Gate(ws, start, sid, service, tts, 'portal' if speech else voice, alaw).run()
+        chosen = await incoming_service(ws, start, sid, alaw)
         if chosen:
             await HANDLERS[chosen["handler"]](ws, start, sid, chosen)
     except (asyncio.IncompleteReadError, WebSocketDisconnect, ConnectionError, TimeoutError, RuntimeError):
@@ -334,6 +443,12 @@ async def stream(ws: WebSocket):
 
 
 def install(app):
+    if prompt_bank.enabled():
+        prompt_bank.install(app)
+        from phone.inbound import demo_shops
+        if demo_shops.development():
+            from phone.kat import intent_engine
+            intent_engine.install(app)
     app.add_api_websocket_route(PATH, stream)
     # A plain request reached the service but it only speaks WebSocket here.
     app.get(PATH)(lambda: PlainTextResponse("WebSocket only", 426))

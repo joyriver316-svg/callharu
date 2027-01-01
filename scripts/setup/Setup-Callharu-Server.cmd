@@ -1,5 +1,5 @@
 @echo off
-rem Builds and starts the Callharu DEVELOPMENT phone service (callharu-dev-phone) on 175.126.146.186.
+rem Builds and starts the Callharu DEVELOPMENT service (callharu-dev) on 175.126.146.186.
 rem Sends the last commit: commit your changes first. Run again after the code changes. No sudo.
 rem Nothing else on the server is touched. Production is set up later.
 cd /d "%~dp0..\.."

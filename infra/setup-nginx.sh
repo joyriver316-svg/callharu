@@ -3,12 +3,12 @@
 # certificate from ~/callharu-cert into conf.d/callharu-ssl (this account's own folder: the nginx
 # ssl folder belongs to root, so no sudo is needed this way) and adds one file of its own to
 # conf.d. No other site's file is touched.
-#   setup-nginx.sh dev    the three development addresses -> container callharu-dev-phone
+#   setup-nginx.sh dev    the three development addresses -> container callharu-dev
 set -Eeuo pipefail
 mode=${1:-}
 case $mode in
   dev) hosts="dev.callharu.kr admin-dev.callharu.kr tel-dev.callharu.kr"
-       upstream=callharu-dev-phone; name=callharu-dev ;;
+       upstream=callharu-dev; name=callharu-dev ;;
   *) echo "Usage: setup-nginx.sh dev. Nothing changed."; exit 1 ;;
 esac
 ngx=$HOME/project/config/nginx

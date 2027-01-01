@@ -20,6 +20,7 @@ def package():
                     continue
                 public_asset = f.parent in (ROOT / 'shared/assets/logos', ROOT / 'shared/assets/icons') and f.suffix in ('.png', '.svg')
                 catalog = f.parent == ROOT / 'app/api_catalog' and f.suffix == '.json'
+                public_asset |= f.parent == ROOT / 'talk/pwa' and f.suffix in ('.png', '.json')
                 if public_asset or catalog or f.suffix in ('.py', '.js', '.css', '.html', '.woff2', '.txt'):
                     add(f.relative_to(ROOT).as_posix(), f.read_bytes())
         local = ROOT / 'scripts/start/local'

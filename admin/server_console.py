@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def dump(path):
     cfg = sqlstore.settings()
     name = cfg['database']
-    if name not in ('callharu', 'callharu_dev'):
+    if name not in ('callharu', 'callharu_dev', 'callharu_prod'):
         raise HTTPException(503, '공유 DB 설정을 확인하세요.')
     with path.open('xb') as out:
         subprocess.run([
@@ -87,6 +87,12 @@ def install(app, portal, get_shop):
     local_admin.install(app, portal, ROOT, get_shop=get_shop, dump=dump, model_status=models)
     protected = [Depends(staff)]
     app.get('/admin/ready', dependencies=protected)(ready)
+
+    @app.post('/admin/quality-ticket', dependencies=protected)
+    def quality_ticket():
+        from admin import quality_link
+        from app import api_test
+        return quality_link.issue(portal, api_test)
 
     # Share selected tools, never the lab application lifespan or its phone handlers.
     pages = {'/quality', '/quality.js', '/cases.js', '/cases/state', '/cases/log/{number}',

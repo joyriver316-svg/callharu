@@ -1,0 +1,27 @@
+#haru-install {
+  position:fixed; right:24px; bottom:24px; z-index:1000;
+  width:min(394px,calc(100vw - 32px)); box-sizing:border-box;
+  max-height:calc(100dvh - 40px); overflow:auto;
+  display:grid; grid-template-columns:52px minmax(0,1fr); align-items:center; gap:14px;
+  padding:18px; margin:0; border-radius:21px; background:white; color:#0a3157;
+  border:1px solid #cde1f4; box-shadow:0 12px 46px #072c5629,0 2px 8px #072c560d;
+  font:15px/1.5 Pretendard,system-ui,sans-serif; text-align:left; word-break:keep-all; overflow-wrap:anywhere
+}
+#haru-install img{display:block;width:52px;height:52px;border-radius:14px;box-shadow:0 0 0 1px #deedf9}
+#haru-install strong{display:block;font-size:16px;line-height:1.45;letter-spacing:-.025em;font-weight:750}
+#haru-install p{margin:4px 0 0;font:inherit;font-size:14px;color:#526a82;white-space:normal}
+#haru-install .haru-buttons{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+#haru-install button{margin:0;min-height:42px;padding:10px 18px;font:inherit;font-size:14px;font-weight:650;border-radius:12px;
+  cursor:pointer;border:0;box-shadow:none;background:#edf4fa;color:#375775;line-height:1.4;white-space:normal}
+#haru-install button[hidden]{display:none}
+#haru-install #haru-get{background:#006fbf;color:#fff}
+#haru-install button:hover{filter:brightness(.95)}
+#haru-install button:focus-visible{outline:3px solid #28aafb;outline-offset:2px}
+#haru-install button:disabled{opacity:.6}
+@media(max-width:640px) {
+  #haru-install {right:12px;bottom:calc(16px + env(safe-area-inset-bottom));width:calc(100vw - 24px);padding:16px;gap:12px}
+  body:has(#header) #haru-install {bottom:calc(78px + env(safe-area-inset-bottom));max-height:calc(100dvh - 108px)}
+  #haru-install #haru-later {flex:1}
+  #haru-install #haru-get {flex:1.5}
+}
+body:has(dialog[open]) #haru-install {display:none}

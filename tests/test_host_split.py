@@ -78,6 +78,12 @@ class Routes(unittest.TestCase):
 
 
 class Split(unittest.TestCase):
+    @patch.dict(os.environ, CG_HOST_TALK='talk.test')
+    def test_standalone_talk_can_only_prepare_calls(self):
+        self.assertEqual(ask('talk.test','/api/talk/phone','POST')[0],200)
+        for path in ('/api/login','/api/member','/admin/ready','/phone/stream'):
+            self.assertEqual(ask('talk.test',path,'POST')[0],404)
+
     def setUp(self):
         env = patch.dict(os.environ, NAMES)
         env.start()

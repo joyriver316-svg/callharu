@@ -45,6 +45,10 @@ quality_term_excel.install(app,enhanced.DEFAULTS)
 quality_stt.install(app)
 quality_answers.install(app)
 quality_live.install(app)
+from quality import releases
+FILES.update({name: ROOT / "quality/web" / name for name in ("releases.js", "releases.css", "prompts.js", "prompts.css",
+                                                          "intent-reviews.js", "intent-reviews.css")})
+releases.install(app)
 quality_speed.install(app)
 quality_intents.install(app)
 quality_intent_batch.install(app)
@@ -81,7 +85,7 @@ async def guard(request, call_next):
                 or not re.fullmatch(r"[0-9]{1,9}",length) or int(length)>limit):
             return JSONResponse({},403)
     public = path in ("/portal/login.css","/portal/login.js","/portal/haru-logo.png","/portal/font.woff2",
-                      "/quality/login","/quality/logout")
+                      "/quality/login","/quality/logout","/quality/enter")
     if HOSTED and not public and not signed_in(request):
         if path=="/" and request.method=="GET":
             response=FileResponse(ROOT/"quality/web/login.html")

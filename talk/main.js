@@ -47,10 +47,12 @@ const streetPair=s=>bilingual(streetName(s),s.street)
 const normalize=q=>q.normalize('NFKC').toLowerCase().replace(/[\s,·-]/g,'')
 function layout(){
   document.documentElement.lang=locales[lang]
+  if(typeof liveDirectory==='function')return liveDirectory()
   const nav=['home','map','mine','log'].map(k=>toggle('page:'+k,icon(k==='home'?'pin':k,21)+t(k),state.page===k,'nav '+k)).join('')
   header.innerHTML=`<div class="brand-group">${btn('page:home','<img src="../shared/assets/logos/haru-logo.png" alt="">Callharu <b>TALK</b>','brand')}${btn('about',t('mock'),'demo')}</div>
     <nav>${nav}</nav><div class="tools">${btn('help',icon('help',18)+'<span>'+helpSteps[locales[lang]][0]+'</span>','help',helpSteps[locales[lang]][0],'aria-haspopup="dialog"')}${btn('langs',languageLabel(lang)+icon('down',15),'lang',t('language')+' · '+languageNames[lang],'aria-haspopup="dialog"')}</div>`
   window.callharuRoles?.render()
+  window.haruPreview?.talkHeader()
   if(['home','map'].includes(state.page))explore()
   else records()
 }
@@ -96,6 +98,7 @@ function updateResults(){
     ${channels(s)}
     </article>`).join('')||empty('empty','reset','reset')
   $('rows').scrollTop=0
+  window.callharuPhone?.render()
   $('markers').innerHTML=items.map(s=>btn('shop:'+s.id,
     `<span class="pin-icon">${icon(s.ai?'wave':'phone',18)}</span>${namePair(s)}`,'marker '+(s.ai?'partner':'')+(foreign()?' bilingual':''),[...new Set([shopName(s),s.name]),t(s.ai?'aiOn':'regular')].join(' · '),
     `id="pin${s.id}" style="left:${s.x}%;top:${s.y}%;--anchor:${pinAnchor(s.x)}%"`)).join('')||
@@ -120,6 +123,7 @@ function popup(title,body,back='',cls=''){
 }
 function closePopup(){
   if(session){
+    session.stop?.()
     record(session.mode,state.current,'done')
     session=null
     clearInterval(timer)
@@ -150,16 +154,32 @@ function context(s){
   const b=bookings[state.book]
   return `<div class="context">${languageLabel(lang)}${state.topic?' · '+t(state.topic):''}${b?'<br>'+dateText(b):''}</div>`
 }
-function answer(s,key,message=t(key)){
-  if(session?.muted)return
-  const reply=key==='qAddr'?streetPair(s):key==='qBooking'?dateText(bookings[state.book]):key==='qHours'?timeRange(s):t('chatHint')
+async function answer(s,key,message=t(key)){
+  if(!session||session.muted||session.pending)return
+  const current=session
   const transcript=$('transcript')
   const user=document.createElement('p')
   user.className='me'
   user.textContent=message
   transcript.append(user)
-  transcript.insertAdjacentHTML('beforeend',`<p>${reply}</p>`)
+  const reply=document.createElement('p')
+  transcript.append(reply)
+  const request=window.callharuPhone?.ask(s,message)
+  if(request){
+    current.pending=true
+    reply.textContent='…'
+    transcript.scrollTop=transcript.scrollHeight
+    const controls=sheet.querySelectorAll('.topics button,#compose button,#speak')
+    controls.forEach(button=>button.disabled=true)
+    try{reply.textContent=await request}
+    catch(error){reply.textContent=error.message}
+    if(session!==current)return
+    current.pending=false
+    controls.forEach(button=>button.disabled=current.muted)
+  }else if(key==='qAddr')reply.innerHTML=streetPair(s)
+  else reply.textContent=key==='qBooking'?dateText(bookings[state.book]):key==='qHours'?timeRange(s):t('chatHint')
   transcript.scrollTop=transcript.scrollHeight
+  current.speak?.(key==='qAddr'&&!request?streetName(s):reply.textContent)
 }
 function action(value){
   const [a,arg]=value.split(':'),id=Number(arg)
@@ -181,17 +201,22 @@ function action(value){
     case 'about':
     case 'help':{
       const [title,...steps]=helpSteps[locales[lang]]
+      if(window.SpeechRecognition||window.webkitSpeechRecognition)steps[2]=voiceLabels.hint[lang]
+      const phoneHelp=window.callharuPhone?.help()
+      if(phoneHelp)steps[3]=phoneHelp
       const rows=[['pin','home'],['chat','chat'],['wave','voice'],['phone','aiCall'],['mine','mine']]
-      popup(title,rows.map(([ico,key],i)=>`<div class="help-row">${icon(ico,21)}<div><h4>${t(key)}</h4><p>${steps[i]}</p></div></div>`).join('')+reminder()+primary('close','ok'))
+      const install=window.callharuInstall?.label()
+      popup(title,rows.map(([ico,key],i)=>`<div class="help-row">${icon(ico,21)}<div><h4>${t(key)}</h4><p>${steps[i]}</p></div></div>`).join('')+(phoneHelp?'':reminder())+(install?btn('install',install,'option'):'')+primary('close','ok'))
       break
     }
+    case 'install': closePopup();window.callharuInstall?.open();break
     case 'langs': popup(t('language'),locales.map((code,i)=>btn('lang:'+i,languageLabel(i)+(i===lang?icon('ok'):''),'option '+(i===lang?'chosen':''),'',`aria-pressed="${i===lang}"`)).join(''),'','languages');break
     case 'lang': lang=id;try{localStorage.setItem('callharu.mock.lang',locales[id])}catch{}closePopup();layout();break
     case 'areas': popup(t('place'),`<p class="sub">${t('denied')}</p>`+btn('area:0',iconText('target','current'),'option')+[0,1].map(i=>rowButton('area:'+i,'area'+i,state.area===i)).join(''));break
     case 'area': state.area=id;closePopup();action('reset');break
     case 'shop': detail(s);break
     case 'topic':state.topic=arg===state.topic?'':arg;detail(s);break
-    case 'dial':showCalls(s);break
+    case 'dial':if(!window.callharuPhone?.open(s))showCalls(s);break
     case 'direct':case 'callback':case 'call':confirmCall(s,a);break
     case 'queued':showQueue(s);break
     case 'request':if(available(s)&&!queued(s.id))record('callback',s.id,'queued');showQueue(s);break
@@ -202,10 +227,11 @@ function action(value){
     case 'mute':
       session.muted=!session.muted
       $('mic').innerHTML=session.muted?iconText('muted','unmute'):iconText('mic','mute')
-      $('micHint').textContent=t(session.muted?'muted':'voiceNote')
-      $('samples').querySelectorAll('button').forEach(el=>el.disabled=session.muted)
+      session.stop()
+      $('micHint').textContent=session.muted?t('muted'):session.hint
+      sheet.querySelectorAll('#samples button,#speak').forEach(el=>el.disabled=session.muted||session.pending)
       break
-    case 'ask': answer(s,arg);break
+    case 'ask': session?.stop?.();answer(s,arg);break
     case 'end':closePopup();note(t('done'));break
     case 'tab':state.tab=arg;records();break
     case 'booking':showBooking(id);break
@@ -221,4 +247,5 @@ document.addEventListener('click',e=>{
 })
 qMobile.addEventListener('change',()=>{if(!qMobile.matches&&state.page==='map'){state.page='home';layout()}})
 window.callharuRoles?.restore()
+window.haruPreview?.restoreTalk()
 layout()

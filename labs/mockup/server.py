@@ -4,6 +4,7 @@
 가입한 계정과 홈에 저장한 매장 내용만 data/mockup-accounts-<포트>.json 에 남고, 나머지는 다시 시작하면 처음 상태로 돌아간다.
 
     python labs/mockup/server.py            http://127.0.0.1:8030/app
+    python labs/mockup/server.py 8043 --preview  고객 ↔ 점주 체험 (메모리 전용, 문자 발송 불가)
 """
 from contextlib import nullcontext
 from copy import deepcopy
@@ -1102,6 +1103,69 @@ FILES = {'/portal/font.woff2': 'shared/assets/fonts/PretendardVariable.woff2',
          '/admin/console.js': 'admin/console.js', '/admin/console.css': 'admin/console.css'}
 
 
+PREVIEW = False
+preview_users = {}
+preview_addresses = {DEMO: '서울 강남구 강남대로 402', DEMO + '-2': '서울 강남구 테헤란로 109'}
+
+
+def preview_stage(user):
+    if not user:
+        return 'new'
+    if not user['signed']:
+        return 'returning'
+    return 'owner' if user['current'] else 'pending'
+
+
+def preview_action(user, action, body):
+    """Simulate account and shop verification separately. No real phone or credentials."""
+    if action in ('login', 'join'):
+        if body.get('code') != '123456':
+            raise Problem(422, '화면에 표시된 예시 인증번호 6자리를 입력해 주세요.')
+        user['signed'] = True
+    elif action == 'logout':
+        user['signed'] = False
+    elif not user['signed']:
+        raise Problem(401, '먼저 사장님 로그인을 해 주세요.')
+    elif action == 'connect':
+        key = body.get('shop')
+        if key not in preview_addresses or body.get('code') != '4821':
+            raise Problem(422, '선택한 매장과 예시 확인번호 4자리를 확인해 주세요.')
+        if key not in user['linked']:
+            user['linked'].append(key)
+        user['current'] = key
+    elif action == 'switch':
+        if body.get('shop') not in user['linked']:
+            raise Problem(403, '먼저 매장을 연결해 주세요.')
+        user['current'] = body['shop']
+    elif action not in ('shops', 'search'):
+        raise Problem(403, '목업에서는 실제 가입이나 문자 발송을 지원하지 않습니다.')
+    keys = preview_addresses if action == 'search' else user['linked'] if user['signed'] else []
+    return dict(stage=preview_stage(user), current=user['current'] if user['signed'] else None,
+                shops=[dict(id=k, shop=shops[k]['values']['shop'], sector=shops[k]['values']['sector'],
+                            address=preview_addresses[k], linked=k in user['linked']) for k in keys])
+
+
+def enable_preview():
+    """Isolated per-browser onboarding with a shared catalog of two sample shops."""
+    global PREVIEW
+    PREVIEW = True
+    saved['GET /api/me']['profile']['shop'] = '하루헤어 강남점'
+    saved['POST /api/shop #load']['values']['shop'] = '하루헤어 강남점'
+    remember()
+    shops[DEMO + '-2'] = opened('소담 한식당', '음식점')
+    PAGES['/talk/'] = 'talk/index.html'
+    for route in ('/business', '/login', '/join', '/connect'):
+        PAGES[route] = 'labs/mockup/onboarding.html'
+    for asset in (ROOT / 'talk').rglob('*'):
+        if asset.suffix in ('.css', '.js'):
+            name = asset.relative_to(ROOT).as_posix()
+            FILES['/' + name] = name
+    for name in ('fonts/PretendardVariable.woff2', 'logos/haru-logo.png'):
+        FILES['/shared/assets/' + name] = 'shared/assets/' + name
+    for name in ('preview.css', 'preview.js', 'onboarding.css', 'onboarding.js'):
+        FILES['/mockup/' + name] = 'labs/mockup/' + name
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
 
@@ -1113,14 +1177,45 @@ class Handler(BaseHTTPRequestHandler):
         for key, value in (('Content-Type', kind), ('Content-Length', str(len(data))), ('Cache-Control', 'no-store'), *extra):
             self.send_header(key, value)
         self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.wfile.write(data)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            # A navigation can cancel an in-flight audio or page asset request.
+            self.close_connection = True
 
     def page(self, path):
+        if PREVIEW:
+            user = preview_users.get(self.token(self.owner_cookie()))
+            stage = preview_stage(user)
+            if path in ('/', '/first'):
+                start = (f'<!doctype html><html lang="ko" data-stage="{stage}"><meta charset="utf-8">'
+                         '<title>Callharu</title><script src="/mockup/preview.js" defer></script></html>')
+                return self.reply(200, start.encode(), 'text/html')
+            redirect = None
+            if path in ('/talk', '/talk/index.html'):
+                redirect = '/talk/'
+            elif path in ('/business', '/join') and stage != 'new':
+                redirect = '/login'
+            elif path == '/login' and stage in ('pending', 'owner'):
+                redirect = '/app' if stage == 'owner' else '/connect'
+            elif path in ('/app', '/connect') and stage in ('new', 'returning'):
+                redirect = '/login'
+            elif path == '/app' and stage == 'pending':
+                redirect = '/connect'
+            if redirect:
+                return self.reply(302, b'', 'text/plain', [('Location', redirect)])
         if path in ('/portal', '/registration'):
             return self.reply(307, b'', 'text/plain', [('Location', '/')])
         if path in PAGES:
             html = (ROOT / PAGES[path]).read_text('utf8')
             html = html.replace('<html lang="ko">', '<html lang="ko" data-store-booking="local" data-voice="off" data-login="/login" data-mock="1">')
+            if PREVIEW and path in ('/talk/', '/app', '/business', '/login', '/join', '/connect'):
+                html = html.replace('<html lang="ko"', f'<html lang="ko" data-stage="{stage}"')
+                if path not in ('/talk/', '/app'):
+                    return self.reply(200, html.encode(), 'text/html; charset=utf-8')
+                html = html.replace('</head>', '<link rel="stylesheet" href="/mockup/preview.css">'
+                                    '<script src="/mockup/preview.js"></script></head>')
+                return self.reply(200, html.encode(), 'text/html; charset=utf-8')
             return self.reply(200, html.replace('</body>', BADGE + '</body>').encode(), 'text/html; charset=utf-8')
         name = FILES.get(path)
         if not name and re.fullmatch(r'/portal/[a-zA-Z0-9_]+\.(js|css)', path):
@@ -1145,6 +1240,36 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, html.encode(), 'text/html; charset=utf-8')
         self.reply(404, b'', 'text/plain')
 
+    def owner_cookie(self):
+        return ('mock_journey_' if PREVIEW else 'mock_owner_') + str(self.server.server_port)
+
+    def token(self, cookie):
+        found = re.search(rf'(?:^|; ){cookie}=([\w-]+)', self.headers.get('Cookie', ''))
+        return found[1] if found else ''
+
+    def preview_request(self, path, token, body):
+        if self.command != 'POST' or self.headers.get('X-Callharu') != '1':
+            raise Problem(403, '허용되지 않은 요청입니다.')
+        action = 'logout' if path == '/api/logout' else body.get('action')
+        cookie = self.owner_cookie()
+        extra = []
+        with lock:
+            if action == 'reset':
+                preview_users.pop(token, None)
+                result = dict(stage='new')
+                extra = [('Set-Cookie', f'{cookie}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0')]
+            else:
+                user = preview_users.get(token)
+                if not user:
+                    user = dict(signed=False, current=None, linked=[])
+                result = preview_action(user, action, body)
+                if action in ('login', 'join'):
+                    preview_users.pop(token, None)
+                    fresh = secrets.token_urlsafe(32)
+                    preview_users[fresh] = user
+                    extra = [('Set-Cookie', f'{cookie}={fresh}; Path=/; HttpOnly; SameSite=Strict; Max-Age={MONTH}')]
+        self.reply(200, json.dumps(result).encode(), 'application/json', extra)
+
     def handle_request(self):
         url = urlsplit(self.path)
         size = int(self.headers.get('Content-Length') or 0)
@@ -1158,10 +1283,18 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError
             staff = url.path.startswith('/policy-auth/') or url.path in ('/api/leads', '/api/desk', '/api/desk/login', '/api/desk/logout')
             # Cookies ignore the port, so each copy of the mockup keeps its own.
-            cookie = 'mock_staff_out' if staff else f'mock_owner_{self.server.server_port}'
-            found = re.search(rf'(?:^|; ){cookie}=([\w-]+)', self.headers.get('Cookie', ''))
-            token = found[1] if found else ''
+            cookie = 'mock_staff_out' if staff else self.owner_cookie()
+            token = self.token(cookie)
             account = None if staff else owner(token)
+            if PREVIEW and not staff:
+                if url.path in ('/api/member', '/api/logout'):
+                    return self.preview_request(url.path, token, body)
+                user = preview_users.get(token)
+                account = user['current'] if preview_stage(user) == 'owner' else None
+                if not account and url.path != '/api/haru-options':
+                    raise Problem(401, '로그인 후 매장을 연결해 주세요.')
+                if url.path in ('/api/login', '/api/join'):
+                    raise Problem(403, '목업 전용 로그인을 이용해 주세요.')
             out = token == '1' if staff else not account
             if out and url.path in ('/api/me', '/api/leads', '/api/desk'):
                 raise Problem(401, '로그인이 필요합니다.')
@@ -1198,7 +1331,15 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8030
-    print(f'목업 http://127.0.0.1:{port}/app  (종료 Ctrl+C)', flush=True)
-    restore(ROOT / 'data' / f'mockup-accounts-{port}.json')
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('port', nargs='?', type=int)
+    parser.add_argument('--preview', action='store_true', help='고객과 점주 화면 전환 체험')
+    args = parser.parse_args()
+    port = args.port or (8043 if args.preview else 8030)
+    if args.preview:
+        enable_preview()
+    else:
+        restore(ROOT / 'data' / f'mockup-accounts-{port}.json')
+    print(f'목업 http://127.0.0.1:{port}/{"" if PREVIEW else "app"}  (종료 Ctrl+C)', flush=True)
     ThreadingHTTPServer(('127.0.0.1', port), Handler).serve_forever()

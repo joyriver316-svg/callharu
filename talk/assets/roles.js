@@ -43,6 +43,7 @@ window.callharuRoles=(()=>{
   if(!res?.ok)return note('로그아웃하지 못했습니다. 다시 시도해 주세요.')
   try{
    sessionStorage.removeItem(savedKey)
+   sessionStorage.removeItem('callharu.talk.lastPhone')
    localStorage.setItem('callharu-owner-change','1');localStorage.removeItem('callharu-owner-change')
   }catch{}
   location.replace('/')
@@ -50,11 +51,11 @@ window.callharuRoles=(()=>{
  function account(){
   if(role==='guest')return go('/login?next=caller')
   popup(label('account'),`<div class="roleOptions">
-    <p>${role==='trial'?'매장 체험 중':role==='owner'?'매장 관리 권한이 있는 계정입니다.':'콜하루에 로그인했습니다.'}</p>
-    <button type="button" id="accountOwner">${label(role==='member'?'link':'manage')}</button>
+    ${foreign()?'':`<p>${role==='trial'?'매장 체험 중':role==='owner'?'매장 관리 권한이 있는 계정입니다.':'콜하루에 로그인했습니다.'}</p>
+    <button type="button" id="accountOwner">${label(role==='member'?'link':'manage')}</button>`}
     <button type="button" id="callerLogout">${label('logout')}</button>
    </div>`)
-  $('accountOwner').onclick=entry
+  if(!foreign())$('accountOwner').onclick=entry
   $('callerLogout').onclick=logout
  }
  function render(){
@@ -70,7 +71,9 @@ window.callharuRoles=(()=>{
   if(role==='guest')owner.setAttribute('aria-haspopup','dialog')
   else user.setAttribute('aria-haspopup','dialog')
   user.onclick=account;owner.onclick=entry
-  row.append(user,owner);tools.append(row)
+  row.append(user)
+  if(!foreign())row.append(owner)
+  tools.append(row)
  }
  async function refresh(){
   const key=++sequence

@@ -48,10 +48,10 @@ class Settings(Strict):
     clearPhone: bool = False
 
 
-def live_mode():
+def live_mode(setting='CALLHARU_SMS_LIVE'):
     from app import callharu_portal as p
     from shared.db import sqlstore
-    return (os.getenv('CALLHARU_SMS_LIVE')=='1' and not getattr(p,'LOCAL_BOOKING_TEST',False)
+    return (os.getenv(setting)=='1' and not getattr(p,'LOCAL_BOOKING_TEST',False)
             and not getattr(sqlstore,'local_binding',None) and not getattr(p,'STORE_BOOKING_DISABLED',False))
 
 

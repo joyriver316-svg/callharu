@@ -5,6 +5,15 @@ from datetime import date
 from pathlib import Path
 from voice.stt.travel_stt import spoken_number
 
+RETRY_PROMPTS = {
+    "일수": "출발 며칠 전인지 한 번 더 말씀해 주세요.",
+    "날짜": "출발일과 취소일을 월, 일 순서로 다시 말씀해 주세요.",
+    "비율": "몇 퍼센트인지 다시 말씀해 주세요.",
+    "금액": "금액을 원 단위로 다시 말씀해 주세요.",
+}
+RETRY_OTHER = "숫자와 단위를 포함해 다시 말씀해 주세요."
+RETRY_FAILED = "숫자를 정확히 확인하지 못했습니다. 담당 직원의 확인이 필요합니다."
+
 NUM=r"(?:[0-9]+|[일이삼사오육칠팔구십백천만]+)"
 DATE=re.compile(fr"(?:(\d{{4}})년)?({NUM})월({NUM})일")
 DAY=re.compile(fr"({NUM})일전|(하루|이틀|사흘|나흘|닷새|엿새|일주일)전|전날|전일")
@@ -198,15 +207,11 @@ class Guard:
         if self.attempts>2:
             self.pending=None
             self.attempts=0
-            return "", "숫자를 정확히 확인하지 못했습니다. 담당 직원의 확인이 필요합니다."
+            return "", RETRY_FAILED
         self.pending=(original,unit,readback)
         if readback:
             return "",f"제가 들은 내용은 {readback}입니다. 맞으신가요?"
-        question={"일수":"출발 며칠 전인지 한 번 더 말씀해 주세요.",
-                  "날짜":"출발일과 취소일을 월, 일 순서로 다시 말씀해 주세요.",
-                  "비율":"몇 퍼센트인지 다시 말씀해 주세요.",
-                  "금액":"금액을 원 단위로 다시 말씀해 주세요."}
-        return "",question.get(unit,"숫자와 단위를 포함해 다시 말씀해 주세요.")
+        return "",RETRY_PROMPTS.get(unit, RETRY_OTHER)
 
 def repeat_question(question,pending,heard):
     # The simulated customer may repeat its own intent; the agent receives only decoded audio.

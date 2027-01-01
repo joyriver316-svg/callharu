@@ -1,0 +1,24 @@
+#realShops { margin:6px 14px 14px; padding:14px 14px 6px; border:1px solid #bed8fc; background:#f4f9ff; border-radius:16px; color:#112f58 }
+#exampleTitle {font-size:14px;color:#526780;margin:18px 19px 0}
+#realShops h3 {margin:0 0 4px;font-size:14px;color:#1254ad}
+.realShop { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 0; font-size:15px; overflow-wrap:anywhere }
+.realShop+.realShop {border-top:1px solid #d9e6f8}
+.realShop button,.realForm button,.realForm a {display:flex; align-items:center; justify-content:center; gap:5px; font:inherit; font-size:14px; font-weight:650; border-radius:12px; padding:10px; min-height:42px; color:#fff; background:#155ecc; text-align:center; text-decoration:none}
+.realShop button {flex-shrink:0;max-width:52%}
+.realForm {display:grid;gap:14px;text-align:left}
+.realForm label {display:grid;gap:7px; font-size:14px;font-weight:600}
+.realForm input,.realForm select {width:100%;min-width:0; font:inherit;font-size:16px; padding:11px 10px; border:1px solid #c0d1e5;border-radius:10px;color:#112f58;background:#fff}
+.realForm .mutedButton {background:#eaf3ff;color:#154e9c}
+.realForm button:disabled {opacity:.6}
+.realForm small {color:#425d7d;line-height:1.6}
+.realForm [role=alert] {color:#ae2c20;font-size:14px}
+.realForm [hidden],.realForm [role=alert]:empty {display:none}
+.realForm a {min-height:50px;font-size:16px}
+.realForm .countdown {font-variant-numeric:tabular-nums;color:#155ecc}
+.realForm strong {overflow-wrap:anywhere}
+.realForm [role=status] {font-size:14px;color:#1254ad}
+.realForm [role=status]:empty {display:none}
+.realForm .demoChoices {display:flex;gap:6px;flex-wrap:wrap}
+.realForm .demoChoices button {min-height:36px;background:#eaf4ff;color:#174e90;border:1px solid #ccdef5;padding:8px 10px;border-radius:10px}
+.realForm output:not(:empty) {padding:15px;background:#eff8f6;color:#154e48;line-height:1.65;border-radius:12px}
+.realForm output:empty {display:none}

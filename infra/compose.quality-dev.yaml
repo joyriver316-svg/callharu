@@ -1,8 +1,8 @@
-name: callharu-quality-dev
+name: callharu-dev-quality
 services:
   quality:
     image: callharu-quality:${QUALITY_RELEASE:?}
-    container_name: callharu-quality-dev
+    container_name: callharu-dev-quality
     restart: unless-stopped
     user: "${CALLHARU_USER:?}"
     read_only: true
@@ -18,6 +18,7 @@ services:
       LOCALAPPDATA: /var/lib
     volumes:
       - ${DEV_ROOT:?}/quality/data:/var/lib/Callharu/quality
+      - ${DEV_ROOT:?}/data/quality-bridge:/run/quality-bridge:ro
       - ${DEV_ROOT:?}/quality/private/providers.json:/run/secrets/providers.json:ro
       - ${DEV_ROOT:?}/quality/private/mariadb.json:/run/secrets/mariadb.json:ro
       - ${DEV_ROOT:?}/models/zipformer-ko:/srv/callharu/.models/zipformer-ko:ro

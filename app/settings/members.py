@@ -20,6 +20,7 @@ from fastapi import HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.settings import shop_claims, social
+from phone.inbound import talk_calls
 from app.messages import store_sms
 from app.reports import studio_conversion
 from app.messages.store_notifications import Rejected, Temporary
@@ -33,7 +34,7 @@ CREATE INDEX IF NOT EXISTS member_shops_phone ON member_shops(phone);
 CREATE TABLE IF NOT EXISTS member_codes(phone TEXT PRIMARY KEY,code TEXT,expires INTEGER,tries INTEGER);
 CREATE TABLE IF NOT EXISTS member_texts(id TEXT PRIMARY KEY,phone TEXT,at INTEGER);
 CREATE TABLE IF NOT EXISTS member_business(uid INTEGER PRIMARY KEY CHECK(uid>0),number TEXT NOT NULL);
-""" + social.SCHEMA + shop_claims.SCHEMA
+""" + social.SCHEMA + shop_claims.SCHEMA + talk_calls.SCHEMA
 SOCIAL, STATE, PENDING = 'callharu_social', 600, 900   # the cookie of a sign-in under way, and its seconds
 VALID, WAIT, TRIES = 180, 60, 5      # seconds, seconds, wrong answers
 LOCK, MONTH, DAY = 900, 30 * 86400, 86400
@@ -175,12 +176,14 @@ def install(p):
             db.execute('INSERT INTO member_business VALUES(?,?)', (uid, details['business']))
         return uid
 
-    def send_code(phone):
+    def send_code(phone, *, talk=False, otp_host=None):
+        # Share the SMS budget, never the verification proof, with account recovery.
+        key = 'talk:' + phone if talk else phone
         if testing() and phone.startswith('0100000'):
             code = f'{secrets.randbelow(1_000_000):06d}'
             with p.database(True) as db:
-                db.execute('DELETE FROM member_codes WHERE phone=? OR expires<=?', (phone, p.now()))
-                db.execute('INSERT INTO member_codes VALUES(?,?,?,0)', (phone, seal(phone, code), p.now() + VALID))
+                db.execute('DELETE FROM member_codes WHERE phone=? OR expires<=?', (key, p.now()))
+                db.execute('INSERT INTO member_codes VALUES(?,?,?,0)', (key, seal(key, code), p.now() + VALID))
             return dict(code=code, valid=VALID, wait=0)
         text = texter()
         if not text and testing():
@@ -199,15 +202,19 @@ def install(p):
             if db.execute('SELECT COUNT(*) FROM member_texts').fetchone()[0] >= limit():
                 raise HTTPException(429, '오늘 보낼 수 있는 문자를 모두 사용했습니다.')
             db.execute('INSERT INTO member_texts VALUES(?,?,?)', (ident, phone, now))
-            db.execute('DELETE FROM member_codes WHERE phone=?', (phone,))
-            db.execute('INSERT INTO member_codes VALUES(?,?,?,0)', (phone, seal(phone, code), now + VALID))
+            db.execute('DELETE FROM member_codes WHERE phone=?', (key,))
+            db.execute('INSERT INTO member_codes VALUES(?,?,?,0)', (key, seal(key, code), now + VALID))
         try:
-            text(phone, f'[콜하루] 인증번호 {code}\n3분 안에 입력해 주세요.')
+            prefix = 'AI 전화 ' if talk else ''
+            body = f'[콜하루] {prefix}인증번호 {code}\n3분 안에 입력해 주세요.'
+            if talk and otp_host in ('dev.callharu.kr', 'talk-dev.callharu.kr', 'callharu.kr', 'talk.callharu.kr'):
+                body = f'[콜하루] AI 전화 인증번호 (3분)\n\n@{otp_host} #{code}'
+            text(phone, body)
         except (Rejected, Temporary):
             # Nothing was sent, so it does not count.
             with p.database(True) as db:
                 db.execute('DELETE FROM member_texts WHERE id=?', (ident,))
-                db.execute('DELETE FROM member_codes WHERE phone=? AND code=?', (phone, seal(phone, code)))
+                db.execute('DELETE FROM member_codes WHERE phone=? AND code=?', (key, seal(key, code)))
             raise HTTPException(502, '문자를 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.') from None
         except Exception as error:
             log.warning('Verification text: result unknown (%s)', type(error).__name__)
@@ -224,6 +231,8 @@ def install(p):
         if not hmac.compare_digest(row[0], seal(phone, code)):
             db.execute('UPDATE member_codes SET tries=tries+1 WHERE phone=?', (phone,))
             return HTTPException(422, f'인증번호가 맞지 않습니다. ({row[2] + 1}/{TRIES}회)')
+
+    talk_calls.install(p, member_phone, send_code, check_code)
 
     def sign_in(db, request, response, phone, pw):
         row = db.execute('SELECT salt,pw,fails,locked FROM members WHERE phone=?', (phone,)).fetchone()

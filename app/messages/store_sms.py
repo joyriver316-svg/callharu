@@ -26,14 +26,22 @@ def digits(text):
     return re.sub(r'\D', '', text)
 
 
-def sent_today():
-    """Paid messages since midnight in Seoul, counted from the outbox so a restart keeps the count."""
+def count_today(db, now, *, reserved=''):
+    """Booking and TALK share the provider budget. Keep uncertain sends in the count."""
+    from shared.db import sqlstore
+    start = int(datetime.fromtimestamp(now, SEOUL).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+    count = db.execute("""SELECT COUNT(*) FROM store_booking_outbox j JOIN store_message_content m ON m.job_id=j.id
+                          WHERE m.live=1 AND j.state IN ('accepted','unknown') AND m.finished>=?""", (start,)).fetchone()[0]
+    if sqlstore.has(db, 'talk_inbound'):
+        count += db.execute("""SELECT COUNT(*) FROM talk_inbound WHERE sms_at>=? AND call_key<>?
+                               AND outcome IN ('sent','unknown','pending')""", (start, reserved)).fetchone()[0]
+    return count
+
+
+def sent_today(*, reserved=''):
     from app import callharu_portal as p
-    start = int(datetime.fromtimestamp(p.now(), SEOUL).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
     with p.database() as db:
-        # 'unknown' may have reached the customer, so it counts.
-        return db.execute("""SELECT COUNT(*) FROM store_booking_outbox j JOIN store_message_content m ON m.job_id=j.id
-                             WHERE m.live=1 AND j.state IN ('accepted','unknown') AND m.finished>=?""", (start,)).fetchone()[0]
+        return count_today(db, p.now(), reserved=reserved)
 
 
 def refuse(reason):
@@ -109,7 +117,7 @@ def solapi_send(key, secret, sender, address, body):
 PROVIDERS = {'kat': kat, 'solapi': solapi}
 
 
-def send(address, body):
+def send(address, body, *, reserved=''):
     """Send one message and return the provider's id for it.
 
     Temporary: nothing was sent, try again later. Rejected: nothing was sent, do not try again.
@@ -122,6 +130,6 @@ def send(address, body):
     if allowed and address not in allowed:
         refuse('number is not in CG_SMS_ALLOW')
     limit = env('SMS_DAILY_LIMIT') or '200'
-    if not limit.isdigit() or sent_today() >= int(limit):
+    if not limit.isdigit() or sent_today(reserved=reserved) >= int(limit):
         refuse('CG_SMS_DAILY_LIMIT reached')
     return provider(address, body)

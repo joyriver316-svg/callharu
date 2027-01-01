@@ -12,7 +12,7 @@
 | 관리자 화면 | `admin-dev.callharu.kr` | `admin.callharu.kr` | `admin/` |
 | 전화 연결 | `tel-dev.callharu.kr` | `tel.callharu.kr` | `phone/` |
 
-TALK는 [별도 정적 목업](talk/index.html)으로 제공한다. 나머지 네 역할은 프로그램 하나(`service/main.py`, 포트 8017)가 함께 띄웁니다. 주소는 셋입니다. 홈페이지와 고객 화면은 한 주소를 함께 쓰고(로그인 전에는 홈페이지, 로그인하면 `/app`), 관리자와 전화는 따로입니다. 주소마다 맞는 화면만 열립니다([주소 나누기](docs/callharu-domain/stage3-host-split.md)).
+[개발 TALK](https://talk-dev.callharu.kr/)는 [AI 전화 등록과 가상 점포 답변 테스트](docs/INBOUND.md)를 지원합니다. [로컬 목업](talk/index.html)은 오프라인에서 체험할 수 있습니다. 홈페이지, 고객 화면, 관리자, 전화와 TALK 전화 API는 `service/main.py`에서 주소별로 구분합니다([주소 나누기](docs/callharu-domain/stage3-host-split.md)).
 
 새 컴퓨터에서는 [Windows 설치·실행 및 7개 주소 점검 안내](docs/windows-new-pc.md)를 먼저 확인하세요.
 

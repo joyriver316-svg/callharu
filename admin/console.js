@@ -24,8 +24,13 @@ const groups={
  accounts:[['roles','계정 및 권한','/admin/policies#accounts']],
  system:[['settings','시스템 설정','/admin/policies#system']]
 }
+const production=location.hostname==='admin.callharu.kr'
+if(production){
+ groups.reports=groups.reports.filter(([id])=>id!=='quality')
+ groups.ai=groups.ai.filter(([id])=>id!=='local')
+}
 const kinds={shops:'매장',materials:'매장',answers:'매장',phone:'운영',live:'운영',ai:'운영',tasks:'운영',reports:'분석·영업',billing:'분석·영업',sales:'분석·영업',accounts:'관리',masters:'관리',system:'관리'}
-document.querySelector('.env').textContent=isolated?'개발 DB':'공유 DB'
+document.querySelector('.env').textContent=production?'운영 DB':isolated?'개발 DB':'공유 DB'
 tabs.splice(5,0,['live','상담 관제','M2 12h4l3-8 5 16 3-8h5'],['ai','상담 AI','M4 4h16v13H9l-5 4zM8 9h8M8 13h5'])
 function toolsBar(active){
  const items=groups[view]
@@ -83,7 +88,7 @@ async function api(path,body){
 }
 function login(setup){
  nav.hidden=true;$('user').innerHTML=''
- page.innerHTML='<div class="login">'+tag(isolated?'Callharu · 개발 DB':'Callharu · 공유 DB')+'<h1>'+(setup?'첫 관리자 등록':'관리자 로그인')+'</h1><p>'+(setup?'서버에 직접 연결하여 첫 관리자 계정을 만드세요.':'고객 앱과 구분된 관리자 계정을 사용하세요.')+'</p><form class="stack" data-form="'+(setup?'setup':'login')+'">'+(setup?field('name','관리자 이름','text','required maxlength="50"'):'')+field('login','아이디','text','autocomplete="username" required minlength="3" maxlength="48"')+field('password',setup?'비밀번호 · 12자 이상':'비밀번호','password',setup?'autocomplete="new-password" minlength="12" required':'autocomplete="current-password" required')+submit(setup?'등록하고 시작하기':'로그인')+'</form><p id="error" class="error" role="alert"></p><div class="actions">'+go('신청 담당자','/leads')+go('정책 관리','/admin/policies')+'</div></div>'
+ page.innerHTML='<div class="login">'+tag(production?'Callharu · 운영 DB':isolated?'Callharu · 개발 DB':'Callharu · 공유 DB')+'<h1>'+(setup?'첫 관리자 등록':'관리자 로그인')+'</h1><p>'+(setup?'서버에 직접 연결하여 첫 관리자 계정을 만드세요.':'고객 앱과 구분된 관리자 계정을 사용하세요.')+'</p><form class="stack" data-form="'+(setup?'setup':'login')+'">'+(setup?field('name','관리자 이름','text','required maxlength="50"'):'')+field('login','아이디','text','autocomplete="username" required minlength="3" maxlength="48"')+field('password',setup?'비밀번호 · 12자 이상':'비밀번호','password',setup?'autocomplete="new-password" minlength="12" required':'autocomplete="current-password" required')+submit(setup?'등록하고 시작하기':'로그인')+'</form><p id="error" class="error" role="alert"></p><div class="actions">'+go('신청 담당자','/leads')+go('정책 관리','/admin/policies')+'</div></div>'
 }
 function heading(title,sub,actions=''){
  return '<div class="heading"><div><h1>'+e(title)+'</h1><p>'+e(sub)+'</p></div><div class="actions">'+actions+btn('새로고침','reload')+'</div></div>'
@@ -93,6 +98,10 @@ function navigation(){
  nav.hidden=false
  const one=picked&&data?.shops.find(s=>s.uid===picked)
  nav.innerHTML=(picked?'<div class="pick"><span>선택한 매장</span><b>'+e(one?one.shop:'매장 #'+picked)+'</b><button type="button" data-all>전체 보기</button></div>':'')+tabs.map(([id,title,d],i)=>(kinds[id]&&kinds[id]!==kinds[tabs[i-1][0]]?'<small><b>'+kinds[id]+'</b></small>':'')+'<a href="#'+id+(picked&&perShop.includes(id)?'/'+picked:'')+'" '+(id===view?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'+title+'</a>').join('')
+ // Its own address and program: it opens in a new tab, signed in from here (admin/quality_link.py).
+ if(!production) nav.insertAdjacentHTML('beforeend','<small><b>품질</b></small><a '+(isolated?'href="http://127.0.0.1:8033/" target="_blank" rel="noopener"':'href="#quality-center" data-act="quality"')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H5v17h14V4h-3M9 2h6v4H9zM8 13l3 3 5-6"/></svg><span>품질관리 센터 ↗</span></a>')
+ if(['admin-dev.callharu.kr','admin.callharu.kr'].includes(location.hostname))
+  nav.insertAdjacentHTML('beforeend','<a href="/admin/quality-releases">운영 반영 관리</a>')
  nav.querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function shops(rows,mode){
@@ -105,7 +114,7 @@ function shops(rows,mode){
 function dashboard(){
  const all=data.shops,waiting=data.tasks.filter(t=>t.state==='대기')
  const focus=all.filter(s=>s.pending||s.stale||s.unresolved)
- return heading('운영 현황',date(data.now)+' 기준 · '+(isolated?'개발 DB':'공유 DB'),go('고객 앱','/app'))+
+ return heading('운영 현황',date(data.now)+' 기준 · '+(production?'운영 DB':isolated?'개발 DB':'공유 DB'),go('고객 앱','/app'))+
  metrics([['등록 매장',n(all.length)],['검토할 질문',n(sum(all,'pending'))],['대기 업무',n(waiting.length)],['연결된 매장',n(all.filter(s=>s.line?.linked&&s.line.active).length)]])+
  '<div class="split">'+card('처리할 일',table(['항목','건수',''],[['답변 학습',sum(all,'pending'),go('검토','#answers')],['전화 정책 변경',all.filter(s=>s.stale&&s.line.active).length,go('확인','#phone')],['미처리 업무',waiting.length,go('일정','#tasks')]]))+
  card('시스템 상태',table(['항목','상태'],[[isolated?'모의 상담 모델':'고객 앱 모델',tag(data.models?'연결됨':'미연결',data.models?'good':'warn')],['전화 수신',tag(data.kat?'서명 키 설정됨':'키 없음',data.kat?'':'warn')],['최근 백업',e(data.backups[0]?.slice(0,15)||'백업 없음')]]),go('시스템 관리','#system'))+'</div>'+
@@ -208,7 +217,7 @@ function masters(list,key){
 function system(){
  return heading('시스템 관리','관리 환경 · '+location.host,isolated?'':go('정책 시스템 설정','/admin/policies#system'))+
  metrics([[isolated?'모의 상담 모델':'고객 앱 모델',data.models?'연결됨':'미연결'],['전화 서명 키',data.kat?'설정됨':'없음'],['디스크 여유',(data.free/1073741824).toFixed(1)+' GB'],['검증된 백업',data.backups.length]])+
- card('연결 상태',table(['서비스','상태'],[[isolated?'모의 상담':'고객 앱 음성·답변',e(data.transport)],['데이터 저장소',isolated?'개발 MariaDB · callharu_dev':'공유 MariaDB · callharu'],['KAT 수신 경로',isolated?'사용 안 함':'/phone/stream · /phone-dev/stream']])+note('서명 키 설정은 외부 전화 연결 여부를 의미하지 않습니다.'))+
+ card('연결 상태',table(['서비스','상태'],[[isolated?'모의 상담':'고객 앱 음성·답변',e(data.transport)],['데이터 저장소',production?'운영 MariaDB · callharu_prod':isolated?'개발 MariaDB · callharu_dev':'공유 MariaDB · callharu'],['KAT 수신 경로',production?'/phone/stream':isolated?'사용 안 함':'/phone/stream · /phone-dev/stream']])+note('서명 키 설정은 외부 전화 연결 여부를 의미하지 않습니다.'))+
  card(isolated?'개발 데이터 백업':'공유 데이터 백업',note('고객·관리자·매장 데이터를 '+(isolated?'data/development/backups':'data/backups')+'에 보관합니다. 로그인 세션은 제외됩니다. 계정과 상담 정보가 포함되어 있으니 외부 공유에 주의하세요.')+
  (data.backups.length?table(['최근 백업 폴더','생성 시 검사','현재 상태'],data.backups.slice(0,5).map(b=>[e(b),tag('무결성 확인','good'),btn('다시 검사','verify',b)])):''),btn('백업 만들기','backup','','primary'))+
  card('관리자 활동 · 최근 100건',audit(data.audit))
@@ -219,7 +228,7 @@ async function load(){
   const status=await api(auth+'status')
   if(ticket!==seq)return
   user=status.user
-  if(!user){data=null;detail=null;return login(status.setup)}
+  if(!user){data=null;detail=null;return login(status.setup && !production)}
   if(!user.admin){
    nav.hidden=true;$('user').innerHTML=btn('로그아웃','logout')
    page.innerHTML=card('담당자 계정',note('통합 관리는 관리자 계정으로 이용할 수 있습니다.')+go('배정 상담 보기','/leads')+go('상담 정책','/admin/policies'))
@@ -270,6 +279,14 @@ async function act(action,button,values={},id=''){
  const selected=uid,tab=view
  try{
   if(action==='reload')return await load()
+  if(action==='quality'){
+   const tab=window.open('about:blank')   // before the request: a tab opened after waiting is blocked
+   try{
+    const {url}=await api('/admin/quality-ticket',{})
+    if(tab){tab.opener=null;tab.location.replace(url)}else location.href=url
+   }catch(err){tab?.close();throw err}
+   return
+  }
   if(action==='logout'){await api(auth+'logout',{});location.replace('/admin');return}
   if(['login','setup','password'].includes(action))await api(auth+action,values)
   else if(action==='role'){
@@ -317,7 +334,10 @@ document.addEventListener('submit',ev=>{
 document.addEventListener('click',ev=>{
  if(ev.target.closest('[data-all]')){pick(0);return uid?location.hash='#'+view:load()}
  const b=ev.target.closest('[data-act]')
- if(b)act(b.dataset.act,b,{},b.dataset.id)
+ if(b){
+  if(b.tagName==='A')ev.preventDefault()
+  act(b.dataset.act,b,{},b.dataset.id)
+ }
 })
 window.addEventListener('hashchange',()=>{window.scrollTo(0,0);load()})
 load()

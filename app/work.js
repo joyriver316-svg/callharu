@@ -316,6 +316,7 @@ function ownerLayout(tab,p,target){
  }
  const logout=async()=>{await api('logout',{});notifyOwnerSessionChange();$('body')?.disposeBooking?.();location.replace('/app')}
  $('logout').onclick=()=>{if(!guardSettings(logout))logout()}
+ window.haruPreview?.ownerHeader()
  const ready=p.rules.length||me.sources?.some(d=>d.facts.length)
  const policy=me.sources?.find(d=>d.salon)
  const resume=salon&&(salon.version?salon.changes.length:salon.revision)
@@ -434,6 +435,8 @@ function business(tab='홈',target=null,fromAddress=false){
  if(localLibrary&&root.querySelector('.ownerSub [data-view="메뉴 및 가격표"]'))localLibraryTabs(body,p.sector)
  if(target?.statusError){
   body.hidden=true
+ }else if(window.haruPreview && (tab==='시작 홈'||tab==='운영 홈') && !location.hash){
+  window.haruPreview.today(body,p)
  }else if(localLibrary&&['상담 자료','메뉴 및 가격표','상담 시나리오'].includes(tab)){
   localMaterials(body,tab,target?.imported,target?.documentId)
  }else if(tab==='확인할 상담'&&typeof localShopReview==='function'){

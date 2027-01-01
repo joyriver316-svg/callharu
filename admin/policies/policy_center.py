@@ -484,7 +484,8 @@ class ProjectCall:
         self.speech=getattr(self.refs,"speech",{})
         self.observer=speech_learning.Session()
         self.boosted=tuple(sorted(w for w,n in getattr(self.refs,"learning",{}).items() if n>=speech_learning.THRESHOLD))
-        self.p["speechCount"]=len(self.speech)
+        from core.consultation import quality_release
+        quality_release.attach(self,quality_release.selected(self.p))
         self.limit=config.get("limit")
         if not self.refs or self.p["revision"]!=config.get("revision") or self.limit not in (0,1,2,3,4,5):
             raise HTTPException(409,"적용 문서와 통화 설정을 새로고침 후 확인하세요.")
@@ -682,6 +683,8 @@ class ProjectCall:
         if getattr(self,"practice",False):
             from admin.operations.practice_train import adapt
             adapt(self,used,found)
+        from core.consultation import quality_release
+        quality_release.apply_answer(self,used,found)
         self.evidence=found["evidence"]
         self.confirming=bool(found.get("pending"))
         if found["stop"] or (not self.confirming and self.count>self.limit):

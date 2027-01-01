@@ -15,6 +15,12 @@ from phone import call_timing as timing
 
 log=logging.getLogger(__name__)
 NOTICE="인공지능 상담이며 담당자가 참여할 수 있습니다. 개인정보는 말씀하지 말아 주세요."
+RECORDED="이 통화는 녹음되고 상담 기록으로 저장됩니다."
+WRITTEN="상담 내용은 문자로 저장됩니다."
+TRANSFER="담당자 연결을 시도하겠습니다. 잠시만 기다려 주세요."
+PAYMENT_QUESTION="계약금과 잔금 중 어느 쪽의 납부 기한을 말씀하시나요?"
+RETRY="잘 듣지 못했습니다. 다시 말씀해 주시겠어요?"
+DEFER="지금은 담당자와 바로 연결할 수 없습니다. 상담 내용을 확인 요청으로 남기겠습니다."
 
 async def frame(reader):
     kind,n=struct.unpack("!BH",await reader.readexactly(3))
@@ -81,8 +87,8 @@ def respond(call,pcm,row,heard=None):
     call.evidence=[]
     if call.p["category"]=="여행사" and re.search("언제내|납부기한",heard) and not re.search("계약금|잔금|여행요금|위약금|수수료|요금",heard) and not call.travel_context:
         call.plan="납부 항목 확인"
-        return "계약금과 잔금 중 어느 쪽의 납부 기한을 말씀하시나요?"
-    if not heard:return "잘 듣지 못했습니다. 다시 말씀해 주시겠어요?"
+        return PAYMENT_QUESTION
+    if not heard:return RETRY
     call.numbers.listen(heard,pcm if local else b"",24000)
     timing.mark("numbers_done")
     call.heard=heard
@@ -249,7 +255,7 @@ class Call:
     async def talk(self):
         with c.connection() as db:
             recorded=privacy.days(db,self.project.p["company"])>0
-        notice="이 통화는 녹음되고 상담 기록으로 저장됩니다." if recorded else "상담 내용은 문자로 저장됩니다."
+        notice=RECORDED if recorded else WRITTEN
         await self.say(self.project.p["greeting"]+" "+notice+" "+NOTICE)
         self.room.line("상담 AI",self.project.p["greeting"])
         for turn in range(1,25):
@@ -301,7 +307,8 @@ class Call:
                 self.room.exchange(row["text"],"")
                 return await self.escalate(reason)
             pace=None
-            if not self.misses and hasattr(self.project,"numbers"):
+            if not self.misses and hasattr(self.project,"numbers") and not (
+                    hasattr(self, 'fixed') and self.fixed(text)):
                 from voice.streaming.voice_delivery import analyze, deliver
                 pace=await asyncio.to_thread(analyze,self.project,row["text"],pcm)
                 row["cue"]=(pace or {}).get("cue")
@@ -321,8 +328,7 @@ class Call:
         self.transfer=(reason,line)
         self.project.evidence=[]
         self.timing.kind="notice"
-        await self.say("담당자 연결을 시도하겠습니다. 잠시만 기다려 주세요." if line["target"] else
-                       "지금은 담당자와 바로 연결할 수 없습니다. 상담 내용을 확인 요청으로 남기겠습니다.")
+        await self.say(TRANSFER if line["target"] else DEFER)
 
     async def run(self):
         from admin.monitoring import customer_calls as ops

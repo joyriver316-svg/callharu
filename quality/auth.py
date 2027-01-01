@@ -1,5 +1,7 @@
 """Independent local center sessions. No password or upstream token is written to disk."""
+from contextlib import closing
 from dataclasses import dataclass, field
+import hashlib
 from http.client import HTTPConnection, HTTPSConnection, HTTPException as TransportError
 from http.cookies import SimpleCookie, CookieError
 import json
@@ -94,19 +96,21 @@ def revoke(token):
         return False
 
 
+def redeem(ticket):
+    """Spend a one-time pass written by the management pages (admin/quality_link.py)."""
+    from quality.mariadb import database
+    if not isinstance(ticket,str) or not re.fullmatch(r'[A-Za-z0-9_-]{32,64}',ticket):
+        raise HTTPException(422,'관리자 화면에서 다시 열어 주세요.')
+    with closing(database()) as db, db:
+        row=db.execute('DELETE FROM quality_tickets WHERE id=%s AND expires>=UNIX_TIMESTAMP() RETURNING login,session',
+                       (hashlib.sha256(ticket.encode()).hexdigest(),)).fetchone()
+    if not row or not re.fullmatch(r'[A-Za-z0-9_-]{32,128}',row[1]):
+        raise HTTPException(401,'입장 시간이 지났습니다. 관리자 화면에서 다시 열어 주세요.')
+    return row[0],Session(DEV,'callharu_beta',row[1])
+
+
 def install(app,availability):
-    @app.post('/quality/login')
-    def login(request:Request,response:Response,data:dict):
-        target=data.get('target','dev' if HOSTED else 'local')
-        if target not in ('dev','local') or (HOSTED and target!='dev'):
-            raise HTTPException(422,'로그인 대상을 선택하세요.')
-        host=DEV if target=='dev' else LOCAL
-        name=data.get('login')
-        password=data.get('password')
-        if not isinstance(name,str) or not re.fullmatch(r'[a-zA-Z0-9_.@-]{4,50}',name.strip()) or not isinstance(password,str) or not 8<=len(password)<=128:
-            raise HTTPException(422,'아이디는 4~50자, 비밀번호는 8~128자로 입력하세요.')
-        name=name.strip().lower()
-        token,ttl=exchange(host,dict(login=name,password=password))
+    def admit(request,response,name,target,token,ttl):
         try:
             info=availability(token)
         except HTTPException as exc:
@@ -122,6 +126,28 @@ def install(app,availability):
         if old:
             revoke(old[1])
         return dict(login=name,target=target,**info)
+
+    @app.post('/quality/enter')
+    def enter(request:Request,response:Response,data:dict):
+        """Sign in from the management pages without typing the test shop's password."""
+        if not HOSTED:
+            raise HTTPException(404)
+        name,token=redeem(data.get('ticket'))
+        return admit(request,response,name,'dev',token,LIFETIME)
+
+    @app.post('/quality/login')
+    def login(request:Request,response:Response,data:dict):
+        target=data.get('target','dev' if HOSTED else 'local')
+        if target not in ('dev','local') or (HOSTED and target!='dev'):
+            raise HTTPException(422,'로그인 대상을 선택하세요.')
+        host=DEV if target=='dev' else LOCAL
+        name=data.get('login')
+        password=data.get('password')
+        if not isinstance(name,str) or not re.fullmatch(r'[a-zA-Z0-9_.@-]{4,50}',name.strip()) or not isinstance(password,str) or not 8<=len(password)<=128:
+            raise HTTPException(422,'아이디는 4~50자, 비밀번호는 8~128자로 입력하세요.')
+        name=name.strip().lower()
+        token,ttl=exchange(host,dict(login=name,password=password))
+        return admit(request,response,name,target,token,ttl)
 
     @app.post('/quality/logout')
     def logout(request:Request,response:Response):

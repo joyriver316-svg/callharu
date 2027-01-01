@@ -71,6 +71,8 @@ def customer_portal():
     from app import shop_service
     from admin import server_console
     server_console.install(app, portal, shop_service.install(portal))
+    from service import release_api
+    release_api.install(app, server_console.staff)
     running = portal.lifespan(portal.app)   # a mounted application is not started for us
 
     async def start():

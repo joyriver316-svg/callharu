@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>콜하루 사장님</title>
+<link rel="icon" href="/haru-logo.png">
+<link rel="stylesheet" href="/haru.css">
+<link rel="stylesheet" href="/mockup/onboarding.css">
+<script src="/mockup/onboarding.js" defer></script>
+</head>
+<body>
+<header><nav class="wrap">
+  <a class="brand" href="/talk/"><img src="/haru-logo.png" alt="">콜하루 <b>사장님</b></a>
+  <a class="return" href="/talk/">고객으로 이용</a>
+</nav></header>
+<main id="root">
+  <section class="intro" id="intro" hidden>
+    <div class="wrap stage">
+      <div class="pitch">
+        <h1>전화 걱정 없는 하루,<br><em>콜하루</em></h1>
+        <p>바쁜 순간에도 고객 전화는 하루가 받아요.<br>반복 문의는 안내하고, 확인이 필요한 일은 알려드려요.</p>
+        <section class="callcard">
+          <strong>우리 업종 상담을 직접 들어보기</strong>
+          <div class="samples">
+            <select id="industry" aria-label="업종"></select>
+            <select id="question" aria-label="고객 질문"></select>
+          </div>
+          <button class="primary wide" id="listen" disabled>▶　AI 답변 듣기</button>
+          <div id="reply" hidden>
+            <p id="answer" aria-live="polite"></p>
+            <audio id="sample" controls preload="none"></audio>
+          </div>
+          <small id="sampleHint">가입이나 전화번호 입력 없이 예시 음성을 들을 수 있어요.</small>
+        </section>
+        <div class="joinLinks"><a href="/join">무료로 시작하기 →</a><a href="/login">사장님 로그인</a></div>
+      </div>
+      <div class="scene" aria-hidden="true">
+        <svg class="orbit" viewBox="0 0 530 450"><path d="M24 350C-59 214 470 26 511 132S150 488 24 350" fill="none" stroke="white" stroke-width="2" stroke-dasharray="6 8"/></svg>
+        <span class="spark s1">✦</span><span class="spark s2">✦</span><span class="spark s3">✦</span>
+        <span class="haru"><img src="/haru.png" alt=""></span>
+        <div class="hello"><i></i> 제가 받을게요!</div>
+      </div>
+    </div>
+  </section>
+  <section id="steps" hidden>
+    <div class="journey" id="panel"></div>
+    <a class="restart" href="/first">목업 처음부터 체험</a>
+  </section>
+</main>
+</body>
+</html>

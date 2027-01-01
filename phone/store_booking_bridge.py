@@ -27,12 +27,33 @@ def local_owner(project, revision):
             return row[0]
 
 
+PROMPTS = {
+    'handoff': '예약 내용을 직원에게 확인해 주세요.',
+    'cancel': '이번 예약 요청을 중단했습니다.',
+    'paused': '현재 신규 예약 접수를 잠시 중단했습니다. 기존 예약은 직원에게 문의해 주세요.',
+    'review': '접수하려면 1번, 중단하려면 2번, 직원 연결은 0번을 눌러 주세요.',
+    'confirmed': '예약이 확정되었습니다.',
+    'manual': '희망 시간을 접수했습니다. 매장에서 네이버 일정을 확인합니다.',
+    'pending': '예약 요청을 접수했습니다. 매장 승인 후 예약이 확정됩니다.',
+    'retry_phone': '연락처를 말하지 말고 키패드로 지역번호부터 입력한 뒤 우물 정자를 눌러 주세요.',
+    'period': '오전인가요, 오후인가요?',
+    'date': '방문하실 날짜를 말씀해 주세요. 예를 들어 내일이라고 하시면 됩니다.',
+    'time': '오전 또는 오후와 함께 시간을 말씀해 주세요.',
+    'hospital': '초진인가요, 재진인가요?',
+    'nails': '기존 젤 제거가 필요하세요?',
+    'hair': '모발 길이는 기본인가요, 긴 머리인가요?',
+    'unavailable': '해당 시간은 어렵습니다. 다른 날짜와 시간을 말씀해 주세요.',
+    'phone': '예약 관리용 연락처를 키패드로 입력하고 우물 정자를 눌러 주세요. 직원 연결은 별표입니다. 연락처는 말하지 마세요.',
+    'end': '통화를 종료했습니다.',
+}
+
+
 def output(step, answer, **extra):
     return dict(step=step, answer=answer, **extra)
 
 
 def handoff():
-    return output('handoff', '예약 내용을 직원에게 확인해 주세요.')
+    return output('handoff', PROMPTS['handoff'])
 
 
 class BookingCall:
@@ -70,7 +91,7 @@ class BookingCall:
         elif keys=='0':
             reply = handoff()
         elif self.step and (keys=='2' or re.search('취소|그만|하지 마|안 할', text)):
-            reply = output('cancel','이번 예약 요청을 중단했습니다.')
+            reply = output('cancel',PROMPTS['cancel'])
         else:
             with p.database(self.step=='review' and keys=='1') as db:
                 uid = self.owner(db)
@@ -80,7 +101,7 @@ class BookingCall:
                         return None
                     reply = handoff()
                 elif cfg.get('intakePaused'):
-                    reply = output('handoff', '현재 신규 예약 접수를 잠시 중단했습니다. 기존 예약은 직원에게 문의해 주세요.')
+                    reply = output('handoff', PROMPTS['paused'])
                 elif self.binding and self.binding!=(uid,cfg['revision']):
                     reply = handoff()
                 else:
@@ -102,20 +123,20 @@ class BookingCall:
         manual = cfg['mode']=='naver_manual'
         if self.step=='review':
             if keys!='1':
-                return output('review','접수하려면 1번, 중단하려면 2번, 직원 연결은 0번을 눌러 주세요.')
+                return output('review',PROMPTS['review'])
             key = self.portal.digest(f'{self.project}:{self.key}')
             command = dict(action='create', commandKey='phone.'+key, startAt=fields['startAt'],
                            serviceId=fields.get('serviceId'), staffId=fields.get('staffId'),
                            customerName='전화예약', phone=fields['phone'],
                            partySize=fields.get('partySize'),option=fields.get('option'))
             result = store_commands.apply(db,uid,'phone',command,now)
-            answer = ('예약이 확정되었습니다.' if result['status']=='confirmed' else
-                      '희망 시간을 접수했습니다. 매장에서 네이버 일정을 확인합니다.' if manual else
-                      '예약 요청을 접수했습니다. 매장 승인 후 예약이 확정됩니다.')
+            answer = (PROMPTS['confirmed'] if result['status']=='confirmed' else
+                      PROMPTS['manual'] if manual else
+                      PROMPTS['pending'])
             return output('done',answer,status=result['status'],startAt=fields['startAt'])
         if self.step=='phone':
             if not re.fullmatch(r'0[0-9]{8,10}#',keys):
-                return output('phone','연락처를 말하지 말고 키패드로 지역번호부터 입력한 뒤 우물 정자를 눌러 주세요.')
+                return output('phone',PROMPTS['retry_phone'])
             fields['phone'] = keys[:-1]
             self.deadline = min(self.deadline,time.monotonic()+120)
             when = dt.datetime.fromtimestamp(fields['startAt'],store_schedule.SEOUL).strftime('%m월 %d일 %H시 %M분')
@@ -139,19 +160,19 @@ class BookingCall:
         if clocks and not hints['time']:
             fields.pop('time',None)
             fields['ambiguous'] = clocks[0][0].strip()
-            return output('period','오전인가요, 오후인가요?')
+            return output('period',PROMPTS['period'])
         if not fields.get('date'):
-            return output('date','방문하실 날짜를 말씀해 주세요. 예를 들어 내일이라고 하시면 됩니다.')
+            return output('date',PROMPTS['date'])
         if not fields.get('time'):
-            return output('time','오전 또는 오후와 함께 시간을 말씀해 주세요.')
+            return output('time',PROMPTS['time'])
         service_title,resource,label,choices = store_templates.TEMPLATES[kind]
         if dining:
             if not hints['minParty']<=fields.get('partySize',0)<=hints['maxParty']:
                 return output('party',f"몇 명이 방문하시나요? {hints['minParty']}명부터 {hints['maxParty']}명까지 가능합니다.")
             fields.setdefault('option','일반')
         if choices and not fields.get('option'):
-            return output('option',{'병원':'초진인가요, 재진인가요?', '네일아트':'기존 젤 제거가 필요하세요?',
-                          '미용실':'모발 길이는 기본인가요, 긴 머리인가요?'}[kind])
+            return output('option',{'병원':PROMPTS['hospital'], '네일아트':PROMPTS['nails'],
+                          '미용실':PROMPTS['hair']}[kind])
         services = hints['services']
         if services and not fields.get('serviceId'):
             return output('service',service_title+' 항목을 선택해 주세요. '+', '.join(s['name'] for s in services[:5]))
@@ -169,14 +190,14 @@ class BookingCall:
             store_commands.schedule(db,uid,cfg,fields.get('serviceId'),fields.get('staffId'),start,now,party=fields.get('partySize'),option=fields.get('option'))
         except HTTPException:
             fields.pop('time',None)
-            return output('time','해당 시간은 어렵습니다. 다른 날짜와 시간을 말씀해 주세요.')
+            return output('time',PROMPTS['unavailable'])
         fields['startAt']=start
         selected = [s['name'] for s in services if s['id']==fields.get('serviceId')]
         selected.extend(s['name'] for s in people if s['id']==fields.get('staffId'))
         if fields.get('option'):
             selected.append(store_templates.summary(fields))
         fields['description']=', '.join(selected) or '희망 시간'
-        return output('phone','예약 관리용 연락처를 키패드로 입력하고 우물 정자를 눌러 주세요. 직원 연결은 별표입니다. 연락처는 말하지 마세요.')
+        return output('phone',PROMPTS['phone'])
 
 
 def install_test(portal):
@@ -211,7 +232,7 @@ def install_test(portal):
                 call=calls.get((session,token))
                 if call and call.test_owner==uid and data.get('hangup') is True:
                     calls.pop((session,token))
-                    return output('cancel','통화를 종료했습니다.')
+                    return output('cancel',PROMPTS['end'])
                 if not call or not call.last or call.test_owner!=uid or number not in (call.last[0],call.last[0]+1):
                     raise HTTPException(409,'통화가 종료되었습니다. 다시 시작해 주세요.')
             try:

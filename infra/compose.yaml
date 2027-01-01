@@ -15,6 +15,12 @@ services:
       # /leads) on. Sign-in is required there, and the first administrator can only be registered
       # through the local port below.
       CG_PUBLIC_HOST: callharu.kr,admin.callharu.kr
+      CG_HOST_HOME: callharu.kr
+      CG_HOST_APP: callharu.kr
+      CG_HOST_ADMIN: admin.callharu.kr
+      CG_HOST_TEL: tel.callharu.kr
+      CG_KAT_STREAM_URL: wss://tel.callharu.kr/phone/stream
+      CALLHARU_RELEASE_MODE: prod
       # The reasoner behind policy checks and live monitoring: Qwen3 4B. Remove for Qwen3 1.7B.
       CALLBOT_REASONER_MODEL: large
       # Policies, accounts and call history live in the shared MariaDB container on this network.

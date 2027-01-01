@@ -213,7 +213,7 @@ async def private(req:Request,call_next):
         if not size.isdigit() or len(size)>9 or int(size)>max_body:
             return JSONResponse({'detail':'요청이 너무 큽니다.'},413)
         key=(caller(req),req.url.path)
-        cap={'/api/shop':100,'/api/shop-listen':600,'/api/dev-outbound':90,'/api/dev-tasks':60,
+        cap={'/api/talk/phone':30,'/api/shop':100,'/api/shop-listen':600,'/api/dev-outbound':90,'/api/dev-tasks':60,
              '/api/dev-style':20,'/api/dev-improve':30,'/api/salon':90,'/api/salon/import':12,'/api/monthly/costs':20,'/api/monthly/policy':10,'/api/service/resolved':45,'/api/operations':20,'/api/service/booking':45,'/api/service/chat':45,'/api/service/receipt':120,'/api/service':60,'/api/rehearsal':12,'/api/simulation':6,'/api/weekly/answer':8,'/api/automation/code':5,'/api/automation':15,'/api/practice':12,'/api/expected':40,'/api/expected-answer':25,'/api/studio-guide':15,'/api/studio-answer':20,'/api/read-trial':45,'/api/knowledge':12,'/api/appointment':40,'/api/desk/login':12,'/api/login':12,'/api/member':30,'/api/apply':12,'/api/callback':6,'/api/join':8,'/api/speak':45,'/api/listen':30}.get(key[1])
         if cap:
             with mutex:

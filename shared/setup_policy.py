@@ -78,8 +78,9 @@ def reasoner_large():
 
 
 class LocalModel:
-    def __init__(self, startup_timeout=75, *, compact=False):
-        large = reasoner_large() if compact else os.environ.get("CALLBOT_POLICY_MODEL") == "large"
+    def __init__(self, startup_timeout=75, *, compact=False, large=None):
+        if large is None:
+            large = reasoner_large() if compact else os.environ.get("CALLBOT_POLICY_MODEL") == "large"
         selected = LARGE_MODEL if large else SMALL_MODEL
         self.name = "Qwen3 4B" if large else "Qwen3 1.7B"
         if not SERVER.is_file() or not selected.is_file():
@@ -89,7 +90,7 @@ class LocalModel:
             port = sock.getsockname()[1]
         self.url = f"http://127.0.0.1:{port}"
         self.token = secrets.token_urlsafe(24)
-        with (SERVER.parent / f"policy-{os.getpid()}.log").open("wb") as log:
+        with (SERVER.parent / f"policy-{os.getpid()}-{port}.log").open("wb") as log:
             self.process = subprocess.Popen(
                 [str(SERVER), "--model", str(selected), "--host", "127.0.0.1", "--port", str(port),
                  "--ctx-size", "1024" if compact else "4096", "--parallel", "1", "--threads", "5", "--n-gpu-layers", "0",

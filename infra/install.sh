@@ -1,14 +1,15 @@
 #!/bin/bash
 # Run as knowlearn on 175.126.146.186 whenever the code or its keys change (scripts\setup\Setup-Callharu-Server.cmd).
-# Builds and starts the phone container. Touches only its own folder; no sudo.
-#   install.sh dev    development: ~/callharu-dev, container callharu-dev-phone, local port 8027
-# The production service is set up later. Nothing outside its own folder is touched.
+# Builds and starts the main container. Touches only its own folder; no sudo.
+#   install.sh dev    development: ~/callharu-dev, container callharu-dev, local port 8027
+# Production uses install-prod.sh under the separate callharu account.
 set -Eeuo pipefail
 mode=${1:-}
 case $mode in
-  dev) base=$HOME/callharu-dev; svc=callharu-dev-phone; file=compose.dev.yaml; port=8027
+  prod) exec bash "$(dirname "$0")/install-prod.sh" ;;
+  dev) base=$HOME/callharu-dev; svc=callharu-dev; file=compose.dev.yaml; port=8027
        pages=dev.callharu.kr; tel=tel-dev.callharu.kr; conf=callharu-dev.conf ;;
-  *) echo "Usage: install.sh dev. Nothing changed."; exit 1 ;;
+  *) echo "Usage: install.sh dev|prod. Nothing changed."; exit 1 ;;
 esac
 src=$base/deploy/src
 secrets=$base/secrets

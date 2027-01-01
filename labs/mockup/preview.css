@@ -1,0 +1,105 @@
+/* This style sheet is only included in the local two-role preview. */
+#header .roleSwitch, .owner #actions .roleSwitch {
+  flex: none;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid #b6d3fc;
+  border-radius: 10px;
+  background: #eaf3ff;
+  color: #104faa;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+#header .roleSwitch:hover, .owner #actions .roleSwitch:hover {background:#d6e9ff}
+#header .roleSwitch.ownerEntry {background:white;border-color:#dbe2ea;color:#344f6a;gap:6px}
+#header .ownerEntry::after {content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.ownerChoices {display:grid;gap:12px}
+.ownerChoices a {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;text-decoration:none;
+  background:white;border:1px solid var(--line);border-radius:15px;color:#173857;font-size:17px;font-weight:700}
+.ownerChoices a:first-child {background:#f2f7ff;color:#135aba;border-color:#c6ddff}
+.ownerChoices a:hover {border-color:#3881d2}
+.ownerChoices small {display:block;font-size:14px;font-weight:450;color:#50657b;margin-top:5px}
+#startOver {background:transparent;color:#50657b;border:none;font-size:13px}
+.ownerLabel {font-size:16px; color:#0076bc; white-space:nowrap; letter-spacing:-.04em}
+.owner #actions #ownerAccount {position:relative; padding-right:23px; max-width:min(17vw,180px); min-height:38px}
+.owner #ownerAccount::after {
+  content:""; position:absolute; top:calc(50% - 5px); right:9px; width:6px; height:6px;
+  border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg)
+}
+.previewMenu {display:grid;gap:8px;margin-top:14px}
+.previewMenu button {min-height:44px}
+.previewMenu [data-shop-index] {justify-content:space-between;gap:10px;text-align:left}
+.previewMenu [data-shop-index] span {flex:1;overflow-wrap:anywhere}
+.previewMenu [aria-pressed=true] {color:#0d5e98;border-color:#9bccf2;background:#eaf6ff}
+.previewMenu fieldset {padding:8px 14px;border:1px solid var(--line);border-radius:14px;margin:14px 0 4px}
+.previewMenu legend {font-size:15px;font-weight:700;padding-inline:6px}
+.previewMenu label {display:flex;align-items:center;gap:10px;min-height:42px;cursor:pointer}
+.previewMenu input[type=radio] {width:18px; height:18px; min-height:0; margin:0; accent-color:#0076bc}
+.previewActions {display:flex;justify-content:space-between;gap:10px}
+.previewActions button {flex:1}
+.previewToday {display:grid;gap:18px;max-width:900px;margin:12px auto}
+.previewToday small {display:block;color:#526c83;font-size:14px}
+.previewToday h1,.previewToday h2 {margin:0;line-height:1.35;overflow-wrap:anywhere}
+.previewToday .dayTitle {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.previewToday .dayTitle button {color:#075c98;white-space:nowrap;flex:none;font-size:14px;min-height:40px}
+.dayLinks {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dayLinks button {align-items:flex-start;flex-direction:column;gap:6px;padding:18px;color:#42617b;font-size:15px}
+.dayLinks button strong {font-size:23px;font-weight:750;letter-spacing:-.04em;color:#064f81}
+.dayLinks button:first-child {background:#0076bc;color:white;border-color:#0076bc}
+.dayLinks button:first-child strong {color:white}
+.dayLinks button:hover {border-color:#2895d5;box-shadow:0 2px 8px #00689c15}
+.daySchedule {background:white;border-radius:16px;border:1px solid var(--line);padding:18px 22px}
+.daySchedule .dayTitle {padding-bottom:12px}
+.daySchedule h2 {font-size:19px}
+.daySchedule .dayTitle button {border:0;padding:0 4px;background:none}
+.dayRow {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;border-top:1px solid var(--line);padding:16px 0}
+.dayRow time {font-size:17px;font-weight:710;font-variant-numeric:tabular-nums}
+.dayRow span {border-radius:9px;padding:5px 9px;background:#eaf6ff;color:#005f94;font-size:13px;font-weight:650}
+@media(min-width:961px) and (max-width:1199px) {
+  body.owner .ownerNav button {font-size:13px;padding:7px 8px}
+  body.owner .ownerNav svg {display:none}
+  .owner #actions #ownerAccount {max-width:115px}
+  .owner header .brand svg {width:66px}
+}
+@media(max-width:1160px) {
+  #header .tools {gap:7px}
+  #header .help span, #header .demo {display:none}
+  #header .help {width:34px}
+}
+@media(max-width:960px) {
+  #header .brand {font-size:18px}
+  #header .brand img {width:32px}
+  #header .roleSwitch, .owner #actions .roleSwitch {font-size:13px;padding:0 10px}
+  #header .lang {padding:0 7px;font-size:13px}
+  #header .lang .flag {display:none}
+  #header nav .nav {padding-inline:4px}
+}
+@media(max-width:600px) {
+  #header {padding:0 12px}
+  #header .tools {gap:5px}
+  #header .brand {font-size:17px}
+  #header .lang {height:38px;gap:3px;font-size:12px}
+  #header .lang span {max-width:60px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+  .owner header .brand img {width:29px}
+  .owner header .brand svg {width:54px}
+  .ownerLabel {font-size:14px}
+  .owner #actions #ownerAccount {max-width:min(130px,calc(100vw - 275px));padding-right:20px}
+  .previewToday {margin:0 auto;gap:14px}
+  .previewToday small {font-size:13px}
+  .dayLinks {gap:7px}
+  .dayLinks button {padding:13px 9px;gap:4px;font-size:13px}
+  .dayLinks button strong {font-size:19px}
+  .daySchedule {padding:12px 14px}
+  .daySchedule h2 {font-size:17px}
+  .dayRow {gap:12px;padding:14px 0}
+  .dayRow span {font-size:12px;padding:4px 6px}
+}
+@media(max-width:380px) {
+  .owner #actions #ownerAccount {max-width:calc(100vw - 232px)}
+  #header .brand img,.owner header .brand img {display:none}
+  #header .tools {gap:3px}
+  #header .lang span {max-width:48px}
+  .owner header nav.wrap {padding-inline:9px}
+}

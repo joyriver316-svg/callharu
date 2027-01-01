@@ -5,6 +5,11 @@ CREATE TABLE IF NOT EXISTS quality_writer (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 INSERT IGNORE INTO quality_writer (id) VALUES (1);
 
+-- One-time passes from the management pages (admin/quality_link.py). The service reads and deletes.
+CREATE TABLE IF NOT EXISTS quality_tickets (
+    id CHAR(64) PRIMARY KEY, login VARCHAR(64) NOT NULL, session VARCHAR(128) NOT NULL, expires BIGINT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
 CREATE TABLE IF NOT EXISTS quality_runs (
     id BIGINT AUTO_INCREMENT PRIMARY KEY, ref VARCHAR(64) UNIQUE NOT NULL,
     created DATETIME DEFAULT CURRENT_TIMESTAMP, data LONGTEXT NOT NULL CHECK (JSON_VALID(data))
