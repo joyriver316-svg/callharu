@@ -16,8 +16,8 @@ from pathlib import Path
 import uvicorn
 from app import callharu_portal as portal
 
-portal.DB = Path(sys.argv[1]) / 'portal.sqlite'
-portal.ADMIN = portal.DB.with_name('admin.sqlite')
+portal.DB = Path(sys.argv[1]) / 'portal'
+portal.ADMIN = portal.DB.with_name('admin')
 server = uvicorn.Server(uvicorn.Config(portal.app, log_level='error'))
 sock = socket.socket()
 sock.bind(('127.0.0.1', 0))

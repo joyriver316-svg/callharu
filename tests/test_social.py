@@ -78,7 +78,7 @@ class Social(unittest.TestCase):
             if isinstance(self.who, Exception):
                 raise self.who
             return self.who
-        for patcher in (patch.object(p, 'DB', Path(folder.name) / 'social.sqlite'), patch.dict(os.environ, KEYS),
+        for patcher in (patch.object(p, 'DB', Path(folder.name) / 'social'), patch.dict(os.environ, KEYS),
                         patch.object(p, 'now', lambda: self.clock), patch.object(social, 'identify', identify),
                         patch.object(store_sms, 'solapi_send', lambda *a: self.texts.append(a))):
             patcher.start()

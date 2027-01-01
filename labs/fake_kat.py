@@ -46,7 +46,7 @@ FRAME = 160  # 20 ms of G.711 mu-law
 
 
 def sandbox(port=8019):
-    """A phone server on a throwaway SQLite database with two services."""
+    """A phone server on a dedicated MariaDB test schema with two services."""
     import math
     import struct
     import tempfile
@@ -79,7 +79,7 @@ def sandbox(port=8019):
         service_codes.add("1234", 2, "둘째 서비스")  # 0000 is given to project 1 by the migration
         print("Sandbox ready. Codes:", [(r["code"], r["project"]) for r in service_codes.listing()], flush=True)
 
-    with tempfile.TemporaryDirectory() as folder, patch.object(c, "DB", Path(folder) / "sandbox.sqlite"), \
+    with tempfile.TemporaryDirectory() as folder, patch.object(c, "DB", Path(folder) / "sandbox"), \
             patch.dict(os.environ, CG_KAT_SECRET="whsec_test", CG_KAT_PROJECT="1"):
         app = FastAPI()
         c.install(app, True)

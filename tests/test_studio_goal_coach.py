@@ -1,5 +1,5 @@
 from datetime import date
-import sqlite3
+from shared.db import sqlstore
 import unittest
 
 from fastapi import HTTPException
@@ -8,7 +8,7 @@ from app.dashboard import studio_goal_coach as coach
 
 class GoalCoach(unittest.TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
+        self.db=sqlstore.temporary()
         self.addCleanup(self.db.close)
         self.db.executescript(coach.SCHEMA)
         self.day=date(2027,2,28)

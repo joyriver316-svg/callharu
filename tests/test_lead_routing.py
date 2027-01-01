@@ -5,21 +5,21 @@ from unittest.mock import patch
 from tests import test_lead_alerts
 from app import callharu_portal as portal
 from app.customers import lead_routing as routing
-import sqlite3
+from shared.db import sqlstore
 
 
 class RoutingTests(unittest.TestCase):
     def setUp(self):
         test_lead_alerts.AlertTests.setUp(self)
-        path=portal.DB.with_name('accounts.sqlite')
+        path=portal.DB.with_name('accounts')
         p=patch.object(portal,'ADMIN',path)
         p.start()
         self.addCleanup(p.stop)
-        with closing(sqlite3.connect(path)) as db, db:
+        with closing(sqlstore.connect(path)) as db, db:
             db.executescript("""
-            CREATE TABLE accounts(id,login,name,enabled,admin);
+            CREATE TABLE accounts(id INTEGER,login TEXT,name TEXT,enabled INTEGER,admin INTEGER);
             INSERT INTO accounts VALUES(1,'a','A',1,0),(2,'b','B',1,0),(3,'c','C',0,0);
-            CREATE TABLE delivery_preferences(user,email,kakao,choices);
+            CREATE TABLE delivery_preferences(user INTEGER,email TEXT,kakao TEXT,choices TEXT);
             INSERT INTO delivery_preferences VALUES(1,'a@example.org','01012340001','{}'),(2,'b@example.org','01012340002','{}');
             """)
         self.cfg=dict(routing.DEFAULT,active=True,hours=2,email=True,kakao=True,admin_email=True,admin_kakao=True,

@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from app import callharu_portal as portal
 from app.reports import studio_conversion as cv
@@ -8,9 +8,8 @@ from tests import test_studio_activation as activation
 
 class Impact(unittest.TestCase):
     def setUp(self):
-        self.db = sqlite3.connect(':memory:')
+        self.db = sqlstore.temporary()
         self.addCleanup(self.db.close)
-        self.db.row_factory = sqlite3.Row
         self.db.executescript(portal.SCHEMA)
         self.ts = 19000*impact.DAY + 3600
 

@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 from datetime import datetime
 from contextlib import nullcontext
 from types import SimpleNamespace
@@ -11,9 +11,8 @@ from app.calls import studio_operations as ops
 
 class ProfitTest(TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
+        self.db=sqlstore.temporary()
         self.addCleanup(self.db.close)
-        self.db.row_factory=sqlite3.Row
         self.db.executescript(portal.SCHEMA)
         self.t=int(datetime(2027,1,1,9,tzinfo=ops.KST).timestamp())
         service=SimpleNamespace(app=FastAPI(),database=lambda *a:nullcontext(self.db),

@@ -6,18 +6,23 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def run():
-    from verify_dev_maria import database,dev
-    import uvicorn,dev_maria
+    sys.path[:0] = [str(ROOT/'scripts/start/local'), str(ROOT)]
+    import uvicorn, local_portal as dev
+    from shared.db import sandbox
     from app import shop_service
     from unittest.mock import patch
     p=dev.p
     def block(*args): raise AssertionError('External service called')
-    with database() as (cfg,_), tempfile.TemporaryDirectory() as folder, socket.socket() as sock:
-        p.DB=Path(folder)/'callharu-beta.sqlite'
-        p.ADMIN=dev.policy_center.DB=Path(folder)/'policy_center.sqlite'
-        dev_maria.enable(Path(folder),cfg)
+    cfg = sandbox.allocate('outbound')
+    if cfg['user'] != 'callharu_runner' or not cfg['database'].startswith('chqa_'):
+        raise RuntimeError('Dedicated outbound test schema required')
+    with tempfile.TemporaryDirectory() as folder, socket.socket() as sock, \
+         patch.object(dev.sqlstore, 'local_binding', (Path(folder).resolve(), cfg)):
+        p.DB=Path(folder)/'callharu-beta'
+        p.ADMIN=dev.policy_center.DB=Path(folder)/'policy_center'
         with p.database() as db:
-            assert db.cfg['database']=='callharu_qa'
+            assert db.cfg['database']==cfg['database'] and db.cfg['user']=='callharu_runner'
+            db.execute('CREATE TABLE IF NOT EXISTS shop_data(uid INTEGER PRIMARY KEY CHECK(uid>0),payload TEXT NOT NULL,version INTEGER NOT NULL)')
             db.executescript(p.SCHEMA+p.lead_alerts.SCHEMA)
             p.studio_history.migrate(db)
             p.lead_alerts.lead_receipts.migrate(db)

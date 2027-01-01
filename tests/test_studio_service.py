@@ -1,5 +1,5 @@
 import unittest
-import sqlite3
+from shared.db import sqlstore
 from datetime import datetime
 from fastapi import HTTPException
 from app import callharu_portal as portal
@@ -35,9 +35,8 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(svc.handoff(dict(svc.DEFAULT,triggers=['complaint']),'여행사','불만이 있습니다',False),'불만 접수')
 
     def test_rehearsal_gate(self):
-        db=sqlite3.connect(':memory:')
+        db=sqlstore.temporary()
         self.addCleanup(db.close)
-        db.row_factory=sqlite3.Row
         db.executescript(portal.SCHEMA)
         p=dict(sector='여행사',rules=[],voice='F1',speed=1)
         result=dict(voice=True,verdict='개통 가능')

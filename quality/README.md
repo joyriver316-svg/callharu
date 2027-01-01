@@ -2,7 +2,7 @@
 
 점주 기능을 바꾸지 않고 음성·상담 품질을 반복 측정하기 위해 로컬 평가 도구를 한 곳에서 관리한다. 저장소 루트에서 기존 실행 명령을 그대로 쓴다.
 
-- `python -B scripts/local_mic.py`로 [품질관리](http://127.0.0.1:8033/)를 열면 기본적으로 개발 서버로 이동한다. 별도 테스트 MariaDB를 지정한 경우에는 PC에서 실행한다. 진입점은 `quality/server.py`다.
+- `python -B scripts/local_mic.py`로 [품질관리](http://127.0.0.1:8033/)를 PC에서 연다. 개발 서버의 `callharu_dev`에 SSH로 연결하므로 개발 서버 품질센터와 같은 자료를 본다. 테스트 모드에서는 서버의 임시 MariaDB에 연결한다. 진입점은 `quality/server.py`다.
 - `python -B scripts/local_voice_diagnosis.py`로 [진단 화면](http://127.0.0.1:8032/)을 연다. 진입점은 `quality/diagnosis.py`다.
 - 로그인과 일부 상담 시험에는 기존 8030 연결이 필요하다. 오프라인 음성 시험은 해당 모델과 샘플을 준비한 환경에서 실행한다.
 
@@ -30,8 +30,8 @@
 
 ## MariaDB
 
-품질센터의 데이터베이스는 MariaDB만 사용한다. 개발 서버에서는 `callharu-dev-mariadb`의 `callharu_quality_dev`에 연결한다. 실행 이력, 저장에 동의한 평가 녹음, 합성 결과, 고정 답변, 용어와 검토 기록을 여기에 보관한다. DB 연결이 끊기면 저장을 중단한다.
+품질센터의 데이터베이스는 MariaDB만 사용한다. 개발 서버와 PC 모두 `callharu-dev-mariadb`의 `callharu_dev`에 연결하고, 품질센터 테이블은 `quality_` 접두사를 쓴다(점주는 `portal_`, 관리자는 `admin_`). 실행 이력, 저장에 동의한 평가 녹음, 합성 결과, 고정 답변, 용어와 검토 기록을 여기에 보관한다. DB 연결이 끊기면 저장을 중단한다.
 
-1. 배포 계정으로 전용 DB를 생성하고 `quality/schema.sql`을 적용한다. MariaDB 11.4와 `utf8mb4_bin` 기준이다.
-2. 개발 내부망에서만 접근하는 전용 계정에 해당 DB의 SELECT, INSERT, UPDATE, DELETE 권한을 부여한다. `quality/private/mariadb.json`은 host, port, database, user, password 필드를 포함하고 서비스 계정만 읽도록 설정한다.
-3. PC에서 독립적으로 시험하려면 `QUALITY_TEST_DB_CONFIG`에 같은 형식의 별도 연결 파일 경로를 지정한다. 테스트 DB 이름은 `callharu_quality_test_`로 시작해야 한다. 공유 개발 데이터는 개발 서버의 품질센터에서 확인한다.
+1. 배포 계정으로 `callharu_dev`에 `quality/schema.sql`을 적용한다. MariaDB 11.4와 `utf8mb4_bin` 기준이다.
+2. 개발 내부망에서만 접근하는 전용 계정에 `quality_` 테이블 각각의 SELECT, INSERT, UPDATE, DELETE 권한을 부여한다. `quality/private/mariadb.json`은 host, port, database(`callharu_dev`), user, password 필드를 포함하고 서비스 계정만 읽도록 설정한다.
+3. PC에서 실행하면 로컬 앱과 같은 SSH 경로와 `callharu_dev` 계정을 쓴다. PC에서 넣은 자료는 개발 서버 품질센터에도 보인다. 자동 테스트는 [MariaDB 테스트 안내](../docs/mariadb.md)대로 서버의 격리 DB에 스키마를 자동으로 준비하고, `tests/verify_quality_tables.py`로 코드와 테이블 이름이 맞는지 확인한다.

@@ -1,4 +1,5 @@
-import sqlite3
+from contextlib import closing
+from shared.db import sqlstore
 from pathlib import Path
 import tempfile
 import unittest
@@ -11,7 +12,7 @@ class AlertTests(unittest.TestCase):
     def setUp(self):
         directory=tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        dbfile=Path(directory.name)/'test.sqlite'
+        dbfile=Path(directory.name)/'test'
         p=patch.object(portal,'DB',dbfile)
         p.start()
         self.addCleanup(p.stop)
@@ -90,7 +91,7 @@ class AlertTests(unittest.TestCase):
 
     def test_receipt_upgrade(self):
         from app.customers import lead_receipts as receipts
-        with sqlite3.connect(':memory:') as db:
+        with closing(sqlstore.temporary()) as db, db:
             db.executescript(portal.SCHEMA+"""
               CREATE TABLE receipts(lead INTEGER PRIMARY KEY,ticket TEXT UNIQUE,channel TEXT,address TEXT,
                   subject TEXT,body TEXT,template TEXT,state TEXT,attempts INTEGER,due INTEGER);

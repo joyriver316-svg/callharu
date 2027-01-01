@@ -1,6 +1,6 @@
 """SALON-12 owner-approved prices, safety boundaries and isolated drafts."""
 import json
-import sqlite3
+from shared.db import sqlstore
 import unittest
 
 from app.stores import salon
@@ -48,7 +48,7 @@ class SalonTests(unittest.TestCase):
         self.assertNotIn('22,000원', str(salon.faq(self.doc)))
 
     def test_draft_isolation(self):
-        db = sqlite3.connect(':memory:')
+        db = sqlstore.temporary()
         self.addCleanup(db.close)
         db.executescript(salon.SCHEMA)
         db.execute('INSERT INTO salon_drafts VALUES(1,1,?,123,?)',(json.dumps(self.form),''))

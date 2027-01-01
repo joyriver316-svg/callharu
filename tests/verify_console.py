@@ -1,10 +1,10 @@
-"""Exercise the local admin console with disposable accounts and SQLite files."""
+"""Exercise the local admin console with disposable accounts and server MariaDB schemas."""
 from pathlib import Path
-import json, os, secrets, socket, subprocess, sys, tempfile, threading, time, sqlite3
+import json, os, secrets, socket, subprocess, sys, tempfile, threading, time
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def run(cfg=None):
+def run(cfg):
     sys.path.insert(0,str(ROOT/'scripts/start/local'))
     import local_portal as dev
     import dev_desk, local_learning, uvicorn
@@ -13,12 +13,12 @@ def run(cfg=None):
     p=dev.p
     with tempfile.TemporaryDirectory() as tmp, socket.socket() as sock:
         folder=Path(tmp)
-        p.DB=folder/'callharu-beta.sqlite'
-        p.ADMIN=policy_center.DB=folder/'policy_center.sqlite'
-        assert not dev.sqlstore.target(p.DB) and not dev.sqlstore.target(p.ADMIN)
-        if cfg:
-            import dev_maria
-            dev_maria.enable(folder,cfg)
+        p.DB=folder/'callharu-beta'
+        p.ADMIN=policy_center.DB=folder/'policy_center'
+        from shared.db import sandbox
+        if cfg!=sandbox.allocate('console'):
+            raise RuntimeError('Dedicated console test schema required')
+        dev.sqlstore.local_binding=(folder.resolve(),cfg)
         with p.database() as db:
             if cfg:
                 db.execute('CREATE TABLE IF NOT EXISTS shop_data(uid INTEGER PRIMARY KEY CHECK(uid>0),payload TEXT NOT NULL,version INTEGER NOT NULL)')
@@ -34,10 +34,13 @@ def run(cfg=None):
             dev_desk.manage_tasks(p,db,1,'add',dict(kind='직원 확인',label='검토',note='식기'))
         sock.bind(('127.0.0.1',0))
         port=sock.getsockname()[1]
+        # The desktop gateway sends staff sign-in to the shared development service.
+        # Use the local authenticated service bound to our isolated test schema.
+        console = dev.local_service(p, ROOT)
         p.lead_desk.AUTH_PORT=port
         async def app(scope,receive,send):
             scope['headers']=[(k,v.replace(str(port).encode(),b'8030') if k in (b'host',b'origin') else v) for k,v in scope['headers']]
-            await dev.app(scope,receive,send)
+            await console(scope,receive,send)
         server=uvicorn.Server(uvicorn.Config(app,lifespan='off',log_level='error'))
         t=threading.Thread(target=server.run,kwargs={'sockets':[sock]},daemon=True)
         t.start()
@@ -49,11 +52,8 @@ def run(cfg=None):
             backup_folder=next((folder/'backups').iterdir())
             if cfg:
                 assert (backup_folder/'callharu.sql').stat().st_size>0
-            for f in backup_folder.glob('*.sqlite'):
-                with sqlite3.connect(':memory:') as db:
-                    db.deserialize(f.read_bytes())
-                    assert db.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
-                    assert not db.execute('SELECT 1 FROM sessions').fetchone()
+            assert not any(token in (backup_folder/'callharu.sql').read_bytes()
+                           for token in (b'INSERT INTO `portal_sessions`',b'INSERT INTO `admin_sessions`'))
             assert kat_phone.service('4312')['project']==1
             import local_admin
             store=local_learning.get(folder/'shop-1.json')
@@ -100,7 +100,7 @@ def browser(url):
     with sync_playwright() as pw:
         b=pw.chromium.launch()
         page=b.new_page(viewport={'width':1366,'height':850})
-        page.set_default_timeout(6000)
+        page.set_default_timeout(15000)
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('dialog',lambda d:d.accept())
@@ -176,4 +176,8 @@ def browser(url):
 
 
 if __name__=='__main__':
-    run() if len(sys.argv)==1 else browser(sys.argv[1])
+    if len(sys.argv)==1:
+        from verify_dev_maria import main
+        main()
+    else:
+        browser(sys.argv[1])

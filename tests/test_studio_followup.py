@@ -1,5 +1,5 @@
 import json
-import sqlite3
+from shared.db import sqlstore
 from unittest import TestCase
 from app import callharu_portal as portal
 from app.customers import studio_followup as follow
@@ -10,9 +10,8 @@ DAY=follow.DAY
 
 class Followup(TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
+        self.db=sqlstore.temporary()
         self.addCleanup(self.db.close)
-        self.db.row_factory=sqlite3.Row
         self.db.executescript(portal.SCHEMA)
         self.today=follow.perf.day_start(1800000000)
         self.now=self.today+13*3600

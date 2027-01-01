@@ -1,6 +1,6 @@
 """The API catalog behind the /api-test page: sound, complete, and shown only on a development server."""
 import os
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from unittest import mock
 
@@ -67,7 +67,7 @@ class Catalog(unittest.TestCase):
 
 class Gate(unittest.TestCase):
     def setUp(self):
-        self.db = sqlite3.connect(':memory:')
+        self.db = sqlstore.temporary()
         self.addCleanup(self.db.close)
         self.db.execute('CREATE TABLE businesses(id INTEGER PRIMARY KEY,login TEXT)')
         self.db.executemany('INSERT INTO businesses VALUES(?,?)', [(1, 'admin'), (2, 'shop1'), (3, 'tester')])

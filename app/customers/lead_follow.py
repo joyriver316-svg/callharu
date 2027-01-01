@@ -3,7 +3,6 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import logging
 import re
-import sqlite3
 from shared.db import sqlstore
 import time
 from fastapi import HTTPException, Request
@@ -40,7 +39,6 @@ def settings(db):
 
 def accounts(portal):
     with closing(sqlstore.reader(portal.ADMIN)) as users:
-        users.row_factory=sqlite3.Row
         has=sqlstore.has(users,'delivery_preferences')
         result={}
         for row in users.execute('SELECT id,login,name FROM accounts WHERE enabled=1 ORDER BY name'):

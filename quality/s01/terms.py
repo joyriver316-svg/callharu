@@ -13,8 +13,8 @@ WORD=re.compile('[가-힣]{1,12}')
 IGNORE={'네','예','아니요','아니','아니에요','맞아요','아니오','그','어','아','음','응','뭐','저','그만','감사합니다','괜찮아요'}
 
 
-ACTIVE="""SELECT sector,term FROM mic_candidates WHERE state='approved'
-          UNION ALL SELECT sector,term FROM mic_manual"""
+ACTIVE="""SELECT sector,term FROM quality_mic_candidates WHERE state='approved'
+          UNION ALL SELECT sector,term FROM quality_mic_manual"""
 
 
 def entries(db,sector):
@@ -27,7 +27,7 @@ def approved(sector):
 
 
 def base_rows(db,defaults):
-    changes={(r['sector'],r['original']):r for r in db.execute('SELECT * FROM mic_defaults')}
+    changes={(r['sector'],r['original']):r for r in db.execute('SELECT * FROM quality_mic_defaults')}
     for sector,words in defaults.items():
         for original in words:
             change=changes.get((sector,original))
@@ -73,16 +73,16 @@ def record(sector,evidence,words):
         return False
     added=False
     with closing(store.database()) as db, db:
-        db.execute("DELETE FROM mic_candidates WHERE state='pending' AND hits<2 AND last_seen<CURRENT_TIMESTAMP - INTERVAL 30 DAY")
+        db.execute("DELETE FROM quality_mic_candidates WHERE state='pending' AND hits<2 AND last_seen<CURRENT_TIMESTAMP - INTERVAL 30 DAY")
         for word,models in hits.items():
-            db.execute("""INSERT INTO mic_candidates(sector,word,zip_hits,sense_hits)
+            db.execute("""INSERT INTO quality_mic_candidates(sector,word,zip_hits,sense_hits)
                 VALUES(%s,%s,%s,%s) ON DUPLICATE KEY UPDATE
                 hits=IF(state='pending',hits+1,hits),
                 zip_hits=IF(state='pending',zip_hits+VALUES(zip_hits),zip_hits),
                 sense_hits=IF(state='pending',sense_hits+VALUES(sense_hits),sense_hits),
                 last_seen=IF(state='pending',CURRENT_TIMESTAMP,last_seen)""",
                 (sector,word,int('zipformer' in models),int('sensevoice' in models)))
-            row=db.execute("SELECT hits,state FROM mic_candidates WHERE sector=%s AND word=%s",(sector,word)).fetchone()
+            row=db.execute("SELECT hits,state FROM quality_mic_candidates WHERE sector=%s AND word=%s",(sector,word)).fetchone()
             if row['state']=='pending' and row['hits']==THRESHOLD:
                 added=True
     return added
@@ -133,16 +133,16 @@ def install(app,defaults):
                       version INT PATH '$.version')) AS base_terms"""
                 if view=='dictionary':
                     sql+="""
-                    UNION ALL SELECT id,sector,NULL,term,version,'manual',0,-id FROM mic_manual
-                    UNION ALL SELECT id,sector,word,term,version,'candidate',1,-id FROM mic_candidates WHERE state='approved'"""
+                    UNION ALL SELECT id,sector,NULL,term,version,'manual',0,-id FROM quality_mic_manual
+                    UNION ALL SELECT id,sector,word,term,version,'candidate',1,-id FROM quality_mic_candidates WHERE state='approved'"""
                 order='sector,sort_rank,seq'
             elif view in ('pending','rejected'):
-                sql="SELECT *, 'candidate' AS source FROM mic_candidates WHERE hits>=%(threshold)s AND state=%(view)s"
+                sql="SELECT *, 'candidate' AS source FROM quality_mic_candidates WHERE hits>=%(threshold)s AND state=%(view)s"
                 order='hits DESC,last_seen DESC,id DESC'
             elif view=='history':
                 sql="""SELECT c.sector,c.word,a.action,a.term,a.reviewer,a.created,a.id,0 AS seq
-                       FROM mic_reviews a JOIN mic_candidates c ON c.id=a.candidate
-                       UNION ALL SELECT sector,word,action,term,reviewer,created,id,1 FROM mic_edits"""
+                       FROM quality_mic_reviews a JOIN quality_mic_candidates c ON c.id=a.candidate
+                       UNION ALL SELECT sector,word,action,term,reviewer,created,id,1 FROM quality_mic_edits"""
                 order='created DESC,id DESC,seq'
             else:
                 raise HTTPException(422,'조회 종류를 확인하세요.')
@@ -183,10 +183,10 @@ def install(app,defaults):
                 if action!='delete':
                     term=ident if action=='restore' else data.get('term')
                     validate(db,defaults,sector,term)
-                db.execute('''INSERT INTO mic_defaults(sector,original,term,version) VALUES(%s,%s,%s,1)
+                db.execute('''INSERT INTO quality_mic_defaults(sector,original,term,version) VALUES(%s,%s,%s,1)
                     ON DUPLICATE KEY UPDATE term=VALUES(term),version=version+1''',
                     (sector,ident,term))
-                db.execute('INSERT INTO mic_edits(sector,word,action,term,reviewer) VALUES(%s,%s,%s,%s,%s)',
+                db.execute('INSERT INTO quality_mic_edits(sector,word,action,term,reviewer) VALUES(%s,%s,%s,%s,%s)',
                            (sector,old or ident,action,term,name))
             return dict(ok=True)
         if action in ('add','edit','delete'):
@@ -196,35 +196,35 @@ def install(app,defaults):
                 db.lock_write()
                 if action=='add':
                     validate(db,defaults,sector,term)
-                    db.execute('INSERT INTO mic_manual(sector,term) VALUES(%s,%s)',(sector,term))
+                    db.execute('INSERT INTO quality_mic_manual(sector,term) VALUES(%s,%s)',(sector,term))
                     old=term
                 else:
                     source=data.get('source')
                     if source not in ('manual','candidate') or type(ident) is not int:
                         raise HTTPException(422,'사전 항목을 선택하세요.')
                     manual=source=='manual'
-                    query=('SELECT * FROM mic_manual WHERE id=%s' if manual else
-                           "SELECT * FROM mic_candidates WHERE id=%s AND state='approved'")
+                    query=('SELECT * FROM quality_mic_manual WHERE id=%s' if manual else
+                           "SELECT * FROM quality_mic_candidates WHERE id=%s AND state='approved'")
                     row=db.execute(query,(ident,)).fetchone()
                     if not row or row['sector']!=sector or row['version']!=data.get('version'):
                         raise HTTPException(409,'사전이 변경됐습니다. 새로고침하세요.')
                     old=row['term']
                     if action=='edit':
                         validate(db,defaults,sector,term)
-                        table='mic_manual' if manual else 'mic_candidates'
+                        table='quality_mic_manual' if manual else 'quality_mic_candidates'
                         db.execute(f'UPDATE {table} SET term=%s,version=version+1 WHERE id=%s',(term,ident))
                     elif manual:
-                        db.execute('DELETE FROM mic_manual WHERE id=%s',(ident,))
+                        db.execute('DELETE FROM quality_mic_manual WHERE id=%s',(ident,))
                     else:
-                        db.execute("UPDATE mic_candidates SET term=NULL,state='rejected',version=version+1 WHERE id=%s",(ident,))
-                db.execute('INSERT INTO mic_edits(sector,word,action,term,reviewer) VALUES(%s,%s,%s,%s,%s)',
+                        db.execute("UPDATE quality_mic_candidates SET term=NULL,state='rejected',version=version+1 WHERE id=%s",(ident,))
+                db.execute('INSERT INTO quality_mic_edits(sector,word,action,term,reviewer) VALUES(%s,%s,%s,%s,%s)',
                            (sector,old,action,term,name))
             return dict(ok=True)
         if type(ident) is not int or action not in ('approve','reject','reopen'):
             raise HTTPException(422,'검토 항목과 작업을 확인하세요.')
         with closing(store.database()) as db, db:
             db.lock_write()
-            row=db.execute('SELECT * FROM mic_candidates WHERE id=%s AND hits>=%s',(ident,THRESHOLD)).fetchone()
+            row=db.execute('SELECT * FROM quality_mic_candidates WHERE id=%s AND hits>=%s',(ident,THRESHOLD)).fetchone()
             if not row:
                 raise HTTPException(404,'검토 대상을 찾을 수 없습니다.')
             sector=row['sector']
@@ -236,8 +236,8 @@ def install(app,defaults):
                 term=data.get('term')
                 validate(db,defaults,sector,term)
             state={'approve':'approved','reject':'rejected','reopen':'pending'}[action]
-            db.execute("UPDATE mic_candidates SET state=%s,term=%s,version=version+1 WHERE id=%s",(state,term,ident))
-            db.execute("INSERT INTO mic_reviews(candidate,action,term,reviewer) VALUES(%s,%s,%s,%s)",
+            db.execute("UPDATE quality_mic_candidates SET state=%s,term=%s,version=version+1 WHERE id=%s",(state,term,ident))
+            db.execute("INSERT INTO quality_mic_reviews(candidate,action,term,reviewer) VALUES(%s,%s,%s,%s)",
                        (ident,action,term or row['term'],name))
         return dict(ok=True)
 

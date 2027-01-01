@@ -1,6 +1,6 @@
 from datetime import datetime
 import json
-import sqlite3
+from shared.db import sqlstore
 import unittest
 
 from fastapi import HTTPException
@@ -11,9 +11,8 @@ from app.dashboard.studio_executive import KST, report
 
 class Advisor(unittest.TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
+        self.db=sqlstore.temporary()
         self.addCleanup(self.db.close)
-        self.db.row_factory=sqlite3.Row
         self.db.executescript(app.SCHEMA)
         self.now=int(datetime(2027,1,15,12,tzinfo=KST).timestamp())
         for uid in range(1,4):

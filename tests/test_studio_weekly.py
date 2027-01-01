@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from datetime import datetime
 from types import SimpleNamespace
@@ -13,8 +13,7 @@ from app import callharu_portal as portal
 
 class WeeklyTest(unittest.TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
-        self.db.row_factory=sqlite3.Row
+        self.db=sqlstore.temporary()
         self.db.executescript(weekly.SCHEMA+growth.SCHEMA+knowledge.SCHEMA)
         self.addCleanup(self.db.close)
         self.now=int(datetime(2026,12,20,10,tzinfo=growth.KST).timestamp())

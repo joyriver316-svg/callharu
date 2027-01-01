@@ -1,5 +1,5 @@
 import json
-import sqlite3
+from shared.db import sqlstore
 from datetime import datetime
 from unittest import TestCase
 from app import callharu_portal as portal
@@ -10,9 +10,8 @@ from app.dashboard import studio_executive as hq
 class Executive(TestCase):
     def setUp(self):
         self.now = int(datetime(2026, 2, 10, tzinfo=hq.KST).timestamp())
-        self.db = sqlite3.connect(':memory:')
+        self.db = sqlstore.temporary()
         self.addCleanup(self.db.close)
-        self.db.row_factory = sqlite3.Row
         self.db.executescript(portal.SCHEMA)
 
     def add(self, uid, month):

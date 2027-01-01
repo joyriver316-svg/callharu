@@ -1,4 +1,4 @@
-"""Dedicated loopback database. Never read the server .env or fall back to it."""
+"""The dedicated development MariaDB over a loopback SSH tunnel."""
 from contextlib import closing
 import json
 import os
@@ -22,10 +22,9 @@ def config():
 
 def enable(directory=DATA, cfg=None):
     cfg = cfg or config()
-    if (cfg['host'],cfg['database'],cfg['user'],cfg['port']) not in (
-        ('127.0.0.1','callharu_dev','callharu_dev',33317 if PRIVATE else 33309),
-        ('127.0.0.1','callharu_qa','callharu_qa',33308)):
-        raise RuntimeError('Only the dedicated local database is allowed')
+    if (cfg['host'],cfg['database'],cfg['user'],cfg['port']) != (
+        '127.0.0.1','callharu_dev','callharu_dev',33317 if PRIVATE else 33309):
+        raise RuntimeError('Only the dedicated development database is allowed')
     sqlstore.local_binding = (directory.resolve(), cfg.copy())
 
 
@@ -115,7 +114,7 @@ def dump(path):
 def shop_db(path):
     if not sqlstore.local_binding or path.parent.resolve()!=sqlstore.local_binding[0]:
         return None
-    return path.parent/'callharu-beta.sqlite'
+    return path.parent/'callharu-beta'
 
 
 def load_shop(path):

@@ -1,5 +1,5 @@
 """Run offline with .venv/Scripts/python -I -B scripts/diagnostics/test_model_api.py."""
-import asyncio, base64, http.client, io, json, secrets, sqlite3, sys, tarfile, tempfile, threading, time, wave
+import asyncio, base64, http.client, io, json, secrets, sys, tarfile, tempfile, threading, time, wave
 from contextlib import contextmanager
 from http.server import HTTPServer
 from pathlib import Path
@@ -27,17 +27,17 @@ def audio(text,voice,speed):
     return base64.b64encode(buf.getvalue()).decode()
 
 async def portal():
-    db=sqlite3.connect(':memory:',check_same_thread=False)
-    db.row_factory=sqlite3.Row
+    from shared.db import sqlstore
+    db=sqlstore.temporary()
     db.executescript(dev.p.SCHEMA+dev.p.lead_alerts.SCHEMA)
     dev.p.studio_history.migrate(db)
     @contextmanager
-    def memory(write=False):
+    def test_database(write=False):
         with db:
             yield db
     def blocked(*args):
         raise AssertionError('Unexpected public API')
-    with patch.object(dev.p,'database',memory),patch.object(dev,'upstream',blocked):
+    with patch.object(dev.p,'database',test_database),patch.object(dev,'upstream',blocked):
         h,r=await test.request('/api/join',dict(login='model_test',password=secrets.token_urlsafe(24),shop='테스트',sector='미용실'))
         cookie=h[b'set-cookie'].split(b';')[0].decode()
         answer='평일 영업시간은 오전 10시부터 오후 6시까지입니다.'
@@ -51,7 +51,7 @@ async def portal():
             _,replay=await test.request('/api/read-trial',dict(id=r['id']),cookie)
             assert r['audio']==replay['audio'] and base64.b64decode(r['audio'])[:4]==b'RIFF'
     db.close()
-    print('PASS in-memory dev portal, offline fallback, mock generation, WAV and replay')
+    print('PASS MariaDB test portal, offline fallback, mock generation, WAV and replay')
 
 def main():
     key=secrets.token_bytes(32)

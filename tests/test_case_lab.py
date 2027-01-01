@@ -9,7 +9,7 @@ class CaseLabTests(unittest.TestCase):
     def setUp(self):
         tmp=TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        db=patch.object(lab,"DB",Path(tmp.name)/"lab.sqlite")
+        db=patch.object(lab,"DB",Path(tmp.name)/"lab")
         db.start()
         self.addCleanup(db.stop)
         self.f=dict(site="한빛",customer="C1",transaction="TX1",batch="A",verified=True,proof=True,amount=8000)

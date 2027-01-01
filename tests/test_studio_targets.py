@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from datetime import datetime
 from unittest.mock import patch
@@ -8,7 +8,7 @@ from app.dashboard import studio_targets as t
 
 class Targets(unittest.TestCase):
     def setUp(self):
-        self.db = sqlite3.connect(':memory:')
+        self.db = sqlstore.temporary()
         self.addCleanup(self.db.close)
         self.db.executescript(t.SCHEMA)
         self.now = int(datetime(2027,12,31,23,59,tzinfo=t.KST).timestamp())

@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from unittest.mock import patch
 
@@ -10,9 +10,8 @@ from core.stores import store_commands, store_operations as ops
 
 class BookingControls(unittest.TestCase):
     def setUp(self):
-        self.db = sqlite3.connect(':memory:')
+        self.db = sqlstore.temporary()
         self.addCleanup(self.db.close)
-        self.db.row_factory = sqlite3.Row
         self.db.executescript(store_booking.SCHEMA)
         self.db.execute("INSERT INTO store_booking_config(uid,mode,revision) VALUES(1,'auto',1)")
 

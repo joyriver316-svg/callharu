@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from datetime import datetime
 from contextlib import nullcontext
@@ -12,8 +12,7 @@ from app.dashboard import studio_growth as g
 
 class Automation(unittest.TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
-        self.db.row_factory=sqlite3.Row
+        self.db=sqlstore.temporary()
         self.addCleanup(self.db.close)
         self.db.executescript(a.SCHEMA+g.SCHEMA)
         self.now=datetime(2026,12,21,9,0,tzinfo=g.KST)

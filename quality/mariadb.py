@@ -1,12 +1,11 @@
 """MariaDB connection and transaction handling for the quality center."""
 import json
-import os
 from pathlib import Path
 
 import pymysql
 from pymysql.constants import FIELD_TYPE
 
-from quality.environment import HOSTED
+from quality.environment import HOSTED, isolated_test
 
 
 class Row(tuple):
@@ -70,20 +69,26 @@ class Database:
 
 
 def database():
+    """The quality_ tables live in callharu_dev, next to the portal_ and admin_ tables."""
     if HOSTED:
         config = Path('/run/secrets/mariadb.json')
-    else:
-        # A local test must never write into the shared development database.
-        config = Path(os.environ.get('QUALITY_TEST_DB_CONFIG', ''))
-    if not config.is_file():
-        raise pymysql.OperationalError("Quality MariaDB configuration is required")
-    settings = json.loads(config.read_text('utf-8-sig'))
-    name = settings['database']
-    if HOSTED:
-        if name != 'callharu_quality_dev' or settings['host'] != 'callharu-dev-mariadb':
+        if not config.is_file():
+            raise pymysql.OperationalError("Quality MariaDB configuration is required")
+        settings = json.loads(config.read_text('utf-8-sig'))
+        if settings['database'] != 'callharu_dev' or settings['host'] != 'callharu-dev-mariadb':
             raise pymysql.OperationalError("Unexpected quality database")
-    elif not name.startswith('callharu_quality_test_'):
-        raise pymysql.OperationalError("A separate MariaDB test database is required")
+    elif isolated_test():
+        # Automated tests keep their own disposable schema.
+        from shared.db import sandbox
+        return Database(sandbox.quality_connection())
+    else:
+        # The PC shares the development database through the same SSH route as the local portal.
+        from scripts.start.local import dev_maria
+        try:
+            dev_maria.ensure_server()
+            settings = dev_maria.config()
+        except (OSError, RuntimeError) as error:
+            raise pymysql.OperationalError("Development MariaDB is unavailable") from error
     options = {key: settings[key] for key in ('host', 'port', 'user', 'password', 'database')}
     options.update(charset='utf8mb4', binary_prefix=True, autocommit=False,
                    connect_timeout=5, read_timeout=15, write_timeout=15,

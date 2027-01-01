@@ -1,5 +1,5 @@
 import json
-import sqlite3
+from shared.db import sqlstore
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock
@@ -11,9 +11,8 @@ from app.calls import studio_service as service
 
 class Conversion(TestCase):
     def setUp(self):
-        db=self.db=sqlite3.connect(':memory:')
+        db=self.db=sqlstore.temporary()
         self.addCleanup(db.close)
-        db.row_factory=sqlite3.Row
         db.executescript(portal.SCHEMA)
         self.now=1800000000
         self.p=dict(shop='테스트 여행',sector='여행사',rules=[['취소','비공개 문구']])

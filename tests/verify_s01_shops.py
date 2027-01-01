@@ -1,4 +1,4 @@
-"""Offline real TTS, isolated SQLite. Run with the local S05 environment."""
+"""Offline real TTS, isolated MariaDB. Run with the local S05 environment."""
 import asyncio
 import base64
 import json
@@ -21,7 +21,7 @@ SECTOR='미용실'
 
 def snap():
     with q.closing(f.database()) as db:
-        return {(s,k):(t,b) for s,k,t,b in db.execute('SELECT shop,item,text,pcm FROM s01_clips')}
+        return {(s,k):(t,b) for s,k,t,b in db.execute('SELECT shop,item,text,pcm FROM quality_s01_clips')}
 
 
 def expect_error(fn):

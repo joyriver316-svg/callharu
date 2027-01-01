@@ -11,7 +11,7 @@ class BookingTest(unittest.TestCase):
     def setUp(self):
         self.directory = TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
-        self.store = BookingStore(Path(self.directory.name) / "booking.sqlite")
+        self.store = BookingStore(Path(self.directory.name) / "booking")
         self.now = lambda: datetime(2026, 12, 11, 12, tzinfo=ZoneInfo("Asia/Seoul"))
 
     def call(self):

@@ -1,5 +1,6 @@
+from contextlib import closing
 import json
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from datetime import date
 from fastapi import HTTPException
@@ -39,7 +40,7 @@ class WatchTests(unittest.TestCase):
         self.assertFalse(self.check(99))
 
     def test_status(self):
-        with sqlite3.connect(':memory:') as db:
+        with closing(sqlstore.temporary()) as db, db:
             db.executescript(watch.SCHEMA)
             items=self.check(90)
             db.execute('INSERT INTO hq_watch VALUES(1,100,?)',(json.dumps(dict(items=items)),))

@@ -4,7 +4,6 @@ from datetime import datetime
 import hashlib
 import json
 import shutil
-import sqlite3
 import tempfile
 import threading
 from pathlib import Path
@@ -174,18 +173,7 @@ def backup(p, dump=None):
             elif dev_maria.shop_db(p.DB):
                 dev_maria.dump(tmp/'callharu.sql')
             else:
-                for path in [p.DB,p.ADMIN]:
-                    with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as src, closing(sqlite3.connect(tmp/path.name)) as dst:
-                        src.backup(dst)
-                        dst.execute('DELETE FROM sessions')
-                        dst.commit()
-                        dst.execute('VACUUM')
-                        if dst.execute('PRAGMA integrity_check').fetchone()[0]!='ok':
-                            raise HTTPException(500,'백업 검증 실패')
-                for path in p.DB.parent.glob('shop-*.json'):
-                    raw=path.read_bytes()
-                    json.loads(raw)
-                    (tmp/path.name).write_bytes(raw)
+                raise HTTPException(503,'전용 MariaDB 백업 연결을 확인하세요.')
             manifest={}
             for f in tmp.iterdir():
                 with f.open('rb') as stream:
@@ -347,7 +335,7 @@ def install(app,p,root, *, get_shop=None, dump=None, model_status=None):
         folder=p.DB.parent/'backups'/name
         try:
             manifest=json.loads((folder/'manifest.json').read_text('utf8'))
-            if 'callharu.sql' not in manifest and not {p.DB.name,p.ADMIN.name}.issubset(manifest):
+            if 'callharu.sql' not in manifest:
                 raise ValueError()
             for filename,digest in manifest.items():
                 path=folder/filename

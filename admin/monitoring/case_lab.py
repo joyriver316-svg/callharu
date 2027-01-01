@@ -6,7 +6,7 @@ from contextlib import closing
 from pathlib import Path
 from difflib import SequenceMatcher
 
-DB = Path(__file__).resolve().parents[2] / "data" / "case_lab.sqlite"
+DB = Path(__file__).resolve().parents[2] / "data" / "case_lab"
 DEFAULT = dict(auto=5000, manager=30000, version=1)
 TITLES = dict(refund="과다 청구", discount="할인 누락", gate="출차 장애", hours="운영 시간")
 RULES = {

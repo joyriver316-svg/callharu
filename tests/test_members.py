@@ -59,7 +59,7 @@ class Members(unittest.TestCase):
         folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
         self.texts, self.clock = [], 1_800_000_000
-        for patcher in (patch.object(p, 'DB', Path(folder.name) / 'members.sqlite'), patch.dict(os.environ, KEYS),
+        for patcher in (patch.object(p, 'DB', Path(folder.name) / 'members'), patch.dict(os.environ, KEYS),
                         patch.object(p, 'now', lambda: self.clock),
                         patch.object(store_sms, 'solapi_send', lambda *a: self.texts.append(a))):
             patcher.start()

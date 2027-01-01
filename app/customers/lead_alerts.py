@@ -2,7 +2,6 @@
 from contextlib import closing
 import logging
 import re
-import sqlite3
 from shared.db import sqlstore
 import threading
 import time
@@ -57,7 +56,6 @@ def registered(db,ch):
 def target(path,pref,ch,local,testing=False):
     if not testing and not pref[ch]:return '수신 꺼짐',None,None
     with closing(sqlstore.reader(path)) as db:
-        db.row_factory=sqlite3.Row
         row=db.execute("SELECT id FROM accounts WHERE login=? AND admin=1 AND enabled=1",(pref['actor'],)).fetchone()
         if not row:return '관리자 확인 필요',None,None
         address=pref['recipient' if ch=='email' else 'phone']
@@ -147,7 +145,7 @@ def install(portal):
                         if k not in providers.PRIVATE and k not in ('SOLAPI_RESET_ID','SOLAPI_TEMPLATE_ID')}
                 try:
                     state,address,effective=target(portal.ADMIN,pref,ch,db,True)
-                except sqlite3.Error:
+                except sqlstore.Error:
                     state,address='관리센터 설정 확인',None
                 states[ch]=state if pref[ch] else '수신 꺼짐'
                 last=db.execute('SELECT * FROM provider_tests WHERE user=? AND channel=?',(actor,ch)).fetchone()

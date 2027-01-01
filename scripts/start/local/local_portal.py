@@ -42,8 +42,8 @@ stop = root/'.home/stop.flag'
 
 
 directory = root / 'data' / 'development'
-p.DB = directory / 'callharu-beta.sqlite'
-p.ADMIN = policy_center.DB = directory / 'policy_center.sqlite'
+p.DB = directory / 'callharu-beta'
+p.ADMIN = policy_center.DB = directory / 'policy_center'
 
 
 def prepare():

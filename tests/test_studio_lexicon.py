@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from unittest.mock import patch
 from app.stores import studio_lexicon as lex
@@ -10,7 +10,7 @@ class TermLearning(unittest.TestCase):
     edited = '계약금 관련해서 예외로 승인해 주세요.'
 
     def setUp(self):
-        self.db = sqlite3.connect(':memory:')
+        self.db = sqlstore.temporary()
         self.addCleanup(self.db.close)
         self.db.executescript(lex.SCHEMA)
 

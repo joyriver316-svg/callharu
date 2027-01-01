@@ -1,12 +1,8 @@
-"""Package the portal and a filtered SQLite snapshot for a new private server."""
+"""Package code only. Database records and authentication stay on the development server."""
 from pathlib import Path
 import io
 import tarfile
-import hashlib
-if __package__:
-    from .prepare_dev_portal import ROOT, snapshot
-else:
-    from prepare_dev_portal import ROOT, snapshot
+ROOT = Path(__file__).resolve().parents[2]
 
 def package():
     stream = io.BytesIO()
@@ -30,11 +26,6 @@ def package():
         for f in (*local.glob('*.py'), *(local / 'local_samples').glob('*')):
             if f.is_file() and not f.is_symlink() and f.suffix in ('.py', '.xlsx', '.json'):
                 add(f.relative_to(ROOT).as_posix(), f.read_bytes())
-        db = snapshot()
-        payload = db.serialize()
-        add('data/callharu-beta.sqlite', payload)
-        add('seed.sha256', (hashlib.sha256(payload).hexdigest() + '  data/callharu-beta.sqlite\n').encode())
-        db.close()
     return stream.getvalue()
 
 if __name__ == '__main__':

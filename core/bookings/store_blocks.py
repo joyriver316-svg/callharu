@@ -36,7 +36,7 @@ def _block(db, uid, cmd, now):
                           (uid, cmd.endAt, cmd.startAt, cmd.staffId, cmd.staffId)).fetchall()
     if overlaps:
         raise HTTPException(409, dict(message='기존 확정 예약과 겹칩니다.', bookingIds=[r[0] for r in overlaps]))
-    # Never recycle a released SQLite rowid when a client still has an old release command.
+    # Never recycle a released booking row ID when a client still has an old release command.
     block_id = secrets.randbelow(2**53 - 1) + 1
     db.execute('INSERT INTO store_blocks(id,uid,staff_id,start_at,end_at,reason) VALUES(?,?,?,?,?,?)',
                (block_id, uid, cmd.staffId, cmd.startAt, cmd.endAt, cmd.reason))

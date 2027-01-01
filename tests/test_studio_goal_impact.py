@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from app.dashboard import studio_goal_impact as impact, studio_goal_coach as coach
 from datetime import date
@@ -6,7 +6,7 @@ from datetime import date
 
 class Impact(unittest.TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
+        self.db=sqlstore.temporary()
         self.addCleanup(self.db.close)
         self.db.executescript(impact.SCHEMA)
         self.day='2028-02-27'

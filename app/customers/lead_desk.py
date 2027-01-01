@@ -4,7 +4,6 @@ from http.client import HTTPConnection, HTTPException as HTTPError
 import json
 import os
 import re
-import sqlite3
 from shared.db import sqlstore
 from fastapi import HTTPException,Request
 from fastapi.responses import JSONResponse

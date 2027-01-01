@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 import secrets
 import socket
-import sqlite3
+from shared.db import sqlstore
 import subprocess
 import tempfile
 import threading
@@ -28,14 +28,14 @@ def run():
             audio=portal.speech.audio(line,'F1',1.0)
             (folder/('sample.docx.'+suffix)).write_bytes(base64.b64decode(audio))
         token=secrets.token_urlsafe(32)
-        admin=folder/'admin.sqlite'
+        admin=folder/'admin'
         pw=secrets.token_urlsafe(18)
         auth_app=FastAPI()
         center.access.install(auth_app,True)
         auth_sock.bind(('127.0.0.1',0))
         auth=uvicorn.Server(uvicorn.Config(auth_app,log_level='warning'))
         auth_thread=threading.Thread(target=auth.run,kwargs={'sockets':[auth_sock]},daemon=True)
-        with sqlite3.connect(admin) as db:
+        with sqlstore.connect(admin) as db:
             db.executescript(center.access.SCHEMA)
             for uid,key,login,name in [(1,token,'manager','운영팀'),(2,'reader','viewer','상담팀 테스트')]:
                 db.execute('INSERT INTO accounts VALUES(?,?,?,?,?,1)',(uid,login,name,center.access.password(pw),uid==1))
@@ -44,7 +44,7 @@ def run():
         sock.bind(('127.0.0.1',0))
         url='http://127.0.0.1:'+str(sock.getsockname()[1])
         with (patch.object(center,'DB',admin),patch.object(portal.lead_desk,'AUTH_PORT',auth_sock.getsockname()[1]),
-              patch.object(portal,'DB',folder/'app.sqlite'),patch.object(portal,'ADMIN',admin),
+              patch.object(portal,'DB',folder/'app'),patch.object(portal,'ADMIN',admin),
               patch.object(portal.lead_alerts.delivery,'mail') as mail,
               patch.object(portal.lead_alerts.delivery,'kakao') as kakao,
               patch('admin.models.policy_providers.secrets.randbelow',return_value=123456)):

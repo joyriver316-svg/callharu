@@ -27,7 +27,7 @@ services:
       - ${DEV_ROOT:?}/quality/models/qwen3-0.6b:/srv/callharu/.models/qwen3-0.6b:ro
       - ${DEV_ROOT:?}/quality/models/qwen3-8b:/srv/callharu/.models/qwen3-8b:ro
     healthcheck:
-      test: ["CMD", "python", "-B", "-c", "from quality.mariadb import database; import http.client as h; db=database(); db.execute('SELECT id FROM runs LIMIT 1'); db.close(); c=h.HTTPConnection('127.0.0.1',8033,timeout=4); c.request('GET','/',headers={'Host':'quality-dev.callharu.kr'}); assert c.getresponse().status == 200"]
+      test: ["CMD", "python", "-B", "-c", "from quality.mariadb import database; import http.client as h; db=database(); db.execute('SELECT id FROM quality_runs LIMIT 1'); db.close(); c=h.HTTPConnection('127.0.0.1',8033,timeout=4); c.request('GET','/',headers={'Host':'quality-dev.callharu.kr'}); assert c.getresponse().status == 200"]
       interval: 30s
       timeout: 6s
       start_period: 20s

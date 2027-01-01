@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from datetime import datetime
 
@@ -11,9 +11,8 @@ from core.bookings.store_schedule import SEOUL
 
 class BookingReport(unittest.TestCase):
     def setUp(self):
-        self.db = sqlite3.connect(':memory:')
+        self.db = sqlstore.temporary()
         self.addCleanup(self.db.close)
-        self.db.row_factory = sqlite3.Row
         self.db.executescript(store_booking.SCHEMA)
         self.start = int(datetime(2026, 1, 1, tzinfo=SEOUL).timestamp())
         self.now = self.start + 6 * 86400 + 10

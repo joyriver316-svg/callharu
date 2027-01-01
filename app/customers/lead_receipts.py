@@ -31,16 +31,12 @@ DEFAULT=dict(email=0,kakao=0,subject='[Callharu] 무료 사전 신청이 접수�
 
 
 def migrate(db):
+    from shared.db import sqlstore
     # Keep existing tickets, retry counts and original receipt history intact.
-    if 'stage' in {r[1] for r in db.execute('PRAGMA table_info(receipts)')}:return
-    db.executescript("""BEGIN IMMEDIATE;
-        DROP TRIGGER IF EXISTS remove_receipts;
-        DROP INDEX IF EXISTS receipt_due;
-        ALTER TABLE receipts RENAME TO old_receipts;
-    """+SCHEMA+"""
-        INSERT INTO receipts SELECT *, '', 1 FROM old_receipts;
-        DROP TABLE old_receipts;
-        COMMIT;""")
+    columns={r[1] for r in sqlstore.columns(db,'receipts')}
+    if not {'stage','version'}.issubset(columns):
+        db.execute("ALTER TABLE receipts ADD COLUMN IF NOT EXISTS stage VARCHAR(190) DEFAULT '', "
+                   "ADD COLUMN IF NOT EXISTS version BIGINT DEFAULT 1")
 
 
 def templates(db,stages):

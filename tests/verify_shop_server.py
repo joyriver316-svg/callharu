@@ -1,4 +1,4 @@
-"""Run against temporary SQLite only. No real models, accounts, calls or notifications."""
+"""Run against temporary MariaDB only. No real models, accounts, calls or notifications."""
 import json
 from pathlib import Path
 import sys
@@ -14,9 +14,9 @@ from shared.db import sqlstore
 
 
 def verify(folder):
-    p.DB = Path(folder) / 'callharu-beta.sqlite'
-    p.ADMIN = Path(folder) / 'policy_center.sqlite'
-    assert not sqlstore.target(p.DB)
+    p.DB = Path(folder) / 'callharu-beta'
+    p.ADMIN = Path(folder) / 'policy_center'
+    assert sqlstore.target(p.DB)['database'].startswith('chqa_')
     with p.database() as db:
         db.executescript(p.SCHEMA + p.lead_alerts.SCHEMA)
         p.studio_history.migrate(db)

@@ -19,7 +19,7 @@ class Accounts(unittest.TestCase):
     def setUp(self):
         folder=tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        db=patch.object(c,"DB",Path(folder.name)/"test.sqlite")
+        db=patch.object(c,"DB",Path(folder.name)/"test")
         db.start()
         self.addCleanup(db.stop)
         app=FastAPI()

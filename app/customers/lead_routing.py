@@ -1,4 +1,4 @@
-"""Local assignment queue. Public signup only fires a SQLite trigger."""
+"""Local assignment queue. Public signup only fires a MariaDB trigger."""
 from datetime import datetime, timedelta
 import json
 import logging

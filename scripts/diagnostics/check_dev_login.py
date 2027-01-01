@@ -1,17 +1,14 @@
-"""Offline login-flow rehearsal on an in-memory copy of the dev package."""
+"""Exercise login/logout with synthetic users in an isolated MariaDB schema."""
 from pathlib import Path
 from contextlib import contextmanager, closing
 import asyncio
-import io
 import json
 import secrets
-import sqlite3
 import sys
-import tarfile
 
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root))
-from scripts.deploy.package_private_dev import package
+from shared.db import sqlstore
 from app import callharu_portal as app
 
 
@@ -41,38 +38,29 @@ async def request(path, data=None, cookie=''):
 
 
 async def main():
-    db = sqlite3.connect(':memory:',check_same_thread=False)
-    local = root / 'data/development/callharu-beta.sqlite'
-    if local.is_file():
-        with closing(sqlite3.connect(local.as_uri()+'?mode=ro',uri=True)) as source:
-            source.backup(db)
-        db.execute('DELETE FROM sessions')
-        db.commit()
-    else:
-        with tarfile.open(fileobj=io.BytesIO(package()),mode='r:gz') as archive:
-            db.deserialize(archive.extractfile('data/callharu-beta.sqlite').read())
-    db.row_factory = sqlite3.Row
+    db = sqlstore.temporary()
     db.executescript(app.SCHEMA+app.lead_alerts.SCHEMA)
     app.studio_history.migrate(db)
     app.lead_alerts.lead_receipts.migrate(db)
     @contextmanager
-    def memory(write=False):
+    def test_database(write=False):
         with db:
             yield db
-    app.database = memory
-    app.COOKIE = 'callharu_sqlite_dev_8030'
+    app.database = test_database
+    app.COOKIE = 'callharu_maria_test_8030'
     for login in ['joy1','joy2']:
         pw = secrets.token_urlsafe(24)
         salt = secrets.token_bytes(16)
-        db.execute('UPDATE businesses SET salt=?,pw=? WHERE login=?',(salt,app.password(pw,salt),login))
+        db.execute('INSERT INTO businesses(login,salt,pw,profile) VALUES(?,?,?,?)',
+                   (login,salt,app.password(pw,salt),json.dumps(dict(shop=login,sector='미용실',rules=[]))))
         headers, response = await request('/api/login',dict(login=login,password=pw))
         assert response['ok']
         cookie = headers[b'set-cookie'].split(b';')[0].decode()
-        assert cookie.startswith('callharu_sqlite_dev_8030=')
+        assert cookie.startswith('callharu_maria_test_8030=')
         _, profile = await request('/api/me',cookie=cookie)
         assert profile['profile']==json.loads(db.execute('SELECT profile FROM businesses WHERE login=?',(login,)).fetchone()[0])
         await request('/api/logout',{},cookie)
-        print(login,'in-memory login/me/logout OK. Trials:',len(profile['rows']),'sources:',len(profile['sources']))
+        print(login,'MariaDB login/me/logout OK. Trials:',len(profile['rows']),'sources:',len(profile['sources']))
     assert not db.execute('SELECT 1 FROM sessions').fetchone()
     db.close()
 

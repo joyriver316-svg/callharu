@@ -164,7 +164,7 @@ class Web(Base):
                         patch.dict(cb.store_sms.PROVIDERS, kat=text)):
             patcher.start()
             self.addCleanup(patcher.stop)
-        for patcher in (patch.object(p, 'DB', self.folder / 'callback.sqlite'), patch.object(cb, 'AUDIO', self.folder / 'audio'),
+        for patcher in (patch.object(p, 'DB', self.folder / 'callback'), patch.object(cb, 'AUDIO', self.folder / 'audio'),
                         patch.object(kat_test, 'ask', kat), patch.dict(os.environ, CALLHARU_API_TEST='1')):
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -385,7 +385,7 @@ class Phone(Base):
         super().setUp()
         folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(folder.cleanup)
-        for patcher in (patch.object(p, 'DB', Path(folder.name) / 'phone.sqlite'), patch.object(cb, 'AUDIO', Path(folder.name) / 'audio')):
+        for patcher in (patch.object(p, 'DB', Path(folder.name) / 'phone'), patch.object(cb, 'AUDIO', Path(folder.name) / 'audio')):
             patcher.start()
             self.addCleanup(patcher.stop)
         with p.database() as db:

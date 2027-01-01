@@ -64,9 +64,9 @@ def create():
     from admin.monitoring import case_lab
     from app import callharu_portal as portal
     import local_admin
-    portal.DB = DATA/'callharu-beta.sqlite'
-    portal.ADMIN = center.DB = DATA/'policy_center.sqlite'
-    case_lab.DB = DATA/'case_lab.sqlite'
+    portal.DB = DATA/'callharu-beta'
+    portal.ADMIN = center.DB = DATA/'policy_center'
+    case_lab.DB = DATA/'case_lab'
     portal.lead_desk.AUTH_PORT = 8030
     portal.COOKIE = 'callharu_lab_customer'
     if access.COOKIE != 'callharu_lab_staff':

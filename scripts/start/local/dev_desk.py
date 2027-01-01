@@ -152,9 +152,7 @@ def manage_tasks(p,db,uid,action,data):
                 raise HTTPException(422,'현재보다 늦은 시간을 선택해 주세요.')
             slot=start.isoformat(timespec='minutes')[:16]
             end=(start+timedelta(minutes=minutes)).isoformat(timespec='minutes')[:16]
-            from shared.db import sqlstore
-            overlap = ("DATE_ADD(CAST(slot AS DATETIME),INTERVAL minutes MINUTE)>CAST(? AS DATETIME)"
-                       if isinstance(db,sqlstore.Maria) else "datetime(slot,'+'||minutes||' minutes')>datetime(?)")
+            overlap = "DATE_ADD(CAST(slot AS DATETIME),INTERVAL minutes MINUTE)>CAST(? AS DATETIME)"
             other=db.execute(f"""SELECT id FROM dev_tasks WHERE uid=? AND id<>? AND state IN ('승인','대기')
               AND slot<>'' AND slot<? AND {overlap}""",
               (uid,-1 if action=='add' else row['id'],end,slot)).fetchone()

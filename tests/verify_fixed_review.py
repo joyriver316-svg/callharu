@@ -80,7 +80,7 @@ def check(p):
     # A past day must not change today's coverage. Verify pagination, admin
     # enforcement, stale reviews and rollback without using the user's DB.
     with closing(fixed.database()) as db,db:
-        db.execute("INSERT INTO fixed_daily VALUES(DATE(UTC_TIMESTAMP()+INTERVAL 9 HOUR)-INTERVAL 10 DAY,%s,'hybrid',3)",(HAIR,))
+        db.execute("INSERT INTO quality_fixed_daily VALUES(DATE(UTC_TIMESTAMP()+INTERVAL 9 HOUR)-INTERVAL 10 DAY,%s,'hybrid',3)",(HAIR,))
     assert stats()['hybrid']==0
     assert p.request.get(URL+'/stats?days=30').json()[0]['hybrid']==3
     with patch.object(voice,'clip_path',return_value=fixed.store.DATA_DIR/'missing'):

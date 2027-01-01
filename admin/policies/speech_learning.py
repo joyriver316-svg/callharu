@@ -1,7 +1,7 @@
 """Count corroborated microphone errors. Never persist caller audio or transcripts."""
 import logging
 import re
-import sqlite3
+from shared.db import sqlstore
 from uuid import uuid4
 
 THRESHOLD=3
@@ -75,5 +75,5 @@ class Session:
                     [(p["id"],p["category"],w,self.key) for w in terms])
             self.logged.update(terms)
             self.waiting-=terms
-        except (sqlite3.Error,OSError,ValueError):
+        except (sqlstore.Error,OSError,ValueError):
             logging.getLogger(__name__).warning("Skipping speech observation")

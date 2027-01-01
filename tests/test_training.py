@@ -19,7 +19,7 @@ class TrainingTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        db=patch.object(lab,"DB",Path(tmp.name)/"test.sqlite")
+        db=patch.object(lab,"DB",Path(tmp.name)/"test")
         db.start()
         self.addCleanup(db.stop)
         self.s=tr.setup("identity",lab.DEFAULT)

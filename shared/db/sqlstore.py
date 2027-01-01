@@ -1,16 +1,11 @@
-"""The one door to the database.
-
-The application is written against sqlite3. The files under data/ live in one MariaDB
-database, on SERVER, wherever the program is started: on the server itself or on a developer's
-PC. This module turns the SQLite statements into MariaDB ones. CG_DB_* (environment, or the
-.env file of the repository) say how to reach it; only the password has no default. Tests and
-any path outside data/ keep using SQLite files.
-"""
+"""MariaDB storage. Paths identify logical table groups, never files to open."""
+import pymysql
+from shared.db import sandbox
 import hashlib
 import os
 import re
-import sqlite3
 import sys
+import secrets
 import threading
 import time
 from decimal import Decimal
@@ -21,11 +16,10 @@ ROOT=Path(__file__).resolve().parents[2]   # the repository: data/ and .env
 DATA=ROOT/"data"
 KEYS=("CG_DB_HOST","CG_DB_PORT","CG_DB_NAME","CG_DB_USER","CG_DB_PASSWORD")
 SERVER="175.126.146.186"   # the one MariaDB. On the server CG_DB_HOST names the same one from inside (compose.yaml)
-WRITER="callharu-writer"   # one writer at a time, as with SQLite's BEGIN IMMEDIATE
+WRITER="callharu-writer"
 IDLE=60                    # seconds a pooled connection is trusted without a ping
 # Files whose tables share names with another file's: in the one database each gets a prefix.
-PREFIXES={"policy_center.sqlite":"admin_","callharu-beta.sqlite":"portal_"}
-ADOPTS="admin_"   # tables created before prefixes existed carry none: they become this file's
+PREFIXES={"policy_center":"admin_","callharu-beta":"portal_"}
 
 def settings():
     env={k:os.environ[k] for k in KEYS if os.environ.get(k)}
@@ -39,62 +33,81 @@ def settings():
                 user=env.get("CG_DB_USER","callharu"),password=env.get("CG_DB_PASSWORD",""))
 
 def testing():
-    main=getattr(sys.modules.get("__main__"),"__file__",None) or (sys.argv[0] if sys.argv else "")
-    path=Path(main)
-    return "pytest" in sys.modules or path.name.startswith("test_") or path.parent.name=="unittest"
+    main = Path(getattr(sys.modules.get("__main__"),"__file__",None) or sys.argv[0] or "")
+    return ("pytest" in sys.modules or main.name.startswith(("test_", "verify_", "bench_"))
+            or main.parent.name in ("tests","unittest") or os.getenv('CALLHARU_TEST')=='1')
 
-local_binding = None  # set only by the isolated local launcher
+
+local_binding = None
+OperationalError = pymysql.OperationalError
+IntegrityError = pymysql.IntegrityError
+Error = pymysql.MySQLError
+
 
 def target(path):
-    """Connection settings for this file's tables, or None when it stays a SQLite file."""
-    path=Path(path)
+    """Resolve an explicit app binding or a separate, per-test MariaDB schema."""
+    path=Path(path).resolve()
+    prefix=PREFIXES.get(path.name,"")
     if local_binding:
         directory,cfg=local_binding
-        if path.parent.resolve()==directory and path.name in PREFIXES:
-            return dict(cfg,prefix=PREFIXES[path.name])
-        if path.parent.resolve()==DATA.resolve():
+        if path.parent==directory:
+            return dict(cfg,prefix=prefix)
+        if path.parent==DATA.resolve():
             raise RuntimeError('Server storage blocked by local development mode')
-        return None
-    scratch=os.environ.get("CG_DB_TEST_HOST")   # run the test suite against a throwaway MariaDB
-    if scratch:
-        host,_,port=scratch.partition(":")
-        return dict(host=host,port=int(port or 3306),user="root",password=os.environ.get("CG_DB_TEST_PASSWORD",""),
-                    database="t_"+hashlib.md5(str(path).encode()).hexdigest()[:16],create=True,
-                    prefix=PREFIXES.get(path.name,""))
-    if testing() or path.parent.resolve()!=DATA.resolve():
-        return None
+    if testing() or path.parent != DATA.resolve():
+        return dict(sandbox.allocate(path),prefix=prefix)
     cfg=settings()
-    return cfg and dict(cfg,prefix=PREFIXES.get(path.name,""))
+    if not cfg['password']:
+        # The PC uses the same private SSH route as the local portal.
+        from scripts.start.local import dev_maria
+        dev_maria.ensure_server()
+        cfg=dev_maria.config()
+    return dict(cfg,prefix=prefix)
+
 
 def connect(path,timeout=10):
-    cfg=target(path)
-    if cfg:
-        return Maria(cfg,timeout)
-    Path(path).parent.mkdir(exist_ok=True)
-    return sqlite3.connect(path,timeout=timeout)
+    return Maria(target(path),timeout)
+
+
+def temporary():
+    """One isolated server schema, removed when its owner closes."""
+    return Maria(dict(sandbox.allocate(), ephemeral=True))
+
+
+def preview(path):
+    """The booking rehearsal uses connection-private tables in MariaDB."""
+    return Maria(dict(target(path),prefix='preview_'+secrets.token_hex(5)+'_',preview=True))
+
 
 def shared():
-    """True when the data lives on the database server rather than in this machine's files."""
-    return bool(local_binding) or bool(target(DATA/"policy_center.sqlite"))
+    return True
+
 
 def present(path):
-    """True when there is something to read: the database server, or the file itself."""
-    return bool(target(path)) or Path(path).exists()
+    path=Path(path).resolve()
+    if local_binding and path.parent==local_binding[0]:
+        return True
+    if testing() or path.parent!=DATA.resolve():
+        return sandbox.exists(path)
+    return True
+
 
 def reader(path,timeout=10):
-    """The same tables another part of the application writes, opened only to read them."""
-    cfg=target(path)
-    if cfg:
-        return Maria(cfg,timeout)
-    return sqlite3.connect(Path(path).resolve().as_uri()+"?mode=ro",uri=True,timeout=timeout)
+    return connect(path,timeout)
+
 
 def has(db,table):
-    if isinstance(db,Maria):
-        return bool(db.run("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=%s",(db.prefix+table,)).fetchone())
-    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE name=?",(table,)).fetchone())
+    return bool(db.run("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=%s",
+                       (db.prefix+table,)).fetchone())
 
-# ---- SQLite statements as MariaDB statements ----
 
+def columns(db,table):
+    return db.run("SELECT ordinal_position-1,column_name,column_type FROM information_schema.columns WHERE table_schema=DATABASE() "
+                  "AND table_name=%s AND column_name!='rowid' AND column_name NOT LIKE %s ORDER BY ordinal_position",
+                  (db.prefix+table,"%\\_on"))
+
+
+# Convert the application's schema declarations and parameter markers to MariaDB.
 NOW="NOW()"
 REWRITES=[(re.compile(p,re.I|re.S),r) for p,r in (
     (r"datetime\(\s*'now'\s*,\s*'(?:localtime|\+9 hours)'\s*\)",NOW),
@@ -111,7 +124,7 @@ REWRITES=[(re.compile(p,re.I|re.S),r) for p,r in (
     (r"\bCOLLATE\s+BINARY\b","COLLATE utf8mb4_bin"),
     (r"\bCOLLATE\s+NOCASE\b","COLLATE utf8mb4_general_ci"),
     (r"\brandomblob\(","RANDOM_BYTES("),
-    # JSON true is the text 'true' here, where SQLite hands back 1.
+    # JSON true is the text 'true' here, where the application expects 1.
     (r"\bjson_extract\(([^()]*)\)\s*=\s*1\b",r"JSON_EXTRACT(\1) IN ('true','1')"),
     (r"\bjson_type\(([^(),]+),([^()]*)\)",r"JSON_TYPE(JSON_EXTRACT(\1,\2))"),
     (r"\bjson\(",r"JSON_COMPACT("),
@@ -141,7 +154,7 @@ def translate(sql):
     return "".join(parts)
 
 TYPES=dict(INTEGER="BIGINT",REAL="DOUBLE",BLOB="LONGBLOB")
-TABLE=re.compile(r"CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+(\w+)\s*\((.*)\)\s*$",re.I|re.S)
+TABLE=re.compile(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s*\((.*)\)\s*$",re.I|re.S)
 INDEX=re.compile(r"CREATE\s+(UNIQUE\s+)?INDEX\s+IF\s+NOT\s+EXISTS\s+(\w+)\s+ON\s+(\w+)\s*\(([^)]*)\)\s*(?:WHERE\s+(.*))?$",re.I|re.S)
 TRIGGER=re.compile(r"CREATE\s+TRIGGER\s+IF\s+NOT\s+EXISTS\s+(\w+)\s+AFTER\s+(INSERT|DELETE|UPDATE)(?:\s+OF\s+([\w,\s]+?))?\s+ON\s+(\w+)"
                    r"(?:\s+WHEN\s+(.*?))?\s+BEGIN\s+(.*?);?\s*END\s*$",re.I|re.S)
@@ -182,7 +195,7 @@ def tables(script):
     return {found[1].lower() for found in map(TABLE.match,statements(script)) if found}
 
 def schema(script,prefix=""):
-    """MariaDB statements that create what this SQLite schema script creates."""
+    """MariaDB statements that create what this application schema creates."""
     items=statements(script)
     keyed={}
     for item in items:
@@ -232,7 +245,7 @@ def create(name,parts,keyed):
             kind="VARCHAR(190)" if inline or column.lower() in keyed else "LONGTEXT"
         elif kind.upper()=="INTEGER" and re.search(r"\bPRIMARY\s+KEY\b",rest,re.I):
             kind,numbered="BIGINT",column
-            # A key that points at another table's row (PRIMARY KEY REFERENCES t(id)): SQLite does
+            # A key that points at another table's row (PRIMARY KEY REFERENCES t(id)): the previous schema does
             # not enforce the reference here, and MariaDB accepts nothing after it.
             rest=re.sub(r"\s*\bREFERENCES\s+\w+\s*\([^)]*\)(?:\s+ON\s+(?:DELETE|UPDATE)\s+(?:CASCADE|RESTRICT|SET\s+NULL|NO\s+ACTION))*","",rest,flags=re.I)
             rest=re.sub(r"\s*\bAUTOINCREMENT\b","",rest,flags=re.I)
@@ -242,17 +255,17 @@ def create(name,parts,keyed):
             kind=TYPES.get(kind.upper(),kind)
         rest=re.sub(r"\bCOLLATE\s+NOCASE\b","COLLATE utf8mb4_general_ci",rest,flags=re.I)
         lines.append(f"`{column}` {kind} {rest}".rstrip())
-    # SQLite's implicit rowid, for ORDER BY rowid: the integer key itself, or a hidden counter.
+    # Stable ordering key, for ORDER BY rowid: the integer key itself, or a hidden counter.
     if numbered:
         lines.append(f"rowid BIGINT AS (`{numbered}`) VIRTUAL INVISIBLE")
     else:
         lines+=["rowid BIGINT NOT NULL AUTO_INCREMENT INVISIBLE","UNIQUE KEY rowid(rowid)"]
     return f"CREATE TABLE IF NOT EXISTS {name}({','.join(lines)}) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin"
 
-# ---- a sqlite3-shaped connection over PyMySQL ----
+# ---- MariaDB connection over PyMySQL ----
 
 class Row(tuple):
-    """A result row: a tuple that also answers to column names, like sqlite3.Row."""
+    """A result row: a tuple that also answers to column names."""
     def __new__(cls,values,index):
         row=super().__new__(cls,values)
         row.index=index
@@ -293,14 +306,14 @@ GUARD=threading.Lock()
 
 def failure(error):
     import pymysql
-    kind=sqlite3.IntegrityError if isinstance(error,pymysql.err.IntegrityError) else sqlite3.OperationalError
+    kind=IntegrityError if isinstance(error,pymysql.err.IntegrityError) else OperationalError
     return kind(str(error.args[-1] if error.args else error))
 
 class Maria:
-    row_factory=None   # rows always answer to both positions and names
 
     def __init__(self,cfg,timeout=10):
         import pymysql
+        self.total_changes=0
         self.errors=pymysql.MySQLError
         self.cfg,self.timeout,self.locked,self.raw=cfg,int(timeout),False,None
         self.key=(cfg["host"],cfg["port"],cfg["user"],cfg["database"])
@@ -308,7 +321,7 @@ class Maria:
         self.lock=WRITER+":"+cfg["database"]+":"+self.prefix
         with GUARD:
             idle=POOL.setdefault(self.key,[])
-            while idle and self.raw is None:
+            while idle and self.raw is None and not cfg.get('preview'):
                 raw,used=idle.pop()
                 try:
                     if time.monotonic()-used>IDLE:
@@ -323,12 +336,9 @@ class Maria:
         cfg=self.cfg
         options=dict(host=cfg["host"],port=cfg["port"],user=cfg["user"],password=cfg["password"],charset="utf8mb4",
                      connect_timeout=10,read_timeout=120,write_timeout=120,autocommit=True,
-                     client_flag=pymysql.constants.CLIENT.FOUND_ROWS,
+                     binary_prefix=True,client_flag=pymysql.constants.CLIENT.FOUND_ROWS,
                      init_command="SET SESSION time_zone='+09:00',sql_mode=CONCAT(@@sql_mode,',PIPES_AS_CONCAT,NO_AUTO_VALUE_ON_ZERO')")
         try:
-            if cfg.get("create"):
-                with pymysql.connect(**options) as admin:
-                    admin.cursor().execute(f"CREATE DATABASE IF NOT EXISTS `{cfg['database']}` CHARACTER SET utf8mb4 COLLATE utf8mb4_bin")
             return pymysql.connect(database=cfg["database"],**options)
         except self.errors as error:
             raise failure(error) from None
@@ -339,6 +349,8 @@ class Maria:
             (cursor.executemany if many else cursor.execute)(sql,list(args) if many else args if isinstance(args,dict) else tuple(args))
         except self.errors as error:
             raise failure(error) from None
+        if cursor.description is None:
+            self.total_changes+=max(cursor.rowcount,0)
         return Result(cursor)
 
     def execute(self,sql,args=()):
@@ -346,16 +358,14 @@ class Maria:
         if head.startswith("BEGIN"):
             if "IMMEDIATE" in head and not self.locked:
                 if self.run("SELECT GET_LOCK(%s,%s)",(self.lock,self.timeout)).fetchone()[0]!=1:
-                    raise sqlite3.OperationalError("database is locked")
+                    raise OperationalError("database is locked")
                 self.locked=True
             return self.run("START TRANSACTION")
         if head.startswith("CREATE "):
             self.executescript(sql)
             return self.run("DO 0")
-        found=re.match(r"PRAGMA\s+table_info\(\s*(\w+)\s*\)\s*;?\s*$",sql.strip(),re.I)
-        if found:
-            return self.run("SELECT ordinal_position-1,column_name,column_type FROM information_schema.columns WHERE table_schema=DATABASE() "
-                            "AND table_name=%s AND column_name!='rowid' AND column_name NOT LIKE %s ORDER BY ordinal_position",(self.prefix+found[1],"%\\_on"))
+        if head.startswith("RELEASE ") and not head.startswith("RELEASE SAVEPOINT "):
+            sql="RELEASE SAVEPOINT "+sql.split(None,1)[1]
         return self.run(self.statement(sql),args)
 
     def executemany(self,sql,rows):
@@ -367,7 +377,8 @@ class Maria:
         if not self.prefix:
             return frozenset()
         mark=(self.key,self.prefix)
-        self.adopt()
+        if self.cfg.get('preview'):
+            return NAMES.get(mark,frozenset())
         if mark not in NAMES:
             NAMES[mark]=frozenset(row[0][len(self.prefix):].lower() for row in self.run(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() AND LEFT(table_name,%s)=%s",
@@ -377,44 +388,22 @@ class Maria:
     def statement(self,sql):
         return translate(rename(sql,self.prefix,self.named()) if self.prefix else sql)
 
-    def adopt(self):
-        """Give the tables from before prefixes their prefix, once, all in one statement."""
-        mark=(self.key,"adopted")
-        if self.prefix!=ADOPTS or mark in READY:
-            return
-        known=tuple(PREFIXES.values())
-        def bare(kind):
-            rows=self.run(f"SELECT {kind}_name FROM information_schema.{kind}s WHERE {kind}_schema=DATABASE()").fetchall()
-            return [row[0] for row in rows if not row[0].startswith(known)]
-        taken=self.run("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND LEFT(table_name,%s)=%s LIMIT 1",
-                       (len(self.prefix),self.prefix)).fetchone()
-        if not taken and bare("table"):   # only ever once: later bare tables belong to files without a prefix
-            if self.run("SELECT GET_LOCK(%s,%s)",(WRITER+":adopt",120)).fetchone()[0]!=1:
-                raise sqlite3.OperationalError("database is locked")
-            try:
-                tables=bare("table")   # another process may have finished meanwhile
-                if tables:
-                    # Their triggers name tables as they were: the schema script writes them again.
-                    for name in bare("trigger"):
-                        self.run(f"DROP TRIGGER IF EXISTS `{name}`")
-                    self.run("RENAME TABLE "+",".join(f"`{name}` TO `{self.prefix}{name}`" for name in tables))
-                    NAMES.pop((self.key,self.prefix),None)
-            finally:
-                self.run("SELECT RELEASE_LOCK(%s)",(WRITER+":adopt",))
-        READY.add(mark)
-
     def executescript(self,script):
         mark=(self.key,self.prefix,hashlib.sha256(script.encode()).hexdigest())
         if mark in READY:
             return
-        self.adopt()
         if self.prefix:
             NAMES[(self.key,self.prefix)]=self.named()|tables(script)
             script=rename(script,self.prefix,self.named())
         for statement in schema(script,self.prefix):
+            if self.cfg.get("preview"):
+                if statement.startswith("CREATE TABLE "):
+                    statement=statement.replace("CREATE TABLE ","CREATE TEMPORARY TABLE ",1)
+                elif not statement.startswith(("CREATE INDEX ","CREATE UNIQUE INDEX ","ALTER TABLE ")):
+                    raise ValueError("Unexpected preview schema statement")
             try:
                 self.run(statement.replace("%","%%"))
-            except sqlite3.OperationalError:
+            except OperationalError:
                 shorter=self.prefixed(statement)
                 if not shorter:
                     raise
@@ -464,14 +453,30 @@ class Maria:
             self.raw=raw
             self.unlock()
             self.raw=None
-            with GUARD:
-                POOL[self.key].append((raw,time.monotonic()))
+            if self.cfg.get('preview') or self.cfg.get('ephemeral'):
+                raw.close()
+            else:
+                with GUARD:
+                    limit=2 if self.cfg['user']=='callharu_runner' else 12
+                    if sum(map(len,POOL.values()))>=limit:
+                        oldest=next(group for group in POOL.values() if group)
+                        oldest.pop(0)[0].close()
+                    POOL[self.key].append((raw,time.monotonic()))
         except Exception:
             self.raw=None
             try:
                 raw.close()
             except Exception:
                 pass
+
+        if self.cfg.get('ephemeral'):
+            sandbox.release(self.cfg['database'])
+        if self.cfg.get('ephemeral') or self.cfg.get('preview'):
+            with GUARD:
+                if not POOL.get(self.key):
+                    POOL.pop(self.key,None)
+                NAMES.pop((self.key,self.prefix),None)
+                READY.difference_update([mark for mark in READY if mark[:2]==(self.key,self.prefix)])
 
     def __enter__(self):
         return self

@@ -10,7 +10,7 @@ class Trial(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         temp=tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        p=patch.object(c,"DB",Path(temp.name)/"test.sqlite")
+        p=patch.object(c,"DB",Path(temp.name)/"test")
         p.start()
         self.addCleanup(p.stop)
         self.d=SimpleNamespace(call=SimpleNamespace(p=dict(id=2,revision=3,profile={})),priority="balanced",

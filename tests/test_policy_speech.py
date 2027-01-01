@@ -12,7 +12,7 @@ class PolicySpeech(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        db=patch.object(c,"DB",Path(tmp.name)/"speech.sqlite")
+        db=patch.object(c,"DB",Path(tmp.name)/"speech")
         db.start()
         self.addCleanup(db.stop)
 

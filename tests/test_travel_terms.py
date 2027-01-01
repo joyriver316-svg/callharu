@@ -8,7 +8,7 @@ class Travel(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        db=patch.object(c,"DB",Path(tmp.name)/"trial.sqlite")
+        db=patch.object(c,"DB",Path(tmp.name)/"trial")
         db.start()
         self.addCleanup(db.stop)
         p=c.save_project(dict(company="예시",projectName="문의",category="주차장",active=True,greeting="안녕하세요"))

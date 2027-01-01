@@ -52,7 +52,7 @@ class RecordingScenes(unittest.IsolatedAsyncioTestCase):
         async def local(cfg):
             for i,text in enumerate(['안녕하세요','차단기가 안 열려요','차량 정지 후 비상 호출 버튼을 눌러 주세요']):
                 yield dict(role=i%2,text=text,audio='',result='긴급 출차 장애' if i==2 else '')
-        with tempfile.TemporaryDirectory() as temp,patch.object(lab,'DB',Path(temp)/'test.sqlite'):
+        with tempfile.TemporaryDirectory() as temp,patch.object(lab,'DB',Path(temp)/'test'):
             await tr.run(WS(),local,['rec1'],RuntimeError,[profile(),profile('gate',tags=[])])
             self.assertEqual(records[0]['after']['score'],100)
             self.assertEqual(records[0]['snapshot']['recording']['topic'],'gate')

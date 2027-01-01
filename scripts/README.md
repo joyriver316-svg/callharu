@@ -7,8 +7,8 @@
 | `start/` | 관리자 접속, 데모 및 시작 명령 | `Open-Callharu-Admin.cmd`, `start_dev_admin.ps1` |
 | `start/local/` | 로컬 포털, DB 연결, 모델 연결과 상담 모듈 | `local_portal.py`, `dev_tunnel.py`, `model_link.py` |
 | `deploy/` | 배포 패키지 생성과 개발 서버 배포 | `package_private_dev.py`, `deploy_private_app.py` |
-| `setup/` | 서버, HTTPS 및 초기 개발 환경 설치 | `Setup-Callharu-Server.cmd`, `install_private_dev.sh` |
-| `maintenance/` | 데이터 이전 | `migrate_development.py`, `migrate_sqlite.py` |
+| `setup/` | 서버, HTTPS 및 초기 개발 환경 설치 | `Setup-Callharu-Server.cmd` |
+| `maintenance/` | MariaDB 연결 확인 | `check_mariadb.py` |
 | `diagnostics/` | 상태 점검, API 검사와 성능 측정 | `check_dev_login.py`, `api_test.py`, `bench_siliconflow.py` |
 
 `local_mic.py`와 `local_voice_diagnosis.py`는 기존 [품질관리](../quality/README.md) 시작 명령을 유지한다. 실제 평가 코드는 `quality/`에 있다.

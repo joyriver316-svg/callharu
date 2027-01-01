@@ -137,7 +137,7 @@ def check(page):
     assert '안녕하세요' not in str(raw)
     assert page.request.post('http://'+server.HOST+'/quality/changes',data={}).status==403
     assert not errors,errors
-    print('Saved live metrics, selected models, sample, SQLite reload, changes, compare, import OK')
+    print('Saved live metrics, selected models, sample, MariaDB reload, changes, compare, import OK')
     print('Local microphone relay, PCM, switching, mute, stop, replay, clear and mobile OK')
 
 if __name__=='__main__':

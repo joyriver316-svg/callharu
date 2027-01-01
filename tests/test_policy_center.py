@@ -13,7 +13,7 @@ class Policies(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        db = patch.object(c, "DB", Path(temp.name)/"center.sqlite")
+        db = patch.object(c, "DB", Path(temp.name)/"center")
         db.start()
         self.addCleanup(db.stop)
         self.form = dict(company="예시", site="본점", category="미용실", active=True, greeting="본점입니다.")

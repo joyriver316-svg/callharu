@@ -1,5 +1,5 @@
 import json
-import sqlite3
+from shared.db import sqlstore
 from unittest import TestCase
 from app import callharu_portal as portal
 from app.customers import studio_retention as rt
@@ -7,7 +7,7 @@ from app.reports import studio_conversion as cv
 
 class Retention(TestCase):
     def setUp(self):
-        self.db = sqlite3.connect(':memory:')
+        self.db = sqlstore.temporary()
         self.db.executescript(portal.SCHEMA)
         self.addCleanup(self.db.close)
         self.now = 1800000000

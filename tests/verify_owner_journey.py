@@ -1,5 +1,5 @@
 """Run with the project venv. Browser subprocess uses Python with Playwright installed."""
-import os, sys, tempfile, socket, sqlite3, threading, subprocess, secrets
+import os, sys, tempfile, socket, threading, subprocess, secrets
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -10,10 +10,11 @@ def run():
     import uvicorn
     p=dev.p
     with tempfile.TemporaryDirectory() as folder, socket.socket() as sock:
-        p.DB=Path(folder)/'sandbox.sqlite'
-        p.ADMIN=Path(folder)/'admin.sqlite'
-        assert not p.HOST and not dev.sqlstore.target(p.DB)
-        with sqlite3.connect(p.DB) as db:
+        p.DB=Path(folder)/'sandbox'
+        p.ADMIN=Path(folder)/'admin'
+        from shared.db import sqlstore
+        assert not p.HOST and dev.sqlstore.target(p.DB)['database'].startswith('chqa_')
+        with sqlstore.connect(p.DB) as db:
             db.executescript(p.SCHEMA+p.lead_alerts.SCHEMA)
             p.studio_history.migrate(db)
             p.lead_alerts.lead_receipts.migrate(db)

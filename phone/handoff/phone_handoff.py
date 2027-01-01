@@ -3,7 +3,7 @@ import asyncio
 import re
 import time
 import uuid
-import sqlite3
+from shared.db import sqlstore
 from fastapi import HTTPException
 
 SCHEMA="""
@@ -38,7 +38,7 @@ def update(db,p,body):
         db.execute("""INSERT INTO line_options VALUES(?,?,?,?,?,?,1) ON CONFLICT(project) DO UPDATE SET
             company=excluded.company,extension=excluded.extension,target=excluded.target,trunk=excluded.trunk,
             capacity=excluded.capacity,revision=line_options.revision+1""",(p["id"],p["company"],ext,target,trunk,cap))
-    except sqlite3.IntegrityError:
+    except sqlstore.IntegrityError:
         raise HTTPException(409,"다른 프로젝트가 사용 중인 수신 번호입니다.")
 
 def decision(question,reply,call,misses):

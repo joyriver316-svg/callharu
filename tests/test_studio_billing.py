@@ -2,7 +2,7 @@ import base64
 from datetime import datetime
 from io import BytesIO
 import json
-import sqlite3
+from shared.db import sqlstore
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock
@@ -14,9 +14,8 @@ from app.reports import studio_billing as b
 
 class Billing(TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
+        self.db=sqlstore.temporary()
         self.addCleanup(self.db.close)
-        self.db.row_factory=sqlite3.Row
         self.db.executescript(portal.SCHEMA)
         for uid in [1,2]:
             self.db.execute('INSERT INTO businesses(id,profile) VALUES(?,?)',

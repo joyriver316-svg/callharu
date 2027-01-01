@@ -150,8 +150,8 @@ def synthesize(engine,text):
 def cached(text,keys,mode,profiles):
     # Reuse only clips from the same synthesis path with identical voice settings.
     with closing(store.database()) as db:
-        rows=db.execute("""SELECT s.engine,s.pcm,r.id,r.data FROM synthesis s
-            JOIN runs r ON r.id=s.run_id WHERE JSON_VALUE(r.data,'$.mode')=%s
+        rows=db.execute("""SELECT s.engine,s.pcm,r.id,r.data FROM quality_synthesis s
+            JOIN quality_runs r ON r.id=s.run_id WHERE JSON_VALUE(r.data,'$.mode')=%s
             AND JSON_VALUE(r.data,'$.text')=%s ORDER BY r.id DESC""",(mode,text))
         found={}
         for key,pcm,ident,data in rows:

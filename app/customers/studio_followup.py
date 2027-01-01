@@ -12,9 +12,17 @@ CREATE TABLE IF NOT EXISTS retention_cases(
  baseline TEXT, PRIMARY KEY(uid,shown));
 CREATE TABLE IF NOT EXISTS retention_checks(
  uid INTEGER, shown INTEGER, step INTEGER, due INTEGER, visited INTEGER DEFAULT 0,
- result TEXT, PRIMARY KEY(uid,shown,step));
+ result VARCHAR(512), PRIMARY KEY(uid,shown,step));
 CREATE INDEX IF NOT EXISTS retention_due ON retention_checks(result,due);
 """
+
+
+def migrate(db):
+    """Widen the indexed snapshot while retaining the existing due-date index."""
+    from shared.db import sqlstore
+    types = {row[1]: row[2] for row in sqlstore.columns(db, 'retention_checks')}
+    if types.get('result') == 'varchar(190)':
+        db.execute('ALTER TABLE retention_checks MODIFY COLUMN result VARCHAR(512)')
 
 
 def window(db, uid, end):

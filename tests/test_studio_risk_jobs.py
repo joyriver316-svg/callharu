@@ -1,5 +1,5 @@
 import unittest
-import sqlite3
+from shared.db import sqlstore
 from datetime import date,timedelta
 from fastapi import HTTPException
 from app.reports import studio_risk_jobs as jobs
@@ -7,7 +7,7 @@ from app.reports import studio_risk_jobs as jobs
 
 class RiskJobTests(unittest.TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
+        self.db=sqlstore.temporary()
         self.addCleanup(self.db.close)
         self.db.executescript(jobs.SCHEMA)
         self.start=date(2026,1,29)

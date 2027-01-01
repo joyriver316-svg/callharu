@@ -73,7 +73,7 @@ def check(browser):
     assert not terms.record('네일아트',dict(zipformer='메직',sensevoice='메직'),[])
     assert not terms.record(SECTOR,dict(zipformer='예약 123',sensevoice=''),[])
     with server.store.database() as db:
-        assert db.execute('SELECT COUNT(*) FROM mic_candidates').fetchone()[0]==3
+        assert db.execute('SELECT COUNT(*) FROM quality_mic_candidates').fetchone()[0]==3
     db.close()
     turn()
     assert len(rows())==2 and all(r['hits']==2 and r['sector']==SECTOR for r in rows())

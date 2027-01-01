@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from datetime import date
 from fastapi import HTTPException
@@ -15,7 +15,7 @@ class Scenarios(unittest.TestCase):
     day=date(2026,5,1)
 
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
+        self.db=sqlstore.temporary()
         self.addCleanup(self.db.close)
         self.db.executescript(fc.SCHEMA)
         self.tasks=[task('2026-01-01',100,-3),task('2026-02-01',200,-1)]

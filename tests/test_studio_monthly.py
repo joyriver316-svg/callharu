@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from contextlib import nullcontext
 from datetime import datetime
@@ -15,8 +15,7 @@ from app.reports import studio_performance as perf
 
 class Monthly(unittest.TestCase):
     def setUp(self):
-        db=self.db=sqlite3.connect(':memory:')
-        db.row_factory=sqlite3.Row
+        db=self.db=sqlstore.temporary()
         self.addCleanup(db.close)
         db.executescript(portal.SCHEMA+portal.lead_alerts.SCHEMA)
         self.now=int(datetime(2027,1,1,9,tzinfo=perf.KST).timestamp())

@@ -16,7 +16,6 @@ from admin.policies import policy_dictionary as dictionary
 import io
 import json
 import re
-import sqlite3
 from shared.db import sqlstore
 import zipfile
 from pathlib import Path
@@ -28,7 +27,7 @@ from fastapi.responses import FileResponse
 from starlette.concurrency import run_in_threadpool
 
 ROOT=Path(__file__).resolve().parents[2]   # the repository: data/
-DB=ROOT/"data"/"policy_center.sqlite"
+DB=ROOT/"data"/"policy_center"
 CATEGORIES=("주차장","미용실","병원","기타")
 KINDS=("요금","할인","환불","민원 대응","예약","운영 안내")
 MAX_SIZE=12*1024*1024
@@ -84,7 +83,6 @@ def connection(write=False):
     from admin.monitoring import customer_calls; from admin.models import ai_gateway; from phone.inbound import service_codes
     DB.parent.mkdir(exist_ok=True)
     db=sqlstore.connect(DB, timeout=10)
-    db.row_factory=sqlite3.Row
     try:
         db.executescript(policy_designer.SCHEMA+ai_gateway.SCHEMA+comparison_history.SCHEMA+customer_calls.SCHEMA+voice_trials.SCHEMA+supervisor.SCHEMA+speech_learning.SCHEMA+access.SCHEMA+flow.SCHEMA+dictionary.SCHEMA+service_codes.SCHEMA+"""
         CREATE TABLE IF NOT EXISTS projects(
@@ -173,7 +171,7 @@ def save_project(body):
             access.log(db,pid,"프로젝트 수정" if body.get("id") else "프로젝트 등록",company=args[0],
                        category=cat,previousCategory=prev["category"] if body.get("id") else None)
             return project(db,pid)
-    except sqlite3.IntegrityError:
+    except sqlstore.IntegrityError:
         raise HTTPException(409,"같은 프로젝트가 있습니다. 목록과 휴지통을 확인하세요.")
 
 def extract(name,data):

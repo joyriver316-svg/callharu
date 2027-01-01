@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from app.stores import studio_learning as learn
 from app.stores import studio_questions as sq
@@ -38,7 +38,7 @@ class Learning(unittest.TestCase):
     def test_account_and_revision(self):
         q='조식 이용료가 어떻게 되나요?'
         r=self.learn(self.price,q,q)
-        db=sqlite3.connect(':memory:')
+        db=sqlstore.temporary()
         self.addCleanup(db.close)
         db.executescript(learn.SCHEMA)
         learn.save(db,1,'a',[r,r])

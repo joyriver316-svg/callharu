@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from datetime import datetime,timezone
 from app.dashboard.studio_growth import SCHEMA, migrate, record, summarize
@@ -6,8 +6,7 @@ from app.dashboard.studio_growth import SCHEMA, migrate, record, summarize
 
 class GrowthTests(unittest.TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
-        self.db.row_factory=sqlite3.Row
+        self.db=sqlstore.temporary()
         self.db.executescript(SCHEMA)
         self.addCleanup(self.db.close)
         self.now=datetime(2026,12,20,15,0,tzinfo=timezone.utc).timestamp()
@@ -46,8 +45,7 @@ class GrowthTests(unittest.TestCase):
 
     def test_old_column_name_is_put_right(self):
         # A table made before the column was quoted: record() failed on it with "Unknown column 'trials'".
-        db=sqlite3.connect(':memory:')
-        db.row_factory=sqlite3.Row
+        db=sqlstore.temporary()
         self.addCleanup(db.close)
         db.executescript(SCHEMA.replace('`trials`','portal_trials'))
         db.execute("INSERT INTO studio_growth VALUES(1,'2026-12-21','1-0','정책 불일치',4,0,4,0)")

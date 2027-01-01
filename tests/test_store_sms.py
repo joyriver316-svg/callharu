@@ -1,7 +1,7 @@
 """Paid booking messages. SOLAPI is replaced by a fake: nothing is ever sent from here."""
 import json
 import os
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from contextlib import contextmanager
 from unittest import mock
@@ -108,7 +108,7 @@ class Sending(unittest.TestCase):
 
 class Counting(unittest.TestCase):
     def test_only_paid_messages_since_midnight_in_seoul_count(self):
-        db = sqlite3.connect(':memory:')
+        db = sqlstore.temporary()
         self.addCleanup(db.close)
         db.executescript(store_booking.SCHEMA)
         midnight = 1798210800   # 2026-12-26 00:00 in Seoul

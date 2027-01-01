@@ -45,7 +45,7 @@ def post(path,**body):
 import dev_maria
 dev_maria.ensure_server()
 dev_maria.enable()
-db=sqlstore.connect(dev_maria.DATA/'callharu-beta.sqlite')   # the portal's tables on the server
+db=sqlstore.connect(dev_maria.DATA/'callharu-beta')   # the portal's tables on the server
 login='qa_'+secrets.token_hex(10)
 assert not db.execute("select id from businesses where login=?",(login,)).fetchone()
 answer='평일 영업시간은 오전 10시부터 오후 6시까지입니다.'

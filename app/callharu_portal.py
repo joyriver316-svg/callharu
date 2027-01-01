@@ -7,7 +7,6 @@ import json
 import os
 import re
 import secrets
-import sqlite3
 import threading
 import time
 import wave
@@ -50,8 +49,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 ROOT = Path(__file__).resolve().parents[1]   # the repository: data/, shared/assets/ and this folder
 WEB = ROOT / 'app'
-DB = ROOT / 'data' / 'callharu-beta.sqlite'
-ADMIN = ROOT / 'data' / 'policy_center.sqlite'
+DB = ROOT / 'data' / 'callharu-beta'
+ADMIN = ROOT / 'data' / 'policy_center'
 COOKIE = 'callharu_beta'
 STAGES = ['신규 신청','상담 예정','상담 완료','무료 체험','서비스 도입 확정','도입 완료','보류']
 VOLUME = ['10통 미만','10~30통','31~100통','100통 초과']
@@ -114,7 +113,6 @@ def now():
 @contextmanager
 def database(write=False):
     with closing(sqlstore.connect(DB,timeout=6)) as db:
-        db.row_factory=sqlite3.Row
         with db:
             if write:
                 db.execute('BEGIN IMMEDIATE')
@@ -135,6 +133,7 @@ async def lifespan(app):
         db.executescript(SCHEMA+lead_alerts.SCHEMA)
         studio_history.migrate(db)
         studio_growth.migrate(db)
+        studio_followup.migrate(db)
         lead_alerts.lead_receipts.migrate(db)
         lead_desk.backfill(db,ADMIN)
     stop=threading.Event()
@@ -228,7 +227,7 @@ async def private(req:Request,call_next):
             return JSONResponse({'detail':'로그인 정보가 변경되었습니다.'},401,headers={'Cache-Control':'no-store'})
     try:
         res=await call_next(req)
-    except sqlite3.OperationalError as error:
+    except sqlstore.OperationalError as error:
         if not req.url.path.startswith('/api/store-booking/') or str(error) != 'database is locked':
             raise
         res=JSONResponse({'detail':'예약 처리 중입니다. 같은 요청 키로 다시 시도하세요.'},
@@ -325,7 +324,6 @@ def identity(req):
     token=req.cookies.get('cg_policy_session','')
     if token and sqlstore.present(ADMIN):
         with closing(sqlstore.reader(ADMIN)) as db:
-            db.row_factory=sqlite3.Row
             row=db.execute("""SELECT a.login,a.admin,a.name,a.id FROM accounts a JOIN sessions s ON s.user=a.id
                 WHERE a.enabled=1 AND s.token=? AND s.expires>?""",(digest(token),time.time())).fetchone()
             if row:return dict(row)
@@ -451,7 +449,7 @@ def login(request:Request,response:Response,data:dict):
             try:
                 uid=db.execute("INSERT INTO businesses(login,salt,pw,profile) VALUES(?,?,?,?)",
                     (name,salt,password(pw,salt),json.dumps(profile))).lastrowid
-            except sqlite3.IntegrityError:
+            except sqlstore.IntegrityError:
                 raise HTTPException(409,'이미 사용 중인 아이디입니다.')
             studio_conversion.mark(db,uid,'join',now())
         else:

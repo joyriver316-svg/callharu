@@ -36,10 +36,11 @@ def state(portal,db,uid,p):
 def record(db,uid,p,docs,rules,result,now):
     if not result['voice']:return
     version=fingerprint(p,docs,rules) if result['verdict']=='개통 가능' else ''
+    # MariaDB applies assignments in order. Check the old signature before replacing it.
     db.execute("""INSERT INTO studio_services(uid,verified,checked) VALUES(?,?,?)
-        ON CONFLICT(uid) DO UPDATE SET verified=excluded.verified,checked=excluded.checked,
-        running=CASE WHEN studio_services.verified=excluded.verified AND excluded.verified<>'' THEN studio_services.running ELSE 0 END,
-        revision=studio_services.revision+1""",(uid,version,now))
+        ON DUPLICATE KEY UPDATE
+        running=IF(verified=VALUES(verified) AND VALUES(verified)<>'',running,0),
+        verified=VALUES(verified),checked=VALUES(checked),revision=revision+1""",(uid,version,now))
 
 
 def validate(portal,data):

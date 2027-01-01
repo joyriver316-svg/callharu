@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from types import SimpleNamespace
 from fastapi import HTTPException,FastAPI
@@ -10,9 +10,8 @@ from app import callharu_portal as portal
 
 class HistoryTest(unittest.TestCase):
     def setUp(self):
-        db=self.db=sqlite3.connect(':memory:')
+        db=self.db=sqlstore.temporary()
         self.addCleanup(db.close)
-        db.row_factory=sqlite3.Row
         db.executescript(knowledge.SCHEMA+learn.SCHEMA+'CREATE TABLE trials(id INTEGER,uid INTEGER,created INTEGER,question TEXT);')
         self.p=dict(sector='여행사',rules=[])
         self.rev=learn.version(self.p,[])

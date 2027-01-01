@@ -1,5 +1,5 @@
 import json
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from datetime import datetime
 from threading import Event
@@ -14,9 +14,8 @@ from app.dashboard import studio_activation as act, studio_automation as auto
 
 class ActivationTests(unittest.TestCase):
     def setUp(self):
-        self.db=db=sqlite3.connect(':memory:',check_same_thread=False)
+        self.db=db=sqlstore.temporary()
         self.addCleanup(db.close)
-        db.row_factory=sqlite3.Row
         db.executescript(base.SCHEMA+base.lead_alerts.SCHEMA)
         self.profile=dict(sector='여행사',rules=[],shop='여행 테스트')
         db.execute('INSERT INTO businesses(id,profile) VALUES(1,?)',(json.dumps(self.profile),))

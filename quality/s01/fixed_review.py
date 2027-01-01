@@ -52,11 +52,11 @@ def candidate(text,norm):
 
 
 def count(db,sector,kind,text,norm,collect):
-    db.execute("""INSERT INTO fixed_daily VALUES(DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR),%s,%s,1)
+    db.execute("""INSERT INTO quality_fixed_daily VALUES(DATE(UTC_TIMESTAMP() + INTERVAL 9 HOUR),%s,%s,1)
                   ON DUPLICATE KEY UPDATE n=n+1""",(sector,kind))
     if kind!='miss' or not collect or not candidate(text,norm):
         return
-    db.execute("""INSERT INTO fixed_questions(sector,norm,question) VALUES(%s,%s,%s)
+    db.execute("""INSERT INTO quality_fixed_questions(sector,norm,question) VALUES(%s,%s,%s)
         ON DUPLICATE KEY UPDATE
         hits=IF(state='excluded',hits,hits+1),last_seen=IF(state='excluded',last_seen,CURRENT_TIMESTAMP),
         answer_id=IF(state='excluded',answer_id,NULL),reviewed=IF(state='excluded',reviewed,NULL),
@@ -66,7 +66,7 @@ def count(db,sector,kind,text,norm,collect):
 def checked(db,sector,item):
     if not isinstance(item,dict) or type(item.get('id')) is not int or type(item.get('revision')) is not int:
         raise HTTPException(422,'검토할 질문을 선택하세요.')
-    row=db.execute('SELECT * FROM fixed_questions WHERE sector=%s AND id=%s AND revision=%s',
+    row=db.execute('SELECT * FROM quality_fixed_questions WHERE sector=%s AND id=%s AND revision=%s',
                    (sector,item['id'],item['revision'])).fetchone()
     if not row:
         raise HTTPException(409,'이미 처리된 질문입니다. 목록을 새로 열어 주세요.')
@@ -79,7 +79,7 @@ def approve(db,sector,item,answer,aliases,normalize):
         raise HTTPException(409,'검토 대기 중인 질문만 등록할 수 있습니다.')
     if row['norm'] not in map(normalize,aliases):
         raise HTTPException(422,'검토한 질문을 질문 표현에 포함하세요.')
-    db.execute("""UPDATE fixed_questions SET state='approved',answer_id=%s,reviewed=CURRENT_TIMESTAMP,
+    db.execute("""UPDATE quality_fixed_questions SET state='approved',answer_id=%s,reviewed=CURRENT_TIMESTAMP,
                   revision=revision+1 WHERE id=%s""",(answer,row['id']))
 
 
@@ -90,11 +90,11 @@ def install(app,database):
             raise HTTPException(422,'조회 기간을 선택하세요.')
         result={s:dict(sector=s,fixed=0,hybrid=0,miss=0,unavailable=0,pending=0) for s in store.SECTORS}
         with closing(database()) as db:
-            for sector,kind,n in db.execute("""SELECT sector,kind,sum(n) FROM fixed_daily
+            for sector,kind,n in db.execute("""SELECT sector,kind,sum(n) FROM quality_fixed_daily
                     WHERE %s=0 OR day>=DATE(UTC_TIMESTAMP()+INTERVAL 9 HOUR)+INTERVAL %s DAY GROUP BY sector,kind""",(days,1-days)):
                 if sector in result:
                     result[sector][kind]=n
-            for sector,n in db.execute("SELECT sector,count(*) FROM fixed_questions WHERE state='pending' GROUP BY sector"):
+            for sector,n in db.execute("SELECT sector,count(*) FROM quality_fixed_questions WHERE state='pending' GROUP BY sector"):
                 if sector in result:
                     result[sector]['pending']=n
         for item in result.values():
@@ -109,7 +109,7 @@ def install(app,database):
         if sector not in store.SECTORS or state not in ('pending','excluded','approved') or not 1<=page<=100000 or len(q)>120:
             raise HTTPException(422,'조회 조건을 확인하세요.')
         with closing(database()) as db:
-            where=" FROM fixed_questions WHERE sector=%s AND state=%s AND instr(replace(question,' ',''),%s)>0"
+            where=" FROM quality_fixed_questions WHERE sector=%s AND state=%s AND instr(replace(question,' ',''),%s)>0"
             args=(sector,state,q.replace(' ',''))
             n=db.execute('SELECT count(*)'+where,args).fetchone()[0]
             page=min(page,max(1,(n+9)//10))
@@ -128,11 +128,11 @@ def install(app,database):
             db.lock_write()
             row=checked(db,sector,data)
             if action=='remove':
-                db.execute('DELETE FROM fixed_questions WHERE id=%s',(row['id'],))
+                db.execute('DELETE FROM quality_fixed_questions WHERE id=%s',(row['id'],))
             else:
                 if row['state']!=('pending' if action=='exclude' else 'excluded'):
                     raise HTTPException(409,'질문 상태가 변경되었습니다.')
-                db.execute("""UPDATE fixed_questions SET state=%s,revision=revision+1,
+                db.execute("""UPDATE quality_fixed_questions SET state=%s,revision=revision+1,
                               reviewed=CURRENT_TIMESTAMP WHERE id=%s""",
                            ('excluded' if action=='exclude' else 'pending',row['id']))
         return dict(ok=True)

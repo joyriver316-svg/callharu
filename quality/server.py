@@ -2,7 +2,6 @@
 import asyncio
 import base64
 import json
-import os
 import re
 from http.client import HTTPConnection, HTTPSConnection, HTTPException as TransportError
 from pathlib import Path
@@ -10,7 +9,7 @@ from pathlib import Path
 import uvicorn
 import pymysql
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, HTMLResponse
 from websockets.asyncio.client import connect
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -105,8 +104,6 @@ def index():
     if HOSTED:
         html=(ROOT/"quality/web/index.html").read_text("utf-8")
         return HTMLResponse(html.replace('<head>', '<head><script defer src="/portal/hosted.js"></script><link rel="stylesheet" href="/portal/login.css">',1))
-    if not os.getenv('QUALITY_TEST_DB_CONFIG'):
-        return RedirectResponse("https://quality-dev.callharu.kr/", status_code=307)
     return FileResponse(ROOT / "quality/web/index.html")
 
 

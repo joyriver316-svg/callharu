@@ -14,7 +14,6 @@ import logging
 import os
 import re
 import secrets
-import sqlite3
 
 from fastapi import HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse

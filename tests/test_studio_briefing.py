@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from contextlib import contextmanager
 from datetime import datetime
@@ -11,9 +11,8 @@ from app import callharu_portal as app
 
 class Morning(unittest.TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
+        self.db=sqlstore.temporary()
         self.addCleanup(self.db.close)
-        self.db.row_factory=sqlite3.Row
         self.db.executescript(app.SCHEMA)
         self.ts=int(datetime(2027,1,10,7,59,tzinfo=b.KST).timestamp())
         self.contact=dict(recipient='test@example.org',phone='01000000000')

@@ -15,8 +15,9 @@ CREATE TABLE IF NOT EXISTS studio_growth (
 
 
 def migrate(db):
+    from shared.db import sqlstore
     # A table made before the column was quoted carries another table's prefix in the column's name.
-    for row in db.execute('PRAGMA table_info(studio_growth)').fetchall():
+    for row in sqlstore.columns(db,'studio_growth').fetchall():
         if row[1]!='trials' and row[1].endswith('_trials'):
             db.execute(f'ALTER TABLE studio_growth RENAME COLUMN `{row[1]}` TO `trials`')
 

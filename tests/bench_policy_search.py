@@ -1,12 +1,26 @@
-import json,sqlite3,sys,time,statistics,csv,hashlib
+import json,sys,time,statistics,csv,hashlib
+from contextlib import closing
 from pathlib import Path
 from app import callharu_portal as a
 from app.stores import studio_knowledge as k, studio_questions as sq
+from scripts.start.local import dev_maria
+from shared.db import sqlstore
 out=Path('.home/search-p1')
 out.mkdir(exist_ok=True)
 mode=sys.argv[1]
-db=sqlite3.connect('file:data/callharu-beta.sqlite?mode=ro',uri=True)
-sid,name,raw=db.execute("select id,name,facts from studio_sources where name=? order by id limit 1",('Callharu_미용실_표준정책_데모.pdf',)).fetchone()
+
+def demo_policy():
+    # Read only the benchmark fixture. Keep all other test connections isolated.
+    dev_maria.ensure_server()
+    with closing(sqlstore.Maria(dict(dev_maria.config(), prefix='portal_'))) as db:
+        db.run('START TRANSACTION READ ONLY')
+        row=db.execute("SELECT id,name,facts FROM studio_sources WHERE name=? ORDER BY id LIMIT 1",
+                       ('Callharu_미용실_표준정책_데모.pdf',)).fetchone()
+        if not row:
+            raise RuntimeError('개발 서버에 미용실 표준정책 데모 자료가 없습니다.')
+        return row
+
+sid,name,raw=demo_policy()
 facts=json.loads(raw)
 assert len(facts)==68 and '매주 월요일' in facts[10]['text']
 cases=[]

@@ -23,8 +23,8 @@ def main():
     from app import callharu_portal as portal
 
     with tempfile.TemporaryDirectory() as folder, socket.socket() as sock:
-        portal.ADMIN = policy_center.DB = Path(folder) / 'policy_center.sqlite'
-        portal.DB = Path(folder) / 'callharu-beta.sqlite'
+        portal.ADMIN = policy_center.DB = Path(folder) / 'policy_center'
+        portal.DB = Path(folder) / 'callharu-beta'
         with policy_center.connection(True) as db:
             for login, role in [('owner', 1), ('agent', 0)]:
                 db.execute('INSERT INTO accounts(login,name,secret,admin) VALUES(?,?,?,?)',

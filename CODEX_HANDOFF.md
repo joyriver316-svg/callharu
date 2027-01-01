@@ -55,7 +55,7 @@ Get-Content "$docs/store-fixtures.v1.json" -Raw -Encoding UTF8 | ConvertFrom-Jso
 | 종류 | 집 PC 기준 위치 또는 조건 |
 |---|---|
 | Python | Windows Python 3.11.9, %LOCALAPPDATA%/Callharu/s05-env/Scripts/python.exe. 저장소 .venv는 다른 사용자 경로를 참조할 수 있다. 가상환경 디렉터리를 복사해 사용하지 않는다. |
-| 8033 DB | %LOCALAPPDATA%/Callharu/quality/runs.sqlite3. 가상 매장, 매장 음성, 이력, 질문과 사전은 이 PC DB에 있다. 사무실 DB가 있으면 먼저 보존한다. |
+| 8033 DB | 개발 서버 MariaDB `callharu_dev`의 `quality_` 테이블. PC 실행도 같은 DB를 쓰고, 자동 테스트만 같은 서버의 격리 스키마를 사용한다. [DB 연결 방식](docs/mariadb.md) |
 | 고정 음성 | 같은 quality 폴더의 s01-fixed. 일부 브라우저 회귀 시험은 이 폴더가 있어야 실행된다. |
 | STT | 프로젝트 .models/zipformer-ko 폴더가 있으면 .models가 기준이다. 없으면 %LOCALAPPDATA%/Callharu/dev-64ec3c6/.models 사용. zipformer-ko와 sensevoice-ko를 같은 기준 폴더에서 확인한다. |
 | TTS | %LOCALAPPDATA%/Callharu/models/supertonic-3 |
@@ -93,7 +93,7 @@ Get-NetTCPConnection -LocalPort 8033 -State Listen -ErrorAction SilentlyContinue
 
 ## 5. 첫 작업을 작게 나누는 순서
 
-1. 문서 예시 JSON으로 가상 매장 두 곳의 실패 시험부터 작성한다. 테스트는 임시 디렉터리와 별도 DB를 쓰고 기존 runs.sqlite3에 시험 데이터를 넣지 않는다.
+1. 문서 예시 JSON으로 가상 매장 두 곳의 실패 시험부터 작성한다. 테스트는 임시 디렉터리와 별도 DB를 쓰고 공유 개발 DB에 시험 데이터를 넣지 않는다.
 2. 원본 로더와 공통 조회 함수를 분리한다. 제안 입력은 매장 키, 기준 시각, 질문·의도, 서비스·옵션 및 상태다. 출력은 확인된 값, 문장, 근거, 버전, 확인 필요 사유, 적용 가능한 캐시 키다. 웹·음성·LLM 없이 단위 시험이 가능해야 한다.
 3. 포털과 동일한 영업시간 및 승인 규칙을 재사용한다. 가게 설정·예약·승인 정책의 중복은 자동 덮어쓰기하지 않는다. 날짜 예외, 비공개, 미등록, 충돌, 삭제, 초안, 시작 가격을 확인한다. 이름 또는 행 번호만으로 상품을 결합하지 않는다.
 4. 8033에 가상·파일·향후 인증 연동 출처를 구분한다. 기존 로컬 가상 매장 편집과 데이터는 유지한다. 외부 스냅샷에는 원본 편집 대신 원본 위치와 검증 결과를 제공한다. 매장 미선택 시 업종 예시임을 표시한다.
@@ -148,7 +148,7 @@ Get-NetTCPConnection -LocalPort 8033 -State Listen -ErrorAction SilentlyContinue
 1. scripts/quality_tts.py, scripts/quality_store.py, scripts/local_mic.py, scripts/mic/index.html 및 center.js에 S05 백엔드, 양식과 연결 코드를 일부 작성했다. import와 인사말 로딩만 확인했다. S05 런타임·실제 합성은 검증하지 않았고 사무실의 기존 서버도 이 변경으로 재시작하지 않았다.
 2. **scripts/mic/voices.js가 아직 없다.** HTML과 서버가 이미 이 파일을 참조하므로 먼저 작성한다. center.js가 기대하는 voiceBusy, voiceLabel, voiceScore, voiceDescribe, voiceRepeat, voiceCompare를 구현한다. speed.js와 stt.js의 UI 패턴 및 기존 전역 audio 재생 중복 방지, data-json, data-repeat, data-fix를 활용한다. center.css에 반응형 스타일 추가.
 3. GET /quality/voices는 업종별 첫 인사말 맵. POST /quality/voices는 ref(UUID), sector, engines(api/own/llm 중 2~3개), mode(trial 또는 file)를 받는다. trial은 consent=true 필수. file은 text 및 clips[엔진]에 8kHz 모노 signed PCM16 little-endian base64, 0.5~20초. Web Audio로 파일을 변환하고 길이와 무음을 검증한다. 집에서 8030 없이도 파일 모드 비교가 가능해야 한다.
-4. 결과는 로컬 SQLite 저장. GET /quality/voices/{run_id}/{engine}으로 WAV 재생. 3개 플레이어와 각 음성의 자연스러움·발음 명료도·억양 및 쉼을 1~5점으로 직접 평가. POST /quality/ratings에 run과 scores[engine]={natural,pronunciation,rhythm} 제출. 초기 보류, 평가 후 평균 4점 기준은 구현 중 선택한 가정이다. 일부 실패 표시, 재생/재평가, 점수 비교, 개선 방안, 이력·JSON 연동을 검증한다. 원음은 JSON 제외. 평가 저장 후 refreshHistory와 상세 화면을 동기화한다.
+4. 결과는 서버 MariaDB 저장. GET /quality/voices/{run_id}/{engine}으로 WAV 재생. 3개 플레이어와 각 음성의 자연스러움·발음 명료도·억양 및 쉼을 1~5점으로 직접 평가. POST /quality/ratings에 run과 scores[engine]={natural,pronunciation,rhythm} 제출. 초기 보류, 평가 후 평균 4점 기준은 구현 중 선택한 가정이다. 일부 실패 표시, 재생/재평가, 점수 비교, 개선 방안, 이력·JSON 연동을 검증한다. 원음은 JSON 제외. 평가 저장 후 refreshHistory와 상세 화면을 동기화한다.
 5. 기존 8030에는 세 엔진에 임의 문장을 보내는 공통 TTS 전용 API를 찾지 못했다. 대신 기존 /api/callback의 via=mic 과 /phone/talk/{token}으로 마이크 입력 없이 업종별 동일한 녹음 안내와 첫 인사만 수신한다. phone/callback_call.py 및 app/callback.py 참고. 8 kHz PCM 320바이트 프레임, 첫 인사 뒤 12초 후 다음 무응답 멘트, 현재는 프레임 공백 2초를 종료로 추정한다. 문장 일치와 잘림, 호출 제한, 부분 실패 확인 필요. 이 경로는 외부 과금 및 개발 앱에 체험 기록·음성 저장이 발생하므로 사용자가 화면에서 명시적으로 동의하고 시작할 때만 사용한다. 자동 검증은 격리 DB와 모의 응답을 쓴다. 개발 서버 배포 금지.
 6. S05 전용 테스트를 추가하고 S01~S04 회귀 테스트와 문서 업데이트까지 진행한다. 실제 호출과 모의 검증을 구분해 보고한다.
 
@@ -156,7 +156,7 @@ Get-NetTCPConnection -LocalPort 8033 -State Listen -ErrorAction SilentlyContinue
 
 - Windows 프로젝트 루트 기준. 기존 가상환경이 작동하지 않으면 집 PC에서 별도 가상환경을 만든다. scripts/local_mic.py의 의존성은 fastapi, uvicorn, websockets(asyncio.client 지원), numpy 등. 실행 예시는 .venv\Scripts\python.exe -I -B scripts/local_mic.py 이며 http://127.0.0.1:8033/#tests 또는 /#s05 를 연다. 첫 로그인 창에서 ‘로그인 없이 로컬 테스트’ 선택 가능.
 - 기존 8030은 사무실 PC의 SSH 연결이다. 외장하드에 따라오지 않는다. 연결 없이 로컬 파일과 모의 테스트부터 진행한다. 센터 로그인 세션은 프로세스 메모리에만 유지된다.
-- 기존 측정 기록·녹음은 사무실 PC의 %LOCALAPPDATA%\Callharu\quality\runs.sqlite3에 있다. 소스 폴더에 들어 있지 않다. S02와 로컬 의미 검색 모델도 별도 .models 경로를 사용하며 집에 없을 수 있다. 이를 이유로 S05 개발을 멈추지 않는다.
+- 예전 사무실 PC의 측정 기록과 녹음은 소스에 포함되지 않는다. 신규 평가는 개발 서버 MariaDB에 기록한다. S02와 로컬 의미 검색 모델도 별도 .models 경로를 사용하며 집에 없을 수 있다. 이를 이유로 S05 개발을 멈추지 않는다.
 - 테스트는 Playwright와 Chrome이 있는 Python에서 tests/verify_mic_ab.py, tests/verify_answer_quality.py, tests/verify_stt_quality.py. 일부는 .venv/Scripts/python.exe를 별도 호출한다. 테스트용 새 포트와 임시 DB를 사용하고 실제 계정·녹음을 테스트에 사용하지 않는다.
 
 ## 집 PC 후속 작업 완료 — 위 중단 지점 이후의 최신 상태
@@ -200,16 +200,16 @@ Get-NetTCPConnection -LocalPort 8033 -State Listen -ErrorAction SilentlyContinue
 
 - S01 자체 음성 인식 개선 및 이 PC 연습에서 자동 수집을 지원한다. 기본으로 켜져 있고 선택은 브라우저에 유지된다. 짧은 발화의 최종 인식이 실패한 경우에만 최초 모델별 한글 후보(1~12자)를 업종별로 집계한다. 같은 발화의 동일 후보는 한 번만 센다. 원음과 대화 전문은 후보 DB에 저장하지 않는다. 결과가 없으면 단어를 추측하지 않는다.
 - 같은 업종에서 2회 이상 나온 후보는 /#terms 에서 기존 품질센터 admin 로그인 후 검토한다. 1회 후보는 30일 후 다음 유효 후보 수집 시 정리한다. 승인·제외 항목은 다시 검토할 수 있고 처리 이력을 페이지 단위로 표시한다.
-- 승인 표기를 수정해 등록하면 해당 PC의 SQLite에 저장된다. 업종별 추가 개수 제한 없이 브라우저 개인 목록과 합쳐 다음 S01 인식 개선 대화부터 사용한다. 잘못 들은 표현을 강제 치환하지 않는다. 개발 서버 및 S02 원본 모델에는 반영하지 않는다.
+- 승인 표기를 수정해 등록하면 서버 MariaDB에 저장된다. 업종별 추가 개수 제한 없이 브라우저 개인 목록과 합쳐 다음 S01 인식 개선 대화부터 사용한다. 잘못 들은 표현을 강제 치환하지 않는다. 개발 서버 및 S02 원본 모델에는 반영하지 않는다.
 - tests/verify_term_review.py 는 임시 DB, 모의 세션과 모델 출력, 로컬 WebSocket 및 Chrome으로 검증한다.
 
 ### S01 관리자 직접 등록과 사전 편집
 
-로컬 8033의 전문용어 관리(#terms)에서 admin은 자동 수집 이력이 없는 업종에도 한글 1~12자 용어를 직접 추가할 수 있다. 통합 사전에서 직접 등록 및 후보 승인 용어를 수정하거나 확인 후 삭제한다. 후보 승인 용어 삭제 시 후보는 제외로 이동한다. 업종별 추가 개수 제한은 없으며 기본 용어와 중복은 허용하지 않는다. 브라우저 개인 목록은 S01에서 별도로 관리한다. 변경 이력은 로컬 SQLite에 남는다.
+로컬 8033의 전문용어 관리(#terms)에서 admin은 자동 수집 이력이 없는 업종에도 한글 1~12자 용어를 직접 추가할 수 있다. 통합 사전에서 직접 등록 및 후보 승인 용어를 수정하거나 확인 후 삭제한다. 후보 승인 용어 삭제 시 후보는 제외로 이동한다. 업종별 추가 개수 제한은 없으며 기본 용어와 중복은 허용하지 않는다. 브라우저 개인 목록은 S01에서 별도로 관리한다. 변경 이력은 서버 MariaDB에 남는다.
 
 ### S01 기본 사전 관리
 
-로컬 8033 전문용어 관리(#terms)의 첫 화면은 통합 사전이다. 하나의 업종 선택으로 조회와 등록 대상을 지정하고 같은 목록에서 수정·삭제한다. 기본 용어, 직접 등록, 자동 수집 승인 표지로 출처를 구분한다. 전체 업종을 선택하면 모든 업종을 조회할 수 있으며 직접 등록 시에는 업종을 지정한다. 9개 업종 105개 초기 항목은 원래 순서대로 표시한다. 음식점의 유아의자와 아기의자는 인식 규칙에 맞춰 공백을 제거한다. admin의 수정과 삭제는 로컬 SQLite mic_defaults에 원래 단어별로 기록된다. 삭제한 기본 용어 보기에서 최초 표기로 복원할 수 있다. 업종별 추가 개수 제한은 없다. 같은 업종의 기본 및 추가 사전 사이의 중복은 제한한다.
+로컬 8033 전문용어 관리(#terms)의 첫 화면은 통합 사전이다. 하나의 업종 선택으로 조회와 등록 대상을 지정하고 같은 목록에서 수정·삭제한다. 기본 용어, 직접 등록, 자동 수집 승인 표지로 출처를 구분한다. 전체 업종을 선택하면 모든 업종을 조회할 수 있으며 직접 등록 시에는 업종을 지정한다. 9개 업종 105개 초기 항목은 원래 순서대로 표시한다. 음식점의 유아의자와 아기의자는 인식 규칙에 맞춰 공백을 제거한다. admin의 수정과 삭제는 서버 MariaDB mic_defaults에 원래 단어별로 기록된다. 삭제한 기본 용어 보기에서 최초 표기로 복원할 수 있다. 업종별 추가 개수 제한은 없다. 같은 업종의 기본 및 추가 사전 사이의 중복은 제한한다.
 
 다음 인식 개선 대화부터 최신 기본 사전을 읽는다. 개인 목록을 따로 저장한 브라우저는 기존처럼 개인 목록을 우선하며 S01의 기본값 복원으로 현재 기본 사전을 다시 사용한다. 모든 기본 용어를 지워도 별도 추가 용어가 없으면 힌트 없이 인식한다. 변경은 S01 로컬 인식에 한정된다.
 
@@ -226,7 +226,7 @@ Get-NetTCPConnection -LocalPort 8033 -State Listen -ErrorAction SilentlyContinue
 
 ### S01 통합 사전 페이징과 대용량 용어 처리
 
-직접 등록, 승인, 엑셀 등록에 적용하던 업종별 24개 제한을 제거했다. 브라우저 개인 목록 24개와 엑셀 파일당 1,000행 제한은 별개다. 관리자 조회는 SQLite에서 10/20/50/100건씩 페이지를 구성한다. 이력도 페이징한다. 엑셀 다운로드는 모든 페이지의 필터 일치 항목을 담는다.
+직접 등록, 승인, 엑셀 등록에 적용하던 업종별 24개 제한을 제거했다. 브라우저 개인 목록 24개와 엑셀 파일당 1,000행 제한은 별개다. 관리자 조회는 서버 MariaDB에서 10/20/50/100건씩 페이지를 구성한다. 이력도 페이징한다. 엑셀 다운로드는 모든 페이지의 필터 일치 항목을 담는다.
 
 세션 시작 시 업종별 용어를 인덱싱한다. 인식 결과와 어미를 제외한 표기는 전체 사전으로 검사한다. Zipformer 가중치 힌트는 매번 500개 이내로 유지하며 처음 세 용어와 짧은 단어를 우선한다. 초과 시 재인식에서 첫 음절이 일치하는 후보를 우선 반영한다. 모든 용어에 매번 동일한 힌트가 부여되지는 않는다. tests/benchmark_term_volume.py는 로컬 합성 음성으로 인식, 재시도, 짧은 답변 합성 비용을 측정한다. 실제 마이크, 발화 종료 대기, 서버 답변 생성, 재생은 측정하지 않는다.
 

@@ -41,7 +41,7 @@ def defaults(sector):
 
 def entries(db,sector):
     rows=defaults(sector)
-    for row in db.execute('SELECT id,version,data FROM fixed_answers WHERE sector=%s',(sector,)):
+    for row in db.execute('SELECT id,version,data FROM quality_fixed_answers WHERE sector=%s',(sector,)):
         key=row['id']
         if row['data'] is None:
             rows.pop(key,None)
@@ -79,7 +79,7 @@ def builtin(sector,question):
 
 def audio(db,sector,row):
     if row['version']=='0':
-        override=db.execute('SELECT pcm FROM s01_base_audio WHERE sector=%s AND id=%s AND text=%s',
+        override=db.execute('SELECT pcm FROM quality_s01_base_audio WHERE sector=%s AND id=%s AND text=%s',
                             (sector,row['id'],row['text'])).fetchone()
         if override:
             return override[0]
@@ -87,7 +87,7 @@ def audio(db,sector,row):
             return voice.clip_path(row['text']).read_bytes()
         except OSError:
             return None
-    return db.execute('SELECT pcm FROM fixed_answers WHERE sector=%s AND id=%s AND version=%s',
+    return db.execute('SELECT pcm FROM quality_fixed_answers WHERE sector=%s AND id=%s AND version=%s',
                       (sector,row['id'],row['version'])).fetchone()[0]
 
 
@@ -142,7 +142,7 @@ def resolve(sector,question,collect=None,shop=None,context=None):
 
 def record(sector,parts,ms):
     with closing(database()) as db,db:
-        db.executemany("""INSERT INTO fixed_counts VALUES(%s,%s,1,%s)
+        db.executemany("""INSERT INTO quality_fixed_counts VALUES(%s,%s,1,%s)
             ON DUPLICATE KEY UPDATE hits=hits+1,elapsed=elapsed+VALUES(elapsed)""",
             [(sector,r['id'],ms) for r,_ in parts])
 
@@ -284,11 +284,11 @@ def install(app):
             for row in rows.values():
                 row.update(hits=0,avg=None)
                 row['ready']=bool(audio(db,sector,row))
-            for stat in db.execute('SELECT * FROM fixed_counts WHERE sector=%s',(sector,)):
+            for stat in db.execute('SELECT * FROM quality_fixed_counts WHERE sector=%s',(sector,)):
                 if stat['id'] in rows:
                     rows[stat['id']].update(hits=stat['hits'],avg=round(stat['elapsed']/stat['hits']))
             deleted=[dict(id=r['id'],version=r['version']) for r in db.execute(
-                'SELECT id,version FROM fixed_answers WHERE sector=%s AND data IS NULL',(sector,))]
+                'SELECT id,version FROM quality_fixed_answers WHERE sector=%s AND data IS NULL',(sector,))]
             return dict(rows=list(rows.values()),sectors=store.SECTORS,deleted=deleted)
 
     @app.get('/quality/fixed/audio')
@@ -338,7 +338,7 @@ def install(app):
         with closing(database()) as db,db:
             db.lock_write()
             if action=='restore':
-                result=db.execute('DELETE FROM fixed_answers WHERE sector=%s AND id=%s AND version=%s AND data IS NULL',
+                result=db.execute('DELETE FROM quality_fixed_answers WHERE sector=%s AND id=%s AND version=%s AND data IS NULL',
                                   (sector,key,version))
                 require(result.rowcount==1,'이미 변경된 항목입니다.',409)
             else:
@@ -346,9 +346,9 @@ def install(app):
                 if item is not None:
                     review.approve(db,sector,item,key,fields['aliases'],normalize)
                 if action=='delete' and key not in defaults(sector):
-                    db.execute('DELETE FROM fixed_answers WHERE sector=%s AND id=%s',(sector,key))
-                    db.execute('DELETE FROM fixed_counts WHERE sector=%s AND id=%s',(sector,key))
+                    db.execute('DELETE FROM quality_fixed_answers WHERE sector=%s AND id=%s',(sector,key))
+                    db.execute('DELETE FROM quality_fixed_counts WHERE sector=%s AND id=%s',(sector,key))
                 else:
-                    db.execute('REPLACE INTO fixed_answers VALUES(%s,%s,%s,%s,%s)',
+                    db.execute('REPLACE INTO quality_fixed_answers VALUES(%s,%s,%s,%s,%s)',
                                (sector,key,uuid.uuid4().hex,json.dumps(fields,ensure_ascii=False) if fields else None,pcm))
         return dict(id=key)

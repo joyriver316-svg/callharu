@@ -57,7 +57,7 @@ def sender(portal,db,ch,addr,verify=False,monthly=False,activation=False):
         prefs['template']=ids[int(verify)]
     try:
         state,_,cfg=portal.lead_alerts.target(portal.ADMIN,prefs,ch,db,True)
-    except (OSError,portal.sqlite3.Error):
+    except (OSError,portal.sqlstore.Error):
         cfg=None
     if not cfg:raise HTTPException(409,'관리자에게 발송 서버 설정을 요청하세요.')
     return cfg

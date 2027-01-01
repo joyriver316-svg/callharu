@@ -11,7 +11,7 @@ class Resolution(unittest.TestCase):
     def setUp(self):
         folder=tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        db=patch.object(c,"DB",Path(folder.name)/"policies.sqlite")
+        db=patch.object(c,"DB",Path(folder.name)/"policies")
         db.start()
         self.addCleanup(db.stop)
         self.pid=c.save_project(dict(company="테스트",category="주차장",greeting="안녕하세요",active=True))["id"]

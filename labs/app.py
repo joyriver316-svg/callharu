@@ -45,7 +45,7 @@ SERVER_EVENTS_LOG = ROOT / 'data' / 'server-events.jsonl'
 
 @asynccontextmanager
 async def lifespan(app):
-    db = Path(os.environ.get("CALLBOT_DB", str(ROOT / "data" / "bookings.sqlite")))
+    db = Path(os.environ.get("CALLBOT_DB", str(ROOT / "data" / "bookings")))
     db.parent.mkdir(parents=True, exist_ok=True)
     SERVER_EVENTS_LOG.parent.mkdir(parents=True, exist_ok=True)
     events = ServerEvents(SERVER_EVENTS_LOG)

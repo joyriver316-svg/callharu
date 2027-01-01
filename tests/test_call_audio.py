@@ -25,7 +25,7 @@ class CallAudioTest(IsolatedAsyncioTestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.socket = Connection()
-        self.call = Call(self.socket, None, BookingStore(Path(folder.name) / "calls.sqlite"), False)
+        self.call = Call(self.socket, None, BookingStore(Path(folder.name) / "calls"), False)
 
     async def feed(self, kind, value):
         self.call.listener = SimpleNamespace(push=lambda _: (kind, value))

@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from datetime import datetime
 from fastapi import HTTPException
@@ -8,9 +8,8 @@ from app.calls import studio_operations as ops
 
 class DashboardTest(unittest.TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
+        self.db=sqlstore.temporary()
         self.addCleanup(self.db.close)
-        self.db.row_factory=sqlite3.Row
         self.db.executescript(portal.SCHEMA)
         self.now=int(datetime(2026,1,5,0,0,tzinfo=ops.KST).timestamp())
 

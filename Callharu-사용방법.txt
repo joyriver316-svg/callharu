@@ -76,7 +76,7 @@ Callharu-start.cmd 실행 후 http://127.0.0.1:8030/ 은 /app으로 이동합니
 백업 만들기를 누르면 data/development/backups 아래에 날짜별 폴더가 생깁니다.
 개발 DB를 callharu_dev.sql로 내보내며 로그인 세션, 서명 키와 재생성 가능한 캐시는 제외됩니다.
 백업에는 계정 및 상담 데이터가 있으므로 접근을 제한하고 다시 검사로 파일 손상 여부를 확인하세요.
-복구 전에는 별도 테스트 DB에 SQL을 복원해 검증하세요. 예약 연락처 복구에는 기존 booking-sqlite.key가 필요합니다. docs/development-mariadb.md를 참고하세요.
+복구 전에는 서버의 별도 테스트 DB에 SQL을 복원해 검증하세요. 예약 연락처 복구에는 기존 .home/dev-booking.key가 필요합니다. docs/mariadb.md를 참고하세요.
 
 ## AI 발신 연습
 

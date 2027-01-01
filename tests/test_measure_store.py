@@ -1,5 +1,6 @@
 """The measuring store and the run against a live service (measure.store, measure.live)."""
 import json
+from shared.db import sqlstore
 import sys
 import unittest
 from pathlib import Path
@@ -32,7 +33,7 @@ class MeasuringStore(unittest.TestCase):
                 live_ones = db.execute("SELECT count(*) FROM documents WHERE project=? AND state='적용 중'", (pid,)).fetchone()[0]
                 # No store account and no app snapshot: nothing ties the project to a booking calendar.
                 for table in ("shop_lines", "phone_snapshots"):
-                    if db.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
+                    if sqlstore.has(db,table):
                         self.assertFalse(db.execute("SELECT 1 FROM %s WHERE project=?" % table, (pid,)).fetchone())
             self.assertEqual((documents, live_ones), (1, 1))
             with self.assertRaises(ValueError):                      # a real store's code is never taken over

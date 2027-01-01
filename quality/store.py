@@ -130,10 +130,10 @@ def save(data:dict):
 
 def insert(ref,item,pcm=None):
     with closing(database()) as db, db:
-        written=db.execute("INSERT INTO runs(ref,data) VALUES(%s,%s) ON DUPLICATE KEY UPDATE ref=VALUES(ref)",(ref,json.dumps(item)))
-        row=db.execute("SELECT id FROM runs WHERE ref=%s",(ref,)).fetchone()
+        written=db.execute("INSERT INTO quality_runs(ref,data) VALUES(%s,%s) ON DUPLICATE KEY UPDATE ref=VALUES(ref)",(ref,json.dumps(item)))
+        row=db.execute("SELECT id FROM quality_runs WHERE ref=%s",(ref,)).fetchone()
         if written.rowcount and pcm is not None:
-            db.execute("INSERT INTO recordings(run_id,pcm) VALUES(%s,%s)",(row[0],pcm))
+            db.execute("INSERT INTO quality_recordings(run_id,pcm) VALUES(%s,%s)",(row[0],pcm))
         return {"id":row[0]}
 
 
@@ -141,7 +141,7 @@ def install(app):
     @app.get("/quality/audio/{run_id}")
     def audio(run_id:int):
         with closing(database()) as db:
-            row=db.execute("SELECT pcm FROM recordings WHERE run_id=%s",(run_id,)).fetchone()
+            row=db.execute("SELECT pcm FROM quality_recordings WHERE run_id=%s",(run_id,)).fetchone()
         if not row:
             raise HTTPException(404)
         out=io.BytesIO()
@@ -154,15 +154,15 @@ def install(app):
     @app.post("/quality/audio/{run_id}/remove")
     def remove_audio(run_id:int):
         with closing(database()) as db, db:
-            db.execute("DELETE FROM recordings WHERE run_id=%s",(run_id,))
+            db.execute("DELETE FROM quality_recordings WHERE run_id=%s",(run_id,))
         return {"ok":True}
 
     @app.get("/quality")
     def history():
         with closing(database()) as db:
             runs=[dict(id=r["id"],created=r["created"],audio=bool(r["available"]),**json.loads(r["data"]))
-                  for r in db.execute("SELECT *,EXISTS(SELECT 1 FROM recordings WHERE run_id=runs.id) AS available FROM runs ORDER BY id DESC")]
-            events=[dict(r) for r in db.execute("SELECT * FROM improvements ORDER BY id DESC")]
+                  for r in db.execute("SELECT *,EXISTS(SELECT 1 FROM quality_recordings WHERE run_id=quality_runs.id) AS available FROM quality_runs ORDER BY id DESC")]
+            events=[dict(r) for r in db.execute("SELECT * FROM quality_improvements ORDER BY id DESC")]
         return dict(runs=runs,events=events,stages=ACTIONS,changes=CHANGES,sttChanges=STT_CHANGES,qaChanges=QA_CHANGES,speedChanges=SPEED_CHANGES,voiceChanges=VOICE_CHANGES,intentChanges=INTENT_CHANGES)
 
     app.post("/quality/runs")(save)
@@ -172,10 +172,10 @@ def install(app):
         stage,change,run=data.get("stage"),data.get("change"),data.get("run")
         check(stage in ACTIONS and type(run) is int)
         with closing(database()) as db, db:
-            row=db.execute("SELECT data FROM runs WHERE id=%s",(run,)).fetchone()
+            row=db.execute("SELECT data FROM quality_runs WHERE id=%s",(run,)).fetchone()
             check(row)
             check(change in {"S01":CHANGES,"S02":STT_CHANGES,"S03":QA_CHANGES,"S04":SPEED_CHANGES,"S05":VOICE_CHANGES,"S06":INTENT_CHANGES}[json.loads(row[0])["scenario"]])
             if stage=="로컬 검증 완료":
                 check(json.loads(row[0])["result"]=="통과" and json.loads(row[0])["source"]!="import")
-            db.execute("INSERT INTO improvements(run_id,stage,`change`) VALUES(%s,%s,%s)",(run,stage,change))
+            db.execute("INSERT INTO quality_improvements(run_id,stage,`change`) VALUES(%s,%s,%s)",(run,stage,change))
         return {"ok":True}

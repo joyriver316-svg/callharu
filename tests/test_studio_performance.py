@@ -1,4 +1,4 @@
-import sqlite3
+from shared.db import sqlstore
 import unittest
 from datetime import datetime
 from fastapi import HTTPException
@@ -9,9 +9,8 @@ from app.reports import studio_performance as perf
 
 class PerformanceTest(unittest.TestCase):
     def setUp(self):
-        self.db=sqlite3.connect(':memory:')
+        self.db=sqlstore.temporary()
         self.addCleanup(self.db.close)
-        self.db.row_factory=sqlite3.Row
         self.db.executescript(portal.SCHEMA)
         self.now=int(datetime(2026,1,1,tzinfo=ops.KST).timestamp())
 

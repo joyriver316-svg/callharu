@@ -30,7 +30,7 @@ def install(app):
                 revision, templates = shops.config(db, sector)
                 texts = shops.sentences(sector, templates, facts)
                 existing = {k:(text,n) for k,text,n in db.execute(
-                    'SELECT item,text,length(pcm) FROM s01_clips WHERE sector=%s AND shop=%s',(sector,shop))}
+                    'SELECT item,text,length(pcm) FROM quality_s01_clips WHERE sector=%s AND shop=%s',(sector,shop))}
                 rows = []
                 for key,text in texts.items():
                     prior,size = existing.get(key,(None,0))
@@ -60,10 +60,10 @@ def install(app):
                 db.lock_write()
                 require(lookup(db,sector,shop,key)==(text,version),'합성 중 변경되었습니다. 새로고침하세요.',409)
                 if shop:
-                    db.execute('REPLACE INTO s01_clips VALUES(%s,%s,%s,%s,%s)',(sector,shop,key,text,pcm))
+                    db.execute('REPLACE INTO quality_s01_clips VALUES(%s,%s,%s,%s,%s)',(sector,shop,key,text,pcm))
                 elif version=='0':
-                    db.execute('REPLACE INTO s01_base_audio VALUES(%s,%s,%s,%s)',(sector,key,text,pcm))
+                    db.execute('REPLACE INTO quality_s01_base_audio VALUES(%s,%s,%s,%s)',(sector,key,text,pcm))
                 else:
-                    db.execute('UPDATE fixed_answers SET pcm=%s WHERE sector=%s AND id=%s AND version=%s',
+                    db.execute('UPDATE quality_fixed_answers SET pcm=%s WHERE sector=%s AND id=%s AND version=%s',
                                (pcm,sector,key,version))
         return dict(ok=True)

@@ -161,4 +161,4 @@ ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=.home/ca
 | 글만 보이고 소리가 안 남 | `/__models`, 모델 중복 실행, ‘음성으로 듣기’, 브라우저 마이크·오디오 권한 확인 |
 | 일부 검색 또는 인식이 느림 | 3단계 모델 로드 검사와 `requirements-local-search.txt` 설치 확인 |
 
-새 PC 설치에는 운영 배포, DB 재이전, Nginx 설정, 전화 라우팅 변경이 필요하지 않습니다. `Callharu-DEV.cmd`, `Callharu-Install-Model-API.cmd`, `scripts/maintenance/migrate_development.py copy`는 이 설치 절차에서 사용하지 않습니다.
+새 PC 설치에는 운영 배포, DB 재이전, Nginx 설정, 전화 라우팅 변경이 필요하지 않습니다. `Callharu-DEV.cmd`, `Callharu-Install-Model-API.cmd`는 이 설치 절차에서 사용하지 않습니다.

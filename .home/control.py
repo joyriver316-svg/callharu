@@ -20,8 +20,6 @@ def status():
         raise SystemExit('Port 8030 is occupied.') from exc
     except OSError:
         return None
-    if message == b'Callharu local development | SQLite | remote speech':
-        return 'legacy'
     if message == b'Callharu local development | MariaDB 175.126.146.186 | remote speech':
         return 'legacy'
     if message == b'Callharu local development | MariaDB callharu | remote speech':

@@ -2,7 +2,6 @@
 from app.customers import lead_calendar as calendar
 from contextlib import closing
 from datetime import datetime, timedelta
-import sqlite3
 from shared.db import sqlstore
 from fastapi import HTTPException
 from app.customers import lead_follow
@@ -16,7 +15,7 @@ def staff(portal):
     try:
         with closing(sqlstore.reader(portal.ADMIN)) as users:
             return dict(users.execute('SELECT login,id FROM accounts WHERE enabled=1'))
-    except sqlite3.Error:
+    except sqlstore.Error:
         return {}
 
 

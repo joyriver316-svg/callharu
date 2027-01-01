@@ -44,7 +44,7 @@ def track(db,day,items,rows,paid,completion=None):
     for item in items:
         key=item['month']+'-'+item['kind']
         db.execute("""INSERT INTO risk_jobs(id,created,notice) VALUES(?,?,?)
-                   ON CONFLICT(id) DO UPDATE SET notice=excluded.notice WHERE done IS NULL""",
+                   ON DUPLICATE KEY UPDATE notice=IF(done IS NULL,VALUES(notice),notice)""",
                    (key,today,json.dumps(item)))
     current=rows[-1]
     snapshot=dict(month=current['month'],paid=paid,sales=current['enteredSales'],complete=current['complete'])

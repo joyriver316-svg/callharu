@@ -1,6 +1,6 @@
 """Exercise the real booking handlers on a disposable, settings-only copy."""
 import json
-import sqlite3
+from shared.db import sqlstore
 from contextlib import closing, nullcontext
 from datetime import datetime, timedelta
 from types import SimpleNamespace
@@ -103,10 +103,10 @@ def inspect(portal, request):
     fields = None
     web = phone = handoff = False
     jobs = set()
-    with closing(sqlite3.connect(':memory:')) as db:
-        db.row_factory = sqlite3.Row
+    with closing(sqlstore.preview(portal.DB)) as db:
         db.executescript(booking.SCHEMA)
         db.execute("CREATE TABLE businesses(id INTEGER PRIMARY KEY,profile TEXT)")
+        db.execute('BEGIN')
         db.execute("INSERT INTO businesses VALUES(1,'{}')")
         db.execute('INSERT INTO store_booking_config(uid,mode,revision,slot_min,policy_json) VALUES(1,?,?,?,?)',
                    (mode,cfg['revision'],cfg['slotMin'],json.dumps(cfg['policy'])))

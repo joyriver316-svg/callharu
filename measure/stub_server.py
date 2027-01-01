@@ -8,7 +8,7 @@ one" is the real code; only the two engine calls (phone.kat_phone.naver) are rep
   synthesis    returns a tone whose length follows the sentence's length
 
 Times measured against this server say nothing about real latency: the engines are not there.
-The database is a throwaway SQLite file, so nothing reaches the shared development database.
+The database is an isolated development MariaDB schema, so nothing reaches the shared development database.
 """
 import io
 import json
@@ -66,7 +66,7 @@ class Server:
         from phone.kat import kat_phone
         from admin.policies import policy_center as c
         folder = tempfile.TemporaryDirectory()
-        patches = [patch.object(c, "DB", Path(folder.name) / "measure.sqlite"),
+        patches = [patch.object(c, "DB", Path(folder.name) / "measure"),
                    patch.dict(os.environ, CG_KAT_SECRET=SECRET, CG_KAT_SECRET_FILE="", CG_KAT_PROJECT="1",
                               NAVER_CLOVA_CLIENT_ID="stub", NAVER_CLOVA_CLIENT_SECRET="stub"),
                    patch.object(kat_phone, "naver", self.naver)]

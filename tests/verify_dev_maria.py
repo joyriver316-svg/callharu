@@ -1,86 +1,86 @@
-"""Disposable MariaDB for admin UI and restore/login tests. No shared DB writes."""
+"""Console and restore tests on isolated development-server MariaDB schemas."""
 import asyncio
-import os
+import json
 from pathlib import Path
 import secrets
+import shlex
 import subprocess
 import sys
-import time
-import json
-from contextlib import contextmanager
-import pymysql
-import verify_console
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-ROOT=Path(__file__).resolve().parents[1]
-sys.path[:0]=[str(ROOT/'scripts/start/local'),str(ROOT)]
-import local_portal as dev
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT/'scripts/start/local'), str(ROOT), str(ROOT/'tests')]
+from shared.db import sandbox, sqlstore
 import dev_maria
+import verify_console
 from scripts.diagnostics.check_dev_login import request
 
-docker=['docker','--context','desktop-linux']
+
+def client(cfg, restore=False):
+    # Only a newly allocated synthetic test schema can be dumped or restored.
+    if cfg != sandbox.allocate('restore' if restore else 'console'):
+        raise ValueError('Expected the current test schema')
+    name=cfg['database']
+    args=['mariadb' if restore else 'mariadb-dump','-hcallharu-dev-mariadb','-ucallharu_runner']
+    if not restore:
+        args += ['--single-transaction','--no-tablespaces','--hex-blob',
+                 '--ignore-table-data='+name+'.admin_sessions','--ignore-table-data='+name+'.portal_sessions']
+    shell='MYSQL_PWD="$(cat /run/secrets/runner)" exec '+shlex.join(args+[name])
+    command=('docker run --rm -i --user "$(id -u):$(id -g)" --network callharu-dev-private --read-only --cap-drop ALL '
+             '-v "$HOME/callharu-dev/secrets/test-maria-password:/run/secrets/runner:ro" '
+             '--entrypoint sh mariadb:11.4 -c '+shlex.quote(shell))
+    return [*dev_maria.SSH,dev_maria.SERVER,command]
 
 
-@contextmanager
-def database():
-    password=secrets.token_hex(32)
-    env=dict(os.environ,MARIADB_PASSWORD=password,MARIADB_ROOT_PASSWORD=secrets.token_hex(32))
-    cid=subprocess.check_output(docker+['run','-d','--rm','-p','127.0.0.1:33308:3306',
-        '-e','MARIADB_USER=callharu_qa','-e','MARIADB_DATABASE=callharu_qa','-e','MARIADB_PASSWORD',
-        '-e','MARIADB_ROOT_PASSWORD','mariadb:11.4','--character-set-server=utf8mb4','--collation-server=utf8mb4_bin'],env=env,text=True).strip()
-    cfg=dict(host='127.0.0.1',port=33308,user='callharu_qa',database='callharu_qa',password=password)
-    try:
-        for _ in range(60):
-            try:
-                with pymysql.connect(**cfg,connect_timeout=2) as db:
-                    cur=db.cursor()
-                    cur.execute('SELECT @@hostname')
-                    assert cid.startswith(cur.fetchone()[0])
-                    break
-            except pymysql.MySQLError:
-                time.sleep(.5)
-        else:
-            raise RuntimeError('QA timeout')
-        yield cfg,docker+['exec','-i',cid,'sh','-c']
-    finally:
-        subprocess.run(docker+['stop','-t','3',cid],check=True)
+def dump(cfg,path):
+    with path.open('xb') as out:
+        subprocess.run(client(cfg),stdin=subprocess.DEVNULL,stdout=out,timeout=120,check=True)
 
 
-async def restore(cfg,cmd):
-    import sqlite3
-    import re
-    from contextlib import closing
-    folder=sorted((dev.directory/'backups').glob('*/callharu.sql'))[-1]
-    raw=folder.read_bytes()
-    assert not re.search(b'INSERT INTO .(?:admin|portal)_sessions.',raw)
-    subprocess.run(cmd+['MYSQL_PWD=$MARIADB_ROOT_PASSWORD mariadb -uroot callharu_qa'],
-                   input=raw.replace(b'DEFINER=`callharu`@',b'DEFINER=`callharu_qa`@'),check=True)
-    dev_maria.enable(dev.directory,cfg)
-    dev.prepare()
+async def restore():
+    import local_portal as dev
     p=dev.p
-    with closing(sqlite3.connect(p.DB.as_uri()+'?mode=ro',uri=True)) as source:
-        for login in ['joy1','joy2']:
-            pw=secrets.token_urlsafe(24)
-            query='SELECT salt,pw,profile FROM businesses WHERE login=?'
-            original=source.execute(query,(login,)).fetchone()
-            with p.database(True) as db:
-                assert db.cfg['database']=='callharu_qa' and db.execute(query,(login,)).fetchone()==original
-                db.execute('UPDATE businesses SET pw=? WHERE login=?',(p.password(pw,original[0]),login))
-            headers,result=await request('/api/login',dict(login=login,password=pw))
+    with TemporaryDirectory() as temp:
+        directory=Path(temp)
+        source=sandbox.allocate('console')
+        dest=sandbox.allocate('restore')
+        login='maria_test'
+        password=secrets.token_urlsafe(24)
+        salt=secrets.token_bytes(16)
+        profile=dict(shop='QA',sector='미용실',rules=[])
+        with patch.object(p,'DB',directory/'callharu-beta'),patch.object(p,'ADMIN',directory/'policy_center'), \
+             patch.object(sqlstore,'local_binding',(directory.resolve(),source)):
+            with p.database() as db:
+                db.executescript(p.SCHEMA+p.lead_alerts.SCHEMA)
+                db.execute('INSERT INTO businesses(login,salt,pw,profile) VALUES(?,?,?,?)',
+                           (login,salt,p.password(password,salt),json.dumps(profile)))
+            path=directory/'test.sql'
+            dump(source,path)
+            with path.open('rb') as content:
+                subprocess.run(client(dest,True),stdin=content,timeout=120,check=True)
+            sqlstore.local_binding=(directory.resolve(),dest)
+            with p.database() as db:
+                assert db.cfg['database']==dest['database']
+                row=db.execute('SELECT salt,pw,profile FROM businesses WHERE login=?',(login,)).fetchone()
+                assert row==(salt,p.password(password,salt),json.dumps(profile))
+            headers,result=await request('/api/login',dict(login=login,password=password))
             assert result['ok']
             cookie=headers[b'set-cookie'].split(b';')[0].decode()
-            _,profile=await request('/api/me',cookie=cookie)
-            assert profile['profile']==json.loads(original[2])
+            _,info=await request('/api/me',cookie=cookie)
+            assert info['profile']==profile
             await request('/api/logout',{},cookie)
-            print(login,'original salt/hash/profile match, QA-only password login/me/logout passed')
+            print('MariaDB isolated backup, restore, login and logout OK')
+
+
+def main():
+    if '--restore' in sys.argv:
+        asyncio.run(restore())
+    else:
+        cfg=sandbox.allocate('console')
+        with patch.object(dev_maria,'dump',lambda path:dump(cfg,path)):
+            verify_console.run(cfg)
 
 
 if __name__=='__main__':
-    with database() as (cfg,cmd):
-        if '--restore' in sys.argv:
-            asyncio.run(restore(cfg,cmd))
-        else:
-            def dump(path):
-                with path.open('wb') as out:
-                    subprocess.run(cmd+['MYSQL_PWD=$MARIADB_PASSWORD mariadb-dump -ucallharu_qa --single-transaction --ignore-table-data=callharu_qa.admin_sessions --ignore-table-data=callharu_qa.portal_sessions callharu_qa'],stdout=out,check=True)
-            dev_maria.dump=dump
-            verify_console.run(cfg)
+    main()

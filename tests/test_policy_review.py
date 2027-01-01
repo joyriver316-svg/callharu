@@ -10,7 +10,7 @@ class Review(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        db=patch.object(c,"DB",Path(tmp.name)/"test.sqlite")
+        db=patch.object(c,"DB",Path(tmp.name)/"test")
         db.start()
         self.addCleanup(db.stop)
         def create(name):

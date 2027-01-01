@@ -5,7 +5,7 @@ from fastapi import FastAPI,HTTPException
 
 NAMES={'demo':'김하늘','demo2':'이서준','demo3':'박지우'}
 
-import sqlite3
+from shared.db import sqlstore
 from contextlib import closing, asynccontextmanager
 from datetime import datetime,timedelta
 import uvicorn
@@ -16,9 +16,9 @@ from app import callharu_portal as portal
 def setup():
     folder=portal.ROOT/'data'/'booking-demo'
     folder.mkdir(exist_ok=True,parents=True)
-    portal.DB=folder/'app.sqlite'
-    portal.ADMIN=folder/'staff.sqlite'
-    with closing(sqlite3.connect(portal.ADMIN)) as staff,staff:
+    portal.DB=folder/'app'
+    portal.ADMIN=folder/'staff'
+    with closing(sqlstore.connect(portal.ADMIN)) as staff,staff:
         staff.execute('CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY,login TEXT,name TEXT,enabled INTEGER)')
         staff.executemany('REPLACE INTO accounts VALUES(?,?,?,1)',[(i,k,v) for i,(k,v) in enumerate(NAMES.items(),1)])
     with portal.database() as db:
