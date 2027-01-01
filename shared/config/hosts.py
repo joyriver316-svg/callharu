@@ -36,7 +36,7 @@ RULES = [(re.compile(pattern), frozenset(roles), page) for pattern, roles, page 
     # whether a shop is signed in, and the trial call (core/calls/callback.py).
     (r'/api/(options|haru-options|apply|appointment|me|callback|callback/[^/]+)', (HOME, APP), False),
     # The shop's pages, the applicants desk (/leads) and everything they call.
-    (r'/app|/login|/leads|/api-test|/callback-test|/store-feedback', (APP,), True),
+    (r'/app|/login|/connect|/leads|/api-test|/callback-test|/store-feedback', (APP,), True),
     (r'/store-feedback\.js|/api/.+', (APP,), False),
     # The management pages.
     (r'/admin|/admin/(policies|engines|local)|/calls|/operations|/pending|/monitor|/diagnosis'

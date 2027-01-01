@@ -2,6 +2,13 @@
 const box=document.querySelector('.lg')
 // The mockup has a sample number without a password, and no sign-in by ID.
 const mock=document.documentElement.dataset.mock
+const connecting=location.pathname==='/connect'
+let returnToLookup=false
+if(['#social','#link','#social-fail'].includes(location.hash))try{
+ returnToLookup=Date.now()-Number(sessionStorage.getItem('callharu-lookup'))<900000
+ sessionStorage.removeItem('callharu-lookup')
+}catch{}
+let searchText=''
 const hint=document.documentElement.dataset.test?'<div class="preview">테스트 중에는 <b>010-0000-0001</b>처럼 010-0000으로 시작하는 번호를 쓰세요. 문자 대신 인증번호가 화면에 나옵니다.</div>':''
 const phoneField='<label>휴대폰 번호<input name="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="username"></label>'
 const newPassword=`<label>새 비밀번호<input name="password" type="password" maxlength="128" placeholder="8자 이상" autocomplete="new-password"></label>
@@ -21,6 +28,7 @@ const social=offered.length?`<div class="social"><p>간편 로그인</p>${offere
 let waiting=null,step=0,kept={}
 // Optional: a shop may join before it is registered. The last digit checks the others.
 const bizField='<label>사업자번호 <small>(선택)</small><input name="business" inputmode="numeric" maxlength="12" placeholder="000-00-00000" autocomplete="off"></label>'
+const shopDetails=mock?'':'<label>매장 주소 <small>(선택 · 주소로도 검색할 수 있어요)</small><input name="address" maxlength="160" autocomplete="street-address" placeholder="도로명 주소와 층·호수"></label>'+bizField
 function validBusiness(n){
  if(!/^\d{10}$/.test(n))return false
  const d=[...n].map(Number),sum=[1,3,7,1,3,7,1,3,5].reduce((t,w,i)=>t+w*d[i],0)+Math.floor(d[8]*5/10)
@@ -28,26 +36,31 @@ function validBusiness(n){
 }
 // Sent here by the public page's reservation button (?next=apply): once signed in, back to that form.
 if(new URLSearchParams(location.search).get('next')==='apply')try{sessionStorage.setItem('callharu-next',Date.now())}catch{}
-const stepNames=['약관 동의','휴대폰 확인','매장 정보']
+const stepNames=['약관 동의','휴대폰 확인','점주 정보']
 const steps=()=>`<ol class="steps" aria-label="가입 단계">${stepNames.map((n,i)=>`<li${i===step?' aria-current="step"':i<step?' class="done"':''}><b>${i+1}</b>${n}</li>`).join('')}</ol>`
 const views={
  '':{title:'로그인',sub:'콜하루에 오신 것을 환영합니다.',action:'login',button:'로그인',
   fields:phoneField+'<label>비밀번호<input name="password" type="password" maxlength="128" autocomplete="current-password"></label>',
   after:`${social}<nav class="links" aria-label="계정 도움말"><a href="#find">비밀번호 찾기</a><a href="#join">회원가입</a></nav>
    <section class="new"><h2>콜하루가 처음이신가요?</h2><p>가입하면 업종에 맞는 AI 상담사를 바로 만들 수 있습니다.</p>
-   <div class="ways"><a class="go" href="#join">회원가입</a><button type="button" id="trial">가입 없이 둘러보기</button></div></section>${mock?'':'<p class="foot">아이디로 가입하셨나요? <a href="/app?id">아이디로 로그인</a></p>'}`},
- join:{title:'회원가입',sub:'휴대폰 번호로 시작하세요. 이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.',action:'join',button:'가입하기',
-  fields:shopFields+verify.replace('새 비밀번호','비밀번호')+agree,
+   <div class="ways">${mock?'<a class="go" href="#join">회원가입</a>':'<a class="go" href="/connect">매장 찾기·등록</a>'}<button type="button" id="trial">가입 없이 둘러보기</button></div></section>${mock?'':'<p class="foot">아이디로 가입하셨나요? <a href="/app?id">아이디로 로그인</a></p>'}`},
+ enroll:{title:'점주 회원가입',action:'enroll',button:'가입하고 매장 찾기',
+  sub:'먼저 본인 휴대폰을 인증해 주세요. 가입 후 기존 매장을 찾거나 새 매장을 등록할 수 있습니다.',
+  fields:'<label>이름<input name="name" maxlength="25" autocomplete="name"></label>'+verify.replace('새 비밀번호','비밀번호')+agree,
+  after:'<p class="foot">이미 가입하셨나요? <a href="#">로그인</a></p>'},
+ join:{title:connecting?'신규 매장 직접 등록':'회원가입',action:connecting?'register':'join',button:connecting?'가입하고 매장 연결':'가입하기',
+  sub:connecting?'휴대폰을 인증하면 새 매장이 계정에 연결됩니다. 기존 회원은 로그인 후 추가해 주세요.':'휴대폰을 인증하면 매장이 계정에 연결됩니다. 이미 가입한 번호면 새 매장이 추가되고, 비밀번호는 여기서 정한 것으로 바뀝니다.',
+  fields:shopFields+shopDetails+verify.replace('새 비밀번호','비밀번호')+agree,
   after:social+'<p class="foot">이미 가입하셨나요? <a href="#">로그인</a></p>'},
- add:{title:'매장 추가',sub:'지금 로그인한 계정에 매장을 하나 더 만듭니다.',action:'add',button:'매장 추가하기',
-  fields:shopFields.replace(/<label>이름.*?<\/label>/,'')+bizField,after:'<p class="foot"><a href="#">매장 선택으로 돌아가기</a></p>'},
+ add:{title:'신규 매장 직접 등록',sub:'등록하면 지금 로그인한 계정에 새 매장이 연결됩니다. 지점이 여러 곳이면 지점명도 함께 입력해 주세요.',action:'add',button:'등록하고 매장 연결',
+  fields:shopFields.replace(/<label>이름.*?<\/label>/,'')+shopDetails,after:'<p class="foot"><a href="#">내 매장 찾기로 돌아가기</a></p>'},
  link:{action:'link',
-  get title(){return ['간편 가입','휴대폰 번호 확인','매장 정보 입력'][step]},
-  get button(){return ['동의하고 계속','확인하고 계속하기','가입하고 시작하기'][step]},
+  get title(){return ['간편 가입','휴대폰 번호 확인','점주 정보 입력'][step]},
+  get button(){return ['동의하고 계속','확인하고 계속하기','가입하고 매장 찾기'][step]},
   get sub(){return [`${esc(waiting.service)} 계정으로 처음 오셨습니다. 약관에 동의하면 가입을 시작합니다. 이미 콜하루 회원이면 다음 단계에서 휴대폰 번호만 확인하면 기존 매장과 연결됩니다.`,
    `휴대폰 번호를 한 번만 확인하면 다음부터는 ${esc(waiting.service)} 버튼만 눌러 로그인됩니다.`,
-   '처음 오신 번호입니다. 매장 정보를 입력하면 가입이 끝나고 바로 시작할 수 있습니다.'][step]},
-  get fields(){return steps()+[agree,hint+phoneField+code,`<div class="preview">휴대폰 번호 <b>${esc(kept.shown)}</b> 확인됨 · <a href="#link" id="again">번호 다시 확인</a></div>`+shopFields+bizField][step]},
+   '이름을 확인하면 가입이 끝납니다. 다음 화면에서 기존 매장을 찾거나 직접 등록하세요.'][step]},
+  get fields(){return steps()+[agree,hint+phoneField+code,`<div class="preview">휴대폰 번호 <b>${esc(kept.shown)}</b> 확인됨 · <a href="#link" id="again">번호 다시 확인</a></div><label>이름<input name="name" maxlength="25" autocomplete="name"></label>`][step]},
   after:'<p class="foot">다른 방법으로 로그인하시겠어요? <a href="#">로그인</a></p>'},
  find:{title:'비밀번호 찾기',sub:'가입한 휴대폰 번호를 확인하고 새 비밀번호를 정합니다.',action:'reset',button:'비밀번호 변경',fields:verify,after:back+(mock?'<p class="foot">비밀번호를 정한 적이 없으신가요? <a href="#first">처음 정하기</a></p>':'')},
  first:{title:'처음 들어오기',sub:'등록된 휴대폰 번호를 확인하고 사용할 비밀번호를 정합니다.',action:'first',button:'비밀번호 정하기',fields:verify,
@@ -93,28 +106,67 @@ async function open(id){
 }
 function welcome(){
  document.title='로그인 | 콜하루'
+ if(connecting&&signed.listing)return publishListing()
+ if(signed.phone&&!mock){
+  document.title='내 매장 찾기 | 콜하루'
+  box.innerHTML=`<h1>내 매장 찾기</h1><p class="sub">기존 매장을 검색하고 등록된 대표번호로 인증하면 내 계정에 연결됩니다.</p>
+   <div class="shopLookup">
+    <label for="shopSearch">매장명 또는 주소</label>
+    <div class="searchLine"><input id="shopSearch" type="search" maxlength="160" placeholder="예) 하루헤어, 강남구" autocomplete="off">
+     <button id="searchDirectory" type="button">검색</button></div>
+    <p id="directoryStatus" role="status"></p>
+    <div id="places"></div>
+    <p id="shopCount" role="status"></p>
+    <div class="ways" id="shopResults"></div>
+    <div class="error" role="alert"></div>
+    <a class="primary" href="#add">신규 매장 직접 등록</a>
+   </div><div class="ways"><button id="out" type="button">로그아웃</button></div>`
+  const input=box.querySelector('#shopSearch'),results=box.querySelector('#shopResults')
+  const normalize=s=>s.normalize('NFKC').replace(/\s+/g,'').toLowerCase()
+  input.value=searchText
+  function filter(){
+   searchText=input.value
+   const query=normalize(searchText)
+   const matches=signed.shops.filter(s=>[s.shop,s.address||''].some(value=>normalize(value).includes(query)))
+   box.querySelector('#shopCount').textContent=matches.length?'연결된 매장 '+matches.length+'곳':query&&signed.shops.length?'연결된 매장 중 검색 결과가 없습니다.':''
+   results.innerHTML=matches.map(s=>`<button type="button" class="pickShop" data-id="${esc(s.id)}">
+     <span><b>${esc(s.shop)}</b><small>${esc(s.sector)}${s.address?' · '+esc(s.address):''}</small></span>
+     <strong>${s.id===signed.current?'현재 매장':'열기'} ›</strong></button>`).join('')
+  }
+  input.oninput=filter
+  directory(input,box.querySelector('#places'),box.querySelector('#searchDirectory'),box.querySelector('#directoryStatus'))
+  filter()
+ }else{
  const many=signed.shops.length>1
  box.innerHTML=`<h1>${many?'매장 선택':esc(shopOf(signed))}</h1><p class="sub">${many?'어느 매장으로 들어갈까요?':'이미 로그인되어 있습니다.'}</p>
  <div class="ways">${many?signed.shops.map(s=>`<button type="button" class="go pickShop" data-id="${esc(s.id)}"><b>${esc(s.shop)}</b><span>${esc(s.sector)}</span></button>`).join(''):'<a class="go" href="/app">우리 가게로 가기</a>'}
  <a href="#join">다른 매장 추가하기</a><button type="button" id="out">로그아웃</button></div><div class="error" role="alert"></div>`
- for(const b of box.querySelectorAll('.pickShop'))b.onclick=()=>open(b.dataset.id).catch(x=>{box.querySelector('.error').textContent=x.message})
+ }
+ box.onclick=e=>{
+  const b=e.target.closest('.pickShop')
+  if(b)open(b.dataset.id).catch(x=>{box.querySelector('.error').textContent=x.message})
+ }
  box.querySelector('#out').onclick=async e=>{
   e.target.disabled=true
   const res=await fetch('/api/logout',{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:'{}'}).catch(()=>null)
-  if(res?.ok){signed=null;draw()}
+  if(res?.ok){signed=null;searchText='';draw()}
   else{e.target.disabled=false;box.querySelector('.error').textContent='로그아웃하지 못했습니다. 다시 시도해 주세요.'}
  }
 }
 // With a key for Kakao, Naver or Google the number and password are not asked: the button signs in, and signs up
 // whoever is new. Someone signed in still reaches the join form, which adds a shop to their number.
 function start(name){
- document.title='로그인 | 콜하루'
- box.innerHTML=`<h1>로그인 · 회원가입</h1><p class="sub">${offered.map(k=>services[k]).join(', ')} 계정으로 바로 시작하세요. 처음이시면 가입으로 이어집니다.</p>
+ const lookup=connecting||returnToLookup
+ document.title=lookup?'내 매장 찾기 | 콜하루':'로그인 | 콜하루'
+ box.innerHTML=`<h1>${lookup?'내 매장 찾기':'로그인 · 회원가입'}</h1><p class="sub">${lookup?'로그인 후 매장명이나 주소로 검색하고 대표번호를 인증해 주세요. 처음이시면 가입부터 시작합니다.':offered.map(k=>services[k]).join(', ')+' 계정으로 바로 시작하세요. 처음이시면 가입으로 이어집니다.'}</p>
  <div class="social only">${offered.map(k=>`<a class="${k}" href="/api/social/${k}/start">${services[k]}로 시작하기</a>`).join('')}</div>
  <div class="error" role="alert">${name==='social-fail'||name==='social'?'간편 로그인을 완료하지 못했습니다. 다시 시도해 주세요.':''}</div>
  <section class="new"><h2>먼저 살펴보고 싶으신가요?</h2><p>가입하지 않고 예시 매장으로 기능을 확인할 수 있습니다.</p>
  <div class="ways"><button type="button" id="trial">가입 없이 둘러보기</button></div></section><p class="foot">아이디로 가입하셨나요? <a href="/app?id">아이디로 로그인</a></p>`
  const trial=box.querySelector('#trial'),error=box.querySelector('.error')
+ box.querySelectorAll('.social a').forEach(a=>a.onclick=()=>{
+  try{if(lookup)sessionStorage.setItem('callharu-lookup',Date.now());else sessionStorage.removeItem('callharu-lookup')}catch{}
+ })
  trial.onclick=async()=>{
   trial.disabled=true
   try{await post({action:'trial'});enterApp()}
@@ -124,8 +176,16 @@ function start(name){
 function draw(){
  const name=location.hash.slice(1),member=signed?.phone
  // With a key the number is never typed to join: a member adds a shop, anyone else starts by the button.
- const asked=name==='first'&&!mock?views['']:views[name]||views['']
- const view=offered.length&&(asked===views.join||asked===views.add)?(member?views.add:views['']):!offered.length&&asked===views.add?views['']:asked,home=view===views['']
+ const route=name==='join'&&!mock&&!connecting?'enroll':name
+ const asked=(route==='first'&&!mock||route==='enroll'&&mock)?views['']:views[route]||views['']
+ if(asked===views.enroll&&member)return welcome()
+ if(asked===views.enroll&&offered.length)return start(name)
+ let view=asked
+ if(asked===views.join||asked===views.add){
+  if(member&&!mock)view=views.add
+  else if(offered.length||asked===views.add)view=views['']
+ }
+ const home=view===views['']
  if(home&&signed&&asked===view)return welcome()
  if(offered.length&&(home||view===views.find))return start(name)
  if(view!==views.link){step=0;kept={}}
@@ -135,10 +195,12 @@ function draw(){
   return
  }
  document.title=view.title+' | 콜하루'
- box.innerHTML=`<h1>${view.title}</h1><p class="sub">${view.sub}</p>
+ const find=connecting&&home
+ box.innerHTML=`<h1>${find?'내 매장 찾기':view.title}</h1><p class="sub">${find?'로그인 후 매장명이나 주소로 검색하고 대표번호를 인증해 주세요.':view.sub}</p>
  <form novalidate>${view.fields}<div class="error" role="alert"></div>
- <button type="submit" class="primary">${view.button}</button></form>${view.after}`
+ <button type="submit" class="primary">${view.button}</button></form>${find?'<nav class="links"><a href="#find">비밀번호 찾기</a><a href="/app?id">아이디 로그인</a></nav><section class="new"><h2>처음이신가요?</h2><div class="ways"><a class="go" href="#enroll">가입하고 기존 매장 찾기</a><a href="#join">신규 매장 직접 등록</a></div></section>':view.after}`
  const form=box.querySelector('form'),f=form.elements,error=form.querySelector('.error'),button=form.querySelector('[type=submit]'),send=box.querySelector('#send')
+ if(view===views.add)f.shop.value=searchText.trim().slice(0,50)
  // Back from Kakao, Naver or Google without a session: refused there, timed out, or cookies are off.
  if(name==='social-fail'||name==='social')error.textContent='간편 로그인을 완료하지 못했습니다. 다시 시도해 주세요.'
  form.oninput=e=>{
@@ -184,16 +246,16 @@ function draw(){
   try{
    const linking=view===views.link
    if(linking&&step===0){step=1;draw();box.querySelector('input').focus();return}
-   const state=await post({action:view.action,phone:f.phone?digits(f.phone):kept.phone,password:f.password?.value,code:f.code?f.code.value:kept.code,name:f.name?.value?.trim(),shop:f.shop?.value.trim(),sector:f.sector?.value,business:f.business?digits(f.business):undefined,terms:linking||f.terms?.checked,privacy:linking||f.privacy?.checked})
+   const state=await post({action:view.action,enroll:linking&&step===2,phone:f.phone?digits(f.phone):kept.phone,password:f.password?.value,code:f.code?f.code.value:kept.code,name:f.name?.value?.trim(),shop:f.shop?.value.trim(),sector:f.sector?.value,address:f.address?.value.trim(),business:f.business?digits(f.business):undefined,terms:linking||f.terms?.checked,privacy:linking||f.privacy?.checked})
    if(state.need==='join'){
     // A number nobody joined with: the shop is asked next. The code is still good.
     kept={phone:digits(f.phone),code:f.code.value,shown:f.phone.value}
     step=2;draw()
     const g=box.querySelector('form').elements
-    g.name.value=waiting.name||'';(g.name.value?g.shop:g.name).focus()
+    g.name.value=waiting.name||'';g.name.focus()
     return
    }
-   if(!['join','add'].includes(view.action)&&state.shops.length>1){
+   if(!['join','register','add'].includes(view.action)&&(state.shops.length!==1||connecting&&view.action==='login'||returnToLookup&&linking)){
     signed=state
     if(location.hash)location.hash='';else draw()
     return
@@ -206,6 +268,6 @@ addEventListener('hashchange',()=>{draw();scrollTo(0,0);box.querySelector('input
 account().then(state=>{
  signed=state
  // Back from Kakao, Naver or Google and signed in: one shop opens at once, several are chosen from.
- if(location.hash==='#social'&&signed?.shops.length===1)return enterApp()
+ if(location.hash==='#social'&&signed?.shops.length===1&&!returnToLookup)return enterApp()
  draw()
 })
