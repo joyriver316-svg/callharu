@@ -483,7 +483,7 @@ function calling(kind,last,id,stream){
 }
 // One subject a page. The address keeps it, so back and bookmarks work.
 const views={about:'서비스 소개',features:'콜하루가 하는 일',demo:'상담 체험',faq:'자주 묻는 질문'}
-const address=view=>view==='about'?'/':'/'+view
+const address=view=>view==='about'?(document.documentElement.dataset.mock?'/':'/business'):'/'+view
 let page='',quiet=()=>{}
 function turnPage(view){
  // Earlier links kept the subject after a #.
@@ -545,7 +545,7 @@ function landing(){
  $('links').innerHTML='<button type="button" id="burger" aria-label="메뉴" aria-expanded="false" aria-controls="menu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div id="menu" hidden>'+Object.entries(views).map(([k,t])=>'<a href="'+address(k)+'" data-view="'+k+'">'+t+'</a>').join('')+'</div>'
  wireMenu()
  // Shown only where a login page is served, so the public page has no dead link.
- $('actions').innerHTML=(loginPage?'<a class="login" href="'+esc(loginPage)+'">로그인</a>':'')+'<button class="primary" data-apply>사전예약</button>'
+ $('actions').innerHTML=(loginPage&&!document.documentElement.dataset.mock?'<a class="toCaller" href="/">고객으로 이용</a>':'')+(loginPage?'<a class="login" href="'+esc(loginPage)+'">로그인</a>':'')+'<button class="primary" data-apply>사전예약</button>'
  account()
  root.innerHTML=`
  <div data-page="about"><section class="intro"><div class="wrap stage">

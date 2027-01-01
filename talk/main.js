@@ -50,6 +50,7 @@ function layout(){
   const nav=['home','map','mine','log'].map(k=>toggle('page:'+k,icon(k==='home'?'pin':k,21)+t(k),state.page===k,'nav '+k)).join('')
   header.innerHTML=`<div class="brand-group">${btn('page:home','<img src="../shared/assets/logos/haru-logo.png" alt="">Callharu <b>TALK</b>','brand')}${btn('about',t('mock'),'demo')}</div>
     <nav>${nav}</nav><div class="tools">${btn('help',icon('help',18)+'<span>'+helpSteps[locales[lang]][0]+'</span>','help',helpSteps[locales[lang]][0],'aria-haspopup="dialog"')}${btn('langs',languageLabel(lang)+icon('down',15),'lang',t('language')+' · '+languageNames[lang],'aria-haspopup="dialog"')}</div>`
+  window.callharuRoles?.render()
   if(['home','map'].includes(state.page))explore()
   else records()
 }
@@ -219,4 +220,5 @@ document.addEventListener('click',e=>{
   if(button&&!button.disabled)action(button.dataset.action)
 })
 qMobile.addEventListener('change',()=>{if(!qMobile.matches&&state.page==='map'){state.page='home';layout()}})
+window.callharuRoles?.restore()
 layout()

@@ -304,6 +304,16 @@ function ownerLayout(tab,p,target){
  brand.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&guardSettings(()=>location.assign('/')))e.preventDefault()}
  $('actions').innerHTML='<button id="ownerAccount">'+esc(p.shop)+'</button><button id="logout">로그아웃</button>'
  $('ownerAccount').onclick=()=>business('계정과 알림')
+ if(!document.documentElement.dataset.mock){
+  const caller=document.createElement('button')
+  caller.id='toCaller'
+  caller.textContent='고객으로 이용'
+  caller.onclick=()=>{
+   const leave=()=>location.assign('/')
+   if(!guardSettings(leave))leave()
+  }
+  $('actions').insertBefore(caller,$('logout'))
+ }
  const logout=async()=>{await api('logout',{});notifyOwnerSessionChange();$('body')?.disposeBooking?.();location.replace('/app')}
  $('logout').onclick=()=>{if(!guardSettings(logout))logout()}
  const ready=p.rules.length||me.sources?.some(d=>d.facts.length)

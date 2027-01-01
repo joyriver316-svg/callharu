@@ -3,9 +3,15 @@ const box=document.querySelector('.lg')
 // The mockup has a sample number without a password, and no sign-in by ID.
 const mock=document.documentElement.dataset.mock
 const connecting=location.pathname==='/connect'
+let callerLogin=new URLSearchParams(location.search).get('next')==='caller'
 let returnToLookup=false
 if(['#social','#link','#social-fail'].includes(location.hash))try{
  returnToLookup=Date.now()-Number(sessionStorage.getItem('callharu-lookup'))<900000
+ if(Date.now()-Number(sessionStorage.getItem('callharu-caller-login'))<900000){
+  callerLogin=true
+  history.replaceState(null,'','/login?next=caller'+location.hash)
+ }
+ sessionStorage.removeItem('callharu-caller-login')
  sessionStorage.removeItem('callharu-lookup')
 }catch{}
 let searchText=''
@@ -36,7 +42,7 @@ function validBusiness(n){
 }
 // Sent here by the public page's reservation button (?next=apply): once signed in, back to that form.
 if(new URLSearchParams(location.search).get('next')==='apply')try{sessionStorage.setItem('callharu-next',Date.now())}catch{}
-const stepNames=['약관 동의','휴대폰 확인','점주 정보']
+const stepNames=['약관 동의','휴대폰 확인',callerLogin?'회원 정보':'점주 정보']
 const steps=()=>`<ol class="steps" aria-label="가입 단계">${stepNames.map((n,i)=>`<li${i===step?' aria-current="step"':i<step?' class="done"':''}><b>${i+1}</b>${n}</li>`).join('')}</ol>`
 const views={
  '':{title:'로그인',sub:'콜하루에 오신 것을 환영합니다.',action:'login',button:'로그인',
@@ -55,16 +61,21 @@ const views={
  add:{title:'신규 매장 직접 등록',sub:'등록하면 지금 로그인한 계정에 새 매장이 연결됩니다. 지점이 여러 곳이면 지점명도 함께 입력해 주세요.',action:'add',button:'등록하고 매장 연결',
   fields:shopFields.replace(/<label>이름.*?<\/label>/,'')+shopDetails,after:'<p class="foot"><a href="#">내 매장 찾기로 돌아가기</a></p>'},
  link:{action:'link',
-  get title(){return ['간편 가입','휴대폰 번호 확인','점주 정보 입력'][step]},
-  get button(){return ['동의하고 계속','확인하고 계속하기','가입하고 매장 찾기'][step]},
-  get sub(){return [`${esc(waiting.service)} 계정으로 처음 오셨습니다. 약관에 동의하면 가입을 시작합니다. 이미 콜하루 회원이면 다음 단계에서 휴대폰 번호만 확인하면 기존 매장과 연결됩니다.`,
+  get title(){return ['간편 가입','휴대폰 번호 확인',callerLogin?'회원 정보 입력':'점주 정보 입력'][step]},
+  get button(){return ['동의하고 계속','확인하고 계속하기',callerLogin?'가입하고 고객 화면으로':'가입하고 매장 찾기'][step]},
+  get sub(){return [callerLogin?'약관에 동의하고 휴대폰 번호를 확인하면 기존 콜하루 계정으로도 로그인할 수 있습니다.':`${esc(waiting.service)} 계정으로 처음 오셨습니다. 약관에 동의하면 가입을 시작합니다. 이미 콜하루 회원이면 다음 단계에서 휴대폰 번호만 확인하면 기존 매장과 연결됩니다.`,
    `휴대폰 번호를 한 번만 확인하면 다음부터는 ${esc(waiting.service)} 버튼만 눌러 로그인됩니다.`,
-   '이름을 확인하면 가입이 끝납니다. 다음 화면에서 기존 매장을 찾거나 직접 등록하세요.'][step]},
+   callerLogin?'이름을 확인하고 고객 화면으로 돌아갑니다.':'이름을 확인하면 가입이 끝납니다. 다음 화면에서 기존 매장을 찾거나 직접 등록하세요.'][step]},
   get fields(){return steps()+[agree,hint+phoneField+code,`<div class="preview">휴대폰 번호 <b>${esc(kept.shown)}</b> 확인됨 · <a href="#link" id="again">번호 다시 확인</a></div><label>이름<input name="name" maxlength="25" autocomplete="name"></label>`][step]},
   after:'<p class="foot">다른 방법으로 로그인하시겠어요? <a href="#">로그인</a></p>'},
  find:{title:'비밀번호 찾기',sub:'가입한 휴대폰 번호를 확인하고 새 비밀번호를 정합니다.',action:'reset',button:'비밀번호 변경',fields:verify,after:back+(mock?'<p class="foot">비밀번호를 정한 적이 없으신가요? <a href="#first">처음 정하기</a></p>':'')},
  first:{title:'처음 들어오기',sub:'등록된 휴대폰 번호를 확인하고 사용할 비밀번호를 정합니다.',action:'first',button:'비밀번호 정하기',fields:verify,
   after:back+'<div class="preview">목업 체험 번호 · 010-0000-0001</div>'}
+}
+if(callerLogin){
+ Object.assign(views[''],{title:'고객 로그인',sub:'로그인 후 콜하루에서 매장을 계속 둘러보세요.',
+  after:'<nav class="links"><a href="#find">비밀번호 찾기</a><a href="#enroll">회원가입</a></nav>'})
+ Object.assign(views.enroll,{title:'콜하루 회원가입',button:'가입하고 고객 화면으로',sub:'이름과 휴대폰 번호를 확인해 주세요.'})
 }
 async function post(body){
  const res=await fetch('/api/member',{method:'POST',headers:{'X-Callharu':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -98,7 +109,7 @@ function enterApp(){
  try{localStorage.setItem('callharu-owner-change','1');localStorage.removeItem('callharu-owner-change')}catch{}
  let next=0
  try{next=Number(sessionStorage.getItem('callharu-next'));sessionStorage.removeItem('callharu-next')}catch{}
- location.href=Date.now()-next<1800000?new URL('?apply=1',document.querySelector('.brand').href).href:'/app'
+ location.href=Date.now()-next<1800000?new URL('/business?apply=1',document.querySelector('.brand').href).href:'/app'
 }
 async function open(id){
  await post({action:'switch',shop:signed.shops.find(s=>String(s.id)===id).id})
@@ -164,7 +175,15 @@ function start(name){
  <section class="new"><h2>먼저 살펴보고 싶으신가요?</h2><p>가입하지 않고 예시 매장으로 기능을 확인할 수 있습니다.</p>
  <div class="ways"><button type="button" id="trial">가입 없이 둘러보기</button></div></section><p class="foot">아이디로 가입하셨나요? <a href="/app?id">아이디로 로그인</a></p>`
  const trial=box.querySelector('#trial'),error=box.querySelector('.error')
+ if(callerLogin){
+  document.title='고객 로그인 | 콜하루'
+  box.querySelector('h1').textContent='고객 로그인'
+  box.querySelector('.sub').textContent='로그인 후 고객 화면으로 돌아갑니다. 처음이시면 가입부터 시작합니다.'
+  box.querySelector('.new').remove()
+  box.querySelector('.foot').remove()
+ }
  box.querySelectorAll('.social a').forEach(a=>a.onclick=()=>{
+  try{if(callerLogin)sessionStorage.setItem('callharu-caller-login',Date.now());else sessionStorage.removeItem('callharu-caller-login')}catch{}
   try{if(lookup)sessionStorage.setItem('callharu-lookup',Date.now());else sessionStorage.removeItem('callharu-lookup')}catch{}
  })
  trial.onclick=async()=>{
@@ -255,6 +274,7 @@ function draw(){
     g.name.value=waiting.name||'';g.name.focus()
     return
    }
+   if(callerLogin)return location.replace('/')
    if(!['join','register','add'].includes(view.action)&&(state.shops.length!==1||connecting&&view.action==='login'||returnToLookup&&linking)){
     signed=state
     if(location.hash)location.hash='';else draw()
@@ -267,6 +287,7 @@ function draw(){
 addEventListener('hashchange',()=>{draw();scrollTo(0,0);box.querySelector('input')?.focus()})
 account().then(state=>{
  signed=state
+ if(callerLogin&&signed&&location.hash!=='#link')return location.replace('/')
  // Back from Kakao, Naver or Google and signed in: one shop opens at once, several are chosen from.
  if(location.hash==='#social'&&signed?.shops.length===1&&!returnToLookup)return enterApp()
  draw()

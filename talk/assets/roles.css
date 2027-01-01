@@ -1,0 +1,60 @@
+/* Customer search stays first. The right edge always holds the two account actions. */
+header{grid-template-columns:auto 1fr auto;gap:16px;padding-inline:2.6%}
+header nav{justify-self:center}
+.roleTools{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.roleTools button{min-height:38px;font-size:14px}
+#callerAccount{padding-inline:4px}
+#ownerEntry{padding:0 15px;border-radius:10px;color:#115fc2;background:#eef6ff;border:1px solid #c8e2ff}
+#callerAccount:hover{color:var(--blue)}
+#ownerEntry:hover{background:#dceeff}
+.roleOptions{display:grid;gap:10px}
+.roleOptions :is(a,button){display:grid;position:relative;color:var(--ink);border:1px solid #d8e4f1;padding:16px 32px 16px 16px;text-align:left;border-radius:14px;text-decoration:none;gap:4px;justify-content:start}
+.roleOptions :is(a,button):after{content:"›";position:absolute;right:15px;top:50%;transform:translateY(-50%);color:var(--blue);font-size:22px}
+.roleOptions a:first-child,.roleOptions :is(a,button):hover{background:#f1f7ff;border-color:#aed3ff;color:#105db9}
+.roleOptions strong{font-size:16px}
+.roleOptions span,.roleOptions p{color:var(--muted);font-size:14px;line-height:1.5}
+.roleOptions p{margin-bottom:6px}
+@media(max-width:1190px){
+ header{gap:8px;padding-inline:14px}
+ .brand-group{gap:6px}.brand{font-size:20px}.brand img{width:36px}
+ header nav{gap:3px}header .nav{padding:0 7px;font-size:14px}
+ .tools,.roleTools{gap:7px}
+ .help span,.lang span,.lang svg:last-child{display:none}
+ .tools .lang{padding:0 8px}
+}
+@media(min-width:801px) and (max-width:1000px){
+ header .demo,header .nav svg{display:none}
+ header .nav{font-size:13px;padding:0 5px}
+}
+@media(max-width:800px){
+ header nav{gap:0;width:100%;justify-self:stretch}header .nav{font-size:12px;padding:0}
+ header .brand{font-size:19px}
+ header .brand img{width:34px}
+ .tools,.roleTools{gap:8px}
+ .roleTools button{font-size:13px;min-height:34px}
+ #ownerEntry{padding:0 10px}
+}
+@media(max-width:570px){
+ header{padding-inline:12px;gap:4px}
+ header .demo{display:inline-flex;font-size:10px;padding:4px 5px;white-space:nowrap}
+ .tools,.roleTools{gap:6px}
+ .tools .lang{padding:0 4px;border:0}
+ .tools .help{width:24px;height:34px}
+ header .brand{font-size:18px}
+ header .brand img{width:30px;margin-right:0}
+}
+@media(max-width:465px){
+ header .brand b{display:none}
+ .tools,.roleTools{gap:4px}
+ #ownerEntry{padding-inline:8px}
+}
+@media(max-width:355px){
+ header{padding-inline:8px}
+ .tools .help{display:none}
+ header .demo{display:none}
+ .roleTools button{font-size:12px}
+}
+@media(max-width:570px){
+ html:not([lang="ko"]) header .brand{font-size:0;gap:0}
+ html:not([lang="ko"]) header .brand b{display:none}
+}

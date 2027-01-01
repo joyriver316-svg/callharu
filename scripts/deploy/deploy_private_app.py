@@ -33,7 +33,7 @@ docker run -d --name callharu-dev-8030 --network host --read-only --tmpfs /tmp:r
 def package():
     stream=io.BytesIO()
     with tarfile.open(fileobj=stream,mode='w:gz') as tar:
-        for folder in ('app','shared','admin','phone','core','voice','quality/web/diagnosis','service','labs','home','scripts/start/local'):
+        for folder in ('app','shared','admin','phone','core','voice','quality/web/diagnosis','service','labs','home','talk','scripts/start/local'):
             directory = ROOT / folder
             files = directory.iterdir() if folder == 'scripts/start/local' else directory.rglob('*')
             for f in files:

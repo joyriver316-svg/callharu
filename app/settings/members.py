@@ -68,6 +68,22 @@ def limit():
     return int(value) if value.isdigit() else 30
 
 
+def access_role(p, request):
+    """Return only the navigation state. Access to every shop remains session-checked."""
+    token = request.cookies.get(p.COOKIE)
+    if not token:
+        return 'guest'
+    args = (p.digest(token), p.now())
+    with p.database() as db:
+        row = db.execute("""SELECT b.login FROM sessions s JOIN businesses b ON s.uid=b.id
+                            WHERE s.`key`=? AND s.expires>?""", args).fetchone()
+        if row:
+            return 'trial' if row[0].startswith('t:') else 'owner'
+        if db.execute('SELECT 1 FROM member_waiting WHERE token=? AND expires>?', args).fetchone():
+            return 'member'
+    return 'guest'
+
+
 def install(p):
     app = p.app
 
@@ -347,7 +363,9 @@ def install(p):
     def member(request: Request, response: Response, data: dict):
         action = p.field(data, 'action', 10, choices=['shops', 'switch', 'trial', 'code', 'login', 'join',
                                                      'register', 'reset', 'social', 'link', 'add', 'enroll',
-                                                     *shop_claims.ACTIONS])
+                                                     'access', *shop_claims.ACTIONS])
+        if action == 'access':
+            return dict(role=access_role(p, request))
         if action in shop_claims.ACTIONS:
             return shop_claims.handle(p, action, data, request, response, member_phone, register_shop, enter, texter)
         if action == 'social':

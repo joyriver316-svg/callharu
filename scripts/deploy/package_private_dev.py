@@ -16,7 +16,7 @@ def package():
             item.size = len(data)
             item.mode = 0o600
             tar.addfile(item, io.BytesIO(data))
-        for folder in ('app', 'shared', 'admin', 'phone', 'core','voice','quality/web/diagnosis','service', 'labs', 'home'):
+        for folder in ('app', 'shared', 'admin', 'phone', 'core','voice','quality/web/diagnosis','service', 'labs', 'home', 'talk'):
             for f in (ROOT / folder).rglob('*'):
                 if folder == 'labs' and f.parent != ROOT / 'labs':
                     continue  # Browser experiments and sample registration data stay local.

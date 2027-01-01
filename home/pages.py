@@ -1,4 +1,4 @@
-"""The public Callharu page (dev.callharu.kr, callharu.kr): /, /features, /demo, /faq and its files.
+"""Caller home at / and owner introduction at /business on the same Callharu host.
 
 The customer portal's application serves it (app/callharu_portal.py calls install), so its
 request checks and response headers apply here too."""
@@ -12,18 +12,16 @@ from app.settings import social
 from shared.config import hosts
 
 SITE = Path(__file__).parent
+TALK = SITE.parent / 'talk'
+TALK_HTML = (TALK / 'index.html').read_text(encoding='utf8')
+TALK_FILES = set(re.findall(r'(?:href|src)="([a-zA-Z0-9_/.-]+\.(?:js|css))"', TALK_HTML))
+TALK_FILES.update(('assets/roles.js', 'assets/roles.css'))
 
 
 def install(portal):
     app = portal.app
 
-    @app.get('/')
-    @app.get('/features')
-    @app.get('/demo')
-    @app.get('/faq')
-    def landing():
-        # The public CallHaru page. Its login button shows because a login page is served.
-        html=(SITE/'index.html').read_text(encoding='utf8')
+    def page(html):
         test=' data-test="1"' if portal.members.testing() else ''
         # Signing in and joining happen on the shop's address when the server names another one
         # for it: a sign-in on this address would not be known there. Usually both are one address.
@@ -35,11 +33,44 @@ def install(portal):
         if social.ready():test+=' data-social="1"'
         return HTMLResponse(html.replace('<html lang="ko">',f'<html lang="ko" data-login="{login}"{join}{test}>'))
 
+    @app.get('/')
+    def caller_home():
+        html = TALK_HTML.replace('<title>Callharu TALK</title>', '<title>콜하루 | Callharu TALK</title>')
+        html = html.replace('href="../shared/assets/logos/haru-logo.png"', 'href="/haru-logo.png"')
+        html = html.replace('href="assets/', 'href="/talk/assets/').replace('src="', 'src="/talk/')
+        html = html.replace('<script defer src="/talk/main.js">',
+                            '<link rel="stylesheet" href="/talk/assets/roles.css">'
+                            '<script defer src="/talk/assets/roles.js"></script>'
+                            '<script defer src="/talk/main.js">')
+        return page(html)
+
+    @app.get('/talk/{file:path}')
+    def talk_file(file: str):
+        if file not in TALK_FILES:
+            raise HTTPException(404)
+        return FileResponse(TALK / file)
+
+    @app.get('/shared/assets/fonts/PretendardVariable.woff2')
+    def talk_font():
+        return FileResponse(SITE.parent / 'shared/assets/fonts/PretendardVariable.woff2')
+
+    @app.get('/business')
+    def introduction(request: Request):
+        if 'apply' not in request.query_params and portal.members.access_role(portal, request) == 'owner':
+            return RedirectResponse('/app', 307)
+        return landing()
+
+    @app.get('/features')
+    @app.get('/demo')
+    @app.get('/faq')
+    def landing():
+        return page((SITE/'index.html').read_text(encoding='utf8'))
+
     @app.get('/portal')
     @app.get('/registration')
     def old_landing(req:Request):
         # The page's earlier addresses. Links and bookmarks with them still arrive.
-        return RedirectResponse('/'+('?'+req.url.query if req.url.query else ''))
+        return RedirectResponse('/business'+('?'+req.url.query if req.url.query else ''))
 
     @app.get('/site.js')
     def landing_script():
@@ -47,10 +78,11 @@ def install(portal):
         return Response((SITE/'site.js').read_bytes().replace(b"api('options')",b"api('haru-options')"),media_type='text/javascript')
 
     @app.get('/haru.css')
+    @app.get('/shared/assets/logos/haru-logo.png')
     @app.get('/haru.png')
     @app.get('/haru-logo.png')
     def landing_asset(req:Request):
-        name = req.url.path[1:]
+        name = req.url.path.rsplit('/', 1)[-1]
         return FileResponse(SITE / name if name == 'haru.css' else SITE.parent / 'shared/assets/logos' / name)
 
     @app.get('/haru-audio/{file}')

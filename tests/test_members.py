@@ -280,6 +280,23 @@ class Members(unittest.TestCase):
             self.assertEqual(self.web('GET', path)[0], 200)
         self.assertIn('data-login="/login"', self.web('GET', '/app')[1].decode())
 
+    def test_caller_first_and_owner_entry(self):
+        def check(role):
+            self.assertEqual(self.web.member('access'), (200, {'role': role}))
+            self.assertIn(b'/talk/main.js', self.web('GET', '/')[1])
+        check('guest')
+        self.assertEqual(self.web('GET', '/business')[0], 200)
+        status, state = self.web.member('enroll', phone=PHONE, name='고객', code=self.code(),
+                                       password='first-pass', terms=True, privacy=True)
+        self.assertEqual((status, state['shops']), (200, []))
+        check('member')
+        self.assertEqual(self.web('GET', '/api/me')[0], 401)
+        self.assertEqual(self.web.member('add', shop='내 매장', sector='병원')[0], 200)
+        check('owner')
+        self.assertEqual(self.web('GET', '/business')[0], 307)
+        self.web('POST', '/api/logout')
+        check('guest')
+
 
 if __name__ == '__main__':
     unittest.main()
