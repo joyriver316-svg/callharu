@@ -21,7 +21,7 @@ window.callharuPhone = (() => {
     note:'등록한 휴대전화로 2분 안에 걸면 매장 코드 입력 없이 연결됩니다. 통화료가 부과될 수 있습니다.|Call from this number within 2 minutes to skip entering the store code. Call charges may apply.|この番号から2分以内にお電話ください。通話料がかかる場合があります。|请在2分钟内用此号码拨打，可能收取通话费。|請在2分鐘內用此號碼撥打，可能收取通話費。|Gọi từ số này trong 2 phút. Có thể mất phí.|โทรจากเบอร์นี้ภายใน 2 นาที อาจมีค่าโทร',
     retry:'연결 상태를 확인하고 다시 시도해 주세요.|Please retry.|再試行してください。|请重试。|請重試。|Vui lòng thử lại.|ลองอีกครั้ง'
   }
-  const label = key => words[key].split('|')[lang]
+  const label = key => chatOnly()?({consultation:t('chatHint'),guide:helpSteps[locales[lang]][0],examples:B('연습'),retry:B('잠시 후 다시 시도해 주세요.')}[key]||words[key].split('|')[1]):words[key].split('|')[lang]
   let directory, dial, timer
   const saved = 'callharu.talk.dial'
   const lastPhone = 'callharu.talk.lastPhone'
@@ -61,7 +61,7 @@ window.callharuPhone = (() => {
       body:JSON.stringify({...fields,action})
     })
     const result = await res.json()
-    if(!res.ok) throw new Error(typeof result.detail==='string' ? result.detail : label('retry'))
+    if(!res.ok) throw Object.assign(new Error(typeof result.detail==='string' ? result.detail : label('retry')),{status:res.status})
     return result
   }
   function forget(){
@@ -250,7 +250,7 @@ window.callharuPhone = (() => {
     if(badge && directory?.shops.length)badge.textContent=label('guide')
     if(!$('rows') || !directory?.shops.length)return
     const query=normalize(state.query)
-    const matches=directory.shops.filter(s=>s.code===dial?.code || (!s.demo && (normalize(s.name).includes(query) || s.code.includes(query))))
+    const matches=directory.shops.filter(s=>(!chatOnly()||s.booking)&&(s.code===dial?.code || (!s.demo && (normalize(s.name).includes(query) || s.code.includes(query)))))
     const demoItems=$('rows').querySelectorAll('article[data-shop]')
     if(demoItems.length && directory.shops.some(s=>s.demo)){
       const hint=document.createElement('h3')
@@ -262,7 +262,7 @@ window.callharuPhone = (() => {
     const panel=document.createElement('section')
     panel.id='realShops'
     const title=document.createElement('h3')
-    title.textContent=label('live')
+    title.textContent=chatOnly()?t('nearby'):label('live')
     panel.append(title)
     for(const shop of matches){
       const row=document.createElement('div'), name=document.createElement('strong'), button=document.createElement('button')
@@ -275,7 +275,9 @@ window.callharuPhone = (() => {
         if(waiting)ready(waiting)
         else form(shop)
       }
-      row.append(name,button)
+      row.append(name)
+      if(shop.booking && window.guestBookings)row.append(guestBookings.button(shop))
+      if(!chatOnly())row.append(button)
       panel.append(row)
     }
     if(demoItems.length && !$('exampleTitle')){
@@ -308,10 +310,13 @@ window.callharuPhone = (() => {
     const shop=sample(s)
     const language=locales[lang],retry=label('retry')
     if(!shop)return Promise.reject(Error(retry))
-    return post('preview',{code:shop.code,question,language}).then(reply=>{
+    const current=session
+    const memory=current?.memory
+    return post('preview',{code:shop.code,question,language,...memory?.fields()}).then(reply=>{
       if(reply.code!==shop.code||reply.language!==language||typeof reply.answer!=='string'||!reply.answer.trim())throw Error(retry)
+      if(current===session && memory===current?.memory)memory?.update(reply)
       return reply.answer
     }).catch(error=>{throw language==='ko'?error:Error(retry)})
   }
-  return {render, open, ask, sample, usesEngine, hint:()=>label('consultation'), help:()=>directory?.shops.length ? (directory.shops.some(s=>s.demo)?label('examples'):label('info')) : ''}
+  return {render, open, ask, sample, usesEngine, post, hint:()=>label('consultation'), help:()=>directory?.shops.length ? (directory.shops.some(s=>s.demo)?label('examples'):label('info')) : ''}
 })()

@@ -34,7 +34,10 @@ let view={x:0,y:0,z:1}
 const qMobile=matchMedia('(max-width: 800px)')
 const available = s=>Boolean(s.ai) // The mock uses translated sample replies, not live speech.
 function channels(s){
-  return `<div class="actions channels">${available(s)
+  const reserve=window.guestBookings && window.callharuPhone?.sample(s)?.booking
+  const book=reserve?btn('reserve:'+s.id,B('예약하기'),'reserve wide'):''
+  if(chatOnly())return book+(available(s)?btn('chat:'+s.id,iconText('chat','chat'),'outline wide'):'')
+  return book+`<div class="actions channels">${available(s)
     ?btn('chat:'+s.id,iconText('chat','chat'),'tint')+btn('voice:'+s.id,iconText('wave','voice'),'tint')+btn('dial:'+s.id,iconText('phone','aiCall'),'outline')
     :btn('dial:'+s.id,iconText('phone','phone'),'outline')}</div>`
 }
@@ -54,6 +57,7 @@ function layout(){
   window.callharuRoles?.render()
   window.haruPreview?.talkHeader()
   if(['home','map'].includes(state.page))explore()
+  else if(state.page==='mine'&&window.guestBookings)guestBookings.mine()
   else records()
 }
 function explore(){
@@ -72,7 +76,7 @@ function explore(){
     <div id="map" role="region" aria-label="${t('demoMap')}">
      <div id="paper">${streetPlan(state.area)}${labels()}<div id="markers"></div></div>
      <div id="maptools">${btn('center',icon('target',21),'',t('center'))}<div>${btn('plus',icon('plus'),'',t('zoomIn'))}${btn('minus',icon('minus'),'',t('zoomOut'))}</div></div>
-     <div class="legend"><span>${iconText('wave','aiOn')}</span>${foreign()?'':'<span>'+iconText('phone','regular')+'</span>'}</div>
+     <div class="legend"><span>${iconText(chatOnly()?'chat':'wave','aiOn')}</span>${foreign()?'':'<span>'+iconText('phone','regular')+'</span>'}</div>
      <small class="map-note">${t('demoMap')}</small>
     </div>`
   const input=$('query')
@@ -191,6 +195,7 @@ function action(value){
   const s=shops[state.current]
   switch(a){
     case 'page': state.page=arg;layout();break
+    case 'reserve':guestBookings.start(callharuPhone.sample(shops[id]));break
     case 'cat': state.cat=arg;explore();break
     case 'reset': Object.assign(state,initial());view={x:0,y:0,z:1};explore();break
     case 'ai': state.onlyAI=!state.onlyAI;updateResults();break
@@ -201,6 +206,10 @@ function action(value){
     case 'about':
     case 'help':{
       const [title,...steps]=helpSteps[locales[lang]]
+      if(chatOnly()){
+        popup(title,['home','chat','mine'].map((key,i)=>`<div class="help-row"><h4>${t(key)}</h4><p>${steps[i]}</p></div>`).join('')+primary('close','ok'))
+        break
+      }
       if(window.SpeechRecognition||window.webkitSpeechRecognition)steps[2]=voiceLabels.hint[lang]
       const phoneHelp=window.callharuPhone?.help()
       if(phoneHelp)steps[3]=phoneHelp
@@ -221,8 +230,12 @@ function action(value){
     case 'queued':showQueue(s);break
     case 'request':if(available(s)&&!queued(s.id))record('callback',s.id,'queued');showQueue(s);break
     case 'revoke':queued(s.id).status='cancelled';closePopup();if(state.page==='log')records();note(t('cancelled'));break
-    case 'chat':startChat(s);break
-    case 'voice':startSession(s,'voice');break
+    case 'chat':case 'voice':{
+      const begin=()=>a==='chat'?startChat(s):startSession(s,'voice')
+      if(window.talkMemory)talkMemory.open(s,begin)
+      else begin()
+      break
+    }
     case 'simulate':startSession(s,arg);break
     case 'mute':
       session.muted=!session.muted

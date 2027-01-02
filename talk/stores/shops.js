@@ -42,11 +42,11 @@ const roads = {
 }
 function translatedStreet(street,locale){
   const [,road,lane,no]=street.match(/^([^ ]+) (?:(\d+)길 )?(\d+)$/)||[]
-  const label=roads[road]?.[locales.indexOf(locale)-1]
+  const label=roads[road]?.[locales.indexOf(locale)-1]||roads[road]?.[0]
   if(!label)return street
   const latin=lane?label+' '+lane+'-gil':label
   switch(locale){
-    case 'en':return no+', '+latin
+    case 'ru':case 'id':case 'mn':case 'ne':case 'en':return no+', '+latin
     case 'vi':return 'Số '+no+', '+latin
     case 'ja':return label+(lane?lane+'キル':'')+' '+no
     case 'zh-Hans':return label+(lane?lane+'街':'')+no+'号'
@@ -57,5 +57,6 @@ function translatedStreet(street,locale){
 }
 for(const shop of shops){
   shop.names=[shop.name,...(shopTranslations[shop.name]?.split('|')||[])]
+  shop.names.push(...Array(4).fill(shop.names[1]))
   shop.addresses=locales.map(locale=>translatedStreet(shop.street,locale))
 }

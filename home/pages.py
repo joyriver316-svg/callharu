@@ -67,6 +67,8 @@ def install(portal):
 
     @app.get('/talk/{file:path}')
     def talk_file(file: str):
+        if file in ('assets/store_intake.js', 'assets/store_industry.js'):
+            return FileResponse(SITE.parent / 'app/stores' / Path(file).name, media_type='text/javascript')
         if file.startswith('/') or file not in TALK_FILES:
             raise HTTPException(404)
         return FileResponse(TALK / file)

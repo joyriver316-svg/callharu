@@ -176,16 +176,27 @@ def install(p):
             db.execute('INSERT INTO member_business VALUES(?,?)', (uid, details['business']))
         return uid
 
-    def send_code(phone, *, talk=False, otp_host=None):
+    def send_code(phone, *, talk=False, otp_host=None, booking=False, memory=False, language='ko'):
         # Share the SMS budget, never the verification proof, with account recovery.
-        key = 'talk:' + phone if talk else phone
-        if testing() and phone.startswith('0100000'):
+        email = booking and '@' in phone
+        target = p.digest(phone) if email else phone
+        key = ('memory:' if memory else 'booking:' if booking else 'talk:' if talk else '') + target
+        if testing() and (phone.endswith('@example.test') if email else phone.startswith('0100000')):
             code = f'{secrets.randbelow(1_000_000):06d}'
             with p.database(True) as db:
                 db.execute('DELETE FROM member_codes WHERE phone=? OR expires<=?', (key, p.now()))
                 db.execute('INSERT INTO member_codes VALUES(?,?,?,0)', (key, seal(key, code), p.now() + VALID))
             return dict(code=code, valid=VALID, wait=0)
-        text = texter()
+        if email:
+            from app.tools import resend_test
+            permitted = [a.strip().lower() for a in store_sms.env('MAIL_ALLOW').split(',') if a.strip()]
+            if permitted and phone not in permitted:
+                raise HTTPException(403, '허용되지 않은 이메일 주소입니다.')
+            def text(address,body):
+                resend_test.ask('POST','/emails',{'from':store_sms.env('RESEND_FROM') or resend_test.SENDER,
+                    'to':[address],'subject':'Callharu · '+title,'text':body})
+        else:
+            text = texter()
         if not text and testing():
             raise HTTPException(503, '지금은 테스트 번호만 사용할 수 있습니다. 010-0000-0001처럼 010-0000으로 시작하는 번호를 입력해 주세요.')
         if not text:
@@ -194,22 +205,33 @@ def install(p):
         with p.database(True) as db:
             db.execute('DELETE FROM member_texts WHERE at<=?', (now - DAY,))
             db.execute('DELETE FROM member_codes WHERE expires<=?', (now,))
-            mine = [r[0] for r in db.execute('SELECT at FROM member_texts WHERE phone=? ORDER BY at', (phone,))]
+            mine = [r[0] for r in db.execute('SELECT at FROM member_texts WHERE phone=? ORDER BY at', (target,))]
             if mine and now - mine[-1] < WAIT:
                 raise HTTPException(429, f'{WAIT - now + mine[-1]}초 뒤에 다시 받을 수 있습니다.')
             if len(mine) >= PER_PHONE:
                 raise HTTPException(429, '이 번호로는 오늘 더 보낼 수 없습니다. 내일 다시 시도해 주세요.')
             if db.execute('SELECT COUNT(*) FROM member_texts').fetchone()[0] >= limit():
                 raise HTTPException(429, '오늘 보낼 수 있는 문자를 모두 사용했습니다.')
-            db.execute('INSERT INTO member_texts VALUES(?,?,?)', (ident, phone, now))
+            db.execute('INSERT INTO member_texts VALUES(?,?,?)', (ident, target, now))
             db.execute('DELETE FROM member_codes WHERE phone=?', (key,))
             db.execute('INSERT INTO member_codes VALUES(?,?,?,0)', (key, seal(key, code), now + VALID))
         try:
-            prefix = 'AI 전화 ' if talk else ''
+            prefix = '상담 기억 ' if memory else '예약 조회 ' if booking else 'AI 전화 ' if talk else ''
             body = f'[콜하루] {prefix}인증번호 {code}\n3분 안에 입력해 주세요.'
             if talk and otp_host in ('dev.callharu.kr', 'talk-dev.callharu.kr', 'callharu.kr', 'talk.callharu.kr'):
                 body = f'[콜하루] AI 전화 인증번호 (3분)\n\n@{otp_host} #{code}'
+            if booking:
+                titles = {'ko':'예약 조회 인증번호 (3분)','en':'Booking code (3 min)','ja':'予約確認コード（3分）',
+                    'zh-Hans':'预约验证码（3分钟）','zh-Hant':'預約驗證碼（3分鐘）','vi':'Mã đặt lịch (3 phút)',
+                    'th':'รหัสการจอง (3 นาที)','ru':'Код брони (3 мин)','id':'Kode reservasi (3 menit)',
+                    'mn':'Захиалгын код (3 мин)','ne':'बुकिङ कोड (३ मिनेट)'}
+                title = titles.get(language,titles['en']) if isinstance(language,str) else titles['en']
+                body = f'[Callharu] {title} {code}'
             text(phone, body)
+        except HTTPException:
+            with p.database(True) as db:
+                db.execute('DELETE FROM member_codes WHERE phone=? AND code=?', (key,seal(key,code)))
+            raise HTTPException(502,'인증번호를 보내지 못했습니다.') from None
         except (Rejected, Temporary):
             # Nothing was sent, so it does not count.
             with p.database(True) as db:

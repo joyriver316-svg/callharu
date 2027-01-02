@@ -13,10 +13,21 @@ def _cipher():
         raise HTTPException(503, '예약 연락처 암호화 키 설정을 확인하세요.') from None
 
 
-def create_contact(db, uid, name, phone, now) -> int:
+def guest_email(value):
+    if not isinstance(value,str) or len(value)>254:
+        return ''
+    address=value.strip().lower()
+    if re.fullmatch(r"[a-z0-9_+.'%-]{1,64}@[a-z0-9-]+(?:\.[a-z0-9-]+)+",address) and '..' not in address:
+        return address
+    return ''
+
+
+def create_contact(db, uid, name, phone, now, *, email=False) -> int:
     name = name.strip() if isinstance(name, str) else ''
     number = re.sub(r'[ -]', '', phone) if isinstance(phone, str) else ''
-    if not 1 <= len(name) <= 80 or not name.isprintable() or not re.fullmatch(r'\+?[0-9]{8,15}', number):
+    if email:
+        number = guest_email(phone)
+    if not 1 <= len(name) <= 80 or not name.isprintable() or not (number if email else re.fullmatch(r'\+?[0-9]{8,15}', number)):
         raise HTTPException(422, '고객 이름과 연락처를 확인하세요.')
     cipher = _cipher()
     try:
@@ -52,4 +63,4 @@ def masked_fields(row) -> dict:
         # Unavailable customer details must not hide the schedule.
         return {}
     return dict(customerName=name[:1] + '*' * (len(name) - 1) if len(name) > 1 else '*',
-                phone='***-****-' + phone[-4:])
+                phone=phone[:1]+'***@***' if '@' in phone else '***-****-' + phone[-4:])

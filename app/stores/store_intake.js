@@ -1,35 +1,48 @@
 import {types,inputs,selection} from './store_industry.js'
 // Contact details stay in this form and never go through the chat transcript.
-export function intake(host, result, post, done){
+export function intake(host, result, post, done, ui){
+ const B=ui?.B||((s)=>s)
  const b=result.booking, manual=b.mode==='naver_manual'
  const dining=b.template==='음식점'
  const [serviceTitle,resource]=types[b.template||'일반']
  host.innerHTML=`<form class="si-form" autocomplete="off">
-  ${inputs(b,b,true)}<div class="si-pair"><label>${serviceTitle}<select name="serviceId"></select></label>
-  <label ${dining?'hidden':''}>${resource}<select name="staffId"></select></label></div>
-  <div class="si-pair"><label>방문일<input required type="date" name="date"></label>
-  <label>${manual?'희망 시간':'가능한 시간'}${manual?'<input type="time" name="time" required>':'<select name="time" required></select>'}</label></div>
+  ${inputs(b,b,true)}<div class="si-pair"><label>${ui?B('서비스'):serviceTitle}<select name="serviceId"></select></label>
+  <label ${dining?'hidden':''}>${ui?B('담당자'):resource}<select name="staffId"></select></label></div>
+  <div class="si-pair"><label>${B('방문일')}<input required type="date" name="date"></label>
+  <label>${ui?B('시간 선택'):manual?'희망 시간':'가능한 시간'}${manual?'<input type="time" name="time" required>':'<select name="time" required></select>'}</label></div>
   <small role="status"></small>
-  <div class="si-pair"><label>예약자 이름<input name="customerName" required maxlength="80"></label>
-  <label>연락처<input name="phone" type="tel" required maxlength="32" placeholder="010-0000-0000"></label></div>
-  <small>한국 시간 기준입니다. 이름과 연락처는 예약 관리에 사용됩니다. 채팅에는 입력하지 마세요.</small>
-  <button class="primary">예약 내용 확인</button>
+  <div class="si-pair"><label>${B('예약자 이름')}<input name="customerName" required maxlength="80"></label>
+  <label>${ui?ui.contactLabel():'연락처'}<input name="phone" type="tel" required maxlength="32" placeholder="010-0000-0000"></label></div>
+  <small>${ui?B('한국 시간 기준')+' · '+B('이름과 연락처는 예약 관리에 사용됩니다.'):'한국 시간 기준입니다. 이름과 연락처는 예약 관리에 사용됩니다. 채팅에는 입력하지 마세요.'}</small>
+  <button class="primary">${B('예약 내용 확인')}</button>
  </form><section class="si-form" hidden><strong></strong><p></p>
- <div class="si-pair"><button type="button">수정</button><button class="primary" type="button">최종 접수</button></div></section>
+ <div class="si-pair"><button type="button">${B('수정')}</button><button class="primary" type="button">최종 접수</button></div></section>
  <div role="alert"></div>`
  const form=host.querySelector('form'), review=form.nextElementSibling, error=review.nextElementSibling
  const {serviceId,staffId,date,time}=form.elements, note=form.querySelector('small')
  const [edit,confirm]=review.querySelectorAll('button')
+ if(ui){
+  ui.validateBooking(form)
+  for(const label of form.querySelectorAll('.sb-field')){
+   const node=label.firstChild
+   if(node.nodeType===3)node.textContent=B(node.textContent.trim())
+  }
+  for(const o of form.querySelectorAll('[name=option] option')){
+   o.value=o.value
+   o.textContent=B(o.value||'선택')+(o.textContent.match(/ \(\+\d+/)?.[0]?.replace(' (+',' +')||'')
+  }
+ }
  if(b.naverUrl){
   const link=document.createElement('a')
-  link.href=b.naverUrl;link.rel='noopener noreferrer';link.target='_blank';link.textContent='네이버 예약 열기 ↗'
+  link.href=b.naverUrl;link.rel='noopener noreferrer';link.target='_blank';link.textContent=ui?'Naver ↗':'네이버 예약 열기 ↗'
   form.prepend(link)
  }
  function fill(select,rows,value,placeholder){
-  select.replaceChildren(new Option(placeholder,''))
-  for(const r of rows)select.add(new Option(r.name,r.id))
+  select.replaceChildren(new Option(ui?B('선택'):placeholder,''))
+  for(const r of rows)select.add(new Option(B(r.name),r.id))
   select.value=rows.some(r=>r.id===value)?value:rows.length===1?rows[0].id:''
   select.required=!manual
+  if(ui&&!manual&&select===staffId&&!dining)select.parentElement.hidden=rows.length===1
  }
  fill(serviceId,b.services,b.serviceId,manual?'미지정':serviceTitle+' 선택')
  function people(preferred){
@@ -43,10 +56,10 @@ export function intake(host, result, post, done){
   if(manual){time.value=b.time;return}
   const seq=++sequence
   error.textContent=''
-  time.replaceChildren(new Option('시간 선택',''))
-  note.textContent=dining?'인원과 날짜를 선택해 주세요.':serviceTitle+' 및 '+resource+', 날짜와 옵션을 선택해 주세요.'
+  time.replaceChildren(new Option(B('시간 선택'),''))
+  note.textContent=ui?'':dining?'인원과 날짜를 선택해 주세요.':serviceTitle+' 및 '+resource+', 날짜와 옵션을 선택해 주세요.'
   if(!date.value||!serviceId.value||(!dining&&!staffId.value)||form.elements.partySize?.matches(':invalid')||form.elements.option?.matches(':invalid'))return
-  note.textContent='가능한 시간을 확인하고 있습니다.'
+  note.textContent=ui?B('잠시만 기다려 주세요.'):'가능한 시간을 확인하고 있습니다.'
   try{
    const r=await post({action:'slots',...selection(form.elements),serviceId:serviceId.value,staffId:staffId.value,date:date.value})
    if(seq!==sequence)return
@@ -54,7 +67,7 @@ export function intake(host, result, post, done){
     const label=new Date((t+32400)*1000).toISOString().slice(11,16)
     time.add(new Option(label,String(t),false,label===b.time))
    }
-   note.textContent=!r.slots.length?'이날은 가능한 시간이 없어요. 다른 날짜를 선택해 주세요.':
+   note.textContent=ui?(r.slots.length?'':B('다른 날짜를 선택해 주세요.')):!r.slots.length?'이날은 가능한 시간이 없어요. 다른 날짜를 선택해 주세요.':
     b.time&&!time.value?'요청하신 시간은 예약할 수 없어요. 다른 시간을 선택해 주세요.':''
   }catch(e){if(seq===sequence)note.textContent=e.message}
  }
@@ -71,15 +84,20 @@ export function intake(host, result, post, done){
   form.inert=true;error.textContent=''
   try{
    const r=await post({...data,action:'prepare'})
-   review.querySelector('strong').textContent=r.summary
-   review.querySelector('p').textContent=manual?'네이버 일정 확인을 요청할까요?':b.mode==='auto'?'이 시간으로 바로 예약을 확정할까요?':'사장님에게 예약 승인을 요청할까요?'
-   confirm.textContent=b.mode==='auto'?'예약 확정':'최종 접수'
+   review.querySelector('strong').textContent=ui?[
+    ui.when(data.startAt),B('한국 시간 기준'),serviceId.value&&serviceId.selectedOptions[0]?.textContent,
+    staffId.value&&staffId.selectedOptions[0]?.textContent!==B('기본')&&staffId.selectedOptions[0]?.textContent,data.option&&B(data.option),
+    data.partySize&&B('방문 인원')+' '+data.partySize,data.customerName.trim().slice(0,1)+'***',
+    data.phone.includes('@')?data.phone.trim().slice(0,1)+'***@***':'••••'+data.phone.slice(-4)
+   ].filter(Boolean).join(' · '):r.summary
+   review.querySelector('p').textContent=ui?(b.mode==='auto'?'':B('승인 대기')):manual?'네이버 일정 확인을 요청할까요?':b.mode==='auto'?'이 시간으로 바로 예약을 확정할까요?':'사장님에게 예약 승인을 요청할까요?'
+   confirm.textContent=ui?(b.mode==='auto'?B('확정하기'):ui.t('submit')):b.mode==='auto'?'예약 확정':'최종 접수'
    form.hidden=true;review.hidden=false;confirm.focus()
    confirm.onclick=async()=>{
     review.inert=true;error.textContent=''
     try{
      const saved=await post({...data,action:'confirm',confirmed:true,requestKey:r.requestKey})
-     host.replaceChildren(document.createTextNode(saved.answer))
+     host.replaceChildren(document.createTextNode(ui?B(saved.status==='confirmed'?'예약 확정':'승인 대기'):saved.answer))
      done?.(data.startAt,saved.status)
     }catch(e){error.textContent=e.message}finally{review.inert=false}
    }

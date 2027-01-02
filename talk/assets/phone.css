@@ -22,3 +22,22 @@
 .realForm .demoChoices button {min-height:36px;background:#eaf4ff;color:#174e90;border:1px solid #ccdef5;padding:8px 10px;border-radius:10px}
 .realForm output:not(:empty) {padding:15px;background:#eff8f6;color:#154e48;line-height:1.65;border-radius:12px}
 .realForm output:empty {display:none}
+.reserve {width:100%;padding:11px;border-radius:12px;background:#155ecc;color:white;font-weight:650;margin:8px 0}
+.realForm .si-form,.realForm .si-pair,.realForm .sb-pair {display:grid;gap:12px;min-width:0}
+.realForm .si-form [hidden],.realForm .si-form[hidden] {display:none}
+.realForm .si-form label {min-width:0}
+.guestMine {max-width:520px;margin:0 auto;padding:24px 16px;overflow:auto;width:100%}
+.guestMine h1 {font-size:24px;margin-bottom:18px}
+.guestMine article {display:grid;gap:8px;border:1px solid #d9e6f8;border-radius:16px;padding:16px;background:white;overflow-wrap:anywhere}
+.guestMine article b {font-size:14px;color:#155ecc}
+.guestMine .guestActions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px}
+.guestMine .guestActions form {grid-column:1/-1;min-width:0;border-top:1px solid #d9e6f8;padding-top:14px}
+.guestMine .guestActions label {min-width:0}
+.guestMine .guestActions button {min-width:0}
+.realForm label,.guestMine article {overflow-wrap:anywhere}
+.realForm input,.realForm select,.realForm .si-pair {max-width:100%;box-sizing:border-box}
+.realForm button {white-space:normal;overflow-wrap:anywhere}
+.guestMine .guestActions button {padding-inline:6px}
+.memoryBox,.memoryHint {display:block;margin-top:12px}
+.memoryBox button {width:100%}
+.memoryHint {color:#34577b;line-height:1.5}

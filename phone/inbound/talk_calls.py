@@ -61,7 +61,10 @@ def languages():
     return enabled
 
 
-WON_UNITS = {'en':' won', 'ja':'ウォン', 'zh-Hans':'韩元', 'zh-Hant':'韓元', 'vi':' won', 'th':' วอน'}
+CHAT_ONLY = {'ru':'Russian','id':'Indonesian','mn':'Mongolian','ne':'Nepali'}
+CHAT_LANGUAGES = {**LANGUAGES, **CHAT_ONLY}
+WON_UNITS = {'en':' won', 'ja':'ウォン', 'zh-Hans':'韩元', 'zh-Hant':'韓元', 'vi':' won', 'th':' วอน',
+             'ru':' вон','id':' won','mn':' вон','ne':' वोन'}
 
 
 def translate_reply(answer, language):
@@ -75,7 +78,7 @@ def translate_reply(answer, language):
 
     masked = re.sub(r'([0-9]+(?:,[0-9]{3})*)\s*원(?!주민|장|인)', protect, answer)
     options = {'keep_prices': True} if prices else {}
-    translated = openai_voice.interpret(masked, 'Korean', LANGUAGES[language], **options)
+    translated = openai_voice.interpret(masked, 'Korean', CHAT_LANGUAGES[language], **options)
     if sorted(re.findall(r'\[\[PRICE_\d+\]\]', translated)) != sorted(prices):
         raise ValueError('Incomplete price translation')
     for token, value in prices.items():
@@ -93,7 +96,7 @@ def consultation(call, question, language):
         try:
             if reply:
                 return translate_reply(text, language)
-            return openai_voice.interpret(text, LANGUAGES[language], 'Korean')
+            return openai_voice.interpret(text, CHAT_LANGUAGES[language], 'Korean')
         except Exception as exc:
             log.warning('TALK translation failed: %s reply=%s (%s)', language, reply, type(exc).__name__)
             raise HTTPException(503, '번역을 완료하지 못했습니다. 다시 시도해 주세요.') from None
@@ -174,6 +177,12 @@ def install(p, member_phone, send_code, check_code):
 
     @p.app.post('/api/talk/phone')
     def talk_phone(request: Request, data: dict):
+        if data.get('action') == 'memory' and demo_shops.development():
+            from phone.inbound import talk_memory
+            return talk_memory.handle(p, data, send_code, check_code)
+        if data.get('action') == 'booking' and demo_shops.development():
+            from core.bookings import guest
+            return guest.handle(p, data, send_code, check_code)
         action = p.field(data, 'action', 10, choices=['list', 'verify', 'prepare', 'cancel', 'status','preview'])
         if action == 'status':
             ticket = p.field(data, 'ticket', 96)
@@ -194,7 +203,11 @@ def install(p, member_phone, send_code, check_code):
         if action == 'list':
             with p.database() as db:
                 suffix = signed_phone(db, request)[-4:] if shops else ''
-            return dict(shops=[listing(k,v) for k, v in shops.items()],
+                items = [listing(k,v) for k, v in shops.items()]
+                if demo_shops.development():
+                    from core.bookings import guest
+                    guest.mark_available(db, items, shops)
+            return dict(shops=items,
                         languages=languages(), suffix=suffix, ttl=TTL)
 
         code = p.field(data, 'code', 4)
@@ -207,12 +220,19 @@ def install(p, member_phone, send_code, check_code):
                 raise HTTPException(404,'가상 매장에서만 테스트할 수 있습니다.')
             from phone.kat import kat_phone
             question = p.field(data,'question',120)
-            language = p.field(data, 'language', 12, choices=languages()) if 'language' in data else 'ko'
+            allowed = languages()
+            if demo_shops.development():
+                allowed.extend(CHAT_ONLY)
+            language = p.field(data, 'language', 12, choices=allowed) if 'language' in data else 'ko'
             call = kat_phone.project(shop['project'])
             if call.p['projectName'] != demo_shops.PREFIX + code or call.p['company'] != store[1]:
                 raise HTTPException(409,'가상 매장 구성이 변경되었습니다.')
+            extra = {}
+            if demo_shops.development() and store[2]!='병원' and data.get('remember') is True:
+                from phone.inbound import talk_memory
+                question, extra = talk_memory.turn(p, data, shop, code, question)
             answer, plan = consultation(call, question, language)
-            return dict(code=code,language=language,answer=answer,plan=plan)
+            return dict(code=code,language=language,answer=answer,plan=plan,**extra)
         language = p.field(data, 'language', 12, choices=languages())
         from phone.kat import prompt_bank
         if prompt_bank.enabled():

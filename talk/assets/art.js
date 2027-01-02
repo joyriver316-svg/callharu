@@ -6,6 +6,10 @@ function languageFlag(locale){
   const bars=pattern=>repeat(3,i=>`<path stroke="#151515" stroke-width="1" transform="translate(0 ${(i-1)*1.5})" d="${pattern[i]==='1'?'M-3 0h6':'M-3 0h2.75m.5 0H3'}"/>`)
   let art=''
   switch(locale){
+    case 'ru':art='<path fill="#0039a6" d="M0 8h36v8H0z"/><path fill="#d52b1e" d="M0 16h36v8H0z"/>';break
+    case 'id':art='<path fill="#e70011" d="M0 0h36v12H0z"/>';break
+    case 'mn':art='<path fill="#da2032" d="M0 0h36v24H0z"/><path fill="#0066b3" d="M12 0h12v24H12z"/><circle fill="#ffd900" cx="6" cy="8" r="2"/><path fill="#ffd900" d="M2 11h1.5v9H2zM8.5 11H10v9H8.5zM4 11h4l-2 2zM4 18h4l-2 2z"/><circle fill="#ffd900" cx="6" cy="15.5" r="2"/>';break
+    case 'ne':art='<path fill="#dc143c" stroke="#003893" d="M7 1l20 12H16l12 10H7z"/><circle fill="white" cx="12" cy="8" r="2"/><circle fill="white" cx="13" cy="18" r="2.5"/>';break
     case 'ko':
       art=`<g transform="translate(18 12)">
         <g transform="rotate(33.69)"><circle r="6" fill="#cd2e3a"/><path fill="#0047a0" d="M-6 0a3 3 0 0 0 6 0 3 3 0 0 1 6 0 6 6 0 0 1-12 0"/>

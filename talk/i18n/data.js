@@ -124,3 +124,83 @@ const viTh = {
   sampleBookings:'Lịch hẹn mẫu, không cần đăng ký.|การจองตัวอย่าง ดูได้โดยไม่ต้องสมัครสมาชิก'
 }
 for(const [key,pair] of Object.entries(viTh)) copy[key]+='|'+pair
+locales.push('ru','id','mn','ne')
+languageNames.push('Русский','Bahasa Indonesia','Монгол','नेपाली')
+const extraText=Object.fromEntries(`
+home Рядом|Sekitar|Ойрхон|वरिपरि
+list Список|Daftar|Жагсаалт|सूची
+map Карта|Peta|Газрын зураг|नक्सा
+showMap На карте|Lihat peta|Газрын зураг харах|नक्सा हेर्नुहोस्
+mine Мои брони|Pesanan saya|Миний захиалга|मेरा बुकिङ
+log История|Riwayat|Түүх|इतिहास
+mock Демо|Simulasi|Туршилт|डेमो
+hint Демо без реального бронирования.|Simulasi tanpa reservasi nyata.|Бодит захиалга биш.|वास्तविक बुकिङ होइन।
+place Район|Pilih area|Бүс сонгох|क्षेत्र छान्नुहोस्
+area0 Станция Каннам|Stasiun Gangnam|Ганнам өртөө|गाङनाम स्टेशन
+area1 Станция Ёксам|Stasiun Yeoksam|Ёксам өртөө|योक्साम स्टेशन
+current Пример местоположения|Contoh lokasi|Жишээ байршил|नमुना स्थान
+denied Выберите район без геолокации.|Pilih area tanpa GPS.|Байршил өгөхгүйгээр сонгоно уу.|स्थान नदिई क्षेत्र छान्नुहोस्।
+find Название, адрес или категория|Nama, alamat, kategori|Нэр, хаяг, төрөл|नाम, ठेगाना, प्रकार
+shopDetails Информация|Detail tempat|Дэлгэрэнгүй|विवरण
+all Все|Semua|Бүгд|सबै
+food Еда|Restoran|Хоол|खाना
+cafe Кафе|Kafe|Кафе|क्याफे
+hair Салоны|Salon|Үсчин|सैलुन
+park Парковка|Parkir|Зогсоол|पार्किङ
+clinic Клиники|Klinik|Эмнэлэг|क्लिनिक
+nearby Места рядом|Tempat sekitar|Ойролцоо|नजिकै
+ai Чат с ИИ|Obrolan AI|AI чат|एआई च्याट
+aiOn Чат с ИИ|Obrolan AI|AI чат|एआई च्याट
+regular Телефон|Telepon|Утас|फोन
+open Открыто|Buka|Нээлттэй|खुला
+closed Закрыто|Tutup|Хаалттай|बन्द
+until До|Tutup pukul|Хаах|बन्द हुने
+always Круглосуточно|24 jam|24 цаг|२४ घण्टा
+next Завтра с|Besok buka|Маргааш нээх|भोलि खुल्ने
+distance По расстоянию|Terdekat|Ойроос|नजिकको
+orderAI Сначала ИИ|AI dahulu|AI эхэнд|पहिले एआई
+chat Чат с ИИ|Obrolan AI|AI чат|एआई च्याट
+voice Голос|Suara|Дуу|आवाज
+phone Телефон|Telepon|Утас|फोन
+aiCall Звонок ИИ|Telepon AI|AI дуудлага|एआई कल
+message Введите сообщение|Ketik pesan|Зурвас бичих|सन्देश लेख्नुहोस्
+send Отправить|Kirim|Илгээх|पठाउनुहोस्
+chatHint Задайте вопрос в чате.|Tanyakan lewat obrolan.|Чатаар асууна уу.|च्याटमा सोध्नुहोस्।
+supportedOnly Доступен текстовый чат|Obrolan teks tersedia|Бичгээр чатлах боломжтой|च्याट उपलब्ध छ
+welcome Чем помочь?|Ada yang bisa kami bantu?|Танд юугаар туслах вэ?|के सहयोग गरौँ?
+hang Завершить|Selesai|Дуусгах|अन्त्य
+topic Тема|Topik|Сэдэв|विषय
+hours Часы работы|Jam buka|Ажлын цаг|खुल्ने समय
+address Адрес|Alamat|Хаяг|ठेगाना
+check Проверить бронь|Cek pesanan|Захиалга шалгах|बुकिङ जाँच
+qHours Когда вы открыты?|Jam berapa buka?|Хэдэн цагт нээдэг вэ?|कति बजे खुल्छ?
+qAddr Где вы находитесь?|Di mana lokasinya?|Хаана байдаг вэ?|कहाँ छ?
+qBooking Когда моя бронь?|Kapan jadwal saya?|Миний захиалга хэзээ вэ?|मेरो बुकिङ कहिले हो?
+close Закрыть|Tutup|Хаах|बन्द
+back Назад|Kembali|Буцах|पछाडि
+ok ОК|OK|За|ठीक छ
+empty Ничего не найдено.|Tidak ditemukan.|Олдсонгүй.|भेटिएन।
+reset Сбросить|Atur ulang|Цэвэрлэх|रिसेट
+zoomIn Увеличить|Perbesar|Томруулах|ठूलो पार्नुहोस्
+zoomOut Уменьшить|Perkecil|Жижигрүүлэх|सानो पार्नुहोस्
+center В центр|Pusatkan|Төвлөрүүлэх|केन्द्रमा
+demoMap Схема|Peta ilustrasi|Жишээ зураг|नमुना नक्सा
+language Язык|Bahasa|Хэл|भाषा
+change Запросить перенос|Minta perubahan|Өөрчлөх хүсэлт|परिवर्तन अनुरोध
+cancel Запросить отмену|Minta pembatalan|Цуцлах хүсэлт|रद्द अनुरोध
+review До одобрения действует старая бронь.|Pesanan awal berlaku hingga disetujui.|Зөвшөөрөх хүртэл хуучин захиалга хүчинтэй.|स्वीकृति नआएसम्म पुरानै बुकिङ कायम रहन्छ।
+submit Отправить запрос|Kirim permintaan|Хүсэлт илгээх|अनुरोध पठाउनुहोस्
+requestPending На рассмотрении|Menunggu persetujuan|Хүлээгдэж байна|स्वीकृति पर्खँदै
+noBooking Броней нет.|Belum ada pesanan.|Захиалга байхгүй.|बुकिङ छैन।
+done Завершено|Selesai|Дууссан|सम्पन्न
+noHistory История пуста.|Belum ada riwayat.|Түүх алга.|इतिहास खाली छ।
+recent Недавние чаты|Obrolan terbaru|Сүүлийн чат|हालका च्याट
+view Открыть|Lihat|Харах|हेर्नुहोस्
+`.trim().split('\n').map(line=>[line.split(' ')[0],line.slice(line.indexOf(' ')+1)]))
+for(const key of Object.keys(copy)){
+  const fallback=copy[key].split('|')[1]
+  copy[key]+='|'+(extraText[key]||Array(4).fill(fallback).join('|'))
+}
+for(const [i,title] of ['Помощь','Bantuan','Тусламж','सहायता'].entries()){
+  helpSteps[locales[7+i]]=[title,...['find','chatHint','mine'].map(k=>copy[k].split('|')[7+i])]
+}

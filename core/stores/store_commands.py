@@ -24,7 +24,7 @@ class Create(Strict):
     serviceId: Identifier | None = None
     staffId: Identifier | None = None
     customerName: str | None = Field(default=None, max_length=80)
-    phone: str | None = Field(default=None, max_length=32)
+    phone: str | None = Field(default=None, max_length=254)
 
 
 class Action(Strict):
@@ -93,7 +93,8 @@ def create(db, uid, cfg, cmd, now, actor):
                                 party=cmd.partySize, option=cmd.option)
     contact_id = None
     if cmd.customerName is not None or cmd.phone is not None:
-        contact_id = store_contacts.create_contact(db, uid, cmd.customerName, cmd.phone, now)
+        contact_id = store_contacts.create_contact(db, uid, cmd.customerName, cmd.phone, now,
+            email=actor=='web' and '@' in (cmd.phone or ''))
         require(not contact_expires(db, uid, contact_id, cmd.startAt),
                 '방문 전에 연락처 보관 기간이 만료됩니다.', 422)
     status = 'confirmed' if actor in ('web','phone') and cfg['mode'] == 'auto' else 'requested'
@@ -184,7 +185,9 @@ def mutate(db, uid, cfg, cmd, now):
 
 
 def apply(db, uid, actor, command, now) -> dict:
-    require(actor == 'owner' or (actor in ('web','phone') and command.get('action') == 'create'), '권한이 없습니다.', 403)
+    require(actor == 'owner' or (actor in ('web','phone') and command.get('action') == 'create')
+            or (actor == 'guest' and command.get('action') in ('move','cancel','request_move','request_cancel')),
+            '권한이 없습니다.', 403)
     data = dict(command)
     action = data.get('action')
     try:

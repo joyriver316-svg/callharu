@@ -71,7 +71,7 @@ window.callharuRoles=(()=>{
   if(role==='guest')owner.setAttribute('aria-haspopup','dialog')
   else user.setAttribute('aria-haspopup','dialog')
   user.onclick=account;owner.onclick=entry
-  row.append(user)
+  if(role!=='guest'||!window.guestBookings)row.append(user)
   if(!foreign())row.append(owner)
   tools.append(row)
  }

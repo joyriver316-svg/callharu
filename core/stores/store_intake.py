@@ -150,8 +150,10 @@ def process(p, db, uid, data, channel, revision, now):
     except ValidationError:
         raise HTTPException(422, '예약 항목과 시간을 확인해 주세요.') from None
     name = (cmd.customerName or '').strip()
-    phone = re.sub('[ -]', '', cmd.phone or '')
-    require(name and name.isprintable() and re.fullmatch(r'\+?[0-9]{8,15}',phone),
+    from app.customers.store_contacts import guest_email
+    email = guest_email(cmd.phone) if channel=='talk' else ''
+    phone = email or re.sub('[ -]', '', cmd.phone or '')
+    require(name and name.isprintable() and (email or re.fullmatch(r'\+?[0-9]{8,15}',phone)),
             '이름과 연락처를 확인해 주세요.',422)
     cmd.customerName, cmd.phone = name, phone
     fields = cmd.model_dump()
@@ -169,7 +171,7 @@ def process(p, db, uid, data, channel, revision, now):
         db.execute('UPDATE store_intakes SET request_hash=?,fields_hash=?,expires=? WHERE token=?',
                    (p.digest(secret), digest, min(session['expires'],now+300), token))
         return dict(requestKey=secret, summary=' · '.join([when, saved.get('name','희망 시간'),
-                    saved.get('staffName') or ('테이블 자동 배정' if dining else '미지정'), name[:1]+'*', '끝자리 '+phone[-4:],
+                    saved.get('staffName') or ('테이블 자동 배정' if dining else '미지정'), name[:1]+'*', email[:1]+'***@***' if email else '끝자리 '+phone[-4:],
                     store_templates.summary(saved)]).rstrip(' ·'))
     require(action=='confirm' and data.get('confirmed') is True and session['fields_hash']==digest and
             session['request_hash']==p.digest(p.field(data,'requestKey',64)), '예약 내용을 다시 확인해 주세요.')
